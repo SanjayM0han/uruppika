@@ -1,5 +1,5 @@
-import app.tillpayday.PayNotif;
-import app.tillpayday.SmsParser;
+import app.uruppika.PayNotif;
+import app.uruppika.SmsParser;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.text.SimpleDateFormat;

@@ -1,4 +1,4 @@
-package app.tillpayday;
+package app.uruppika;
 
 import android.app.PendingIntent;
 import android.content.Intent;
@@ -33,7 +33,7 @@ public final class LeftTile extends TileService {
 
     @Override
     public void onClick() {
-        final Intent i = new Intent(this, MainActivity.class).setAction("app.tillpayday.ADD").putExtra("go", "add");
+        final Intent i = new Intent(this, MainActivity.class).setAction("app.uruppika.ADD").putExtra("go", "add");
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         Runnable go = new Runnable() {
             @Override

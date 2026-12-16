@@ -1,4 +1,4 @@
-package app.tillpayday;
+package app.uruppika;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

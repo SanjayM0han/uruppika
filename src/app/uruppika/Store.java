@@ -1,4 +1,4 @@
-package app.tillpayday;
+package app.uruppika;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;

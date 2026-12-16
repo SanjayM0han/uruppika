@@ -1,4 +1,4 @@
-package app.tillpayday;
+package app.uruppika;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
@@ -27,7 +27,7 @@ final class Alarms {
     }
 
     private static void set(Context c, AlarmManager am, int kind, int hour, int minute) {
-        Intent i = new Intent(c, AlarmReceiver.class).setAction("app.tillpayday.ALARM").putExtra("kind", kind);
+        Intent i = new Intent(c, AlarmReceiver.class).setAction("app.uruppika.ALARM").putExtra("kind", kind);
         PendingIntent pi = PendingIntent.getBroadcast(c, kind, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Calendar cal = Calendar.getInstance();
         cal.set(Calendar.HOUR_OF_DAY, hour);

@@ -1,4 +1,4 @@
-package app.tillpayday;
+package app.uruppika;
 
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;

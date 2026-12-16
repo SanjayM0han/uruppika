@@ -1,4 +1,4 @@
-package app.tillpayday;
+package app.uruppika;
 
 import java.util.Locale;
 import java.util.regex.Matcher;

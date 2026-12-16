@@ -1,4 +1,4 @@
-package app.tillpayday;
+package app.uruppika;
 
 import java.util.ArrayList;
 import java.util.HashSet;

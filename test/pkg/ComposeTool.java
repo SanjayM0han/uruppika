@@ -1,4 +1,4 @@
-package app.tillpayday;
+package app.uruppika;
 
 /** Runs the weekly backup's file builder outside the phone, over a folder of the app's saved files, so the result can be restored in the page test. */
 public class ComposeTool {

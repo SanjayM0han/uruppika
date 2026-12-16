@@ -1,4 +1,4 @@
-package app.tillpayday;
+package app.uruppika;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;

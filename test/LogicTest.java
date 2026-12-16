@@ -1,4 +1,4 @@
-import app.tillpayday.Logic;
+import app.uruppika.Logic;
 
 public class LogicTest {
     static int bad = 0, n = 0;

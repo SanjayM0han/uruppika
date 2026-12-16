@@ -13,7 +13,7 @@ Uruppika asks to read your SMS, so you should not have to take its word for what
 
 - **No internet permission.** `AndroidManifest.xml` lists every permission the app asks for. `android.permission.INTERNET` is
   not one of them, so Android itself stops the app from sending anything anywhere.
-- **What it keeps from a message.** `src/app/tillpayday/SmsParser.java` reads one SMS and returns null for anything that is
+- **What it keeps from a message.** `src/app/uruppika/SmsParser.java` reads one SMS and returns null for anything that is
   not from a business sender or carries no amount, and otherwise what kind of money message it is, with the amount, the account
   or card ending and the place. `SmsReceiver.java` (new messages) and `SmsReader.java` (the inbox scan) keep only those
   results, not the messages themselves.
@@ -26,19 +26,19 @@ The interface is one page, `web/index.html`, shown in a WebView with a little Ja
 | Path | What it is |
 |---|---|
 | `web/index.html` | The whole interface and its logic (source). `tools/assemble.py` adds the font and writes `assets/index.html`. |
-| `src/app/tillpayday/SmsParser.java` | Reads one bank SMS and says what it is. Pure Java, tested on the desktop. |
-| `src/app/tillpayday/Logic.java` | Notification wording, "left today", reminders, the Sunday summary, the low-balance check. Pure Java, tested on the desktop. |
-| `src/app/tillpayday/PayNotif.java` | Reads one payment-app notification and says whether it is a payment. Pure Java, tested on the desktop. |
-| `src/app/tillpayday/NotifListener.java` | Receives notifications once the user allows it, and hands the payment apps' ones to `PayNotif`. |
-| `src/app/tillpayday/Backup.java` | The weekly backup file, written to the chosen folder. |
-| `src/app/tillpayday/Rules.java` | The user's own corrections to how messages are read, applied as messages arrive. Pure Java, tested on the desktop. |
-| `src/app/tillpayday/Crypt.java` | The password on a backup file. Pure Java, tested on the desktop. |
-| `src/app/tillpayday/Sheets.java` | Reads a bank statement file (.xlsx, .xls, an HTML table, text) into rows. Pure Java, tested on the desktop. |
-| `src/app/tillpayday/Pdf.java` | Reads a PDF statement into lines of phrases, with no library. Pure Java, tested on the desktop. |
-| `src/app/tillpayday/Tx.java` | The notifications and the widget in Malayalam, Hindi and Tamil. Pure Java, tested on the desktop. |
+| `src/app/uruppika/SmsParser.java` | Reads one bank SMS and says what it is. Pure Java, tested on the desktop. |
+| `src/app/uruppika/Logic.java` | Notification wording, "left today", reminders, the Sunday summary, the low-balance check. Pure Java, tested on the desktop. |
+| `src/app/uruppika/PayNotif.java` | Reads one payment-app notification and says whether it is a payment. Pure Java, tested on the desktop. |
+| `src/app/uruppika/NotifListener.java` | Receives notifications once the user allows it, and hands the payment apps' ones to `PayNotif`. |
+| `src/app/uruppika/Backup.java` | The weekly backup file, written to the chosen folder. |
+| `src/app/uruppika/Rules.java` | The user's own corrections to how messages are read, applied as messages arrive. Pure Java, tested on the desktop. |
+| `src/app/uruppika/Crypt.java` | The password on a backup file. Pure Java, tested on the desktop. |
+| `src/app/uruppika/Sheets.java` | Reads a bank statement file (.xlsx, .xls, an HTML table, text) into rows. Pure Java, tested on the desktop. |
+| `src/app/uruppika/Pdf.java` | Reads a PDF statement into lines of phrases, with no library. Pure Java, tested on the desktop. |
+| `src/app/uruppika/Tx.java` | The notifications and the widget in Malayalam, Hindi and Tamil. Pure Java, tested on the desktop. |
 | `tools/gen_ml.py`, `tools/lang/` | The wording in each language; the generator writes `web/lang.js`, which `tools/assemble.py` puts in the page. |
 | `web/viewer.html` | The backup viewer for a computer. `tools/assemble.py` puts it inside the page, which saves it as a file. |
-| `src/app/tillpayday/*.java` | The rest: the screen and app lock, the SMS listener, the home-screen widget, alarms, storage, crash notes. |
+| `src/app/uruppika/*.java` | The rest: the screen and app lock, the SMS listener, the home-screen widget, alarms, storage, crash notes. |
 | `signing/` | The key that signs your APK. `build.py` makes one the first time you build. It is not in this repository: see Signing below. |
 | `test/` | Sample bank messages, a pretend inbox, invented starting data (`sample-data.json`), and browser tests that drive the page with a stand-in phone. |
 | `build.py` | Builds and signs the APK without Gradle. |
@@ -64,10 +64,10 @@ For an update, raise `android:versionCode` and `android:versionName` in `Android
 **The Play build.** It is the General build with `assets/store.txt` saying `play`. The app reads that file (`BuildInfo.play`) and
 tells the page (`store` in `info()`), which then leaves out what Google Play does not allow: the website's download page for new
 versions (Settings > Updates, the Tools row, the Ask answer) and Buy me a chai with its UPI code. Shared cards and Share Uruppika
-point to the Play listing instead of the website. Its package name is `app.uruppika` (`PLAY_PACKAGE` in `build.py`), so on a phone
-and in the store it is a separate app from the website build, which stays `app.tillpayday` and keeps updating over old installs.
-`build.py` writes the Play manifest with that name, the classes named in full and the file provider's own address, and the
-shortcuts pointing at it; the Java code stays in `app.tillpayday`. The `.aab` is built without bundletool: the resources are linked a second time in aapt2's protobuf
+point to the Play listing instead of the website. Its package name is `app.uruppika` (`PLAY_PACKAGE` in `build.py`), the same as
+the Java code's, so on a phone and in the store it is a separate app from the website build. That one keeps the install ID it
+has had since 1.0, `app.tillpayday` (`WEBSITE_PACKAGE`), so it keeps updating over old installs: `build.py` writes its manifest
+with that ID, the classes named in full and the file provider's own address, and the shortcuts pointing at it. The `.aab` is built without bundletool: the resources are linked a second time in aapt2's protobuf
 format (with the same resource ids), laid out as bundletool's base module, given a `BundleConfig.pb` naming bundletool 1.18.3,
 and signed as a JAR with the key in `signing/`, which is then the upload key. The app targets Android 16 (API 36) because Play
 requires it for new apps; it still runs from Android 8 (API 26).
@@ -75,15 +75,15 @@ requires it for new apps; it still runs from Android 8 (API 26).
 ## Test
 
 ```
-javac --release 8 -d build/jvm src/app/tillpayday/SmsParser.java src/app/tillpayday/Logic.java src/app/tillpayday/PayNotif.java src/app/tillpayday/Tx.java \
-      src/app/tillpayday/Rules.java src/app/tillpayday/Crypt.java src/app/tillpayday/Sheets.java src/app/tillpayday/Pdf.java test/*.java
+javac --release 8 -d build/jvm src/app/uruppika/SmsParser.java src/app/uruppika/Logic.java src/app/uruppika/PayNotif.java src/app/uruppika/Tx.java \
+      src/app/uruppika/Rules.java src/app/uruppika/Crypt.java src/app/uruppika/Sheets.java src/app/uruppika/Pdf.java test/*.java
 java -cp build/jvm ParserTest test/sms-cases.txt      # 132 sample bank messages
 java -cp build/jvm LogicTest                          # notification and reminder wording
 java -cp build/jvm ExtraTest                          # balances, payment-app notifications, Sunday summary, low balance, statement files
 for f in inbox inbox-later inbox-13 inbox-13b inbox-13c inbox-14 inbox-15 inbox-15b inbox-15c inbox-16 inbox-17 inbox-17b inbox-18 inbox-18b inbox-19; do java -cp build/jvm ScanSim test/$f.txt > build/$f.json; done
 for f in stmt.xlsx stmt.xls stmt.csv table.xls; do java -cp build/jvm StmtSim test/files/$f > build/stmt-${f/./-}.json; done   # statement files as the phone reads them
-javac --release 8 -cp ../android-tools/android-33.jar -d build/jvm2 src/app/tillpayday/Store.java src/app/tillpayday/Backup.java \
-      src/app/tillpayday/Logic.java src/app/tillpayday/SmsParser.java src/app/tillpayday/Crypt.java test/pkg/ComposeTool.java   # lets the page test restore a weekly backup file
+javac --release 8 -cp ../android-tools/android-33.jar -d build/jvm2 src/app/uruppika/Store.java src/app/uruppika/Backup.java \
+      src/app/uruppika/Logic.java src/app/uruppika/SmsParser.java src/app/uruppika/Crypt.java test/pkg/ComposeTool.java   # lets the page test restore a weekly backup file
 node test/web-test.js                                 # the page, with a stand-in phone (needs Playwright)
 node test/cur-test.js                                 # currencies, a second currency and money sent home
 node test/v120-test.js                                # sums, sub-categories, splits, repeating spends, money I owe, the month view and reports

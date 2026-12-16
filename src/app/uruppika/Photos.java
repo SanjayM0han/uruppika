@@ -1,4 +1,4 @@
-package app.tillpayday;
+package app.uruppika;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;

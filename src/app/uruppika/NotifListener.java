@@ -1,4 +1,4 @@
-package app.tillpayday;
+package app.uruppika;
 
 import android.app.Notification;
 import android.os.Bundle;

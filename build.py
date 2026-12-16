@@ -10,9 +10,10 @@ and Python's `cryptography` package for signing.
 Steps: pack resources -> compile Java -> convert to dex -> zip (aligned) -> sign (APK Signature Scheme v2).
 
 Flavours: general (for sharing), personal (with personal/seed.json as starter data) and play (for Google Play: no website
-updates and no Buy me a chai, marked by assets/store.txt). The play flavour has its own package name (PLAY_PACKAGE), so it is
-a separate app on the phone and in the store, and it also makes an Android App Bundle (.aab) for the Play Console, in the
-format bundletool writes, signed with the same key as a JAR (the upload key).
+updates and no Buy me a chai, marked by assets/store.txt). The code is in app.uruppika, which is also the Play build's name on
+the phone and in the store (PLAY_PACKAGE). The general and personal builds keep the install ID they have had since 1.0
+(WEBSITE_PACKAGE), so updates install over old copies. The play flavour also makes an Android App Bundle (.aab) for the Play
+Console, in the format bundletool writes, signed with the same key as a JAR (the upload key).
 """
 import base64
 import datetime
@@ -33,7 +34,8 @@ DX_JAR = os.path.join(TOOLS, 'dx.jar')
 BUILD = os.path.join(HERE, 'build')
 OUT = os.path.join(HERE, 'dist')
 MIN_SDK = '26'
-PLAY_PACKAGE = 'app.uruppika'   # the Play build's name on the phone and in the store; the other builds keep the manifest's
+PLAY_PACKAGE = 'app.uruppika'      # the Play build's name on the phone and in the store, and the Java package
+WEBSITE_PACKAGE = 'app.tillpayday'  # the install ID of the website and Personal builds since 1.0: kept, so updates install over old copies
 
 
 def run(cmd, **kw):
@@ -178,33 +180,36 @@ def build_bundle(assets, res_zip, ids, dex, out, key, cert, manifest):
     sign_jar(files, out, key, cert)
 
 
-def play_sources():
-    """The manifest and resources for the Play build: the same files, with the package name changed wherever it is written out.
-    The Java classes stay in their own package, so the manifest names them in full. Returns (manifest, res folder, Java package)."""
+def website_sources():
+    """The manifest and resources for the website and Personal builds: the same files, with the install ID they have had since 1.0
+    (WEBSITE_PACKAGE) wherever the package name is written out. The Java classes stay in app.uruppika, so the manifest names
+    them in full. Returns (manifest, res folder)."""
     text = open(os.path.join(HERE, 'AndroidManifest.xml'), encoding='utf-8').read()
     pkg = text.split('package="')[1].split('"')[0]
-    d = os.path.join(BUILD, 'play')
+    if pkg != PLAY_PACKAGE:
+        sys.exit('FAILED: the manifest should name the package %s, not %s' % (PLAY_PACKAGE, pkg))
+    d = os.path.join(BUILD, 'website')
     shutil.rmtree(d, ignore_errors=True)
     shutil.copytree(os.path.join(HERE, 'res'), os.path.join(d, 'res'))
 
     def swap(s, old, new, n, what):
         if s.count(old) != n:
-            sys.exit('FAILED: the Play build expected %d of %s in %s, found %d' % (n, old, what, s.count(old)))
+            sys.exit('FAILED: the website build expected %d of %s in %s, found %d' % (n, old, what, s.count(old)))
         return s.replace(old, new)
     names = text.count('android:name=".')
     if names < 8:
-        sys.exit('FAILED: the Play build found too few components in the manifest')
-    text = swap(text, 'package="%s"' % pkg, 'package="%s"' % PLAY_PACKAGE, 1, 'the manifest')
+        sys.exit('FAILED: the website build found too few components in the manifest')
+    text = swap(text, 'package="%s"' % pkg, 'package="%s"' % WEBSITE_PACKAGE, 1, 'the manifest')
     text = text.replace('android:name=".', 'android:name="%s.' % pkg)
-    text = swap(text, 'android:authorities="%s.files"' % pkg, 'android:authorities="%s.files"' % PLAY_PACKAGE, 1, 'the manifest')
+    text = swap(text, 'android:authorities="%s.files"' % pkg, 'android:authorities="%s.files"' % WEBSITE_PACKAGE, 1, 'the manifest')
     manifest = os.path.join(d, 'AndroidManifest.xml')
     with open(manifest, 'w', encoding='utf-8') as f:
         f.write(text)
     sc = os.path.join(d, 'res', 'xml', 'shortcuts.xml')
-    s = swap(open(sc, encoding='utf-8').read(), 'android:targetPackage="%s"' % pkg, 'android:targetPackage="%s"' % PLAY_PACKAGE, 2, 'shortcuts.xml')
+    s = swap(open(sc, encoding='utf-8').read(), 'android:targetPackage="%s"' % pkg, 'android:targetPackage="%s"' % WEBSITE_PACKAGE, 2, 'shortcuts.xml')
     with open(sc, 'w', encoding='utf-8') as f:
         f.write(s)
-    return manifest, os.path.join(d, 'res'), pkg
+    return manifest, os.path.join(d, 'res')
 
 
 def load_or_make_key():
@@ -261,10 +266,10 @@ def main(flavor='general'):
         with open(os.path.join(assets, 'store.txt'), 'w') as f:
             f.write('play\n')
 
-    manifest, res_dir, custom = os.path.join(HERE, 'AndroidManifest.xml'), os.path.join(HERE, 'res'), []
-    if flavor == 'play':
-        manifest, res_dir, java_pkg = play_sources()
-        custom = ['--custom-package', java_pkg]   # R.java stays where the Java code looks for it
+    manifest, res_dir = os.path.join(HERE, 'AndroidManifest.xml'), os.path.join(HERE, 'res')
+    if flavor != 'play':
+        manifest, res_dir = website_sources()
+    custom = ['--custom-package', PLAY_PACKAGE]   # R.java goes where the Java code looks for it, in app.uruppika
 
     print('1/5 resources (' + flavor + ')')
     res_zip = os.path.join(BUILD, 'res.zip')

@@ -1,4 +1,4 @@
-package app.tillpayday;
+package app.uruppika;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;

@@ -2,6 +2,13 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## Not released yet
+
+- **The code is in `app.uruppika`** (`src/app/uruppika/`), and the app's own actions are named `app.uruppika.*`. The website
+  and Personal builds keep their install ID, `app.tillpayday` (`WEBSITE_PACKAGE` in `build.py`), so updates still install over
+  old copies and keep their data. Because the classes moved, anyone who added the home-screen widget or the quick-settings tile,
+  or allowed reading bank and payment app alerts, sets that up again once after updating.
+
 ## New in 1.34
 
 - **Privacy policy** in About and support (`privacySheet()`): what Uruppika reads, what it keeps and what never leaves the

@@ -749,7 +749,7 @@ const notSpend = it => !!it.h || (it.o && it.x !== 'manual');
 const lc1 = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 
 /* ---------- state ---------- */
-const LS = 'tillpayday.v1';
+const LS = 'uruppika.v1';
 function defAuto(){ return {on:1, hold:1000, nSpend:1, nDue:1, nNudge:1, nBal:1, nWeek:1, asked:0}; }
 function defCore(){ return {v:3, salary:0, payday:1, daily:200, cycles:{}, bills:[], goals:[], cards:[], checkins:{}, auto:defAuto(), smsTs:0, smsSkip:[], smsDone:[], learn:{}, cpay:[], sal:null, rules:[],
   cats:[], caps:{}, cash:{base:0, at:0}, accts:{}, wallets:[], acct:'', lang:'en', nf:{on:0}, inc:[], credits:[], subsHide:[], trash:[], kw:{}, seen:[], updatedAt:0,

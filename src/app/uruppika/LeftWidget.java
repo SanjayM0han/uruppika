@@ -1,4 +1,4 @@
-package app.tillpayday;
+package app.uruppika;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -37,10 +37,10 @@ public final class LeftWidget extends AppWidgetProvider {
             v.setTextViewText(R.id.w_amount, s.hide ? t[0].replaceAll("[0-9][0-9,.]*", "\u2022\u2022\u2022") : Tx.say(s, t[0]));
             v.setTextViewText(R.id.w_label, Tx.say(s, t[1]));
             v.setTextColor(R.id.w_amount, "1".equals(t[2]) ? 0xFFFF9A8F : 0xFFFFFFFF);
-            Intent open = new Intent(c, MainActivity.class).setAction("app.tillpayday.OPEN");
+            Intent open = new Intent(c, MainActivity.class).setAction("app.uruppika.OPEN");
             open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             v.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-            Intent cash = new Intent(c, MainActivity.class).setAction("app.tillpayday.CASH").putExtra("go", "cash");
+            Intent cash = new Intent(c, MainActivity.class).setAction("app.uruppika.CASH").putExtra("go", "cash");
             cash.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             v.setOnClickPendingIntent(R.id.w_cash, PendingIntent.getActivity(c, 1, cash, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             for (int id : ids) m.updateAppWidget(id, v);

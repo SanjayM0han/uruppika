@@ -535,7 +535,7 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   const files = await page.evaluate(() => window.__st.files);
   for (const n in files) fs.writeFileSync(path.join(hdir, 'data', n), files[n]);
   const env = Object.assign({}, process.env); delete env.JAVA_TOOL_OPTIONS;
-  const made = execFileSync('java', ['-cp', path.join(ROOT, 'build', 'jvm2') + ':' + path.join(ROOT, '..', 'android-tools', 'android-33.jar'), 'app.tillpayday.ComposeTool', hdir, '1796205000000'], { env, maxBuffer: 64 * 1024 * 1024 }).toString('utf8');
+  const made = execFileSync('java', ['-cp', path.join(ROOT, 'build', 'jvm2') + ':' + path.join(ROOT, '..', 'android-tools', 'android-33.jar'), 'app.uruppika.ComposeTool', hdir, '1796205000000'], { env, maxBuffer: 64 * 1024 * 1024 }).toString('utf8');
   let auto = null; try { auto = JSON.parse(made); } catch (e) {}
   const live = await core(page);
   ok(auto && auto.app === 'till-payday' && auto.auto === 1 && Object.keys(auto.months).sort().join() === '2026-10,2026-11,2026-12' && auto.core.cats.length === 1 && auto.months['2026-12'].items.length === (await dec(page)).length && !('week' in auto) && JSON.stringify(auto.core.bills) === JSON.stringify(live.bills), 'the phone builds a complete backup file from the saved data', auto && Object.keys(auto.months));

@@ -1,4 +1,4 @@
-package app.tillpayday;
+package app.uruppika;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -54,7 +54,7 @@ final class Notif {
             Logic.Status st = Logic.Status.parse(store.read("status.txt"));
             String[] w = Logic.widgetText(st, store.read("pending.txt"), Logic.day(System.currentTimeMillis()));
             String title = st.daily <= 0 ? Tx.say(st, "Open the app to set a daily limit") : st.hide ? "Uruppika" : Tx.say(st, w[0] + ("1".equals(w[2]) ? " over today" : " left today"));
-            Intent open = new Intent(c, MainActivity.class).setAction("app.tillpayday.ADD").putExtra("go", "add");
+            Intent open = new Intent(c, MainActivity.class).setAction("app.uruppika.ADD").putExtra("go", "add");
             open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent pi = PendingIntent.getActivity(c, 6, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification n = new Notification.Builder(c, LEFT).setSmallIcon(R.drawable.ic_stat).setColor(0xFF1A1F4B)
@@ -92,7 +92,7 @@ final class Notif {
             Logic.Status st = Logic.Status.parse(new Store(c.getFilesDir()).read("status.txt"));
             title = Tx.say(st, title);
             text = Tx.say(st, text);
-            Intent open = new Intent(c, MainActivity.class).setAction("app.tillpayday.OPEN");
+            Intent open = new Intent(c, MainActivity.class).setAction("app.uruppika.OPEN");
             open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             PendingIntent pi = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification.Builder b = new Notification.Builder(c, channel)
@@ -108,7 +108,7 @@ final class Notif {
                 int k = 0;
                 for (String[] cat : st.cats) {
                     if (k >= 3) break;
-                    Intent i = new Intent(c, CatReceiver.class).setAction("app.tillpayday.CAT" + k)
+                    Intent i = new Intent(c, CatReceiver.class).setAction("app.uruppika.CAT" + k)
                         .putExtra("ts", ts).putExtra("a", SmsParser.num(amount)).putExtra("c", cat[0]).putExtra("n", cat[1]);
                     PendingIntent p = PendingIntent.getBroadcast(c, 100 + k, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                     b.addAction(new Notification.Action.Builder((android.graphics.drawable.Icon) null, cat[1], p).build());

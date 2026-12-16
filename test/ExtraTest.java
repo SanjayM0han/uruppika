@@ -1,11 +1,11 @@
-import app.tillpayday.Logic;
-import app.tillpayday.PayNotif;
-import app.tillpayday.SmsParser;
+import app.uruppika.Logic;
+import app.uruppika.PayNotif;
+import app.uruppika.SmsParser;
 
 /** Checks for what version 1.3 added: balances and payers in bank SMS, payment-app notifications, pairing, the weekly summary and the low-balance warning. */
 public class ExtraTest {
     static int bad = 0, n = 0;
-    static String pdf(String name, String word) throws Exception { return app.tillpayday.Pdf.read(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/" + name + ".pdf")), word); }
+    static String pdf(String name, String word) throws Exception { return app.uruppika.Pdf.read(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/" + name + ".pdf")), word); }
     static int count(String s, String what) { int k = 0; for (int i = s.indexOf(what); i >= 0; i = s.indexOf(what, i + 1)) k++; return k; }
     static void eq(String label, Object got, Object want) { n++; if (!String.valueOf(got).equals(String.valueOf(want))) { bad++; System.out.println("FAIL " + label + ": got [" + got + "] want [" + want + "]"); } }
     static SmsParser.Txn sms(String from, String body) { return SmsParser.parse(from, body, 1796100000000L); }
@@ -264,35 +264,35 @@ public class ExtraTest {
         // ---- the app's own notifications, in Malayalam when the app is
         Logic.Status mlS = Logic.Status.parse("lang=ml\ndaily=250\n"), enS = Logic.Status.parse("daily=250\n");
         eq("language of the status", mlS.lang + "," + enS.lang + "," + Logic.Status.parse("lang=xx\n").lang, "ml,en,en");
-        eq("english stays english", app.tillpayday.Tx.say(enS, "₹220 left today"), "₹220 left today");
-        eq("left today", app.tillpayday.Tx.say(mlS, "₹220 left today"), "ഇന്ന് ₹220 ബാക്കി");
-        eq("left today in dirhams", app.tillpayday.Tx.say(mlS, "AED\u00a037.50 left today"), "ഇന്ന് AED\u00a037.50 ബാക്കി");
-        eq("logged in dollars", app.tillpayday.Tx.say(mlS, "$12.50 to Cafe logged"), "$12.50 · Cafe ചേർത്തു");
-        eq("over today", app.tillpayday.Tx.ml("₹1,229.50 over today"), "ഇന്നത്തെ പരിധി ₹1,229.50 കടന്നു");
+        eq("english stays english", app.uruppika.Tx.say(enS, "₹220 left today"), "₹220 left today");
+        eq("left today", app.uruppika.Tx.say(mlS, "₹220 left today"), "ഇന്ന് ₹220 ബാക്കി");
+        eq("left today in dirhams", app.uruppika.Tx.say(mlS, "AED\u00a037.50 left today"), "ഇന്ന് AED\u00a037.50 ബാക്കി");
+        eq("logged in dollars", app.uruppika.Tx.say(mlS, "$12.50 to Cafe logged"), "$12.50 · Cafe ചേർത്തു");
+        eq("over today", app.uruppika.Tx.ml("₹1,229.50 over today"), "ഇന്നത്തെ പരിധി ₹1,229.50 കടന്നു");
         String[] sn = Logic.spendNote(Logic.Status.parse("day=2026-12-02\ndaily=250\nspent=10\nhold=1000\n"), "", "2026-12-02", 20, "Sree Tea Stall", 0, "YONO SBI");
-        eq("a real spend note, title", app.tillpayday.Tx.ml(sn[0]), "ഇന്ന് ₹240 ബാക്കി");
-        eq("a real spend note, text", app.tillpayday.Tx.ml(sn[1]), "₹20 · Sree Tea Stall, YONO SBI-ൽ നിന്ന് ചേർത്തു.");
+        eq("a real spend note, title", app.uruppika.Tx.ml(sn[0]), "ഇന്ന് ₹240 ബാക്കി");
+        eq("a real spend note, text", app.uruppika.Tx.ml(sn[1]), "₹20 · Sree Tea Stall, YONO SBI-ൽ നിന്ന് ചേർത്തു.");
         String[] hn = Logic.spendNote(Logic.Status.parse("daily=250\nhold=1000\n"), (now - 1000) + "|1500|1|Vishnu P|s\n" + now + "|2500||1|s\n", "2026-12-02", 1500, "Vishnu P", 1);
-        eq("one that waits, title", app.tillpayday.Tx.ml(hn[0]), "₹1,500 · Vishnu P. ഇത് എന്തായിരുന്നു?");
-        eq("one that waits, text", app.tillpayday.Tx.ml(hn[1]).endsWith("ചെലവോ ബില്ലോ ട്രാൻസ്ഫറോ എന്ന് പറയാൻ ടാപ്പ് ചെയ്യൂ."), true);
-        eq("kept out", app.tillpayday.Tx.ml(Logic.spendNote(enS, "", "2026-12-02", 6000, "Landlord", 2)[0]) + "|" + app.tillpayday.Tx.ml(Logic.spendNote(enS, "", "2026-12-02", 6000, "Landlord", 2)[1]), "₹6,000 · Landlord കുറിച്ചു|കഴിഞ്ഞ തവണത്തെപ്പോലെ ദിവസ പരിധിയിൽ കൂട്ടിയിട്ടില്ല.");
-        eq("withdrawal", app.tillpayday.Tx.ml("₹2,000 withdrawn. Count it as spending?"), "₹2,000 പിൻവലിച്ചു. ചെലവായി കൂട്ടണോ?");
+        eq("one that waits, title", app.uruppika.Tx.ml(hn[0]), "₹1,500 · Vishnu P. ഇത് എന്തായിരുന്നു?");
+        eq("one that waits, text", app.uruppika.Tx.ml(hn[1]).endsWith("ചെലവോ ബില്ലോ ട്രാൻസ്ഫറോ എന്ന് പറയാൻ ടാപ്പ് ചെയ്യൂ."), true);
+        eq("kept out", app.uruppika.Tx.ml(Logic.spendNote(enS, "", "2026-12-02", 6000, "Landlord", 2)[0]) + "|" + app.uruppika.Tx.ml(Logic.spendNote(enS, "", "2026-12-02", 6000, "Landlord", 2)[1]), "₹6,000 · Landlord കുറിച്ചു|കഴിഞ്ഞ തവണത്തെപ്പോലെ ദിവസ പരിധിയിൽ കൂട്ടിയിട്ടില്ല.");
+        eq("withdrawal", app.uruppika.Tx.ml("₹2,000 withdrawn. Count it as spending?"), "₹2,000 പിൻവലിച്ചു. ചെലവായി കൂട്ടണോ?");
         String[] dn = Logic.dueNote(Logic.Status.parse("due=2026-12-01|3800|Personal loan\ndue=2026-12-02|6000|Rent\ndue=2026-12-03|499|Netflix\n"), "2026-12-02", "2026-12-03");
-        eq("morning reminder, title", app.tillpayday.Tx.ml(dn[0]), "Personal loan ₹3,800: അടയ്ക്കാൻ വൈകി");
-        eq("morning reminder, text", app.tillpayday.Tx.ml(dn[1]), "വൈകിയത്: Personal loan ₹3,800. ഇന്ന്: Rent ₹6,000. നാളെ: Netflix ₹499.");
-        eq("several due", app.tillpayday.Tx.ml("3 bills are due today"), "3 ബില്ലുകൾ ഇന്ന് അടയ്ക്കണം");
-        eq("nudge", app.tillpayday.Tx.ml("Nothing logged today") + "|" + app.tillpayday.Tx.ml("Add any cash spends, or mark it a no-spend day to keep your streak.").startsWith("ക്യാഷ് ചെലവുകൾ"), "ഇന്ന് ഒന്നും ചേർത്തിട്ടില്ല|true");
-        eq("low balance", app.tillpayday.Tx.ml("Account 1234 has ₹3,200, ₹3,800 is due by 5 Dec") + "|" + app.tillpayday.Tx.ml("Personal loan ₹3,800. Short by ₹600."), "അക്കൗണ്ട് 1234: ₹3,200 മാത്രം; 5 Dec-നകം ₹3,800 അടയ്ക്കണം|Personal loan ₹3,800. ₹600 കുറവ്.");
-        eq("week", app.tillpayday.Tx.ml("This week: ₹2,340 across 14 spends") + "|" + app.tillpayday.Tx.ml("Most went to Food ₹900, Travel ₹600, Tea ₹240. ₹120 less than last week."), "ഈ ആഴ്ച: ₹2,340, 14 ചെലവുകൾ|കൂടുതൽ പോയത്: Food ₹900, Travel ₹600, Tea ₹240. കഴിഞ്ഞ ആഴ്ചയേക്കാൾ ₹120 കുറവ്.");
+        eq("morning reminder, title", app.uruppika.Tx.ml(dn[0]), "Personal loan ₹3,800: അടയ്ക്കാൻ വൈകി");
+        eq("morning reminder, text", app.uruppika.Tx.ml(dn[1]), "വൈകിയത്: Personal loan ₹3,800. ഇന്ന്: Rent ₹6,000. നാളെ: Netflix ₹499.");
+        eq("several due", app.uruppika.Tx.ml("3 bills are due today"), "3 ബില്ലുകൾ ഇന്ന് അടയ്ക്കണം");
+        eq("nudge", app.uruppika.Tx.ml("Nothing logged today") + "|" + app.uruppika.Tx.ml("Add any cash spends, or mark it a no-spend day to keep your streak.").startsWith("ക്യാഷ് ചെലവുകൾ"), "ഇന്ന് ഒന്നും ചേർത്തിട്ടില്ല|true");
+        eq("low balance", app.uruppika.Tx.ml("Account 1234 has ₹3,200, ₹3,800 is due by 5 Dec") + "|" + app.uruppika.Tx.ml("Personal loan ₹3,800. Short by ₹600."), "അക്കൗണ്ട് 1234: ₹3,200 മാത്രം; 5 Dec-നകം ₹3,800 അടയ്ക്കണം|Personal loan ₹3,800. ₹600 കുറവ്.");
+        eq("week", app.uruppika.Tx.ml("This week: ₹2,340 across 14 spends") + "|" + app.uruppika.Tx.ml("Most went to Food ₹900, Travel ₹600, Tea ₹240. ₹120 less than last week."), "ഈ ആഴ്ച: ₹2,340, 14 ചെലവുകൾ|കൂടുതൽ പോയത്: Food ₹900, Travel ₹600, Tea ₹240. കഴിഞ്ഞ ആഴ്ചയേക്കാൾ ₹120 കുറവ്.");
         String[] wt = Logic.widgetText(Logic.Status.parse("day=2026-12-02\ndaily=250\nspent=10\nhold=1000\n"), now + "|1500|1|Vishnu P|s\n", "2026-12-02");
-        eq("widget", app.tillpayday.Tx.ml(wt[0]) + "|" + app.tillpayday.Tx.ml(wt[1]), "₹240|ഇന്ന് ബാക്കി · 1 തരംതിരിക്കാൻ");
-        eq("widget with no limit", app.tillpayday.Tx.ml("Open the app") + "|" + app.tillpayday.Tx.ml("to set a daily limit"), "ആപ്പ് തുറക്കൂ|ദിവസ പരിധി വയ്ക്കാൻ");
-        eq("unknown text is left alone", app.tillpayday.Tx.ml("uruppika-auto-2026-12-02.json could not be written"), "uruppika-auto-2026-12-02.json could not be written");
+        eq("widget", app.uruppika.Tx.ml(wt[0]) + "|" + app.uruppika.Tx.ml(wt[1]), "₹240|ഇന്ന് ബാക്കി · 1 തരംതിരിക്കാൻ");
+        eq("widget with no limit", app.uruppika.Tx.ml("Open the app") + "|" + app.uruppika.Tx.ml("to set a daily limit"), "ആപ്പ് തുറക്കൂ|ദിവസ പരിധി വയ്ക്കാൻ");
+        eq("unknown text is left alone", app.uruppika.Tx.ml("uruppika-auto-2026-12-02.json could not be written"), "uruppika-auto-2026-12-02.json could not be written");
 
         // ---- 1.29: the same notifications in Hindi and in Tamil
         Logic.Status hiS = Logic.Status.parse("lang=hi\ndaily=250\n"), taS = Logic.Status.parse("lang=ta\ndaily=250\n");
         eq("Hindi and Tamil are languages of the status", hiS.lang + "," + taS.lang, "hi,ta");
-        int[] txn = app.tillpayday.Tx.counts();
+        int[] txn = app.uruppika.Tx.counts();
         eq("each language has wording for every notification", txn[0] + "," + txn[1] + "," + txn[2], "69,69,69");
         String[] every = {
             "₹220 left today",
@@ -372,7 +372,7 @@ public class ExtraTest {
             Logic.Status lst = li == 0 ? hiS : taS;
             java.util.HashSet<String> outs = new java.util.HashSet<String>();
             for (String en : every) {
-                String o = app.tillpayday.Tx.say(lst, en);
+                String o = app.uruppika.Tx.say(lst, en);
                 boolean script = false;
                 for (int ci = 0; ci < o.length(); ci++) { char ch = o.charAt(ci); if (li == 0 ? (ch >= 0x0900 && ch <= 0x097F) : (ch >= 0x0B80 && ch <= 0x0BFF)) script = true; }
                 String bare = o.replaceAll(keepRe, "");   // a line that is only a figure and a name has no words to put in the language
@@ -383,21 +383,21 @@ public class ExtraTest {
             }
         }
         eq("all 69, in both: nothing left in English, no figure lost, no two alike", left + "," + lost + "," + same + " " + firstBad, "0,0,0 ");
-        eq("hi left today", app.tillpayday.Tx.say(hiS, "₹220 left today"), "₹220 आज बाकी");
-        eq("ta left today", app.tillpayday.Tx.say(taS, "₹220 left today"), "இன்று ₹220 மீதம்");
-        eq("hi in dirhams", app.tillpayday.Tx.say(hiS, "AED\u00a037.50 left today"), "AED\u00a037.50 आज बाकी");
-        eq("hi a real spend note", app.tillpayday.Tx.say(hiS, sn[0]) + "|" + app.tillpayday.Tx.say(hiS, sn[1]), "₹240 आज बाकी|₹20 · Sree Tea Stall, YONO SBI से दर्ज हुआ।");
-        eq("ta a real spend note", app.tillpayday.Tx.say(taS, sn[0]) + "|" + app.tillpayday.Tx.say(taS, sn[1]), "இன்று ₹240 மீதம்|₹20 · Sree Tea Stall, YONO SBI-இலிருந்து பதிவானது.");
-        eq("hi one that waits", app.tillpayday.Tx.say(hiS, hn[0]), "₹1,500 · Vishnu P। यह क्या था?");
-        eq("ta one that waits", app.tillpayday.Tx.say(taS, hn[0]), "₹1,500 · Vishnu P. இது என்ன?");
-        eq("hi morning reminder", app.tillpayday.Tx.say(hiS, dn[0]) + "|" + app.tillpayday.Tx.say(hiS, dn[1]), "Personal loan ₹3,800: देर हो चुकी है|देर हो चुकी: Personal loan ₹3,800. आज: Rent ₹6,000. कल: Netflix ₹499.");
-        eq("ta morning reminder", app.tillpayday.Tx.say(taS, dn[0]) + "|" + app.tillpayday.Tx.say(taS, dn[1]), "Personal loan ₹3,800: தாமதமாகிவிட்டது|தாமதம்: Personal loan ₹3,800. இன்று: Rent ₹6,000. நாளை: Netflix ₹499.");
-        eq("hi widget", app.tillpayday.Tx.say(hiS, wt[0]) + "|" + app.tillpayday.Tx.say(hiS, wt[1]), "₹240|आज बाकी · 1 छाँटने हैं");
-        eq("ta widget", app.tillpayday.Tx.say(taS, wt[0]) + "|" + app.tillpayday.Tx.say(taS, wt[1]), "₹240|இன்று மீதம் · 1 வகைப்படுத்த");
-        eq("hi a date in a notification", app.tillpayday.Tx.say(hiS, "₹199 for Netflix will be taken on 5 Dec") + "|" + app.tillpayday.Tx.say(hiS, "Payday was Tue 1 Dec. Nothing that looks like your salary has come in."), "₹199 · Netflix: 5 दिसं को खाते से कटेगा|सैलरी का दिन 1 दिसं, मंगल था। सैलरी जैसा कुछ नहीं आया।");
-        eq("ta a date in a notification", app.tillpayday.Tx.say(taS, "₹199 for Netflix will be taken on 5 Dec") + "|" + app.tillpayday.Tx.say(taS, "Account 1234 has ₹3,200, ₹3,800 is due by 5 Dec"), "₹199 · Netflix: 5 டிச அன்று கணக்கிலிருந்து எடுக்கப்படும்|கணக்கு 1234: ₹3,200 உள்ளது, 5 டிச-க்குள் ₹3,800 செலுத்த வேண்டும்");
-        eq("hi and ta leave what they do not know alone", app.tillpayday.Tx.say(hiS, "uruppika-auto-2026-12-02.json could not be written") + "|" + app.tillpayday.Tx.say(taS, "uruppika-auto-2026-12-02.json could not be written"), "uruppika-auto-2026-12-02.json could not be written|uruppika-auto-2026-12-02.json could not be written");
-        eq("Malayalam is as it was", app.tillpayday.Tx.say(mlS, "₹199 for Netflix will be taken on 5 Dec"), app.tillpayday.Tx.ml("₹199 for Netflix will be taken on 5 Dec"));
+        eq("hi left today", app.uruppika.Tx.say(hiS, "₹220 left today"), "₹220 आज बाकी");
+        eq("ta left today", app.uruppika.Tx.say(taS, "₹220 left today"), "இன்று ₹220 மீதம்");
+        eq("hi in dirhams", app.uruppika.Tx.say(hiS, "AED\u00a037.50 left today"), "AED\u00a037.50 आज बाकी");
+        eq("hi a real spend note", app.uruppika.Tx.say(hiS, sn[0]) + "|" + app.uruppika.Tx.say(hiS, sn[1]), "₹240 आज बाकी|₹20 · Sree Tea Stall, YONO SBI से दर्ज हुआ।");
+        eq("ta a real spend note", app.uruppika.Tx.say(taS, sn[0]) + "|" + app.uruppika.Tx.say(taS, sn[1]), "இன்று ₹240 மீதம்|₹20 · Sree Tea Stall, YONO SBI-இலிருந்து பதிவானது.");
+        eq("hi one that waits", app.uruppika.Tx.say(hiS, hn[0]), "₹1,500 · Vishnu P। यह क्या था?");
+        eq("ta one that waits", app.uruppika.Tx.say(taS, hn[0]), "₹1,500 · Vishnu P. இது என்ன?");
+        eq("hi morning reminder", app.uruppika.Tx.say(hiS, dn[0]) + "|" + app.uruppika.Tx.say(hiS, dn[1]), "Personal loan ₹3,800: देर हो चुकी है|देर हो चुकी: Personal loan ₹3,800. आज: Rent ₹6,000. कल: Netflix ₹499.");
+        eq("ta morning reminder", app.uruppika.Tx.say(taS, dn[0]) + "|" + app.uruppika.Tx.say(taS, dn[1]), "Personal loan ₹3,800: தாமதமாகிவிட்டது|தாமதம்: Personal loan ₹3,800. இன்று: Rent ₹6,000. நாளை: Netflix ₹499.");
+        eq("hi widget", app.uruppika.Tx.say(hiS, wt[0]) + "|" + app.uruppika.Tx.say(hiS, wt[1]), "₹240|आज बाकी · 1 छाँटने हैं");
+        eq("ta widget", app.uruppika.Tx.say(taS, wt[0]) + "|" + app.uruppika.Tx.say(taS, wt[1]), "₹240|இன்று மீதம் · 1 வகைப்படுத்த");
+        eq("hi a date in a notification", app.uruppika.Tx.say(hiS, "₹199 for Netflix will be taken on 5 Dec") + "|" + app.uruppika.Tx.say(hiS, "Payday was Tue 1 Dec. Nothing that looks like your salary has come in."), "₹199 · Netflix: 5 दिसं को खाते से कटेगा|सैलरी का दिन 1 दिसं, मंगल था। सैलरी जैसा कुछ नहीं आया।");
+        eq("ta a date in a notification", app.uruppika.Tx.say(taS, "₹199 for Netflix will be taken on 5 Dec") + "|" + app.uruppika.Tx.say(taS, "Account 1234 has ₹3,200, ₹3,800 is due by 5 Dec"), "₹199 · Netflix: 5 டிச அன்று கணக்கிலிருந்து எடுக்கப்படும்|கணக்கு 1234: ₹3,200 உள்ளது, 5 டிச-க்குள் ₹3,800 செலுத்த வேண்டும்");
+        eq("hi and ta leave what they do not know alone", app.uruppika.Tx.say(hiS, "uruppika-auto-2026-12-02.json could not be written") + "|" + app.uruppika.Tx.say(taS, "uruppika-auto-2026-12-02.json could not be written"), "uruppika-auto-2026-12-02.json could not be written|uruppika-auto-2026-12-02.json could not be written");
+        eq("Malayalam is as it was", app.uruppika.Tx.say(mlS, "₹199 for Netflix will be taken on 5 Dec"), app.uruppika.Tx.ml("₹199 for Netflix will be taken on 5 Dec"));
 
         // ---- 1.14: what the reader marks on a message
         SmsParser.Txn fee1 = sms("VM-SBICRD", "Late payment fee of Rs.500.00 plus GST has been levied on your SBI Card ending 5678.");
@@ -435,7 +435,7 @@ public class ExtraTest {
         an = Logic.alertNote(as, fxm, "");
         eq("foreign money, told", an[0] + "|" + an[1], "USD 9.99 at Spotify|Open Uruppika to say what it was in rupees.");
         eq("an ordinary spend has no such note", Logic.alertNote(as, sms("JD-SBIUPI", "Dear UPI user A/C X1234 debited by 60.0 on date 02Dec26 trf to SREE TEA STALL Refno 633612350001. -SBI"), "") == null, true);
-        eq("in Malayalam", app.tillpayday.Tx.ml("₹199 for Netflix will be taken on 5 Dec") + "|" + app.tillpayday.Tx.ml("₹3,200 to Bajaj Finance did not go through") + "|" + app.tillpayday.Tx.ml("Low balance: ₹412.5"),
+        eq("in Malayalam", app.uruppika.Tx.ml("₹199 for Netflix will be taken on 5 Dec") + "|" + app.uruppika.Tx.ml("₹3,200 to Bajaj Finance did not go through") + "|" + app.uruppika.Tx.ml("Low balance: ₹412.5"),
             "₹199 · Netflix: 5 Dec-ന് അക്കൗണ്ടിൽ നിന്ന് പോകും|₹3,200 · Bajaj Finance: പേയ്മെന്റ് നടന്നില്ല|ബാലൻസ് കുറവ്: ₹412.5");
         // the salary that has not come
         Logic.Status ss = Logic.Status.parse("ndue=1\nsalwait=2026-12-01|42000\n");
@@ -452,25 +452,25 @@ public class ExtraTest {
         Logic.Status ms = Logic.Status.parse("nbal=1\nacct=1234\nbal=1234|4000|" + now + "\ndue=2026-12-03|3800|Personal loan\nmin=1234|500\nhide=1\ncats=food|Food;tea|Tea and snacks;travel|Travel\n");
         String[] mb = Logic.balNote(ms, "", "", "2026-12-02", now);
         eq("the amount to keep is set aside", mb == null ? "null" : mb[1], "Personal loan ₹3,800. Short by ₹300, keeping ₹500 in it.");
-        eq("and in Malayalam", app.tillpayday.Tx.ml(mb[1]), "Personal loan ₹3,800. അക്കൗണ്ടിൽ ₹500 നിർത്തിയാൽ ₹300 കുറവ്.");
+        eq("and in Malayalam", app.uruppika.Tx.ml(mb[1]), "Personal loan ₹3,800. അക്കൗണ്ടിൽ ₹500 നിർത്തിയാൽ ₹300 കുറവ്.");
         eq("with nothing to keep it is enough", Logic.balNote(Logic.Status.parse("nbal=1\nacct=1234\nbal=1234|4000|" + now + "\ndue=2026-12-03|3800|Personal loan\n"), "", "", "2026-12-02", now) == null, true);
         eq("status: hide and categories", ms.hide + "|" + ms.cats.size() + "|" + ms.cats.get(1)[0] + "|" + ms.cats.get(1)[1], "true|3|tea|Tea and snacks");
 
         // ---- 1.14: the user's own corrections
         String tmpl = "Txn alert: 60.00 INR moved out of acct XX1234 to SREE TEA STALL. Rs.60.00 was the amount. Kerala Bank";
-        java.util.List<app.tillpayday.Rules.Rule> rl = app.tillpayday.Rules.parse("spend|" + app.tillpayday.Rules.senderKey("VM-KERALB") + "|0|" + String.join(" ", app.tillpayday.Rules.words(tmpl)) + "\nskip|SBIUPI|0|dear user your reward points balance has been updated visit portal\n");
+        java.util.List<app.uruppika.Rules.Rule> rl = app.uruppika.Rules.parse("spend|" + app.uruppika.Rules.senderKey("VM-KERALB") + "|0|" + String.join(" ", app.uruppika.Rules.words(tmpl)) + "\nskip|SBIUPI|0|dear user your reward points balance has been updated visit portal\n");
         eq("rules read", rl.size(), 2);
-        eq("sender key", app.tillpayday.Rules.senderKey("JD-KERALB-S") + "|" + app.tillpayday.Rules.senderKey("Kotak Mahindra Bank (WhatsApp)"), "KERALB|KOTAKMAHINDRABANK");
+        eq("sender key", app.uruppika.Rules.senderKey("JD-KERALB-S") + "|" + app.uruppika.Rules.senderKey("Kotak Mahindra Bank (WhatsApp)"), "KERALB|KOTAKMAHINDRABANK");
         String like = "Txn alert: 250.00 INR moved out of acct XX1234 to MODERN BAKERY. Rs.250.00 was the amount. Kerala Bank";
         eq("the parser alone does not read it as a spend", sms("VM-KERALB", like).type, "skip");
-        SmsParser.Txn fx1 = app.tillpayday.Rules.apply(rl, "JD-KERALB-S", like, 1796100000000L, sms("JD-KERALB-S", like));
+        SmsParser.Txn fx1 = app.uruppika.Rules.apply(rl, "JD-KERALB-S", like, 1796100000000L, sms("JD-KERALB-S", like));
         eq("a message like the corrected one is read the same way", fx1.type + "|" + fx1.amount + "|" + fx1.instId + "|" + fx1.fix, "spend|250.0|1234|true");
-        eq("another sender is left alone", app.tillpayday.Rules.match(rl, "VM-SBIBNK", like) == null, true);
-        eq("another wording from the same sender is left alone", app.tillpayday.Rules.match(rl, "VM-KERALB", "Your a/c no. XXXXXXXX3017 is credited for Rs.300.00 on 02-12-26 and debited from a/c no. XXXXXXXX1111 (UPI Ref no 633612350003)-Kerala Bank") == null, true);
-        eq("a rule to leave out", app.tillpayday.Rules.apply(rl, "VM-SBIUPI", "Dear user, your reward points balance has been updated. Rs.50 worth. Visit portal", 1796100000000L, null).type, "skip");
+        eq("another sender is left alone", app.uruppika.Rules.match(rl, "VM-SBIBNK", like) == null, true);
+        eq("another wording from the same sender is left alone", app.uruppika.Rules.match(rl, "VM-KERALB", "Your a/c no. XXXXXXXX3017 is credited for Rs.300.00 on 02-12-26 and debited from a/c no. XXXXXXXX1111 (UPI Ref no 633612350003)-Kerala Bank") == null, true);
+        eq("a rule to leave out", app.uruppika.Rules.apply(rl, "VM-SBIUPI", "Dear user, your reward points balance has been updated. Rs.50 worth. Visit portal", 1796100000000L, null).type, "skip");
         eq("money in by rule", SmsParser.forced("VM-KERALB", "Amt 1,200.00 INR recd in acct XX1234 from RAHUL. Rs.1,200.00 Rs.9,000.00", 1796100000000L, "credit", 1).amount, 9000.0);
         eq("every amount", SmsParser.amounts("Rs.60.00 paid. Avl Bal INR 1,234.50").length, 2);
-        eq("an app alert follows a rule too", PayNotif.alertRead("com.kbprime", "KB Prime", like, 1796100000000L, false, app.tillpayday.Rules.parse("spend|KBPRIME|0|" + String.join(" ", app.tillpayday.Rules.words(tmpl)))).type, "spend");
+        eq("an app alert follows a rule too", PayNotif.alertRead("com.kbprime", "KB Prime", like, 1796100000000L, false, app.uruppika.Rules.parse("spend|KBPRIME|0|" + String.join(" ", app.uruppika.Rules.words(tmpl)))).type, "spend");
 
         // ---- 1.14: chat-style messages shown by the messages app
         eq("messages apps", PayNotif.smsApp("com.google.android.apps.messaging") + "|" + PayNotif.chat("com.google.android.apps.messaging") + "|" + PayNotif.smsApp("com.whatsapp"), "true|true|false");
@@ -480,12 +480,12 @@ public class ExtraTest {
         // ---- 1.14: a password on the backup
         try {
             String plain = "{\"app\":\"till-payday\",\"v\":1,\"core\":{\"daily\":250},\"note\":\"മലയാളം ₹\"}";
-            String locked = app.tillpayday.Crypt.seal(plain, "kollam-2026");
-            eq("sealed is marked", app.tillpayday.Crypt.sealed(locked) + "|" + app.tillpayday.Crypt.sealed(plain) + "|" + locked.contains("till-payday"), "true|false|false");
-            eq("opens with the password", app.tillpayday.Crypt.open(locked, "kollam-2026"), plain);
-            eq("not with another", app.tillpayday.Crypt.open(locked, "kollam-2027") == null, true);
-            eq("sealed twice differs", locked.equals(app.tillpayday.Crypt.seal(plain, "kollam-2026")), false);
-            eq("a damaged file does not open", app.tillpayday.Crypt.open(locked.substring(0, locked.length() - 6) + "AAAAAA", "kollam-2026") == null, true);
+            String locked = app.uruppika.Crypt.seal(plain, "kollam-2026");
+            eq("sealed is marked", app.uruppika.Crypt.sealed(locked) + "|" + app.uruppika.Crypt.sealed(plain) + "|" + locked.contains("till-payday"), "true|false|false");
+            eq("opens with the password", app.uruppika.Crypt.open(locked, "kollam-2026"), plain);
+            eq("not with another", app.uruppika.Crypt.open(locked, "kollam-2027") == null, true);
+            eq("sealed twice differs", locked.equals(app.uruppika.Crypt.seal(plain, "kollam-2026")), false);
+            eq("a damaged file does not open", app.uruppika.Crypt.open(locked.substring(0, locked.length() - 6) + "AAAAAA", "kollam-2026") == null, true);
         } catch (Exception e) { eq("crypt", String.valueOf(e), "no exception"); }
 
         // ---- 1.16: cashback, mandates, investments
@@ -533,44 +533,44 @@ public class ExtraTest {
             eq("only a picture", pdf("scan", null), "{\"kind\":\"pdf\",\"why\":\"scan\"}");
             eq("words that are not a PDF", pdf("broken", null), "{\"kind\":\"bad\"}");
             byte[] whole = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/wk.pdf"));
-            String cut = app.tillpayday.Pdf.read(java.util.Arrays.copyOf(whole, whole.length / 3), null), mess = app.tillpayday.Pdf.read(java.util.Arrays.copyOfRange(whole, 700, whole.length), null);
+            String cut = app.uruppika.Pdf.read(java.util.Arrays.copyOf(whole, whole.length / 3), null), mess = app.uruppika.Pdf.read(java.util.Arrays.copyOfRange(whole, 700, whole.length), null);
             eq("a file cut short or missing its start is an answer, not a crash", cut.startsWith("{\"kind\":") + "|" + mess.startsWith("{\"kind\":"), "true|true");
             byte[] noise = new byte[20000]; new java.util.Random(7).nextBytes(noise); System.arraycopy("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n".getBytes("UTF-8"), 0, noise, 0, 56);
-            eq("noise after a true start", app.tillpayday.Pdf.read(noise, "x").startsWith("{\"kind\":"), true);
-            eq("the pieces: LZW", new String(app.tillpayday.Pdf.lzw(new byte[] {(byte) 0x80, 0x0B, 0x60, 0x50, 0x22, 0x0C, 0x0C, (byte) 0x85, 0x01}, 1), "ISO-8859-1"), "-----A---B");
-            eq("ASCII85", new String(app.tillpayday.Pdf.a85("87cURD]i,\"Ebo80~>".getBytes("ISO-8859-1")), "ISO-8859-1"), "Hello World!");
-            eq("hex", new String(app.tillpayday.Pdf.ahx("48 656C6c6F>".getBytes("ISO-8859-1")), "ISO-8859-1"), "Hello");
-            eq("runs", new String(app.tillpayday.Pdf.runs(new byte[] {2, 'a', 'b', 'c', (byte) 254, 'x', (byte) 128, 'z'}), "ISO-8859-1"), "abcxxx");
-            byte[] rc = app.tillpayday.Pdf.rc4("Key".getBytes("ISO-8859-1"), "Plaintext".getBytes("ISO-8859-1")); StringBuilder hx = new StringBuilder(); for (byte v : rc) hx.append(String.format("%02X", v));
+            eq("noise after a true start", app.uruppika.Pdf.read(noise, "x").startsWith("{\"kind\":"), true);
+            eq("the pieces: LZW", new String(app.uruppika.Pdf.lzw(new byte[] {(byte) 0x80, 0x0B, 0x60, 0x50, 0x22, 0x0C, 0x0C, (byte) 0x85, 0x01}, 1), "ISO-8859-1"), "-----A---B");
+            eq("ASCII85", new String(app.uruppika.Pdf.a85("87cURD]i,\"Ebo80~>".getBytes("ISO-8859-1")), "ISO-8859-1"), "Hello World!");
+            eq("hex", new String(app.uruppika.Pdf.ahx("48 656C6c6F>".getBytes("ISO-8859-1")), "ISO-8859-1"), "Hello");
+            eq("runs", new String(app.uruppika.Pdf.runs(new byte[] {2, 'a', 'b', 'c', (byte) 254, 'x', (byte) 128, 'z'}), "ISO-8859-1"), "abcxxx");
+            byte[] rc = app.uruppika.Pdf.rc4("Key".getBytes("ISO-8859-1"), "Plaintext".getBytes("ISO-8859-1")); StringBuilder hx = new StringBuilder(); for (byte v : rc) hx.append(String.format("%02X", v));
             eq("RC4", hx.toString(), "BBF316E8D940AF0AD3");
-            eq("the names of letters", app.tillpayday.Pdf.glyph("seven") + app.tillpayday.Pdf.glyph("uni20B9") + app.tillpayday.Pdf.glyph("Euro") + app.tillpayday.Pdf.glyph("A") + app.tillpayday.Pdf.glyph("comma.alt") + app.tillpayday.Pdf.glyph("g123"), "7₹€A,null");
+            eq("the names of letters", app.uruppika.Pdf.glyph("seven") + app.uruppika.Pdf.glyph("uni20B9") + app.uruppika.Pdf.glyph("Euro") + app.uruppika.Pdf.glyph("A") + app.uruppika.Pdf.glyph("comma.alt") + app.uruppika.Pdf.glyph("g123"), "7₹€A,null");
         } catch (Exception e) { eq("PDF tests ran", e.toString(), ""); }
 
         // ---- 1.17: statement files, read with no library
         try {
-            String jx = app.tillpayday.Sheets.read(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/stmt.xlsx")));
-            String jb = app.tillpayday.Sheets.read(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/stmt.xls")));
+            String jx = app.uruppika.Sheets.read(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/stmt.xlsx")));
+            String jb = app.uruppika.Sheets.read(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/stmt.xls")));
             eq("an .xlsx statement is read into rows, the lines above the headings included", jx.startsWith("{\"kind\":\"rows\",\"rows\":[[\"EXAMPLE BANK LTD\"],[\"Account No : XXXXXXXX1234\",\"\",\"Statement from 01/11/2026 to 15/12/2026\"],[\"Date\",\"Narration\""), true);
             eq("date cells come out as dates, amounts as plain numbers", jx.contains("[\"2026-11-01\",\"UPI-SREE TEA STALL-teastall@okaxis REF100000\",\"633612000000\",\"2026-11-01\",\"311.45\",\"\",\"24688.55\"]"), true);
             eq("the older .xls gives the very same rows", jb.equals(jx), true);
             eq("letters outside English survive in both", jx.contains("\u0d2e\u0d40\u0d7b \u0d15\u0d1f") && jb.contains("\u0d2e\u0d40\u0d7b \u0d15\u0d1f"), true);
             eq("only the first sheet is read", jx.contains("not this one") || jb.contains("not this one"), false);
             eq("every row is there", jx.split("\\],\\[").length + "|" + jb.split("\\],\\[").length, "703|703");
-            eq("a small .xls", app.tillpayday.Sheets.read(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/small.xls"))),
+            eq("a small .xls", app.uruppika.Sheets.read(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/small.xls"))),
                 "{\"kind\":\"rows\",\"rows\":[[\"Date\",\"Narration\",\"Chq./Ref.No.\",\"Value Dt\",\"Withdrawal Amt.\",\"Deposit Amt.\",\"Closing Balance\"],[\"2026-12-01\",\"UPI-SREE TEA STALL\",\"\",\"\",\"60\",\"\",\"940.5\"]]}");
-            eq("an HTML table saved as .xls", app.tillpayday.Sheets.read(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/table.xls"))),
+            eq("an HTML table saved as .xls", app.uruppika.Sheets.read(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/table.xls"))),
                 "{\"kind\":\"rows\",\"rows\":[[\"Txn Date\",\"Description\",\"Debit\",\"Credit\",\"Balance\"],[\"01/12/2026\",\"UPI/SREE TEA STALL & SNACKS\",\"60.00\",\"\",\"9,940.00\"],[\"02/12/2026\",\"SALARY XYZ TECH\",\"\",\"42,000.00\",\"51,940.00\"]]}");
-            eq("a CSV is handed over as text, without its marker bytes", app.tillpayday.Sheets.read(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/stmt.csv"))).startsWith("{\"kind\":\"text\",\"text\":\"Transaction Date,Particulars,Debit"), true);
-            eq("a file that only claims to be a PDF is refused", app.tillpayday.Sheets.read("%PDF-1.4 statement".getBytes("UTF-8")), "{\"kind\":\"bad\"}");
+            eq("a CSV is handed over as text, without its marker bytes", app.uruppika.Sheets.read(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/stmt.csv"))).startsWith("{\"kind\":\"text\",\"text\":\"Transaction Date,Particulars,Debit"), true);
+            eq("a file that only claims to be a PDF is refused", app.uruppika.Sheets.read("%PDF-1.4 statement".getBytes("UTF-8")), "{\"kind\":\"bad\"}");
             byte[] whole = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/stmt.xlsx")), half = java.util.Arrays.copyOf(whole, 900);
-            eq("a file cut short is refused, not a crash", app.tillpayday.Sheets.read(half), "{\"kind\":\"bad\"}");
+            eq("a file cut short is refused, not a crash", app.uruppika.Sheets.read(half), "{\"kind\":\"bad\"}");
             byte[] xw = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test/files/stmt.xls"));
-            eq("nor is a cut .xls", app.tillpayday.Sheets.read(java.util.Arrays.copyOf(xw, 3000)).startsWith("{\"kind\":"), true);
-            eq("nothing at all", app.tillpayday.Sheets.read(new byte[0]), "{\"kind\":\"bad\"}");
+            eq("nor is a cut .xls", app.uruppika.Sheets.read(java.util.Arrays.copyOf(xw, 3000)).startsWith("{\"kind\":"), true);
+            eq("nothing at all", app.uruppika.Sheets.read(new byte[0]), "{\"kind\":\"bad\"}");
         } catch (Exception e) { eq("sheets", String.valueOf(e), "no exception"); }
-        eq("a spreadsheet's day numbers", app.tillpayday.Sheets.day(46357, false) + "|" + app.tillpayday.Sheets.day(25569, false) + "|" + app.tillpayday.Sheets.day(36585.75, false), "2026-12-01|1970-01-01|2000-02-29");
-        eq("which formats are dates", app.tillpayday.Sheets.dateFormat(14, null) + "|" + app.tillpayday.Sheets.dateFormat(0, "General") + "|" + app.tillpayday.Sheets.dateFormat(164, "dd/mm/yyyy") + "|"
-            + app.tillpayday.Sheets.dateFormat(165, "#,##0.00 \"Dr\"") + "|" + app.tillpayday.Sheets.dateFormat(166, "[$-409]d-mmm-yy") + "|" + app.tillpayday.Sheets.dateFormat(2, "0.00"), "true|false|true|false|true|false");
+        eq("a spreadsheet's day numbers", app.uruppika.Sheets.day(46357, false) + "|" + app.uruppika.Sheets.day(25569, false) + "|" + app.uruppika.Sheets.day(36585.75, false), "2026-12-01|1970-01-01|2000-02-29");
+        eq("which formats are dates", app.uruppika.Sheets.dateFormat(14, null) + "|" + app.uruppika.Sheets.dateFormat(0, "General") + "|" + app.uruppika.Sheets.dateFormat(164, "dd/mm/yyyy") + "|"
+            + app.uruppika.Sheets.dateFormat(165, "#,##0.00 \"Dr\"") + "|" + app.uruppika.Sheets.dateFormat(166, "[$-409]d-mmm-yy") + "|" + app.uruppika.Sheets.dateFormat(2, "0.00"), "true|false|true|false|true|false");
 
         System.out.println(n + " checks, " + bad + " failed");
         if (bad > 0) System.exit(1);
