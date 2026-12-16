@@ -1,0 +1,2 @@
+# the bank's message for a payment that was already logged from its notification
+2026-12-02 14:42:30 || VM-HDFCBK || Rs 15.00 debited from a/c **1234 on 02-12-26 to VPA milma@okaxis(UPI Ref No 433212345203). Avl bal Rs 3,360.00

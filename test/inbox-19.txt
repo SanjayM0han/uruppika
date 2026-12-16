@@ -1,0 +1,9 @@
+# What 1.16 reads: cashback that came in, a mandate set up and one stopped, a payment under a mandate, money into an investment.
+2026-12-02 14:41:00 || VM-SBIBNK || Cashback of Rs.50.00 has been credited to your A/c XX1234 on 02-12-26 for your UPI transactions. -SBI
+2026-12-02 14:42:00 || VM-SBICRD || Cashback of Rs.125.00 has been credited to your SBI Credit Card ending 9152 on 02/12/26.
+2026-12-02 14:43:00 || VM-SBIUPI || Dear Customer, UPI AutoPay mandate for SPOTIFY of Rs 119.00 has been created on your A/c X1234. -SBI
+2026-12-02 14:44:00 || VM-SBIUPI || Dear Customer, your UPI AutoPay mandate for HOTSTAR has been revoked successfully. -SBI
+2026-12-02 14:45:00 || VM-SBIBNK || Rs.649.00 debited from A/c XX1234 towards NETFLIX for UPI AutoPay on 02-12-26. Ref 633612370001 -SBI
+2026-12-02 14:46:00 || VM-SBIBNK || Rs.2000.00 debited from A/c XX1234 on 02-12-26 towards SIP in NIFTY INDEX FUND folio 1234567. Avl Bal Rs.30,000.00 -SBI
+2026-12-02 14:47:00 || VM-HDFCBK || Rs.500 cashback will be credited to your HDFC Bank Credit Card ending 7731 within 90 days.
+2026-12-02 14:48:00 || VM-SBIBNK || Dear Customer, Rs.119.00 will be debited from your A/c XX1234 on 05-12-26 towards SPOTIFY for UPI Mandate. Maintain sufficient balance. -SBI

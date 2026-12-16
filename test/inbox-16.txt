@@ -1,0 +1,15 @@
+# One day told by two sources: the bank's SMS and the bank's own app (lines whose sender starts with app:).
+2026-12-02 14:31:00 || VM-HDFCBK || Rs.60.00 debited from A/c XX1234 on 02-12-26 to VPA sreetea@okaxis (UPI Ref No 633612340001)
+2026-12-02 14:31:20 || app:com.snapwork.hdfc || Rs.60.00 debited from A/c XX1234 on 02-12-26 to VPA sreetea@okaxis (UPI Ref No 633612340001)
+2026-12-02 14:33:00 || app:com.snapwork.hdfc || Rs.85.00 debited from A/c XX1234 on 02-12-26 to VPA modernbakery@okaxis (UPI Ref No 633612340002)
+2026-12-02 14:35:00 || AD-FEDBNK || Rs 150.00 debited from your A/c XX4321 on 02-12-2026 to VPA lunchhome@okaxis. Bal INR 950.00
+2026-12-02 14:38:00 || VM-HDFCBK || Rs 2,500.00 credited to your A/c XX1234 on 02-12-26 by NEFT-RAHUL K S. Avl bal Rs 9,440.00
+2026-12-02 14:38:30 || app:com.snapwork.hdfc || Rs 2,500.00 credited to your A/c XX1234 on 02-12-26 by NEFT-RAHUL K S. Avl bal Rs 9,440.00
+2026-12-02 14:41:00 || app:com.snapwork.hdfc || Rs 300.00 credited to your A/c XX1234 on 02-12-26 by UPI-ANU THOMAS. Avl bal Rs 9,740.00
+2026-12-02 14:44:00 || VM-HDFCBK || Rs.40.00 debited from A/c XX1234 on 02-12-26 to VPA freshjuice@okaxis (UPI Ref No 633612340004)
+2026-12-02 14:44:10 || app:com.snapwork.hdfc || Rs.40.00 debited from A/c XX1234 on 02-12-26 to VPA freshjuice@okaxis (UPI Ref No 633612340004)
+2026-12-02 14:48:00 || VM-HDFCBK || Rs.40.00 debited from A/c XX1234 on 02-12-26 to VPA freshjuice@okaxis (UPI Ref No 633612340005)
+2026-12-02 14:48:15 || app:com.snapwork.hdfc || Rs.40.00 debited from A/c XX1234 on 02-12-26 to VPA freshjuice@okaxis (UPI Ref No 633612340005)
+2026-12-02 14:52:00 || app:com.snapwork.hdfc || Get a pre-approved loan of Rs 5,00,000 credited to your account XX1234 in minutes. Apply now
+2026-12-02 14:55:30 || AD-FEDBNK || Rs 220.00 debited from your A/c XX4321 on 02-12-2026 to VPA citymedicals@okaxis. Bal INR 730.00
+2026-12-02 14:56:00 || app:com.fedmobile || Your A/c XX4321 is debited by Rs.220.00 towards CITY MEDICALS. Balance Rs.730.00

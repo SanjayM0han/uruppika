@@ -1,0 +1,466 @@
+{
+ "core": {
+  "v": 3,
+  "salary": 42000,
+  "payday": 7,
+  "daily": 250,
+  "checkins": {},
+  "cycles": {
+   "2026-11-07": {
+    "alloc": {
+     "g1": 11200,
+     "g2": 5600
+    },
+    "at": 1796104800000,
+    "bills": 0,
+    "daily": 250,
+    "from": "2026-12-01",
+    "salary": 18000,
+    "savings": 16800
+   }
+  },
+  "bills": [
+   {
+    "id": "b1",
+    "name": "Rent",
+    "amount": 6000,
+    "day": 0,
+    "paid": {},
+    "emi": false,
+    "left": 0,
+    "oleft": 0,
+    "bal": 0,
+    "orig": 0,
+    "rate": 0,
+    "extra": 0,
+    "done": false
+   },
+   {
+    "id": "b2",
+    "name": "Money sent home",
+    "amount": 3000,
+    "day": 0,
+    "paid": {},
+    "emi": false,
+    "left": 0,
+    "oleft": 0,
+    "bal": 0,
+    "orig": 0,
+    "rate": 0,
+    "extra": 0,
+    "done": false
+   },
+   {
+    "id": "b3",
+    "name": "Scooter EMI",
+    "amount": 3000,
+    "day": 2,
+    "paid": {
+     "2026-12": 1
+    },
+    "emi": true,
+    "left": 9,
+    "oleft": 9,
+    "bal": 0,
+    "orig": 0,
+    "rate": 0,
+    "extra": 0,
+    "done": false
+   },
+   {
+    "id": "b4",
+    "name": "Personal loan",
+    "amount": 4500,
+    "day": 0,
+    "paid": {},
+    "emi": true,
+    "left": 0,
+    "oleft": 0,
+    "bal": 180000,
+    "orig": 180000,
+    "rate": 0,
+    "extra": 0,
+    "done": false
+   }
+  ],
+  "goals": [
+   {
+    "id": "g1",
+    "name": "Emergency Fund",
+    "kind": "cash",
+    "plan": "",
+    "target": 120000,
+    "saved": 31200,
+    "monthly": 8000,
+    "adds": [
+     {
+      "a": 11200,
+      "c": "2026-11-07",
+      "d": "2026-12-01"
+     }
+    ]
+   },
+   {
+    "id": "g2",
+    "name": "Gold SIP",
+    "kind": "gold",
+    "plan": "",
+    "target": 40000,
+    "saved": 5600,
+    "monthly": 4000,
+    "adds": [
+     {
+      "a": 5600,
+      "c": "2026-11-07",
+      "d": "2026-12-01"
+     }
+    ]
+   }
+  ],
+  "cards": [
+   {
+    "id": "c01",
+    "name": "Aster Travel Amex",
+    "kind": "credit",
+    "net": "Amex",
+    "last": "71005",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c02",
+    "name": "Aster Zone",
+    "kind": "credit",
+    "net": "Visa",
+    "last": "7380",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c03",
+    "name": "Bazaar Shopping",
+    "kind": "credit",
+    "net": "Mastercard",
+    "last": "3391",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c04",
+    "name": "Biz RuPay",
+    "kind": "credit",
+    "net": "RuPay",
+    "last": "5512",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c05",
+    "name": "Millennia",
+    "kind": "credit",
+    "net": "Visa",
+    "last": "5824",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c06",
+    "name": "Millennia RuPay",
+    "kind": "credit",
+    "net": "RuPay",
+    "last": "9027",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c07",
+    "name": "Pay Uno",
+    "kind": "credit",
+    "net": "",
+    "last": "",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c08",
+    "name": "Simply Online",
+    "kind": "credit",
+    "net": "Mastercard",
+    "last": "9152",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c09",
+    "name": "Slate Credit",
+    "kind": "credit",
+    "net": "RuPay",
+    "last": "2285",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c10",
+    "name": "Tiffin Rewards",
+    "kind": "credit",
+    "net": "Mastercard",
+    "last": "7731",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c11",
+    "name": "Unity",
+    "kind": "credit",
+    "net": "Visa",
+    "last": "3158",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c12",
+    "name": "Unity RuPay",
+    "kind": "credit",
+    "net": "RuPay",
+    "last": "9940",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c13",
+    "name": "Co-operative Bank",
+    "kind": "debit",
+    "net": "",
+    "last": "3017",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c14",
+    "name": "Digital Savings",
+    "kind": "debit",
+    "net": "Visa",
+    "last": "1976",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c15",
+    "name": "Global Debit",
+    "kind": "debit",
+    "net": "Mastercard",
+    "last": "0317",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c16",
+    "name": "Gold RuPay Debit",
+    "kind": "debit",
+    "net": "RuPay",
+    "last": "5063",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c17",
+    "name": "Savings Virtual",
+    "kind": "debit",
+    "net": "Visa",
+    "last": "7284",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   },
+   {
+    "id": "c18",
+    "name": "Slate Debit",
+    "kind": "debit",
+    "net": "RuPay",
+    "last": "6119",
+    "stmt": 0,
+    "due": 0,
+    "paid": {}
+   }
+  ],
+  "caps": {
+   "food": 3500,
+   "_rest": 5000
+  },
+  "rules": [
+   {
+    "id": "r1",
+    "name": "Swiggy and Instamart",
+    "kw": [
+     "swiggy",
+     "instamart",
+     "dineout"
+    ],
+    "k": "c10",
+    "pct": 10,
+    "note": "10% back, up to ₹1,500 a billing cycle"
+   },
+   {
+    "id": "r2",
+    "name": "Flipkart and Cleartrip",
+    "kw": [
+     "flipkart",
+     "cleartrip"
+    ],
+    "k": "c03",
+    "pct": 5,
+    "note": "5% back"
+   },
+   {
+    "id": "r3",
+    "name": "Myntra",
+    "kw": [
+     "myntra"
+    ],
+    "k": "c03",
+    "pct": 7.5,
+    "note": "7.5% back"
+   },
+   {
+    "id": "r4",
+    "name": "Amazon and online shopping",
+    "kw": [
+     "amazon",
+     "nykaa",
+     "ajio",
+     "meesho",
+     "croma",
+     "tata cliq"
+    ],
+    "k": "c10",
+    "pct": 5,
+    "note": "5% back on online shopping"
+   },
+   {
+    "id": "r5",
+    "name": "App cabs",
+    "kw": [
+     "uber",
+     "ola",
+     "rapido"
+    ],
+    "k": "c10",
+    "pct": 5,
+    "note": "5% back on app cabs"
+   },
+   {
+    "id": "r6",
+    "name": "Movie tickets",
+    "kw": [
+     "bookmyshow",
+     "pvr",
+     "inox",
+     "district"
+    ],
+    "k": "c10",
+    "pct": 5,
+    "note": "5% back on online entertainment"
+   },
+   {
+    "id": "r7",
+    "name": "Online pharmacy",
+    "kw": [
+     "netmeds",
+     "pharmeasy",
+     "1mg",
+     "apollo"
+    ],
+    "k": "c10",
+    "pct": 5,
+    "note": "5% back on online pharmacies"
+   },
+   {
+    "id": "r8",
+    "name": "Zomato and other online orders",
+    "kw": [
+     "zomato",
+     "dominos",
+     "eatsure",
+     "blinkit",
+     "zepto",
+     "bigbasket"
+    ],
+    "k": "c08",
+    "pct": 1.25,
+    "note": "5X points online, about 1.25%"
+   },
+   {
+    "id": "r9",
+    "name": "Recharges and bills",
+    "kw": [
+     "recharge",
+     "jio",
+     "airtel",
+     "bsnl",
+     "electricity",
+     "kseb",
+     "broadband",
+     "dth"
+    ],
+    "k": "c07",
+    "pct": 2,
+    "note": "About 2% when paid inside the PhonePe app"
+   }
+  ],
+  "updatedAt": 1796130000000,
+  "ver":"1.34"
+ },
+ "months": {
+  "2026-12": {
+   "items": [
+    {
+     "id": "i1",
+     "d": "2026-12-01",
+     "t": 1796103900000,
+     "a": 10,
+     "c": "travel",
+     "n": "Bus Ticket",
+     "m": "cash",
+     "k": ""
+    },
+    {
+     "id": "i2",
+     "d": "2026-12-01",
+     "t": 1796130000000,
+     "a": 140,
+     "c": "food",
+     "n": "Canteen lunch",
+     "m": "card",
+     "k": "c09"
+    },
+    {
+     "id": "i3",
+     "d": "2026-12-02",
+     "t": 1796189400000,
+     "a": 10,
+     "c": "travel",
+     "n": "Bus Ticket",
+     "m": "cash",
+     "k": ""
+    }
+   ],
+   "updatedAt": 1796189400000
+  }
+ }
+}

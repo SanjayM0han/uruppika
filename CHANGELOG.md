@@ -1,0 +1,598 @@
+# Changes
+
+What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
+
+## New in 1.34
+
+- **Privacy policy** in About and support (`privacySheet()`): what Uruppika reads, what it keeps and what never leaves the
+  phone, with a link to the full policy on the website.
+- **A clearer question before SMS access** (`smsSheet()`): before Android asks, the app says what it will read and why, with
+  "Agree and turn on" and "Not now". Logging by hand works without it.
+- **The Play build** (`python3 build.py play`) has its own package name, `app.uruppika`.
+
+## New in 1.33
+
+- **Ready for Android 16**: the app targets API 36, reaches the edges of the screen on new phones, and the back gesture still
+  closes what is open first.
+
+## New in 1.32
+
+The developer's UPI code under Buy me a chai. Page only: no new class, bridge call or permission.
+
+- **The code** (`DEV_QR`, `qrBits()`, `qrSvg()`): 33 rows of 33 squares, one hex string a row, drawn as an SVG under the two buttons
+  of the chai page (`#sp-qr`). It carries `upi://pay?pa=…&pn=…`, the same link as the code his bank draws, with no amount: the
+  person paying types it. It is black on white in both themes so that a camera reads it. `tools/make_qr.py` makes the rows from
+  the link (it needs the `segno` package) and writes `test/qr-expected.json`, which the tests compare with what the page draws.
+  **If the UPI ID changes, change `DEV.upi`, the link in `tools/make_qr.py` and the rows together.**
+- **Share the code** (`qrDraw()`, `shareqr` in `chaiSheet()`): a 1080 by 1350 picture with the code on a white panel, the name and
+  the ID, handed to `NV.shareImage` as the month card is. The line at its top is in the app's language (`cardTr()`).
+- **What is new**: one row, with the three of 1.31 under it for someone coming from 1.30 or earlier (`#wn-31`).
+- Wording in Malayalam is `_T32` in `tools/gen_ml.py`; Hindi and Tamil are in `tools/lang/`.
+- Tests: `test/v132-test.js` (41 checks). The code was also read back with a QR reader from screenshots of the page in both
+  themes and three languages and from the shared picture.
+
+## New in 1.31
+
+Tools as the fifth place at the bottom, Settings as a list of its parts, and the way to a newer version made plain.
+One new line from the phone side: `NV.info()` now carries `bd`, the day the version was made (`BuildInfo.BUILT`, set with the
+version). No new permission.
+
+- **The bar at the bottom** is Home, Spends, Bills, Money, Tools. The tab keeps its old name inside the page (`data-tab="plan"`,
+  `cur === 'plan'`); `plSeg` is `'tools'` for the list and `salary`, `savings` or `limits` for a plan page. Tapping Tools always
+  opens the list. The three plan pages are its first rows (`#tools-yours`, `planRow()`), show a three-way switch among
+  themselves, are titled Plan and have the arrow in the bar. A side panel was considered and left out: it would hide the five
+  places behind one more tap, which is the problem this release is about.
+- **Two levels, one arrow**: `deep()` says whether the screen is a second-level page (a plan page, or a part of Settings) and
+  `goUp()` goes up one. The arrow in the bar and the phone's Back (`TP.onBack`) both use it.
+- **The Tools list** gains a row of jumps to its seven groups (`#tl-jump`, the same `.jump` as Settings, put away while the
+  box has a word in it) and a last group, The app: Settings, About and support, Get the latest version. Every row, these
+  included, can be a shortcut on Home; a plan page is kept in `core.x.pins` as `pseg:salary`. Home's All tools shortcut is gone.
+- **Settings** (`setParts()`, `setIndex()`, `vSettings()`): `setSec` is `''` for the list, a part's name for that part alone, or
+  `'all'` for every part on one page with the row of jumps (the 1.30 page, still offered at the foot of the list). The parts
+  are not written twice: `pAuto()` is cut at its headings (`<h2 id="set-h-…">`). Each row of the list says how its part is
+  set. `#view[data-sec]` says which page is showing. The gear always opens the list.
+- **The version** (`updCard()`, `verAge()`): a card under the maker's card with the version, the day it was made, What's new
+  and Get the latest version. From 45 days on it says how many days ago, the card is marked and the button is the filled one.
+  The app still cannot look online; the date is all it has to go on.
+- **Directions**: every sentence that said "under Plan, Tools", "under Plan, Savings" or "on the Plan tab" (61 in the page,
+  with their wording in three languages) now says "under Tools", "under Tools, Savings goals" and so on.
+- **Looked at, frame by frame**: every screen and all forty tool sheets, in English and at
+  320 px in Malayalam, Hindi and Tamil, checked for anything off the side or cut. Three sheets that could only say where to
+  go next (Balance forecast, Yearly costs, Fee waivers) now have a button that goes there (`leaveTo()`). A Tamil line in
+  Bills that ran under the amount was shortened, and the small line of a row can now wrap inside a long word.
+- **Tests**: the helper `nav(page, 'settings')` opens the all-on-one-page view (`allSet()`), which is what the older checks were
+  written for; `test/v131-test.js` covers the list, the pages and the rest of the above.
+
+## New in 1.30
+
+What was deep, brought up. Page only: no new class, bridge call or permission.
+
+- **Why**: measured on a 390 by 844 screen, Settings was 3,714 px long with Language starting at 2,437 px and About at 3,111;
+  the forty tools were two taps away (Plan, Tools) in a list 2,950 px long; the two reports were at the foot of the month view.
+- **Settings in a new order** (`vSettings()`): the card about who made the app, then Language, Currency, Solo/couple/family,
+  How much to show and Text size, then the switches (`pAuto()`), then Your data and Updates. `#set-jump` is a row of buttons
+  that stays under the title (`position:sticky`) and takes the page to a part (`jumpTo(id)`, headings `#set-h-…`). Without the
+  phone there are no switches, so the row is left out. The foot has a What's new link.
+- **Who made it** (`madeCard(id, home)`): at the top of Settings (`#set-made`, which carries `#set-about`) and at the foot of
+  Home (`#home-made`), where Hide this puts it away (`core.x.nomade`). Not shown over made-up data.
+- **Buy me a chai** (`chaiSheet()`): its own sheet. Five amounts and Other amount, which opens a field (₹1 to ₹1,00,000, paise
+  kept); the amount is shown large, and a line says whose name to look for in the UPI app. The page about the developer
+  (`supportSheet()`) has a card near its top that opens it, in place of the old block near its end.
+- **Shortcuts on Home** (`shortHome()`, `pinsSheet()`): All tools, then up to eight chosen (`core.x.pins`, or `PIN_DEF` when
+  nothing is chosen). The list to choose from is read off the Tools list itself (`toolCat()` parses what `pTools()` returns), so
+  a tool added there is offered here with the same name; three actions from Settings follow it (bring in a statement, save a
+  backup, export a spreadsheet). Put away with the tools when only the basics are shown.
+- **Find a tool** (`#tl-q`, `toolFilter()`): hides the rows without the word, looking at what is on screen in the current
+  language and at each row's English name (`data-en`), and hides a heading left with no rows.
+- **The month view** has its two reports as buttons under the totals (`#mo-quick`) as well as at its foot.
+- **The top bar**: on Home the date gives way before the app's name does (narrow screens in Malayalam cut the name).
+
+## New in 1.29
+
+Hindi and Tamil, beside Malayalam. No new permission, no new bridge call.
+
+- **One language file, three languages.** `tools/gen_ml.py` now writes `web/lang.js`: the English strings and the patterns once,
+  and for each language its wording in the same order (`{k, r, l:{ml, hi, ta}}`). Malayalam is still written in the generator;
+  Hindi and Tamil are in `tools/lang/hi.json` and `tools/lang/ta.json`, keyed by the English string or the pattern, so adding or
+  moving a string does not shift them. The generator says, for each language, what has no wording, what is no longer in the
+  app, and any wording that asks for a part its pattern does not catch. `LANG_DUMP=file python3 tools/gen_ml.py` writes the
+  list of strings and patterns for a translator.
+- **In the page**: `langPack(code)` builds a language when it is first asked for; `LANG` is the one the screens are in and
+  `LANG_ML` stays for Ask's Malayalam answers. `LANG_WORDS` has each language's days and months, `READ_AS` the words for what a
+  typed spend was read as, and the reminder to a friend is written in the language. A language the build does not have opens
+  in English.
+- **What is not in Hindi or Tamil yet**: Ask answers in English (its questions are offered in the language, and it reads English
+  ones), and speech is heard as Indian English. Settings says so under the language switch.
+- **Notifications and the widget** (`Tx.java`): Hindi and Tamil wording for all 69 texts, lists in the same order as the
+  patterns, and a day and month inside a notification written the way the page writes it ("5 दिसं", "5 டிச").
+- **Fonts**: Anek Devanagari and Anek Tamil are built in beside Anek Latin and Anek Malayalam (`fonts/`, SIL Open Font
+  License). With the two languages' wording that makes the APK about 1.04 MB, up from 0.66 MB.
+- **Found on the way**: the "Log again" label on Home was written by the stylesheet and so stayed in English in Malayalam too;
+  it now follows the language. The share-and-count line of the any-dates report ("88% · 1 spend") had no wording in any
+  language. The three labels over the month's totals can now wrap.
+- **Not proofread**: the Hindi and Tamil wording was written without a native reader going over it. `test/v129-test.js` checks
+  that nothing stays in English that Malayalam has wording for, that every screen fits, and what the page writes itself; it
+  cannot say whether a sentence reads well.
+
+## New in 1.28
+
+PDF bank statements. One new class on the phone side (`Pdf.java`), two new bridge calls, no new permission.
+
+- **Reading the file** (`Pdf.read(bytes, password)`): pure Java, no library, nothing sent anywhere. It finds every object by its
+  `12 0 obj` heading (so a damaged cross-reference table does not matter), unpacks object streams, opens a file locked with the
+  standard handler (RC4 40 to 128 bits, AES-128, AES-256 in both its forms; the reader's or the owner's password, and an empty one
+  is tried first, which opens files locked only against changes), undoes Flate, LZW, ASCII85, hex and run-length packing, and
+  follows the text operators of each page with each font's own map to letters (ToUnicode maps, or the encoding and glyph names of a
+  one-byte font; the usual widths stand in for the standard fonts that list none). It hands the page lines of phrases, each with
+  where it starts and ends across the page. Text may run any of four ways on a page; the way most of it runs is the page.
+- **Finding the table** (`pdfRows(lines)` in the page): the headings are found by their words (up to three lines of them, stacked
+  ones joined); the columns are the strips of the page the payment lines fill, each named by the heading over it; and the lines
+  of one payment are gathered into a row, the widest gap between two dated lines being where one ends. A date broken over two
+  lines is put back together, a narration broken at a hyphen runs straight on, and a second line of amounts under a payment
+  that has its own (a total) is ignored. The rows then go through `stParse()` like an Excel statement's.
+- **A locked file**: the phone answers `{"kind":"pdf","why":"locked"}` and keeps the bytes in memory; the page asks for the
+  password (`pdfWordSheet()`), `NV.statementWord(word)` tries it, and `NV.statementDrop()` lets the bytes go. The password is
+  never written anywhere. Other answers: `"wrong"`, `"scan"` (no words: a picture), `"cant"` (a lock it does not know).
+- **Limits, said in the app**: the preview says it was read from a PDF and to check a few amounts. A table it cannot follow is
+  refused, not guessed at (for instance a date wrapped over three lines, as in `test/files/cr-sbi.pdf`).
+- **Test files**: `test/files/*.pdf` are made-up statements written by reportlab, wkhtmltopdf, LibreOffice and Chrome, repacked
+  and locked with qpdf (`tools/pdf-fixtures/make.py` and `chrome.js` made them; they are not needed to run the tests). The page
+  tests require each to come out exactly as a CSV of the same account does. No real bank's PDF has been tried.
+
+## New in 1.27
+
+A shopping list. Nothing new on the phone side.
+
+- **Shopping list** (`core.x.shop`, `shopSheet()`, `shopAdd()`, `shopPrice()`): under Plan, Tools. Several things can be typed at
+  once with commas, a tap ticks one off, and what is got can be cleared or turned into a spend under Groceries. A thing whose
+  name is in the price book shows its last price, and the list gives a rough total. "Send the list" shares what is still to buy
+  as a message. In couple or family mode the open part of the list goes in the household update (`list` in `shUpdate()`), and
+  the others' lists show under yours with a button to add each thing to your own.
+
+## New in 1.26
+
+Four more tools. Nothing new on the phone side.
+
+- **Another money app's export** (`stColumns()`, `stParse()`, `appCat()`, `APP_CATS`): the statement reader now also takes the Excel
+  or CSV export of another money app. It knows a category column (and maps the name to one of ours, else Other), a note column,
+  a type column that says income or expense, amounts written with a minus for spending, semicolons between columns, dates with
+  the month first, and it leaves transfers between one's own accounts out. Entries already in the log are skipped as before.
+- **Price book** (`core.x.pb`, `pbSheet()`, `pbEdit()`): things bought again and again, each with its prices by date. It shows how
+  far each has moved and the average move of those with at least a month of history.
+- **Donations** (`core.x.don`, `donSheet()`, `donEdit()`): who was given what, by financial year, with the ones that carry an 80G
+  receipt marked and totalled. A donation can also go into the log, outside the daily limit.
+- **KSEB bill estimate** (`KSEB_STEP`, `KSEB_FLAT`, `ksebEnergy()`, `ksebSheet()`): the bill for a home connection in Kerala from two
+  meter readings, for one or two months. Up to 250 units a month each block has its own rate (3.35, 4.25, 5.35, 7.20, 8.50); above
+  that every unit is at one rate (6.75 to 9.20). Duty is a tenth of the energy charge. The fixed charge with meter rent, and the
+  fuel surcharge, are typed from the last bill because they vary. It warns when a bill is close to the higher rate. Shown only in
+  rupees. **The rates hold until 31 March 2027 (`KSEB_UNTIL`); a revision from April 2027 has been proposed and must be put in.**
+
+## New in 1.25
+
+Four things to work out, in a new Tools group. Nothing new on the phone side. What was last typed is kept in `core.x.calc`.
+
+- **Old or new tax regime** (`TAX_NEW`, `TAX_OLD`, `taxNew()`, `taxOld()`, `regimeSheet()`): for salary income in India, financial
+  year 2026-27. New regime: slabs at 4, 8, 12, 16, 20 and 24 lakh (0 to 30%), 75,000 standard deduction, nothing up to 12 lakh of
+  taxable income, and just above it no more tax than the income above 12 lakh. Old regime: 2.5, 5 and 10 lakh (3 and 5 lakh free
+  for seniors), 50,000 standard deduction, 80C to 1,50,000, 80D, exempt HRA, home loan interest to 2,00,000, NPS to 50,000, and a
+  rebate up to 5 lakh. Both with 4% cess, without surcharge. 80C and 80D start from the tax-saving tally. Shown only in rupees.
+  **The slabs must be checked after each Budget.**
+- **Calculators** (`calcOut()`, `calcsSheet()`): a loan's EMI, a monthly SIP, a fixed deposit and a recurring deposit, the last two
+  with interest added every quarter.
+- **Gratuity** (`GRAT`, `gratCalc()`, `gratSheet()`): India (15 days a year on a 26-day month after five years, to 20 lakh) and the
+  end-of-service rules of the UAE, Saudi Arabia, Qatar, Kuwait, Oman and Bahrain, with the cut on resigning where the law has one.
+  The amount comes out in that country's currency. An estimate from the general rule; contracts and free zones differ.
+- **PF estimate** (`pfCalc()`, `pfSheet()`): the balance after some years from what goes in each month, a yearly raise and the
+  interest rate, with interest on each month's balance added at the year's end. Shown only in rupees.
+
+## New in 1.24
+
+A trip split with friends. Nothing new on the phone side.
+
+- **The split** (`t.g` on a trip in `core.x.tags`, `tripCalc()`, `tripSheet()`, `tripPeople()`, `tripOther()`): in a trip or event,
+  "Split it with friends". You name who was there; your spends under the trip count as paid by you (one that was only yours can be
+  left out), and you add what each of the others paid. Everything is shared equally, and the app lists each person's balance and
+  the fewest payments that square it. "Send the split to the group" shares that as a message, in the app's language.
+- **A friend's file** (`tripOpen()`, `TRIP_MARK`): a friend who keeps Uruppika can send their spends on the trip as a small text
+  file. It is added from the split, from Restore, or by pasting the message, goes under the trip of the same name, and a later
+  file from the same person replaces the earlier one. It is not locked: it holds only that trip's spends and the sender's name.
+
+## New in 1.23
+
+A simpler start, and a card to share. One new call on the phone side (`NV.shareImage`), which needs no permission.
+
+- **The basics, or everything** (`core.x.simple`, `simpleSet()`): with the basics on, the bar at the bottom has Home, Spends and Bills;
+  Money and Plan are put away and nothing in them is changed. A new install starts that way (the welcome sheet asks), an update
+  stays on everything. Settings has the switch, Home has a line that shows everything again, and a link that leads to Money or
+  Plan turns the basics off by itself.
+- **Month card** (`monthCardData()`, `monthCardDraw()`, `monthCardSheet()`): under Plan, Tools. The month on a 1080 by 1350 picture
+  drawn on a canvas: the share of each category, days inside the daily limit, days with nothing spent, needs against wants and
+  the change from the month before. No amounts. It goes out as a PNG through `NV.shareImage`, or as text. In Malayalam the card
+  is in Malayalam.
+
+## New in 1.22
+
+The budgeting set, renewals, and a page about the developer. One new call on the phone side (`NV.open`), which needs no permission.
+
+- **Limits that carry over** (`core.x.roll`, `capRows()`): a tick in Monthly limits. What was left of a category's limit last month is
+  added to this month's. One month back only, and going over is not carried.
+- **Needs, wants and savings** (`nwMonth()`, `needsSheet()`, `core.x.nw`): each category is a need or a want; bills and EMIs are needs.
+  A month is shown against what came in (or the salary when no income is logged) and against an aim of 50, 30 and 20, which can be
+  changed. Withdrawals, transfers, refunds, card bills, money lent and savings are not counted as spending.
+- **Emergency fund** (`efInfo()`, `efundSheet()`, `core.x.ef`): the savings goals that count plus anything kept elsewhere, set against
+  a month of essentials (typed, or the average of needs over the last three months), as months of cover against an aim of 3 to 12.
+- **Renewals** (`core.x.ren`, `renSheet()`, `renEdit()`, `renDone()`, `renDue()`): insurance, a passport, a licence or anything with a
+  date, what it costs and how often. Home says so a month before (two for a licence, six for a passport). "It is renewed" moves the
+  date on and can log the payment.
+- **About and support** (`DEV`, `supportSheet()`): under Settings. Who made the app, links that open in the browser, a form that
+  opens the mail app with the message written (`NV.open` takes only https and mailto links), a UPI tip, and a share button. The
+  developer's details sit in the one `DEV` object; an empty one hides its row, and the form shows only when `DEV.mail` is set.
+
+## New in 1.21
+
+Solo, couple and family. Each person keeps their own Uruppika on their own phone; what they choose to share goes between the phones
+as a small locked file. The app still has no internet access, so nothing is live.
+
+- **The mode** (`core.x.sh`, `shSetup()`): Just me, Two of us or Family, under Settings or Plan, Tools, Together. Solo is the app as it
+  was. The setup takes your name, a word everyone in the household knows, the categories that are usually shared, and for two, whether
+  to share equally or by a share in percent. Going back to solo hides it all and deletes nothing.
+- **Ours and mine** (`sh` on a spend, `shDef()`, `shCan()`): a spend can be marked as ours. A new spend in a category that is usually
+  shared starts as ours, bank messages included; the spend form has a Mine and Ours switch, and the log row says "ours". Money lent,
+  transfers, withdrawals and refunds cannot be shared.
+- **The update** (`shUpdate()`, `shSend()`, `shOpen()`, `shTake()`): "Send my update" makes a text file with the spends marked as
+  ours for this month and the two before it, payments made to settle up, and what was put into shared goals. Nothing that is only
+  yours is in it. It is encrypted with the household word (`NV.sealWith`, the same AES-GCM as a locked backup) and handed to WhatsApp.
+  The other phone adds it with "Add an update someone sent", from Restore, or by pasting the message. An update is the whole of its
+  three months each time, so a later one replaces the earlier one and adding one twice does no harm. A different word, another
+  currency or your own update is refused with the reason.
+- **Who owes whom** (`shMonth()`, `shOweAll()`, `shSettle()`): for two, each month adds up what each paid for the home and says who
+  owes whom, with the last three months taken together as well. "I paid …" notes a payment for that month; it reaches the other phone
+  with the next update. If the two phones' shares do not add up to 100, the screen says so.
+- **A budget, goals and pocket money** (`shGoalSheet()`, `pocketSheet()`): an optional monthly budget for what is spent together;
+  goals saved for together, where the same name on each phone is the same goal; and in Family, pocket money for a child or a parent
+  with what has been given each month. Up to five other people are kept.
+- The older whole-month totals (the 1.17 Family files) are still there: "Send or add a whole month's totals instead" in the new
+  screens, and its own Tools row once someone has sent a month.
+
+## New in 1.20
+
+Seven things a money app is expected to have. Nothing here changes what the phone side does.
+
+- **A sum in an amount box** (`calcOf()`, `num()`): "120+45", "500-45", "3*40" or "250/2" in any amount box is worked out, times and
+  divide first. `num()` does it, so every form takes a sum. A plus button in the box carries the answer on (the number keyboard has
+  no plus), the answer shows under the box while a sum is typed, and it replaces the sum when the box is left.
+- **Sub-categories** (`SUBS`, `core.x.subs`, `subsOf()`, `guessSub()`, `subsSheet()`): a second level under a category, such as Fuel
+  under Travel. A set comes with the app; your own are added in the spend form or under Sub-categories, and one that came with the
+  app can be removed and brought back. A spend keeps its sub-category in `sc`; `addSpend()` guesses one from the note or the payee.
+  The log row, the search, the spreadsheet (a last column) and the reports show it.
+- **Split payments** (`partSheet()`, `splitJoin()`, `sg`): in a spend, "Split across categories" takes parts out into other
+  categories. The parts are ordinary spends that share `sg`, the id of the spend it started as, so limits, charts and reports need
+  nothing more. A part offers to join the split back into one.
+- **Repeating spends** (`core.x.rep`, `repRun()`, `repSheet()`, `repEdit()`): under Plan, Tools, or "Repeat this spend" in a spend.
+  Every day, every week on a day, or every month on a date (the last day in a shorter month), in the daily limit or outside it.
+  `repRun()` adds what is due when the app opens and when it comes back to the front, catching up to two months; each spend it
+  adds carries `rp`. One can be paused. A day that did not happen is deleted from the log like any spend.
+- **Money I owe** (`core.x.owe`, `oweSheet()`, `oweEdit()`, `owePay()`): money borrowed from a person, with a date to give it back by
+  and each repayment. A repayment can also go into the log outside the daily limit. It counts as owed in net worth, shows under
+  Money, and Home says so when one is due within three days.
+- **The month view**: each day of the calendar shows what was spent on it and opens that day (`spendDaySheet()`); "Where it went" is
+  also a ring (`donut()`), and a category opens its sub-categories and each spend (`catMonthSheet()`).
+- **A report for any dates** (`rangeSheet()`, `rangeData()`): under Spends, Month and under Plan, Tools. Any two dates, with quick
+  choices for this month, last month, three months and this year; it can be printed, sent or copied like the month report.
+
+## New in 1.19
+
+Other currencies. The app was rupees only; now the currency is a setting, a spend or an account can be in a second currency, and money
+sent home has a tally of its own. There is still no internet permission, so a rate is always one the user typed.
+
+- **Your currency** (`core.cur`, `CURS`, `currencySheet()`, `setMainCur()`): the rupee, the UAE dirham, the Saudi and Qatari riyal, the
+  Omani rial, the Kuwaiti and Bahraini dinar, the dollar, the euro or the pound, picked on the welcome screen or under Settings, Currency.
+  `rs()` writes every amount: rupees keep the lakh grouping, the others group in thousands and show their coins in full, three places
+  for the dinars and the rial ("KWD 12.500"). A currency with no sign of its own is written as its code and a no-break space.
+  `r2()` rounds to the smallest coin of the currency and `rw()` to a whole unit only where a unit is small, as a rupee is.
+  Figures built into the app in rupees (the hold amount, the starting daily limit, what counts as a small spend) go through `T()`,
+  which scales them to a round figure. Changing the currency later changes the sign only: amounts already entered are not converted.
+- **The phone side** follows: `status.txt` carries `cur=`, `Logic.Status.parse()` sets it, and `Logic.rs()` words the widget, the tile
+  and the notifications in it. `Tx.java` and `web/lang-ml.js` match an amount in any of the currencies, so Malayalam works the same.
+- **A second currency** (`core.fxr`, `keepRate()`, `rateSheet()`): `core.fxr` holds what one unit of each other currency comes to in
+  your own, to six figures. A rate is asked for and shown as one of the dearer unit in the cheaper one ("1 AED = ₹23.10"), whichever
+  of the two is yours (`ratePair()`). In a spend, "It was paid in another currency" takes the amount and the rate and fills in the
+  Amount box; the spend keeps both (`fx`, as "AED 25"). A typed line such as "lunch 25 aed" is worked out at the rate given last and
+  marked as about right, or opens the form to ask for the rate when there is none (`amountsIn()`, `parseSpends()`).
+  A wallet or a hand-kept account can be kept in another currency (`cu`): its balance stays in that currency, and it counts in what
+  you have and in net worth at the rate (`walletOwn()`, `walletShow()`, `spendIn()`).
+- **Sent home** (`core.x.home`, `homeSheet()`, `homeEdit()`, `homeAll()`): under Plan, Tools. What was sent, what reached in the currency
+  at home and so the rate, to whom and through what, added up by month and by year with the year's average rate. A transfer can also
+  go into the log as a payment outside the daily limit. A payment answered as "Sent home" on Home is marked (`hm`), listed here, and
+  can be given what reached. The rate of the last transfer becomes the rate for the currency at home.
+- **Bank messages are still read in rupees.** With another currency as your own, nothing is read until there is a rate for the rupee
+  (`inrWaits()`; Home says so and asks for it). After that a rupee payment, from an SMS, a bank's app or a payment app, is logged at
+  that rate with the rupee amount kept, and nothing else is taken from the messages (balances, money in, card bills). In the
+  background, `SmsReceiver` and `NotifListener` count nothing against the daily limit from a rupee message. Reading the messages of
+  banks outside India needs their wording and is not built yet.
+- **A fix for a new install**: until now the first session of a new install worked on data that had not been tidied, so the first
+  scan of messages could stop with an error and the widget was not told the daily limit until the app was opened again. A new
+  install now starts from tidied data (`normCore()` at the start and in `wipeAll()`).
+- The backup viewer for a computer shows amounts in the currency of the backup. The made-up data follows the currency picked.
+
+## New in 1.18
+
+- **Something else, for a payment that needs a tap** (`OTHER_KINDS`, `otherSheet()`, `otherSave()`): every payment waiting on Home
+  gets a "Something else…" choice. It opens ready answers (sent home, a loan EMI, rent, money lent, money paid back, your own
+  account, an investment, insurance, medical, fees, a gift, a donation, a big purchase), the names the person has given before, and
+  a name of their own with how it counts: a daily spend, outside the daily limit, or not a spend. A loan EMI or rent goes into Bills
+  (a new monthly bill on the payment's day, or the running bill of that name, marked paid for the payment's month); money lent goes
+  under To get back; a gift goes into the gift register; an investment counts as saved and can be added to a holding.
+- When the payee's name points to one of them ("Fund to home", "Bajaj Finance", "Zerodha"), that answer is also offered on the
+  payment itself, so it takes one tap.
+- What is chosen is remembered for the payee unless unticked (`learn()`), so the next payment goes the same way by itself. Two new
+  remembered kinds are applied when messages and notifications are read: `manual` (kept out of the daily limit) and `save` with no
+  goal (an investment, with the holding in `h`). Editing such a payment later keeps what was remembered.
+- The names the person gives are kept in `core.x.kinds`, eight at most, and can be removed from the sheet.
+
+## New in 1.17
+
+Eight things that use the phone itself. The app still asks for no internet permission; each of these hands over to another app on
+the phone, or reads a file the user picks.
+
+- **A bank statement** (`Sheets.java`, `stParse()`, `stSort()`, `stmtSheet()`): Settings, Backup and export. `Sheets.read()` turns an
+  .xlsx, an older .xls (BIFF8), an HTML table saved as .xls, or text into rows; the page finds the heading row, reads each payment and
+  credit, and sorts them: already in the log (same amount within a day, or brought in before), outside the daily limit (EMIs, bills,
+  cash withdrawals, big payments), or a spend. Nothing is added until the user says so, and one undo takes the whole file back.
+  PDF statements are not read.
+- **Saying a spend** (`voice()`, `heard()`, `wordsToDigits()`): the microphone beside Log spend opens the phone's own speech screen.
+  What it heard goes into the note, number words turned into digits, to be checked and logged like anything typed.
+- **Bills and warranties** (`core.x.docs`, `docsSheet()`, `Photos.java`): a bill, its date, when the warranty ends and a photo. The
+  photo is made smaller and kept as the file `ph-<id>` in the app's own folder; it is not part of a backup. Home says a month before
+  a warranty ends.
+- **Pay a bill by UPI** (`core.x.upi`, `billPayUpi()`, `payingFor()`): a bill with a UPI ID gets a Pay button that opens a UPI app
+  with the amount filled in. The debit that follows, for the same amount within half an hour, marks the bill paid.
+- **Bills in the calendar** (`billToCalendar()`, `billRrule()`): opens the calendar app's new-event screen with the due date and how
+  often the bill comes round. The app has no calendar permission.
+- **The lock screen and the pull-down panel** (`Notif.left()`, `LeftTile.java`): "left today" as one quiet line that stays on the
+  lock screen, and a Quick Settings tile that opens the app ready for a spend. From Android 13 the phone can be asked to add the tile.
+- **Family** (`core.x.fam`, `famMine()`, `familySheet()`): each person sends the month as a small file holding the total and the
+  total for each category, and the app adds the household up. Files go out through `OutFiles`, a provider that serves only the
+  app's own `cache/out` folder to the app the user picks.
+- **A viewer for a computer** (`web/viewer.html`, embedded by `tools/assemble.py`): one page, saved from Settings, that opens a
+  backup in a browser, locked or not, to read, search and print. It loads nothing from the network.
+- Dates with a year are written without the weekday in Malayalam ("20 ഡിസം 2026").
+
+## New in 1.16
+
+Sixteen more things under Plan, Tools, grouped as Plan ahead, Keep track, Look back and Papers. All of it is kept under `core.x`.
+
+- **Investments** (`core.x.inv`, `invSheet()`): what was put in and what it is worth, typed or as units times a price. Counted in net
+  worth. A debit for a holding's monthly SIP (`sipFor()`) is added to it and kept out of daily spending.
+- **Gold loans** (`core.x.pledges`, `pledgeInfo()`): simple interest from the day the loan was taken, less interest paid, the amount
+  that closes it today, and a notice on Home within 30 days of the renewal date. Counted as owed in net worth.
+- **Vehicles** (`core.x.veh`, `vehInfo()`): km a litre and the cost of a km from fill-ups with odometer readings, a service log, and
+  notices for insurance, the pollution certificate and the next service.
+- **Cashback and rewards** (`core.x.cb`): the parser marks cashback that has come in (`cb`), and skips cashback on offer. Into an
+  account it is income named Cashback; on a credit card it is kept as money back, not income.
+- **Automatic payments** (`core.x.mand`, `mandNote()`): the parser reads a mandate or autopay being set up or stopped as its own type,
+  `mandate`. A debit whose message says mandate, autopay, NACH or ECS, and a debit told ahead, add the payee too. One that has taken
+  nothing for three months is flagged.
+- **Credit score** (`core.x.score`) and **salary history** (`core.x.sal`, `salRows()`: full salary splits, salary credits, and
+  entries of your own with the parts of the payslip).
+- **Wishlist** (`core.x.wish`): a want, a wait in days, and its cost in days of daily money. What was let go is totalled.
+- **Challenges** (`core.x.ch`, `chInfo()`): a no-spend weekend, a week under a daily figure, 52-week saving. Only the start is
+  stored; where one stands is worked out from the log each time. Home carries a line under the streak.
+- **Month-end review** (`reviewSheet()`): the month against the one before, and one thing to change. Offered on Home in the first
+  week of a month, and marked seen in `core.x.rev`.
+- **Year in review** (`yearCard()`): the year on one card, with or without amounts, to send as text or print.
+- **Rent receipts** (`rentSheet()`, `rentDoc()`): one for each month, with the amount in words (`numWords()`), dated when the log has
+  that month's rent. They stay in English whatever the app's language, as does the second book's statement.
+- **Lost-phone sheet** (`lostSheet()`): what to do first and who to call. Helpline numbers are typed by the user; none are built in.
+- **Report a message** (`misreadSheet()`): from the 14-day check, the wording of a message with every digit turned into X, handed
+  to WhatsApp. Nothing is sent by the app itself.
+- **Made-up data** (`demoStart()`, `core.x.demo`): the welcome screen offers a look around before any data of your own. Messages are
+  not read while it is on, and "Start with my own" erases all of it.
+- **A second book** (`core.x.biz`): income, costs and profit of a side business, apart from the household. A spend can be moved to it.
+- A fix: in Malayalam, a form field whose example text is left as it is (the wallet's "Amazon Pay") made the form freeze, because
+  the same text was set again without end. Text that does not change is now left alone.
+
+## New in 1.15
+
+Everything added from here on is kept under `core.x` (tidied by `normX()`), so the older fields are untouched.
+
+- **Tools**, a fourth view on Plan (`pTools()`), is where most of this lives.
+- **Balance forecast** (`forecastFor()`, `forecastSheet()`): one account day by day until a week past payday. Bills, EMIs, card bills and
+  savings are taken to leave from the account that pays the bills, on their due dates; debits the bank announced leave from the account
+  they name; the salary arrives in `core.x.salAc`; the daily money can be counted or not. A bill with no due date is listed as left out.
+  Home warns when the dip is more than five days off (`fcWarn()`), which is as far as the older low-balance warning looks.
+- **What if** (`whatIfSheet()`): salary, a new EMI or bill, a bill that stops, more savings, and an EMI worked out from a loan, a rate and
+  months. Nothing is saved.
+- **Which debt first** (`debtSheet()`, `debtRun()`): loans in order of cost or size, each freed payment rolled on to the next, with an
+  extra amount a month, against leaving each loan to run by itself.
+- **Yearly costs** (`yearlySheet()`): bills that come less often than monthly as one monthly amount, and a "Yearly bills" savings goal
+  that sets it aside. Bills can now come **every 2 months**.
+- **Fee waivers** (`waiverRows()`, `waiverSheet()`): every card's waiver in one list. A card takes its annual fee (`fee`). Home says
+  so when a card year ends within 60 days with the waiver not reached. (The waiver target itself, `fw`, dates from 1.3.)
+- **Trips and events** (`core.x.tags`, an item's `tg`): spends under one name, taken by themselves while a trip is switched on,
+  or brought in by date. `tagSum()` totals your own part and what is still to come back.
+- **A spend shared with several friends**: "Arun, Rahul" shares equally, "Arun 300, Rahul" sets a share (`parseOwers()`). Each
+  person gets a To get back entry.
+- **Gift register** (`core.x.gifts`): given and received, by family and occasion.
+- **Tax-saving tally** (`core.x.tax`, `taxRows()`): 80C and 80D for the financial year, from single payments, bills marked for a section
+  (counted when marked paid) and savings goals marked for one (counted when money is added). The limits are the user's to set.
+- **Gold by weight** (`core.x.gold`, an owned thing's `q` grams and `ct` carat): valued from the price of one pavan (8 g, 22 carat)
+  that the user types. Something owned can carry the date it matures (`md`), told on Home a month before.
+- **Noticed** gains a category running at twice its usual week or more (`weekPace()`).
+- **Ask**: fee waivers, a trip by name, gifts with a family, the tax tally, the balance ahead, gold, which loan first, yearly bills and
+  maturity dates, in English and Malayalam. These routes come before the lookups by name.
+- In Malayalam, an account named inside a sentence reads "SBI (…1234)".
+
+## New in 1.14
+
+- **Net worth.** A third view under Money (`pWorth()`): what is held (bank balances, wallets, cash, savings kept outside the bank, money to
+  get back, chitties paid into, anything added by hand) less what is owed (cards, loans, anything added by hand). `nwSnap()` keeps the
+  figure for the current month each time the screen is drawn (`core.nw.snaps`), so a month ends with the last figure seen in it. A past
+  month can be corrected or added by hand (`h:1`), and is then left alone.
+- **More is read from messages** (`SmsParser`): a bank's own charge (`fee`), a spend in foreign money with no rupee figure (`fx`, `fa`),
+  a debit told ahead of time (type `due`), a mandate or EMI that bounced (type `bounce`), a balance-only or low-balance alert (type `bal`,
+  `low`), a deposit opened from an account (`sv`), a loan paid in (`loan`), and "converted into EMIs" notices (skipped). UPI Lite top-ups
+  worded "added to your UPI Lite" count as a debit.
+- **What the page does with them** (`ingest()`): charges are filed under Bank charges and kept out of the daily limit; foreign money is
+  asked for once and the rate kept (`core.fxq`, `core.fxr`); announced debits are listed as coming up until their debit arrives
+  (`core.up`, `upList()`); bounces, loans, deposits and low balances become notices on Home (`core.al`, `alertsHtml()`).
+- **The user's own corrections.** In "See how messages were read", Fix says what a message really was, and by default makes a rule for
+  messages like it (`core.fix`). The page writes the rules to `fix.txt`; `Rules.java` applies them on the phone side to SMS, to bank-app
+  alerts and to a rescan. A message is "like it" when the sender matches and most of the words do.
+- **Bills that come round less often.** `every` may be 3, 6 or 12 months from the month `mon`; or `nd` days with `next` the next date
+  (`billDue()`, `repeatHtml()`). A **chitty** is a bill with a `chit` record: months in all, what was paid each month, and the prize.
+- **Graphs, a year view and a month report.** `colChart()` draws the columns as SVG. Spends has Log, Month and Year. The report is laid
+  out into `#print`, which is all that shows under `@media print`, and handed to Android's print screen (`Bridge.print()`), where
+  "Save as PDF" is a printer.
+- **Smaller things.** Hide amounts (`HIDE`, the eye in the top bar; the widget follows `hide=` in `status.txt`). Text size (CSS zoom).
+  A minimum balance and the bank's app for each account. A weekly look at worked-out balances. A notice when payday passes with no
+  salary. Category buttons on the "logged" notification (`CatReceiver`, `cat.txt`, `catScan()`). "Add a spend" and "Ask" on a long
+  press of the icon (`res/xml/shortcuts.xml`). A reminder to send to someone who owes money (`Bridge.share()`). A password on backup
+  files (`Crypt.java`: AES-256-GCM, key from PBKDF2; the password is kept in the app's own storage so the weekly backup can use it).
+- **Chat-style messages.** With "Bank alerts in Messages, WhatsApp and email" on, notifications of the messages app are read when the
+  sender is a bank or a business header such as VM-SBIUPI, for the RCS messages that never arrive as SMS.
+- **Ask**: net worth (and a past month's), bank charges, chitties, debits told ahead. Tips, subscriptions, card bills, the longest time
+  to pay and how-to answers now have Malayalam wording. A card, bill or goal named in a question is taken out before the privacy rule is tried (`notOwn`), so “simply online card bill” is answered as the card.
+- **Get the latest version** now opens `https://sanjaymohan.pages.dev/uruppika/`.
+
+## New in 1.13
+
+- **More apps are read.** slice counts as a bank (money comes in there too), and Kotak811, KB Prime, Uni, CheQ and others are known by
+  name. In Settings, "Choose the apps to read" lists the apps on the phone (`MainActivity.apps()`, through a `<queries>` entry for
+  launcher apps: names only). Any app can be ticked, and a built-in one unticked. The choice reaches the listener in `status.txt`
+  (`apps=`, `noapps=`). An app picked by hand is read as a bank's alert first, then as a payment app's wording.
+- **Banks in WhatsApp and mail**, off unless switched on (`nfchat=`). A notification from WhatsApp, Gmail or Outlook is looked at only
+  when its sender's name is a bank's (`PayNotif.fromBank()`), and kept only when it is a transaction that names the account or card.
+  A chat that is not one is not kept in any form, not even in the "how messages were read" list.
+- **Any number of tellings, one entry.** `core.twins` now notes which sources have told of a transaction (`by`), so the SMS, the bank's
+  app, WhatsApp and mail can all report one payment. SMS and bank alerts are read in a single pass in the order things happened.
+- **Accounts.** A message says which bank it is from (`SmsParser.bankOf()`, from the sender or the wording), so accounts read
+  "SBI, ending 1234". Every account a message names is listed, also when no balance was ever stated: it can be entered by hand.
+  An account keeps the last stated figure (`b0`, at `x`) and what moved after it (`d`), so a debit or credit whose message gives no
+  balance still moves it, whatever order the messages are read in. The account's sheet shows what went out and came in.
+- **Ask in Malayalam.** `CM` holds Malayalam wording for most answers, built from the same figures as the English ones. It is used
+  when the app is in Malayalam or the question was typed in Malayalam letters; what has no Malayalam wording falls back to English.
+- **Notifications and the widget in Malayalam** when the app is (`Tx.java`, `lang=` in `status.txt`).
+- More bank wording in the parser tests: SBI, Kotak, IDFC FIRST, Kerala Bank, slice, Axis, SBI Card, BOBCARD.
+
+## New in 1.12
+
+- **Alerts from the bank's own app.** With "Read bank and payment notifications" on, the notification listener also reads the alerts
+  of banks' and card issuers' apps (`PayNotif.bank()`: a list of known apps, and any app whose package name carries a bank's name).
+  They are worded like the bank's SMS, so the SMS reader reads them (`PayNotif.bankRead()`), with two extra checks that keep
+  advertising out. Debits, cash withdrawals, credits, refunds, card bills and balances all come in, even with SMS access off.
+- **Counted once.** One transaction can now be told three times: by the bank's SMS, by the bank's app and by a payment app.
+  In the background `Logic.pairedOther()` counts it once towards today. In the page, `twinOf()` matches the SMS and the bank app's
+  alert by reference number, or by amount, account and ten minutes, one to one; payment apps are matched as before.
+- **Ask understands more.** Dates and spans ("on 28 Nov", "in November", "last 7 days", "on Monday", "this year"); a bill, EMI, goal,
+  card, account or wallet by name; a shop or person by name; the last spends, the biggest ones, averages, counts, days over the limit,
+  this month against last, income against spending, everything owed, cash withdrawals, refunds, how things were paid; payday, the
+  salary and the date; and how-to questions about the app itself. It can be told things: "received 500 from Rahul", "rent paid",
+  "no spend today". Questions in Malayalam, in its own letters or in English letters, are read by swapping the common words for
+  the English ones (`askNorm()`); the answers are still in English.
+- **Get the latest version** now opens `https://sanjaymohan.pages.dev`.
+
+## New in 1.11
+
+- **Malayalam.** A language switch in Settings and on the welcome. The screens, forms and common messages are put into Malayalam as they
+  reach the page, from `web/lang-ml.js`: whole strings from a list, and strings with amounts, dates or names by pattern. What is in
+  neither stays in English, as do the answers in Ask and the notifications. Anek Malayalam is built in beside Anek Latin.
+- **Money moved between your own accounts** is spotted: a bank or UPI debit and an equal credit into another account within three hours
+  count as neither a spend nor income, whichever message came first. The same amount straight back into the same account is taken as a
+  payment that did not go through. Opening such an entry offers "It was not a transfer", which turns it back into a spend and income.
+- **Savings marked done by themselves.** A debit of a goal's monthly amount that says what it is (SIP, mandate, the goal's name) marks the
+  goal done. One with nothing else to go on waits for a tap, with the goal offered first.
+- **Wallets as a way to pay.** With a wallet saved, a spend can be paid from it and its balance follows, like cash in hand.
+- **The log shows money in** beside the spends, day by day, with a filter for everything, spent or money in, and search across both.
+- **Ask** answers what came in and from whom, lists a day's log, adds up everything held, says what is free after dues, how much of
+  the card limits is used, and what moved between accounts.
+- **A calendar on Bills**: what falls due on each day of the month, with paid days, overdue days and payday marked, and what is free
+  until payday (what you have, less what is due before payday, less the daily money still to be spent).
+- **Get the latest version** in Settings opens the download page in the browser (`BuildInfo.SITE`). The app itself still has no
+  internet permission.
+
+## New in 1.10
+
+- **Signed.** "Made by Sanjay Mohan" sits under the version in Settings and at the foot of the welcome a new install opens with.
+
+## New in 1.9
+
+- **A date for every bill, EMI and savings goal.** The day of the month is picked from a grid, in the forms and from a "Set date"
+  button on any bill or goal that has none. A day that has already gone by this month is taken as done, so nothing starts out overdue.
+  A goal with a day shows when this month's money is due, is listed with the bills under what is coming up, is passed on for
+  reminders, and has "Mark done". Mark done adds the month's amount to the goal unless the salary split already counted it.
+- **The split counts only what is known to fall before payday.** A bill with no due date is no longer taken as due in a split that
+  covers part of a month. The sheet says which bills were left out and links to setting their dates.
+- **Money that comes in is noted by itself.** Every credit in a bank SMS becomes an income entry, however small, and the salary is
+  marked as such (by its size against the usual salary, or the word salary in the message). Plan, Salary lists the month's
+  money in. Tap an entry to rename it, mark it as the salary, or say it was not income, which a later scan remembers. When a credit
+  matches money someone owes you, Home asks whether they paid back.
+- **Money replaces the Cards tab**, with two views. Overview: what you have across bank accounts (balances from SMS), wallets and
+  accounts kept by hand, and cash; what is owed on cards and what that leaves; how much of each card's limit is used; and what was
+  paid with what this month. Cards: the card list as before.
+- **Credit limit and what is left of it.** A card can carry its limit. The SMS parser now reads what the bank says is still
+  available ("Avl Lmt"), so the share used follows the bank's own figure when there is one.
+
+## New in 1.8
+
+- **The split is one sum.** The sheet that splits the salary now reads from top to bottom: the money, minus bills and EMIs, minus
+  savings, leaves the daily money, shown as one figure that follows every change. The daily limit is set against that figure, and
+  its note says what the days add up to and what stays spare, or by how much it does not fit.
+- Bills due before payday are listed with their amounts, with one tap to take the total.
+- The payday day sits behind "Change payday" once it is set, and the sheet no longer opens with the keyboard over it.
+- The preview bar and its legend are gone from the sheet. Plan, Salary shows the result.
+
+## New in 1.7
+
+- **Plan, one question at a time.** The Plan tab used to stack the salary split, the savings goals, the monthly limits and other income
+  on one long page. It now has three views, picked at the top: **Salary** (what is left to spend until payday, then where this salary
+  went), **Savings** (the total saved, then each goal) and **Limits** (what is left across the monthly limits, then each one). Each view
+  leads with a single figure.
+- A limit now reads as one phrase, "₹3,060 left of ₹3,500" or "₹80 over ₹400", on Plan and in the Month view.
+- The breakdown of savings by type appears only when the money sits in more than one type.
+- **Two builds from one source.** `python3 build.py general` makes the app that starts empty. `python3 build.py personal` also packs
+  `personal/seed.json` as starter data, read once on a first run. Stored data always wins over starter data, so an update never
+  replaces what is on the phone. Both builds share the version, package id and key, so either installs over the other.
+
+## New in 1.6
+
+- **Starts empty, for anyone.** The app carries no starter data: no cards, bills, goals, limits or best-card notes are
+  built in. A new install opens with a short welcome that asks for a daily limit and the payday, and everything else is added by the
+  person using it. An install that already has data keeps all of it when updated.
+- The tests start from invented sample data (`test/sample-data.json`), and the sample bank messages use made-up names and card endings.
+
+## New in 1.5
+
+- **Paid to a person.** A UPI payment to a friend is not a shop. Open the spend and choose "This was paid to a person": the note says what
+  it was for (your share of a soda), the row keeps the name ("Soda, to Rahul K S"), and the payee is remembered as a person. Later payments
+  to them arrive as "To Rahul K S" and wait for you to say what each was for, instead of copying the last note. A large one can be sent
+  straight to To get back. Search, Ask ("how much did I pay Rahul") and the spreadsheet export know the name.
+- **Your own subscriptions.** The Bills tab has a Subscriptions list with "Add a subscription": name, amount, charged every month or once
+  a year, and the day. They are reminded, set aside and marked paid like bills; a yearly one counts only in its month. What the app finds
+  in your spends is listed below it and can be added with one tap. Spends you file under a category named Subscription are found too.
+
+## New in 1.4
+
+- **New layout.** A fixed top bar and five tabs: Home, Spends (the log and the month), Bills, Cards and Plan (salary split, goals, limits).
+  Settings sits behind the gear in the top bar, and the coach became **Ask**, which opens from the top bar on every screen.
+- **Smart entry, still offline.** With the amount box empty, the note box takes a spend in plain words ("chai 20 cash and samosa 15") or a question.
+  A category picked by hand is remembered for the words of that note. Spends typed more than once show up as one-tap chips.
+- **Noticed** on Home: the same payee charged twice within half an hour, a spend far above the usual for its category, a regular charge whose
+  price changed, and a monthly limit about to be passed. **Forecast** of where the month ends, under Spends, Month and from Ask.
+- Fixes from the phone: payee names no longer carry "for Rs.89.00", weeks that have not begun are not listed, switches replace tick boxes,
+  long card lists fold, and Erase all data moved to Settings.
+
+None of this uses a language model or the network: it is rules and arithmetic over the log, in `web/index.html`.
+
+## New in 1.3
+
+- **Payment notifications** (off until switched on under Payday, Settings): reads notifications from PhonePe, Google Pay, Paytm, BHIM and a few
+  other payment apps, for payments that send no bank SMS, such as UPI Lite. A payment seen both ways is counted once. Needs Android's
+  "Notification access" for the app. The list of apps and the wording it looks for are in `PayNotif.java`.
+- **Cash in hand**: ATM withdrawals add to it, spends logged as Cash take from it. The widget has a cash button.
+- **Account balance**: picked up from bank SMS that state it, with a warning when it won't cover what's due in the next 5 days.
+- **Weekly backup** to a folder the user picks (Android's folder picker; the newest five files are kept).
+- **Categories of your own**, **monthly limits** per category, **search**, a **month-by-month** view, **Recently deleted**.
+- **Subscriptions found**, a **loan payoff plan**, **longest time to pay** across credit cards.
+- **Money to get back** (part of a payment was for someone else) and **other income**, both offered when money comes in.
+- **Sunday summary** notification.

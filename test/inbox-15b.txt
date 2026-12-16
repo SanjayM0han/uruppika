@@ -1,0 +1,4 @@
+# when || sender || body        (later the same day: the same person twice more, and the charge of a subscription added by hand)
+2026-12-02 14:35:00 || VM-HDFCBK || Sent Rs.40.00\nFrom HDFC Bank A/C *1234\nTo RAHUL K S\nOn 02/12/26\nRef 433212350002\nNot You?\nCall 18002586161/SMS BLOCK UPI to 7308080808
+2026-12-02 14:36:00 || VM-HDFCBK || Sent Rs.3111.00\nFrom HDFC Bank A/C *1234\nTo RAHUL K S\nOn 02/12/26\nRef 433212350003\nNot You?\nCall 18002586161/SMS BLOCK UPI to 7308080808
+2026-12-02 14:37:00 || VM-HDFCBK || Rs 75.00 debited from a/c **1234 on 02-12-26 to VPA appleservices.bdsi@hdfcbank(UPI Ref No 433212350004)

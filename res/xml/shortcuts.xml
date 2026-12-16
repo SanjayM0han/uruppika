@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add"
+        android:enabled="true"
+        android:icon="@drawable/ic_sc_add"
+        android:shortcutShortLabel="@string/sc_add"
+        android:shortcutLongLabel="@string/sc_add_long">
+        <intent
+            android:action="app.tillpayday.ADD"
+            android:targetPackage="app.tillpayday"
+            android:targetClass="app.tillpayday.MainActivity">
+            <extra android:name="go" android:value="add" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="ask"
+        android:enabled="true"
+        android:icon="@drawable/ic_sc_ask"
+        android:shortcutShortLabel="@string/sc_ask"
+        android:shortcutLongLabel="@string/sc_ask_long">
+        <intent
+            android:action="app.tillpayday.ASK"
+            android:targetPackage="app.tillpayday"
+            android:targetClass="app.tillpayday.MainActivity">
+            <extra android:name="go" android:value="ask" />
+        </intent>
+    </shortcut>
+</shortcuts>

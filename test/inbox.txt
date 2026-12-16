@@ -1,0 +1,17 @@
+# when || sender || body
+2026-11-05 10:00:00 || VM-KERALB || Rs 18,000.00 credited to your a/c XXXXXXXX3017 on 05-11-26 by NEFT-OLD EMPLOYER. Avl bal Rs 19,100.00
+2026-11-20 13:05:00 || AX-HDFCBK-S || Spent Rs.450 On HDFC Bank Card 7731 At SWIGGY On 2026-11-20:13:05:00.Not You? To Block+Reissue Call 18002586161/SMS BLOCK CC 7731 to 7308080808
+2026-11-25 09:00:00 || AX-AXISBK-S || Your Axis Bank Credit Card XX3391 statement is generated. Total amount due INR 1200.00, Minimum amount due INR 100.00, due date 12-12-26. Pay now: axisbank.com/pay
+2026-12-01 08:15:00 || AX-AXISBK-S || INR 60.00 debited\nA/c no. XX1234\n01-12-26, 08:15:00\nUPI/P2M/433212345001/SREE TEA STALL\nNot you? SMS BLOCKUPI Cust ID to 919951860002\nAxis Bank
+2026-12-01 08:15:30 || JD-SBIUPI || Dear UPI user A/C X1234 debited by 60.0 on date 01Dec26 trf to SREE TEA STALL Refno 433212345001. If not u? call 1800111109. -SBI
+2026-12-01 13:10:00 || AX-HDFCBK-S || Spent Rs.180 On HDFC Bank Card 7731 At SWIGGY On 2026-12-01:13:10:00.Not You? To Block+Reissue Call 18002586161/SMS BLOCK CC 7731 to 7308080808
+2026-12-01 18:30:00 || VM-KERALB || Your a/c no. XXXXXXXX3017 is debited for Rs.6000.00 on 01-12-26 and credited to a/c no. XXXXXXXX5678 (UPI Ref no 433212345010)-Kerala Bank
+2026-12-02 09:00:00 || AD-AXISBK || Debit INR 2000.00\nA/c no. XX1234\n02-12-26 09:00:00\nATM-WDL/AXIS ATM MG ROAD\nSMS BLOCKCARD 1234 to 919951860002, if not you
+2026-12-02 11:20:00 || AX-AXISBK-S || INR 1,200.00 debited from A/c XX1234 on 02-12-26 towards CRED Club/Axis Credit Card bill payment. UPI Ref 433212345020
+2026-12-02 11:21:00 || AX-AXISBK-S || Payment of INR 1200.00 received towards your Axis Bank Credit Card XX3391. Thank you.
+2026-12-02 12:40:00 || VM-HDFCBK || 123456 is the OTP for txn of INR 999.00 at AMAZON on HDFC Bank card ending 7731. Valid for 10 mins. Do not share OTP with anyone.
+2026-12-02 13:15:00 || VK-KOTAKB || Rs.95.00 spent via Kotak Debit Card XX1976 at MILMA BOOTH on 02/12/2026. Avl bal Rs.1,234.00. Not you? Tap kotak.com/fraud
+2026-12-02 13:50:00 || JM-SBICRD || Rs.5,499.00 spent on your SBI Credit Card ending 9152 at FLIPKART on 02/12/26. Trxn. not done by you? Report at https://sbicard.com/Dispute
+2026-12-02 14:00:00 || VM-HDFCBK || Spent Rs.250 On HDFC Bank Card 9999 At BIG BAZAAR On 2026-12-02:14:00:00.Not You? To Block+Reissue Call 18002586161/SMS BLOCK CC 9999 to 7308080808
+2026-12-02 14:10:00 || +919876543210 || Bro send Rs 500 pls
+2026-12-02 14:20:00 || VM-KERALB || Rs 42,000.00 credited to your a/c XXXXXXXX3017 on 02-12-26 by NEFT-ACME CORP SALARY. Avl bal Rs 44,345.67

@@ -1,0 +1,11 @@
+# made by the build
+build/
+dist/
+assets/
+# the signing key: never commit it
+signing/
+# the author's own starter data
+personal/
+__pycache__/
+*.pyc
+node_modules/

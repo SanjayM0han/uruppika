@@ -1,0 +1,2 @@
+# when || sender || body        (the same payee as the subscription, at another price)
+2026-12-02 14:50:00 || VM-HDFCBK || Rs 349.00 debited from a/c **1234 on 02-12-26 to VPA appleservices.bdsi@hdfcbank(UPI Ref No 433212350005)

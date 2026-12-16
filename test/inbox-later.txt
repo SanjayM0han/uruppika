@@ -1,0 +1,5 @@
+2026-12-02 14:40:00 || JM-SBICRD || Rs.1,499.00 spent on your SBI Credit Card ending 9152 at FLIPKART on 02/12/26. Trxn. not done by you? Report at https://sbicard.com/Dispute
+2026-12-02 14:45:00 || VM-HDFCBK || Sent Rs.3000.00\nFrom HDFC Bank A/C *1234\nTo AMMA\nOn 02/12/26\nRef 433212345030\nNot You?\nCall 18002586161/SMS BLOCK UPI to 7308080808
+2026-12-02 14:50:00 || AX-AXISBK-S || INR 35.00 debited\nA/c no. XX1234\n02-12-26, 14:50:00\nUPI/P2M/433212345040/SREE TEA STALL\nNot you? SMS BLOCKUPI Cust ID to 919951860002\nAxis Bank
+2026-12-02 14:55:00 || VM-KERALB || Rs.4500.00 debited from A/c XX3017 on 02-12-26 towards EMI of loan a/c 12345678. Avl Bal Rs.3,210.00
+2026-12-02 15:00:00 || VM-HDFCBK || Dear Customer, refund of Rs.180.00 from SWIGGY has been credited to your HDFC Bank Credit Card ending 7731 on 02-12-26.

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Left today</string>
+    <string name="widget_desc">What is left of today\'s spending limit, with a button to add a cash spend.</string>
+    <string name="widget_cash">Add a cash spend</string>
+    <string name="sc_add">Add a spend</string>
+    <string name="sc_add_long">Add a spend</string>
+    <string name="sc_ask">Ask</string>
+    <string name="sc_ask_long">Ask about your money</string>
+    <string name="tile_name">Uruppika: add a spend</string>
+</resources>

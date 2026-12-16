@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="app.tillpayday"
+    android:versionCode="35"
+    android:versionName="1.34">
+
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
+
+    <!-- Read bank SMS already on the phone, and hear new ones as they arrive. -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <!-- Show "left today" and bill reminders. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Set the daily reminders again after the phone restarts. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Deliberately no INTERNET permission: nothing can leave the phone. -->
+
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+
+    <!-- To list the apps that open from the home screen, so the user can pick whose alerts to read. Names only. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- To tell whether the phone has a UPI app before offering to pay a bill with one. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="upi" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Uruppika"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density|fontScale|navigation"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- The actions the app's own widget, tile, shortcuts and notifications use, so that their intents match this screen's filters, as Android 15 and later expect. -->
+            <intent-filter>
+                <action android:name="app.tillpayday.OPEN" />
+                <action android:name="app.tillpayday.ADD" />
+                <action android:name="app.tillpayday.CASH" />
+                <action android:name="app.tillpayday.ASK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- "Add a spend" and "Ask" on a long press of the app's icon. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity>
+
+        <receiver
+            android:name=".SmsReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter android:priority="999">
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver android:name=".AlarmReceiver" android:exported="false" />
+        <!-- A category button on the "logged" notification. -->
+        <receiver android:name=".CatReceiver" android:exported="false" />
+
+        <!-- Off until the user turns it on in the app and allows it in Android's settings. Reads the notifications of payment apps, banks' apps and apps the user picks, for what sends no SMS. -->
+        <service
+            android:name=".NotifListener"
+            android:exported="true"
+            android:label="Uruppika: bank and payment alerts"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".LeftWidget"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_left_info" />
+        </receiver>
+
+        <!-- A tile for the pull-down panel: what is left today, and a tap to add a spend. -->
+        <service
+            android:name=".LeftTile"
+            android:exported="true"
+            android:icon="@drawable/ic_stat"
+            android:label="@string/tile_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- One file at a time for an app the user chose: the camera to write a photo into, a messaging app to send a file with. Closed to everything else. -->
+        <provider
+            android:name=".OutFiles"
+            android:authorities="app.tillpayday.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <receiver android:name=".BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

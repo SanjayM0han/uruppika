@@ -1,0 +1,146 @@
+# type || amount || instrument || payee ("*" = don't check) || due || sender || body
+spend || 450 || card:7731 || Swiggy || || VM-HDFCBK || Rs.450.00 spent on HDFC Bank Card x7731 at SWIGGY on 2026-12-01:13:05:22. Not U? To Block & Reissue Call 18002586161/SMS BLOCK CC 7731 to 7308080808
+spend || 450 || card:7731 || Swiggy || || AX-HDFCBK-S || Spent Rs.450 On HDFC Bank Card 7731 At SWIGGY On 2026-12-01:13:05:22.Not You? To Block+Reissue Call 18002586161/SMS BLOCK CC 7731 to 7308080808
+spend || 250 || card:5512 || Paytmqr || || JD-HDFCBK || Txn Rs.250.00 On HDFC Bank Card 5512 At paytmqr@paytm by UPI 433212345678 On 01-12 Not You? Call 18002586161/SMS BLOCK CC 5512 to 7308080808
+spend || 120 || acct:1234 || Ramesh Kumar || || VM-HDFCBK || Sent Rs.120.00\nFrom HDFC Bank A/C *1234\nTo RAMESH KUMAR\nOn 01/12/26\nRef 433212345678\nNot You?\nCall 18002586161/SMS BLOCK UPI to 7308080808
+spend || 500 || acct:1234 || Abc || || VM-HDFCBK || Rs 500.00 debited from a/c **1234 on 01-12-26 to VPA abc@okaxis(UPI Ref No 433212345678). Not you? Call on 18002586161 to report
+spend || 5000 || acct:1234 || * || || VM-HDFCBK || UPDATE: INR 5,000.00 debited from HDFC Bank XX1234 on 01-DEC-26. Info: ACH D- TP ACH BAJAJFIN-123. Avl bal:INR 12,345.67
+spend || 450 || card:7380 || Swiggy || || AD-AXISBK || Spent\nCard no. XX7380\nINR 450\n01-12-26 13:05:22\nSWIGGY\nAvl Lmt INR 85000\nSMS BLOCK 7380 to 919951860002, if not you - Axis Bank
+spend || 450 || card:7380 || Swiggy || || AX-AXISBK-S || INR 450 spent on Axis Bank Card no. XX7380 on 01-12-26 at 13:05:22 IST at SWIGGY. Avl Limit: INR 84550. Not you? SMS BLOCK 7380 to 919951860002
+spend || 120 || acct:1234 || Swiggy || || AX-AXISBK-S || INR 120.00 debited\nA/c no. XX1234\n01-12-26, 13:05:22\nUPI/P2M/433212345678/SWIGGY\nNot you? SMS BLOCKUPI Cust ID to 919951860002\nAxis Bank
+atm || 2000 || acct:1234 || * || || AD-AXISBK || Debit INR 2000.00\nA/c no. XX1234\n01-12-26 13:05:22\nATM-WDL/AXIS ATM MG ROAD\nSMS BLOCKCARD 1234 to 919951860002, if not you
+spend || 120 || acct:1234 || Ramesh Kumar || || JD-SBIUPI || Dear UPI user A/C X1234 debited by 120.0 on date 01Dec26 trf to RAMESH KUMAR Refno 433212345678. If not u? call 1800111109. -SBI
+spend || 450 || card:5063 || || || JD-SBIINB || Dear Customer, transaction number 1234 for Rs.450.00 by SBI Debit Card X5063 done at 12345678 on 01Dec26 at 13:05:22. Your updated available balance is Rs.1234.56. If not done by you, forward this SMS to 7400165218/ call 1800111109/9449112211 to block card. GOI helpline for cyber fraud 1930.
+atm || 2000 || acct:1234 || * || || JD-SBIATM || Dear SBI Customer, Rs.2000 withdrawn at SBI ATM S1BW000123456 from A/cX1234 on 01Dec26 Transaction Number 1234. Available Balance Rs.12345. If not withdrawn by you, forward this SMS to 9223008333 / call 1800111109 or 09449112211 to block your card.
+spend || 450 || card:9152 || Swiggy || || JM-SBICRD || Rs.450.00 spent on your SBI Credit Card ending 9152 at SWIGGY on 01/12/26. Trxn. not done by you? Report at https://sbicard.com/Dispute
+spend || 450 || card:5824 || Swiggy || || AX-IDFCFB || INR 450.00 spent on your IDFC FIRST Bank Credit Card ending XX5824 at SWIGGY on 01 DEC 2026 at 01:05 PM. Avl Limit: INR 85,000.00. If not done by you, call 180010888 for dispute or SMS CCBLOCK 5824 to 5676732
+spend || 450 || card:9027 || Amazon Pay India || || AX-IDFCFB-S || Transaction Successful! INR 450.00 spent on your IDFC FIRST Bank Credit Card ending XX9027 at AMAZON PAY INDIA on 01-DEC-2026 at 01:05 PM Avl Limit: INR 84,550.00
+spend || 120 || acct:1234 || || || AX-IDFCFB || Your A/C XXXXXXX1234 is debited by INR 120.00 on 01/12/26 13:05. New Bal :INR 1,234.00. Call us on 180010888 for dispute. - IDFC FIRST Bank
+spend || 120 || acct:1234 || Ramesh || || VK-KOTAKB || Sent Rs.120.00 from Kotak Bank AC X1234 to ramesh@okhdfcbank on 01-12-26.UPI Ref 433212345678. Not you, https://kotak.com/KBANKT/Fraud
+spend || 450 || card:1976 || Swiggy || || VK-KOTAKB || Rs.450.00 spent via Kotak Debit Card XX1976 at SWIGGY on 01/12/2026. Avl bal Rs.1,234.00. Not you? Tap kotak.com/fraud
+spend || 450 || card:3158 || Swiggy || || CP-BOBCRD || ALERT: INR 450.00 spent on your BOBCARD ending 3158 at SWIGGY on 01-12-2026 13:05:22. Available credit limit is INR 49,550.00. Not you? Call 18002255100
+spend || 500 || acct:3017 || || || VM-KERALB || Your a/c no. XXXXXXXX3017 is debited for Rs.500.00 on 01-12-26 and credited to a/c no. XXXXXXXX5678 (UPI Ref no 433212345678)-Kerala Bank
+spend || 120 || acct:123 || Ramesh Kumar || || BP-ICICIB || ICICI Bank Acct XX123 debited for Rs 120.00 on 01-Dec-26; RAMESH KUMAR credited. UPI:433212345678. Call 18002662 for dispute. SMS BLOCK 123 to 9215676766.
+spend || 450 || card:1234 || Swiggy || || BP-ICICIB || INR 450.00 spent using ICICI Bank Card XX1234 on 01-Dec-26 on SWIGGY. Avl Limit: INR 85,000.00. If not you, call 1800 2662/SMS BLOCK 1234 to 9215676766
+spend || 5000 || acct:1234 || || || JD-SBIINB || Dear Customer, Your A/C XXXXX1234 has a debit by transfer of Rs 5,000.00 on 01/12/26. Avl Bal Rs 12,345.67.-SBI
+spend || 199 || card:7380 || Netflix || || AX-AXISBK-S || INR 199.00 spent on Axis Bank Credit Card XX7380 at NETFLIX on 01-12-26. Avl Lmt INR 84000. Convert to EMI: axisbank.com/emi
+spend || 250 || card:2285 || Zomato || || VM-SLICEIT || Rs. 250 spent on your slice card ending 2285 at ZOMATO on 01-Dec-26. Available limit Rs. 9,750
+spend || 199 || acct:1234 || Netflix || || VM-HDFCBK || Rs.199.00 debited from A/c XX1234 for UPI Mandate NETFLIX on 01-12-26. Ref 433212345680
+spend || 500 || card:1234 || Big Bazaar || || VM-HDFCBK || Rs.500.00 spent on HDFC Bank Debit Card ending 1234 at BIG BAZAAR on 01-12-26. Avl Bal: Rs.1,234.00
+spend || 1250 || card:71005 || Bigbasket || || AX-AMEXIN || Alert: You've spent INR 1,250.00 on your AMEX card ** 71005 at BIGBASKET on 1 December 2026 at 01:05 PM IST. Call 18004190691 if this was not made by you.
+spend || 60 || || Sree Tea Stall || || JM-PAYTMB || Paid Rs.60 to SREE TEA STALL from Paytm Wallet. Updated balance Rs.140.
+spend || 4000 || acct:1234 || || || VM-HDFCBK || HDFC Bank: Rs 4,000.00 debited from a/c **1234 on 05-12-26 to a/c **5678 (NEFT Ref No. N339261234567). Not you? Call 18002586161
+spend || 5000 || acct:3017 || || || VM-KERALB || Rs.5000.00 debited from A/c XX3017 on 05-12-26 towards EMI of loan a/c 12345678. Avl Bal Rs.3,210.00
+spend || 5430 || acct:1234 || || || AX-AXISBK-S || INR 5,430.00 debited from A/c XX1234 on 05-12-26 towards CRED Club/Axis Credit Card bill payment. UPI Ref 433212345679
+spend || 450 || card:7380 || Swiggy || || AX-AXISBK-S || Card no. 4375 XXXX XXXX 7380 used for INR 450.00 at SWIGGY on 01-12-26 13:05:22
+skip || 0 || || * || || VM-HDFCBK || 123456 is the OTP for txn of INR 450.00 at SWIGGY on HDFC Bank card ending 7731. Valid for 10 mins. Do not share OTP with anyone.
+skip || 0 || || * || || AX-AXISBK-S || OTP is 482913 for your transaction of Rs.1,200.00 at AMAZON. Never share OTP.
+due || 5000 || acct:1234 || Bajaj Finance || 2026-12-05 || VM-KERALB || Your a/c XX1234 will be debited with Rs 5,000.00 on 05-12-26 towards NACH mandate BAJAJ FINANCE. Maintain sufficient balance.
+skip || 0 || || * || || VM-HDFCBK || Txn of Rs.450.00 on HDFC Bank Card x7731 at SWIGGY was declined due to insufficient limit.
+skip || 0 || || * || || AD-HDFCBK-S || Pre-approved loan of Rs 5,00,000 is waiting for you. Apply now at hdfcbk.io/loan
+bal || 0 || acct:1234 || * || || VM-HDFCBK || Avl bal in A/c XX1234 as on 01-12-26 is INR 12,345.67. -HDFC
+skip || 0 || || * || || JD-GPAYIN || RAMESH has requested money Rs 500 on Google Pay. Approve via UPI app
+null || 0 || || * || || +919876543210 || Bro send Rs 500 pls, I paid for lunch
+null || 0 || || * || || AX-HDFCBK-P || Get a personal loan up to Rs 5,00,000 at 10.5%. Rs 999 processing fee paid back as cashback.
+null || 0 || || * || || VM-SWIGGY || Your order from Paragon is on the way. Track it in the app.
+credit || 42000 || acct:1234 || * || || VM-HDFCBK || Rs 42,000.00 credited to your a/c XX1234 on 07-12-26 by NEFT-ACMECORP SALARY. Avl bal Rs 54,345.67
+credit || 500 || acct:1234 || * || || VM-HDFCBK || Rs.500.00 credited to a/c XX1234 on 01-12-26 by a/c linked to VPA ramesh@okaxis (UPI Ref no 433212345681)
+refund || 450 || card:7731 || Swiggy || || VM-HDFCBK || Dear Customer, refund of Rs.450.00 from SWIGGY has been credited to your HDFC Bank Credit Card ending 7731 on 02-12-26.
+refund || 180 || card:7380 || Swiggy || || AX-AXISBK-S || Refund of INR 180.00 received from SWIGGY on your Axis Bank Credit Card XX7380 on 02-12-26.
+refund || 500 || acct:1234 || || || VM-HDFCBK || Rs.500.00 reversed to your a/c XX1234 on 02-12-26 for failed UPI txn. Ref 433212345690
+refund || 1299 || card:9152 || Flipkart || || JM-SBICRD || Transaction reversal of Rs.1,299.00 at FLIPKART has been credited to your SBI Credit Card ending 9152 on 03/12/26.
+skip || 0 || || * || || VM-HDFCBK || Your txn of Rs.450.00 at SWIGGY on card x7731 was declined. Any amount debited will be reversed in 5 working days.
+credit || 50 || acct:1234 || || || VM-HDFCBK || Cashback of Rs.50.00 credited to your a/c XX1234 on 02-12-26 for your recent recharge.
+stmt || 5430 || card:7731 || * || 2026-12-12 || VM-HDFCBK || HDFC Bank Credit Card XX7731 Statement: Total due: Rs.5,430.00 Min.due: Rs.300.00 Due date: 12-12-2026. Pay via MyCards.
+stmt || 5430 || card:7380 || * || 2026-12-12 || AX-AXISBK-S || Your Axis Bank Credit Card XX7380 statement is generated. Total amount due INR 5430.00, Minimum amount due INR 300.00, due date 12-12-26. Pay now: axisbank.com/pay
+stmt || 5430 || card:9152 || * || 2026-12-14 || JM-SBICRD || E-statement of SBI Credit Card ending XX9152 dated 25/11/2026 has been mailed. If not received, SMS ENRS to 5676791. Total Amt Due: Rs 5430; Min Amt Due: Rs 300; Payable by 14/12/2026.
+stmt || 5430 || card:9152 || * || 2026-12-14 || JM-SBICRD || Payment of Rs 5430 on your SBI Card XX9152 is due on 14/12/2026. Ignore if paid.
+stmt || 5430 || card:5824 || * || 2026-12-12 || AX-IDFCFB || Your IDFC FIRST Bank Credit Card statement ending XX5824 is generated. Total Amount Due: INR 5430.00, Minimum Amount Due: INR 300.00, Due Date: 12 Dec 2026.
+cardpay || 5430 || card:9152 || * || || JM-SBICRD || Payment of Rs 5430.00 received towards your SBI Card XX9152 on 05/12/2026. Thank you.
+cardpay || 5430 || card:7731 || * || || VM-HDFCBK || We have received payment of Rs.5430 for your HDFC Bank Credit Card ending 7731. Limit available: Rs 80,000
+cardpay || 5430 || card:5824 || * || || AX-IDFCFB || Rs. 5430.00 credited to your IDFC FIRST Bank Credit Card ending 5824 on 05-12-26. Thank you for the payment.
+# ======== added in 1.13: more wording from SBI, Kotak, IDFC FIRST, Kerala Bank, slice, Axis and card issuers
+# ---- SBI
+credit || 5000 || acct:1234 || * || || JD-SBIUPI || Dear SBI User, your A/c X1234-credited by Rs.5000 on 03Dec26 transfer from RAHUL K S Ref No 633612345678 -SBI
+credit || 42000 || acct:1234 || * || || VM-CBSSBI || Your A/C XXXXX001234 Credited INR 42,000.00 on 01/12/26 -Deposit by transfer from XYZ TECH PVT LTD. Avl Bal INR 51,234.50-SBI
+spend || 2000 || acct:1234 || * || || VM-CBSSBI || Dear Customer, Your A/C XXXXX1234 has a debit by transfer of Rs 2,000.00 on 03/12/26. Avl Bal Rs 6,250.50.-SBI
+atm || 2000 || acct:1234 || * || || AD-ATMSBI || Dear Customer, Rs.2000 withdrawn at SBI ATM S1BW000123 from A/cX1234 on 03Dec26 Transaction Number 1234. Available Balance Rs.4250. -SBI
+spend || 349 || acct:1234 || * || || JD-SBIINB || Your A/C XXXXX1234 Debited INR 349.00 on 03/12/26 -Transferred to JIO PREPAID. Avl Balance INR 5,901.50-SBI
+spend || 620 || card:5678 || * || || VM-SBIINB || Dear Customer, Transaction of Rs.620.00 done on SBI Debit Card ending 5678 at RELIANCE FRESH on 03Dec26. If not done by you, call 1800111109 -SBI
+credit || 26.5 || acct:1234 || * || || VM-CBSSBI || Your A/C XXXXX1234 Credited INR 26.50 on 31/12/26 -Interest credited. Avl Bal INR 5,928.00-SBI
+# ---- Kotak
+spend || 250 || acct:1234 || * || || AX-KOTAKB || Sent Rs.250.00 from Kotak Bank AC X1234 to sreetea@okaxis on 03-12-26.UPI Ref 633612340001. Not you, https://kotak.com/KBANKT/Fraud
+credit || 500 || acct:1234 || * || || AX-KOTAKB || Received Rs.500.00 in your Kotak Bank AC X1234 from rahulks@oksbi on 03-12-26.UPI Ref:633612345678.
+spend || 1200 || card:5678 || Amazon || || VM-KOTAKB || Rs.1,200.00 spent via Kotak Debit Card XX5678 at AMAZON on 03/12/2026. Avl bal Rs.8,800.00. Not you? Tap kotak.com/fraud
+spend || 3000 || acct:1234 || * || || VK-KOTAKB || Rs.3000.00 is debited from Kotak Bank AC X1234 towards NACH/BAJAJ FINANCE on 03-12-26. Avl Bal Rs.5,800.00
+atm || 1000 || acct:1234 || * || || VK-KOTAKB || Rs.1000 withdrawn from Kotak Bank AC X1234 at ATM KOLLAM on 03-12-26. Avl Bal Rs.4,800.00. Not you? kotak.com/fraud
+# ---- IDFC FIRST
+spend || 250 || acct:1234 || * || || AX-IDFCFB || Your A/C XXXXXXX1234 is debited by INR 250.00 on 03/12/26 17:05. New Bal :INR 5,250.50. Team IDFC FIRST Bank
+credit || 500 || acct:1234 || * || || AX-IDFCFB || Your A/C XXXXXXX1234 is credited by INR 500.00 on 03/12/26 17:05. New bal :INR 5,750.50. Team IDFC FIRST Bank
+credit || 31.2 || acct:1234 || * || || VM-IDFCFB || Monthly interest of INR 31.20 has been credited to your IDFC FIRST Bank A/C XX1234 on 01/12/26. New Bal: INR 5,781.70
+# ---- Kerala Bank and other co-operative banks' usual wording
+spend || 300 || acct:3017 || * || || VM-KERALB || Your a/c no. XXXXXXXX3017 is debited for Rs.300.00 on 03-12-26 and credited to a/c no. XXXXXXXX1111 (UPI Ref no 633612340001)-Kerala Bank
+credit || 300 || acct:3017 || * || || VM-KERALB || Your a/c no. XXXXXXXX3017 is credited for Rs.300.00 on 03-12-26 and debited from a/c no. XXXXXXXX1111 (UPI Ref no 633612340002)-Kerala Bank
+spend || 150 || acct:3017 || * || || VM-KERALB || A/c XX3017 debited INR 150.00 on 03-12-2026 15:10:22. UPI/633612340003/SREE TEA STALL. Bal INR 3,950.00 -Kerala Bank
+atm || 1500 || acct:3017 || * || || VM-KERALB || Cash withdrawal of Rs 1,500.00 from A/c XX3017 at ATM on 03-12-2026. Avl Bal Rs 2,450.00 -Kerala Bank
+# ---- slice, now a bank
+spend || 120 || acct:4321 || * || || VM-SLICEB || Rs.120 sent to Sree Tea Stall from slice a/c XX4321 via UPI on 03-Dec-26. Ref 633612340001
+credit || 500 || acct:4321 || * || || VM-SLICEB || Rs.500 received in slice a/c XX4321 from RAHUL K S via UPI on 03-Dec-26. Ref 633612345678
+credit || 0.82 || acct:4321 || * || || VM-SLICEB || Interest of Rs.0.82 credited to your slice savings a/c XX4321 for 02-Dec-26. Balance Rs.3,200.82
+# ---- Axis
+credit || 500 || acct:1234 || * || || AX-AXISBK-S || INR 500.00 credited to A/c no. XX1234 on 03-12-26 at 13:05:22 IST. Info- UPI/P2A/633612345678/RAHUL K S. Avl Bal- INR 5750.50 - Axis Bank
+# ---- SBI Card
+spend || 1250 || card:5824 || Amazon || || VM-SBICRD || Rs.1,250.00 spent on your SBI Credit Card ending 5824 at AMAZON on 03/12/26. Trxn. not done by you? Report at https://sbicard.com/Dispute
+stmt || 12450 || card:5824 || * || 2026-12-22 || VM-SBICRD || Your SBI Card ending 5824 statement is generated. Total Amt Due: Rs.12,450.00, Min Amt Due: Rs.623.00. Payable by 22/12/2026.
+cardpay || 12450 || card:5824 || * || || VM-SBICRD || We have received payment of Rs.12,450.00 via UPI & the same has been credited to your SBI Credit Card ending 5824 on 20/12/26.
+# ---- BOBCARD (Uni) and HDFC cards
+spend || 450 || card:3158 || Swiggy || || CP-BOBCRD || ALERT: INR 450.00 spent on your BOBCARD ending 3158 at SWIGGY on 03-12-2026 13:05:22. Available credit limit is INR 49,550.00. Not you? Call 18002255100
+spend || 899 || card:7731 || * || || VM-HDFCBK || Rs.899 spent on HDFC Bank Card x7731 at ..FLIPKART_ on 2026-12-03:21:10:05.Not U? To Block+Reissue Call 18002586161/SMS BLOCK CC 7731 to 7308080808
+stmt || 8450 || card:7731 || * || 2026-12-20 || VM-HDFCBK || HDFC Bank Credit Card XX7731 Statement: Total due Rs.8,450.00, Min due Rs.423.00, Due date 20-12-2026. Pay via MyCards.
+# ---- things that are not transactions
+due || 3000 || acct:1234 || Bajaj Finance || 2026-12-05 || VM-SBIINB || Dear Customer, your SBI A/c X1234 will be debited with Rs 3,000.00 on 05/12/26 towards NACH mandate BAJAJ FINANCE. Maintain sufficient balance. -SBI
+skip || 0 || || * || || AX-KOTAKB || 482913 is the OTP for your Kotak811 UPI transaction of Rs.250.00. Do not share it with anyone.
+
+# added in 1.14: charges, foreign money, upcoming debits, bounces, balance alerts, deposits, loans
+spend || 17.7 || acct:1234 || SMS charges || || VM-SBIBNK || Dear Customer, Rs.17.70 debited from A/c XX1234 on 02-12-26 towards SMS Charges incl GST. -SBI
+spend || 118 || acct:4411 || AMB charges || || AX-KOTAKB || Your A/c X4411 is debited with Rs 118.00 on 02-12-26 for Non-maintenance of AMB charges. -Kotak Bank
+spend || 500 || card:5678 || Late payment fee || || VM-SBICRD || Late payment fee of Rs.500.00 plus GST has been levied on your SBI Card ending 5678.
+spend || 590 || acct:9911 || Annual fee || || AX-IDFCFB || Annual Fee of INR 590.00 for your Debit Card has been debited from A/c XXXXXXX9911. Team IDFC FIRST Bank
+skip || 0 || || * || || VM-SBICRD || Your transaction of Rs.12,000.00 on SBI Card ending 5678 has been converted into 6 EMIs of Rs.2,090.00 each.
+skip || 0 || || * || || VM-SBICRD || No annual fee will be charged on your SBI Card ending 5678 if you spend Rs.50,000 in a year. T&C apply.
+spend || 0 || card:5678 || Spotify || || VM-SBICRD || USD 9.99 spent on your SBI Credit Card ending 5678 at SPOTIFY on 02/12/26. If not done by you, SMS PROBLEM to 9212500888
+spend || 0 || card:7380 || Github || || AX-AXISBK-S || Spent\nCard no. XX7380\nUSD 4.00\n02-12-26 13:05:22\nGITHUB\nSMS BLOCK 7380 to 919951860002, if not you - Axis Bank
+skip || 0 || || * || || VM-SBICRD || Travelling abroad? Get USD 50 back when you spend with your SBI Card ending 5678 this month.
+due || 199 || acct:1234 || Netflix || 2026-12-05 || VM-SBIBNK || Dear Customer, Rs.199.00 will be debited from your A/c XX1234 on 05-12-26 towards NETFLIX for UPI Mandate. Maintain sufficient balance. -SBI
+due || 3200 || acct:5566 || * || 2026-12-05 || VM-SBIBNK || Your EMI of Rs.3,200.00 for loan a/c XX5566 is due on 05-Dec-26. Maintain sufficient balance in A/c XX1234 to avoid bounce charges. -SBI
+due || 649 || acct:4411 || Youtube Premium || 2026-12-02 || AX-KOTAKB || Your UPI AutoPay of Rs.649.00 to YOUTUBE PREMIUM will be debited from Kotak Bank AC X4411 tomorrow. Not you? Call 18602662666
+skip || 0 || || * || || VM-SBIBNK || Your refund of Rs.450.00 will be processed to A/c XX1234 within 5 working days. -SBI
+bounce || 3200 || acct:1234 || Bajaj Finance || || VM-SBIBNK || Your NACH debit of Rs.3,200.00 for BAJAJ FINANCE from A/c XX1234 has been returned due to insufficient funds on 02-12-26. -SBI
+bounce || 5000 || acct:9911 || * || || AX-IDFCFB || Your SIP mandate of INR 5,000.00 from A/c XXXXXXX9911 could not be processed due to insufficient balance. Team IDFC FIRST Bank
+skip || 0 || || * || || VM-SBIBNK || Charges of Rs.590 apply if your NACH mandate is returned unpaid. Keep your A/c XX1234 funded. -SBI
+skip || 0 || || * || || VM-SBIBNK || Your UPI txn of Rs.250.00 was declined due to insufficient balance in A/c XX1234. -SBI
+bal || 0 || acct:1234 || * || || VM-SBIBNK || Dear Customer, balance in your A/c XX1234 is below the minimum balance. Avl Bal Rs.412.50 as on 02-12-26. -SBI
+bal || 0 || acct:1234 || * || || VM-SBIBNK || Avl Bal in A/c XX1234 as on 02-12-26 is Rs.8,432.10. -SBI
+skip || 0 || || * || || VM-SBIBNK || Maintain a minimum balance of Rs.5,000 in your A/c XX1234 to avoid charges. -SBI
+spend || 10000 || acct:9911 || * || || AX-IDFCFB || Your FD of Rs.10,000.00 has been booked by debiting A/c XXXXXXX9911 on 02-12-26. Team IDFC FIRST Bank
+spend || 1500 || acct:1234 || * || || VM-SBIBNK || Your A/c XX1234 is debited Rs.1,500.00 on 02-12-26 towards RD installment for RD A/c XX7788. Avl Bal Rs.8,100.00 -SBI
+spend || 300 || acct:4411 || * || || AX-KOTAKB || Rs.300.00 added to your UPI Lite from Kotak Bank AC X4411 on 02-12-26. UPI Ref 633612359999
+credit || 50000 || acct:1234 || * || || VM-SBIBNK || Your Personal Loan of Rs.50,000.00 has been disbursed and credited to A/c XX1234 on 02-12-26. -SBI
+spend || 120 || acct:1234 || TDS || || VM-SBIBNK || TDS of Rs.120.00 deducted on interest in A/c XX1234 for FY 2026-27. -SBI
+# 1.16: cashback that came in, mandates set up and stopped, money into investments
+credit || 125 || card:9152 || || || VM-SBICRD || Cashback of Rs.125.00 has been credited to your SBI Credit Card ending 9152 on 02/12/26.
+credit || 75 || acct:1234 || || || AX-AXISBK || INR 75.00 cashback credited to A/c no. XX1234 on 02-12-26 towards Amazon Pay offer. Avl Bal INR 12,000.00
+skip || 0 || || * || || VM-HDFCBK || Rs.500 cashback will be credited to your HDFC Bank Credit Card ending 7731 within 90 days.
+skip || 0 || || * || || VM-HDFCBK || Spend Rs.5,000 this week and get Rs.500 cashback credited to your HDFC Bank Credit Card ending 7731. T&C apply.
+spend || 450 || card:7731 || Swiggy || || VM-HDFCBK || Rs.450.00 spent on HDFC Bank Card x7731 at SWIGGY on 02-12-26. Get 5% cashback on your next order.
+mandate || 649 || acct:1234 || Netflix || || VM-HDFCBK || Your UPI-Mandate is successfully created towards NETFLIX for Rs.649.00 from A/c XX1234. UMN 1234abcd@hdfcbank
+mandate || 119 || acct:1234 || Spotify || || VM-SBIUPI || Dear Customer, UPI AutoPay mandate for SPOTIFY of Rs 119.00 has been created on your A/c X1234. -SBI
+mandate || 5000 || acct:1234 || Bajaj Finance Ltd || || VM-AXISBK || E-mandate registration for BAJAJ FINANCE LTD on your A/c XX1234 is successful. Max amount INR 5000.00.
+mandate || 649 || || Netflix || || VM-HDFCBK || Your UPI-Mandate towards NETFLIX for Rs.649.00 has been cancelled. UMN 1234abcd@hdfcbank
+mandate || 0 || || Hotstar || || VM-SBIUPI || Dear Customer, your UPI AutoPay mandate for HOTSTAR has been revoked successfully. -SBI
+mandate || 999 || card:7731 || Youtube Premium || || VM-HDFCBK || Standing Instruction for Rs.999.00 on your HDFC Bank Credit Card ending 7731 towards YOUTUBE PREMIUM has been registered.
+skip || 0 || || * || || VM-HDFCBK || You have received a UPI mandate request from NETFLIX for Rs.649.00. Approve it in your UPI app before 03-12-26.
+skip || 0 || || * || || VM-HDFCBK || Your UPI-Mandate towards NETFLIX for Rs.649.00 could not be created. Please try again.
+spend || 649 || acct:1234 || Netflix || || VM-HDFCBK || Rs.649.00 debited from A/c XX1234 towards NETFLIX for UPI AutoPay on 02-12-26. Ref 433212345681
+spend || 5000 || acct:1234 || * || || VM-HDFCBK || Rs.5000.00 debited from A/c XX1234 on 02-12-26 towards SIP in HDFC Mutual Fund folio 1234567. Avl Bal Rs.30,000.00
+spend || 2000 || acct:123 || Groww Mutual Fund || || VM-ICICIB || ICICI Bank Acct XX123 debited for Rs 2000.00 on 02-Dec-26; Groww Mutual Fund credited. UPI:433212345699.

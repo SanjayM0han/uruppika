@@ -1,0 +1,14 @@
+# His own banks, told by SMS, by the bank's app and by the bank in WhatsApp (sender "app:<package>=<name>" is an alert from that app under that name).
+2026-12-02 14:31:00 || JD-SBIUPI || Dear UPI user A/C X1234 debited by 60.0 on date 02Dec26 trf to SREE TEA STALL Refno 633612350001. If not u? call 1800111109. -SBI
+2026-12-02 14:31:10 || app:com.sbi.lotusintouch || Dear UPI user A/C X1234 debited by 60.0 on date 02Dec26 trf to SREE TEA STALL Refno 633612350001. If not u? call 1800111109. -SBI
+2026-12-02 14:33:00 || VM-CBSSBI || Your A/C XXXXX005678 Credited INR 42,000.00 on 02/12/26 -Deposit by transfer from XYZ TECH PVT LTD. Avl Bal INR 51,234.50-SBI
+2026-12-02 14:35:00 || AX-KOTAKB || Sent Rs.250.00 from Kotak Bank AC X4411 to modernbakery@okaxis on 02-12-26.UPI Ref 633612350002. Not you, https://kotak.com/KBANKT/Fraud
+2026-12-02 14:35:20 || app:com.whatsapp=Kotak Mahindra Bank (WhatsApp) || Sent Rs.250.00 from Kotak Bank AC X4411 to modernbakery@okaxis on 02-12-26.UPI Ref 633612350002.
+2026-12-02 14:36:00 || app:com.whatsapp=Kotak Mahindra Bank (WhatsApp) || You paid Rs 99 to someone. Check your app for details
+2026-12-02 14:38:00 || app:indwin.c3.shareapp || Interest of Rs.0.82 credited to your slice savings a/c XX4321 for 01-Dec-26. Balance Rs.3,200.82
+2026-12-02 14:40:00 || AX-IDFCFB || Your A/C XXXXXXX9911 is debited by INR 180.00 on 02/12/26 14:40. New Bal :INR 5,250.50. Team IDFC FIRST Bank
+2026-12-02 14:40:15 || app:com.idfcfirstbank.optimus || Your A/C XXXXXXX9911 is debited by INR 180.00 on 02/12/26 14:40. New Bal :INR 5,250.50. Team IDFC FIRST Bank
+2026-12-02 14:40:40 || app:com.google.android.gm=IDFC FIRST Bank (Gmail) || Transaction alert. Your A/C XXXXXXX9911 is debited by INR 180.00 on 02/12/26 14:40. New Bal :INR 5,250.50
+2026-12-02 14:44:00 || VM-KERALB || Your a/c no. XXXXXXXX3017 is credited for Rs.300.00 on 02-12-26 and debited from a/c no. XXXXXXXX1111 (UPI Ref no 633612350003)-Kerala Bank
+2026-12-02 14:46:00 || app:com.tribe.pay=Tribe || Rs.75.00 debited from A/c XX4411 for your Tribe payment to CHAI POINT (UPI Ref No 633612350004)
+2026-12-02 14:50:00 || VM-CBSSBI || Dear Customer, Your A/C XXXXX1234 has a debit by transfer of Rs 349.00 on 02/12/26. Avl Bal Rs 6,250.50.-SBI

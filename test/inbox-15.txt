@@ -1,0 +1,2 @@
+# when || sender || body        (version 1.5: a payment to a person)
+2026-12-02 10:15:00 || VM-HDFCBK || Sent Rs.12.00\nFrom HDFC Bank A/C *1234\nTo RAHUL K S\nOn 02/12/26\nRef 433212350001\nNot You?\nCall 18002586161/SMS BLOCK UPI to 7308080808

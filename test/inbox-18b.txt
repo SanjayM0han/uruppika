@@ -1,0 +1,4 @@
+# Later the same day: the debit that was told ahead, a second spend in dollars, and a chitty instalment with the dividend taken off.
+2026-12-02 14:50:00 || JD-SBIUPI || Dear UPI user A/C X1234 debited by 199.0 on date 02Dec26 trf to NETFLIX Refno 633612360001. If not u? call 1800111109. -SBI
+2026-12-02 14:52:00 || VM-SBICRD || USD 4.00 spent on your SBI Credit Card ending 9152 at GITHUB on 02/12/26. If not done by you, SMS PROBLEM to 9212500888
+2026-12-02 14:54:00 || JD-SBIUPI || Dear UPI user A/C X1234 debited by 950.0 on date 02Dec26 trf to SREE GOKULAM CHITS Refno 633612360002. If not u? call 1800111109. -SBI

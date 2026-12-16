@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Uruppika backup viewer</title>
+<style>
+:root{--bg:#eceef5;--card:#fff;--ink:#14183a;--ink2:#565b7d;--line:#d5d8e6;--acc:#1a1f4b;--note:#f2b631;--in:#11734b}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1226;--card:#191d3a;--ink:#f1f2f8;--ink2:#a9aeca;--line:#30355c;--acc:#f2b631;--in:#6fd3a5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:18px;margin:26px 0 8px}
+p{margin:0 0 12px}
+.muted{color:var(--ink2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:28px 16px;text-align:center;background:var(--card)}
+.drop.over{border-color:var(--note)}
+button,select,input[type=text],input[type=password],input[type=search]{font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:9px;padding:8px 12px}
+button{cursor:pointer;font-weight:600}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+:focus-visible{outline:3px solid var(--note);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.sum b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.sum span{color:var(--ink2);font-size:14px}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--ink2);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.in{color:var(--in)}
+.err{color:#c0392b;font-weight:600}
+[hidden]{display:none!important}
+@media print{.noprint{display:none!important}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<main>
+<h1>Uruppika backup viewer</h1>
+<p class="muted">Opens a backup file from the Uruppika app so you can read it on a computer. Nothing can be changed here, and the file is read by this page alone: it is not sent anywhere, and the page works with the internet switched off.</p>
+<div class="drop noprint" id="drop">
+  <p><b>Choose a backup file</b>, or drop one here.</p>
+  <p class="muted">Its name starts with “uruppika” and ends in .json.</p>
+  <input type="file" id="file" accept=".json,application/json,text/plain">
+</div>
+<form class="card noprint" id="lock" hidden style="margin-top:14px">
+  <p><b>This backup has a password.</b> Enter it to open the file.</p>
+  <div class="bar"><label for="pw">Password</label> <input type="password" id="pw" autocomplete="off"> <button class="main" type="submit">Open</button></div>
+  <p class="err" id="lockerr" role="alert"></p>
+</form>
+<p class="err" id="err" role="alert"></p>
+<div id="out" hidden>
+  <p class="muted" id="about"></p>
+  <div class="bar noprint" role="group" aria-label="Show" id="tabs"></div>
+  <div id="view"></div>
+</div>
+</main>
+<script>
+(function(){
+'use strict';
+var MARK = 'URUPPIKA-LOCKED-1:', $ = function(id){ return document.getElementById(id); };
+var data = null, tab = 'months', month = '', q = '';
+var CATS = {food:'Food', tea:'Tea', travel:'Travel', grocery:'Groceries', shop:'Shopping', phone:'Phone', health:'Health', fun:'Fun', fees:'Charges', other:'Other'};
+var HOW = {cash:'Cash', upi:'UPI', card:'Card', bank:'Bank', wallet:'Wallet'};
+var OUT = {bill:'Bill', card:'Card bill', atm:'Cash withdrawal', xfer:'Not a spend', manual:'Outside the daily limit', refund:'Refunded in full', refundin:'Refund received', lent:'Paid for someone', self:'Moved between own accounts', save:'Savings'};
+var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+/* An amount in the currency the backup was made in: rupees with lakh grouping, the others in thousands with their coins in full. */
+var SIGNS = {INR:'\u20b9', USD:'$', EUR:'\u20ac', GBP:'\u00a3'};
+function rs(n){
+  n = +n || 0; var cu = data && data.core && /^[A-Z]{3}$/.test(String(data.core.cur || '')) ? data.core.cur : 'INR', neg = n < 0; n = Math.abs(n);
+  if (cu !== 'INR') { var d = cu === 'KWD' || cu === 'BHD' || cu === 'OMR' ? 3 : 2, t = Math.abs(n - Math.round(n)) < 1e-9 ? String(Math.round(n)) : n.toFixed(d), q = t.split('.'); q[0] = q[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); return (neg ? '\u2212' : '') + (SIGNS[cu] || cu + '\u00a0') + q.join('.'); }
+  var s = n % 1 ? n.toFixed(2) : String(Math.round(n)), p = s.split('.'), a = p[0], l = a.slice(-3), r = a.slice(0, -3); if (r) l = r.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + l; return (neg ? '\u2212' : '') + '\u20b9' + l + (p[1] ? '.' + p[1] : '');
+}
+function monthName(k){ return MON[+k.slice(5) - 1] + ' ' + k.slice(0, 4); }
+function day(d){ var p = String(d).split('-'); return +p[2] + ' ' + MON[+p[1] - 1].slice(0, 3) + ' ' + p[0]; }
+function arr(v){ return Array.isArray(v) ? v : []; }
+function catName(c){ var own = arr(data.core.cats).filter(function(x){ return x && x.id === c; })[0]; return own ? own.name : CATS[c] || 'Other'; }
+function cardName(id){ var c = arr(data.core.cards).filter(function(x){ return x.id === id; })[0]; return c ? c.name : ''; }
+function table(head, rows){ return '<div class="scroll"><table><thead><tr>' + head.map(function(h){ return '<th' + (h[1] ? ' class="n"' : '') + '>' + h[0] + '</th>'; }).join('') + '</tr></thead><tbody>' + (rows.join('') || '<tr><td colspan="' + head.length + '" class="muted">Nothing here.</td></tr>') + '</tbody></table></div>'; }
+function items(k){ var m = data.months[k]; return m && Array.isArray(m.items) ? m.items.filter(function(i){ return i && !i.h; }) : []; }
+
+async function unlock(text, pw){
+  var raw = Uint8Array.from(atob(text.slice(MARK.length).trim()), function(c){ return c.charCodeAt(0); });
+  var km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  var key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:raw.slice(0, 16), iterations:120000, hash:'SHA-256'}, km, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:raw.slice(16, 28), tagLength:128}, key, raw.slice(28)));
+}
+var sealed = '';
+function take(text){
+  $('err').textContent = ''; $('lock').hidden = true; $('out').hidden = true;
+  text = String(text || '').trim();
+  if (text.indexOf(MARK) === 0) { sealed = text; $('lock').hidden = false; $('lockerr').textContent = ''; $('pw').value = ''; $('pw').focus(); return; }
+  var o = null; try { o = JSON.parse(text); } catch (e) {}
+  if (!o || o.app !== 'till-payday' || !o.core || typeof o.core !== 'object') { $('err').textContent = 'That file is not a backup from Uruppika.'; return; }
+  if (!o.months || typeof o.months !== 'object') o.months = {};
+  data = o;
+  var ks = Object.keys(o.months).filter(function(k){ return /^\d{4}-\d{2}$/.test(k); }).sort();
+  month = ks[ks.length - 1] || ''; tab = 'months'; q = '';
+  var n = ks.reduce(function(s, k){ return s + items(k).length; }, 0);
+  var sd = o.at ? new Date(+o.at) : null;
+  $('about').textContent = 'Saved on ' + (sd ? day(sd.getFullYear() + '-' + (sd.getMonth() + 1) + '-' + sd.getDate()) : 'an unknown day') + '. ' + ks.length + (ks.length === 1 ? ' month, ' : ' months, ') + n + (n === 1 ? ' entry.' : ' entries.');
+  $('out').hidden = false; draw();
+}
+$('lock').addEventListener('submit', function(e){
+  e.preventDefault();
+  if (!window.crypto || !crypto.subtle) { $('lockerr').textContent = 'This browser cannot open a locked backup. Try Chrome, Edge or Firefox.'; return; }
+  unlock(sealed, $('pw').value).then(function(t){ sealed = ''; take(t); }, function(){ $('lockerr').textContent = 'That password does not open this file.'; });
+});
+function read(f){ if (!f) return; var r = new FileReader(); r.onload = function(){ take(r.result); }; r.onerror = function(){ $('err').textContent = 'The file could not be read.'; }; r.readAsText(f); }
+$('file').addEventListener('change', function(e){ read(e.target.files[0]); });
+var drop = $('drop');
+['dragenter', 'dragover'].forEach(function(n){ drop.addEventListener(n, function(e){ e.preventDefault(); drop.classList.add('over'); }); });
+['dragleave', 'drop'].forEach(function(n){ drop.addEventListener(n, function(e){ e.preventDefault(); drop.classList.remove('over'); }); });
+drop.addEventListener('drop', function(e){ read(e.dataTransfer.files[0]); });
+
+var TABS = [['months', 'Months'], ['bills', 'Bills and EMIs'], ['savings', 'Savings'], ['cards', 'Cards and accounts'], ['income', 'Money in'], ['worth', 'Net worth']];
+function draw(){
+  var c = data.core, h = '';
+  $('tabs').innerHTML = TABS.map(function(t){ return '<button type="button" data-tab="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('');
+  if (tab === 'months') {
+    var ks = Object.keys(data.months).filter(function(k){ return /^\d{4}-\d{2}$/.test(k); }).sort().reverse();
+    if (!ks.length) h = '<p class="muted">The backup holds no entries.</p>';
+    else {
+      var its = items(month).slice().sort(function(a, b){ return a.d < b.d ? 1 : a.d > b.d ? -1 : (b.t || 0) - (a.t || 0); });
+      var spent = 0, other = 0; its.forEach(function(i){ if (!i.o) spent += +i.a || 0; else if (['atm', 'refund', 'refundin', 'lent', 'self'].indexOf(i.x) < 0) other += +i.a || 0; });
+      var inn = arr(c.inc).filter(function(x){ return String(x.d).slice(0, 7) === month; }).reduce(function(s, x){ return s + (+x.a || 0); }, 0);
+      var f = q.toLowerCase(), shown = f ? its.filter(function(i){ return (String(i.n || '') + ' ' + catName(i.c) + ' ' + String(i.w || '')).toLowerCase().indexOf(f) > -1; }) : its;
+      h = '<div class="bar noprint"><label for="mon">Month</label> <select id="mon">' + ks.map(function(k){ return '<option value="' + k + '"' + (k === month ? ' selected' : '') + '>' + monthName(k) + '</option>'; }).join('') + '</select>' +
+        ' <input type="search" id="q" placeholder="Find in this month" value="' + esc(q) + '" aria-label="Find in this month"> <button type="button" id="csv">Save this month as CSV</button> <button type="button" id="print">Print</button></div>' +
+        '<h2>' + monthName(month) + '</h2><div class="sum"><div><b>' + rs(spent) + '</b><span>spent from daily money</span></div><div><b>' + rs(other) + '</b><span>bills and other payments</span></div><div><b>' + rs(inn) + '</b><span>came in</span></div></div>' +
+        table([['Date'], ['What'], ['Category'], ['Paid with'], ['Amount', 1]], shown.map(function(i){
+          return '<tr><td>' + day(i.d) + '</td><td>' + esc(i.n || (i.o ? OUT[i.x] || 'Payment' : catName(i.c))) + (i.o ? ' <span class="muted">' + esc(OUT[i.x] || 'Outside the daily limit') + '</span>' : '') + '</td><td>' + esc(i.o ? '' : catName(i.c)) + '</td><td>' + esc(i.m === 'card' && cardName(i.k) ? cardName(i.k) : HOW[i.m] || '') + '</td><td class="n">' + rs(i.a) + '</td></tr>'; }));
+    }
+  } else if (tab === 'bills') {
+    h = '<h2>Bills and EMIs</h2>' + table([['Name'], ['Due day'], ['Left'], ['Amount', 1]], arr(c.bills).map(function(b){
+      return '<tr><td>' + esc(b.name) + (b.emi ? ' <span class="muted">EMI</span>' : '') + (b.done ? ' <span class="muted">finished</span>' : '') + '</td><td>' + (b.day ? b.day : '') + '</td><td>' + (b.emi ? (b.bal > 0 ? rs(b.bal) : b.left > 0 ? b.left + ' payments' : '') : '') + '</td><td class="n">' + rs(b.amount) + '</td></tr>'; }));
+  } else if (tab === 'savings') {
+    h = '<h2>Savings goals</h2>' + table([['Goal'], ['Each month', 1], ['Saved', 1], ['Target', 1]], arr(c.goals).map(function(g){ return '<tr><td>' + esc(g.name) + '</td><td class="n">' + (g.monthly ? rs(g.monthly) : '') + '</td><td class="n">' + rs(g.saved) + '</td><td class="n">' + rs(g.target) + '</td></tr>'; }));
+  } else if (tab === 'cards') {
+    var ac = c.accts && typeof c.accts === 'object' ? c.accts : {};
+    h = '<h2>Cards</h2>' + table([['Card'], ['Kind'], ['Ends in']], arr(c.cards).map(function(k){ return '<tr><td>' + esc(k.name) + '</td><td>' + (k.kind === 'credit' ? 'Credit' : 'Debit') + '</td><td>' + esc(k.last || '') + '</td></tr>'; })) +
+      '<h2>Accounts</h2>' + table([['Account'], ['Ends in'], ['Balance when saved', 1]], Object.keys(ac).map(function(k){ var a = ac[k] || {}; return '<tr><td>' + esc(a.n || a.bk || 'Account') + '</td><td>' + esc(k) + '</td><td class="n">' + (a.u ? '' : rs(a.b)) + '</td></tr>'; }));
+  } else if (tab === 'income') {
+    h = '<h2>Money in</h2>' + table([['Date'], ['From'], ['Amount', 1]], arr(c.inc).slice().sort(function(a, b){ return a.d < b.d ? 1 : -1; }).map(function(x){ return '<tr><td>' + day(x.d) + '</td><td>' + esc(x.n) + '</td><td class="n in">' + rs(x.a) + '</td></tr>'; }));
+  } else {
+    var sn = c.nw && c.nw.snaps && typeof c.nw.snaps === 'object' ? c.nw.snaps : {};
+    h = '<h2>Net worth, month by month</h2>' + table([['Month'], ['Had', 1], ['Owed', 1], ['Net worth', 1]], Object.keys(sn).sort().reverse().map(function(k){ var s = sn[k] || {}; return '<tr><td>' + monthName(k) + '</td><td class="n">' + rs(s.a) + '</td><td class="n">' + rs(s.l) + '</td><td class="n">' + rs((+s.a || 0) - (+s.l || 0)) + '</td></tr>'; }));
+  }
+  $('view').innerHTML = h;
+}
+$('tabs').addEventListener('click', function(e){ var b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; draw(); } });
+$('view').addEventListener('change', function(e){ if (e.target.id === 'mon') { month = e.target.value; q = ''; draw(); } });
+$('view').addEventListener('input', function(e){ if (e.target.id === 'q') { q = e.target.value; var at = e.target.selectionStart; draw(); var n = $('q'); n.focus(); try { n.setSelectionRange(at, at); } catch (x) {} } });
+$('view').addEventListener('click', function(e){
+  if (e.target.id === 'print') window.print();
+  if (e.target.id === 'csv') {
+    var cell = function(v){ v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = ['Date,What,Category,Paid with,Amount,Kind'].concat(items(month).map(function(i){ return [i.d, i.n || '', i.o ? '' : catName(i.c), i.m === 'card' && cardName(i.k) ? cardName(i.k) : HOW[i.m] || '', i.a, i.o ? OUT[i.x] || 'Outside the daily limit' : 'Spend'].map(cell).join(','); }));
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv'})); a.download = 'uruppika-' + month + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+  }
+});
+window.uruppikaView = take;
+})();
+</script>
+</body>
+</html>

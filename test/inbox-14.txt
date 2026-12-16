@@ -1,0 +1,5 @@
+# when || sender || body        (the messages behind the version 1.4 checks: a double charge, a price rise, an unusually large spend)
+2026-12-02 13:00:00 || VM-HDFCBK || Rs 450.00 debited from a/c **1234 on 02-12-26 to VPA swiggy@icici(UPI Ref No 433212346001)
+2026-12-02 13:05:00 || VM-HDFCBK || Rs 450.00 debited from a/c **1234 on 02-12-26 to VPA swiggy@icici(UPI Ref No 433212346002)
+2026-12-02 13:30:00 || AX-HDFCBK-S || Spent Rs.249 On HDFC Bank Card 7731 At NETFLIX On 2026-12-02:13:30:00.Not You? To Block+Reissue Call 18002586161/SMS BLOCK CC 7731 to 7308080808
+2026-12-02 13:40:00 || AX-HDFCBK-S || Spent Rs.900 On HDFC Bank Card 7731 At DECATHLON On 2026-12-02:13:40:00.Not You? To Block+Reissue Call 18002586161/SMS BLOCK CC 7731 to 7308080808
