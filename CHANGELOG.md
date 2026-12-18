@@ -2,6 +2,42 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.37
+
+- **Each language in a file of its own, read only when it is used.** The Malayalam, Hindi and Tamil wording used to sit inside
+  the page, which made it 2.85 MB and had every phone read all three at every start. `tools/gen_ml.py` now writes
+  `web/lang-keys.json` (the English strings and the patterns, once) and `web/lang-ml.json`, `lang-hi.json`, `lang-ta.json`
+  (each language's wording in the same order). `tools/assemble.py` tells the page only which languages there are
+  (`LANG_HAVE`) and copies the files beside it; `build.py` puts them in the app. The page asks the phone for one with
+  `NV.langPack(name)` (`MainActivity.Bridge.langPack`, which reads `assets/lang-<name>.json`) the first time that language is
+  wanted (`langRead()`, `langPack()`). A phone kept in English never reads them; one kept in Malayalam reads only Malayalam,
+  and Ask's hand-written Malayalam answers need none. The page is now 1.72 MB. Served from a website the page fetches the
+  same files itself; opened as a bare file on a computer it has English only.
+- **A quicker way through the patterns** (`reLit()`, `mlOne()`): a piece of text that is not a whole known string used to be
+  tried against all 815 patterns, and running each of them for the first time is what made a screen in another language slow
+  to open. For each pattern the app now works out a run of plain letters that any matching text must contain, and rules the
+  pattern out by a plain search when the text lacks it: about five patterns are run for a string instead of hundreds. The
+  result is the same; `test/v137-test.js` runs both ways side by side over the screens in all three languages
+  (`window.__mlAudit`). `mlText()` also remembers what it has worked out, since a screen is drawn again at every tap, and
+  `mlDates()` no longer builds its four expressions on every call.
+- **Measured** with the CPU slowed six times, as a stand-in for a modest phone: opening in English went from about 1.22 s to
+  1.06 s, and in Malayalam from about 1.76 s to 1.47 s. The first screen's translation itself went from about 260 ms to 40 ms.
+- **About the developer**: three sentences in About and support (`#sp-intro`) in place of two, and the note about the QR
+  reader's licence moved to the foot of the sheet so that Buy me a chai stays on the first screen. The Play build shows
+  `support.uruppika@gmail.com` as the address to write to (`DEV.mail`), in the list, in the form and in the privacy policy;
+  the build from the website keeps the address it had.
+- **Check last month against the bank statement** (`stmtCallout()`): in the first ten days of a month, on a phone whose bank
+  SMS or app alerts were being read the month before, Home offers to bring in last month's statement, which adds only what
+  the log lacks. Not this month puts it away (`core.x.stmtFor`), and so does opening a statement that covers that month.
+- **Keep a backup off this phone** (`bkCallout()`): every thirty days, once there are ten spends in the log, Home asks for a
+  backup file to be saved outside the phone. Saving one, from the reminder or from Settings, starts the month again
+  (`core.x.bkOut`); Not now does the same (`core.x.bkAsk`). The two reminders are shown one at a time, the statement first,
+  and only when Home has no other question of that kind waiting (`careCallout()`).
+- **Settings, Bank and payment apps**: the note at the top says the same thing in a third of the words (`#nf-intro`).
+- What's new lists 1.37, then 1.36 for anyone who has not seen it (`#wn-36`).
+- Tests: `test/v137-test.js` (78 checks). `test/mock.js` now carries the language files and hands them over as the phone
+  does, noting which were asked for.
+
 ## New in 1.36
 
 - **Scan to pay** (`scanSheet()`, `qrPhoto()`, `paySheet()`, `upiDone()`): a button beside Log spend takes a picture of a UPI

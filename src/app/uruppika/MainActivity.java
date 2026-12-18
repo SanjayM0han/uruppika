@@ -539,6 +539,24 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public String theme() { return night() ? "dark" : "light"; }
 
+        /**
+         * The wording for one language ("ml", "hi", "ta"), or the English strings and patterns they answer to ("keys"): files of the app
+         * (assets/lang-*.json), kept out of the page so that it opens faster and read only when a language is first used. Empty when there is none.
+         */
+        @JavascriptInterface
+        public String langPack(String name) {
+            if (name == null || !name.matches("[a-z]{2,8}")) return "";
+            try (InputStream in = getAssets().open("lang-" + name + ".json")) {
+                ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                byte[] b = new byte[16384];
+                int n;
+                while ((n = in.read(b)) > 0) buf.write(b, 0, n);
+                return new String(buf.toByteArray(), StandardCharsets.UTF_8);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
         /** Starter data for a first run, if this build carries any (assets/seed.json). Empty otherwise. */
         @JavascriptInterface
         public String seed() {

@@ -36,7 +36,7 @@ The interface is one page, `web/index.html`, shown in a WebView with a little Ja
 | `src/app/uruppika/Sheets.java` | Reads a bank statement file (.xlsx, .xls, an HTML table, text) into rows. Pure Java, tested on the desktop. |
 | `src/app/uruppika/Pdf.java` | Reads a PDF statement into lines of phrases, with no library. Pure Java, tested on the desktop. |
 | `src/app/uruppika/Tx.java` | The notifications and the widget in Malayalam, Hindi and Tamil. Pure Java, tested on the desktop. |
-| `tools/gen_ml.py`, `tools/lang/` | The wording in each language; the generator writes `web/lang.js`, which `tools/assemble.py` puts in the page. |
+| `tools/gen_ml.py`, `tools/lang/` | The wording in each language; the generator writes `web/lang-keys.json` and `web/lang-<code>.json`, which `tools/assemble.py` copies beside the page. |
 | `web/viewer.html` | The backup viewer for a computer. `tools/assemble.py` puts it inside the page, which saves it as a file. |
 | `src/app/uruppika/*.java` | The rest: the screen and app lock, the SMS listener, the home-screen widget, alarms, storage, crash notes. |
 | `signing/` | The key that signs your APK. `build.py` makes one the first time you build. It is not in this repository: see Signing below. |
@@ -58,7 +58,7 @@ Needs Java 17+, Python 3 with `cryptography`, and three tools in `../android-too
 - `dx.jar`: the dex compiler, built from the AOSP `dalvik/dx` sources (`javac` over `dx/src`, then `jar cf`)
 
 ```
-python3 tools/gen_ml.py       # the wording in each language -> web/lang.js (only after changing a string or a translation)
+python3 tools/gen_ml.py       # the wording in each language -> web/lang-*.json (only after changing a string or a translation)
 python3 tools/assemble.py     # web/index.html -> assets/index.html
 python3 build.py general      # -> dist/Uruppika-General-<version>.apk, starts empty
 python3 build.py play         # -> dist/Uruppika-Play-<version>.apk to try on a phone, and dist/Uruppika-Play-<version>.aab for the Play Console
@@ -108,6 +108,8 @@ node test/v132-test.js                                # the QR for Buy me a chai
 node test/v133-test.js                                # Android 16, and the build for Google Play
 node test/v134-test.js                                # the privacy policy, the question before SMS access
 node test/v135-test.js                                # asking before a changed form closes, app alerts and the layout switch on Home
+node test/v136-test.js                                # is everything connected, money that left with no message, scan to pay, Ask in Hindi and Tamil
+node test/v137-test.js                                # languages read from their own files, the two monthly reminders, about the developer
 ```
 
 ## Adding a bank format

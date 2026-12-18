@@ -120,7 +120,7 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   ok(await txt(page, '#sheet-title') === 'About and support' && (await box(page, '#sp-chai')).top < 500, 'About and support opens the page about him, with the chai in its first screen', await box(page, '#sp-chai'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await page.click('#set-new'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.36' && (await page.$$('#wn-list li')).length === 4 && await page.$('#wn-35') === null && await page.$('#wn-34') === null && await page.$('#wn-33') === null && await page.$('#wn-32') === null && await page.$('#wn-31') === null && await page.$('#wn-30') === null, 'What’s new can be opened again from the foot of Settings', await txt(page, '#sheet-title'));
+  ok(await txt(page, '#sheet-title') === 'New in 1.37' && (await page.$$('#wn-list li')).length === 3 && await page.$('#wn-36') === null && await page.$('#wn-35') === null && await page.$('#wn-34') === null && await page.$('#wn-33') === null && await page.$('#wn-32') === null && await page.$('#wn-31') === null && await page.$('#wn-30') === null, 'What’s new can be opened again from the foot of Settings', await txt(page, '#sheet-title'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await still(page); await page.screenshot({ path: path.join(SHOTS, '130-settings.png') });
   ok(!s.errs.length, 'no page errors', s.errs);
@@ -130,7 +130,7 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   await page.click('.sheet-head [data-close]'); await tick(100);
   ok((await chips(page)).join('|') === 'Shopping list|Trips and events|Report for any dates', 'without the phone Home leaves out the shortcut that needs it', await chips(page));
   await page.click('[data-nav=settings]'); await tick(200); await page.click('#set-all'); await tick(200);
-  ok(await page.$('#set-jump') === null && await page.isVisible('#set-made') && (await heads(page))[0] === 'Language · ഭാഷ · भाषा · மொழி' && !s.errs.length, 'without the phone the row is left out and the rest stands', await heads(page));
+  ok(await page.$('#set-jump') === null && await page.isVisible('#set-made') && (await heads(page))[0] === 'Currency' && !s.errs.length, 'without the phone the row is left out, there is no other language to read, and the rest stands', await heads(page));
   await s.ctx.close();
 
   console.log('B. Buy me a chai, on its own page');

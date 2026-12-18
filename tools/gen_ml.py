@@ -1,4 +1,4 @@
-# Builds web/lang.js: the wording for the screens in Malayalam (written here) and in Hindi and Tamil (tools/lang/*.json). Whole strings in T, strings that carry amounts, dates or names as patterns in P.
+# Builds web/lang-keys.json and web/lang-<code>.json: the wording for the screens in Malayalam (written here) and in Hindi and Tamil (tools/lang/*.json). Whole strings in T, strings that carry amounts, dates or names as patterns in P.
 import json, os
 T = {
 # navigation and switches
@@ -115,7 +115,7 @@ T = {
 "Malayalam covers the screens and forms. Answers in Ask and notifications stay in English for now.":"സ്ക്രീനുകളും ഫോമുകളും മലയാളത്തിലാണ്. ‘ചോദിക്കൂ’യിലെ മറുപടികളും നോട്ടിഫിക്കേഷനുകളും തൽക്കാലം ഇംഗ്ലീഷിൽ തന്നെ.",
 "Add the statement and due days to a credit card, or wait for its statement SMS, and this shows which card gives you the longest before the money is due.":"ക്രെഡിറ്റ് കാർഡിന്റെ സ്റ്റേറ്റ്മെന്റ് ദിവസവും അടയ്ക്കേണ്ട ദിവസവും ചേർക്കൂ (അല്ലെങ്കിൽ സ്റ്റേറ്റ്മെന്റ് SMS വരട്ടെ). അപ്പോൾ പണം അടയ്ക്കാൻ ഏറ്റവും കൂടുതൽ സമയം തരുന്ന കാർഡ് ഇവിടെ കാണാം.",
 "Your notes on which card earns most. The app points to it when you log, and Spends, Month shows what other cards missed. Card terms change, so check them now and then.":"ഏത് കാർഡിലാണ് കൂടുതൽ നേട്ടം എന്ന നിങ്ങളുടെ കുറിപ്പുകൾ. ചെലവ് ചേർക്കുമ്പോൾ ആപ്പ് അത് ഓർമ്മിപ്പിക്കും. കാർഡ് വ്യവസ്ഥകൾ മാറാം, ഇടയ്ക്ക് പരിശോധിക്കൂ.",
-"Some money moves with no bank SMS: UPI Lite payments, or a bank that only tells you in its own app. With this on, the app reads the notifications from your bank’s app and from PhonePe, Google Pay, Paytm, BHIM and a few other payment apps, and logs what the SMS missed, both money going out and money coming in. Other apps are ignored unless you add them below.":"ചില ഇടപാടുകൾക്ക് ബാങ്ക് SMS വരാറില്ല: UPI Lite പേയ്മെന്റുകൾ, അല്ലെങ്കിൽ സ്വന്തം ആപ്പിൽ മാത്രം അറിയിക്കുന്ന ബാങ്ക്. ഇത് ഓൺ ആക്കിയാൽ നിങ്ങളുടെ ബാങ്കിന്റെ ആപ്പിന്റെയും PhonePe, Google Pay, Paytm, BHIM തുടങ്ങിയ പേയ്മെന്റ് ആപ്പുകളുടെയും നോട്ടിഫിക്കേഷൻ വായിച്ച് SMS-ൽ വരാത്തവ ചേർക്കും, പോയ പണവും വന്ന പണവും. നിങ്ങൾ താഴെ ചേർക്കാത്ത മറ്റ് ആപ്പുകൾ നോക്കില്ല.",
+
 # ask
 "Worked out on this phone from your own log. Ask a question, or tell it a spend.":"നിങ്ങളുടെ ലോഗിൽ നിന്ന് ഈ ഫോണിൽ തന്നെ കണക്കാക്കുന്നത്. ഒരു ചോദ്യം ചോദിക്കൂ, അല്ലെങ്കിൽ ഒരു ചെലവ് പറയൂ.",
 "Where did my money go?":"എന്റെ പണം എവിടെ പോയി?", "Will I make it to payday?":"ശമ്പളം വരെ എത്തുമോ?", "What’s due?":"എന്തൊക്കെ അടയ്ക്കാനുണ്ട്?", "Which card today?":"ഇന്ന് ഏത് കാർഡ്?", "How will this month end?":"ഈ മാസം എങ്ങനെ അവസാനിക്കും?", "How much cash do I have?":"കൈയിൽ എത്ര ക്യാഷുണ്ട്?", "Give me tips":"ചില നിർദേശങ്ങൾ തരൂ", "Tea and snacks":"ചായയും പലഹാരവും", "Phone and internet":"ഫോണും ഇന്റർനെറ്റും", "What came in this month?":"ഈ മാസം എന്തൊക്കെ വന്നു?", "How much money do I have?":"ആകെ എത്ര പണമുണ്ട്?", "Compare with last month":"കഴിഞ്ഞ മാസവുമായി ഒത്തുനോക്കൂ", "My last 5 spends":"അവസാനത്തെ 5 ചെലവുകൾ", "What do I owe?":"ഞാൻ എത്ര കൊടുക്കാനുണ്ട്?",
@@ -1199,8 +1199,8 @@ _T22 = {
 "Insurance, passport, licence and other dates":"ഇൻഷുറൻസ്, പാസ്പോർട്ട്, ലൈസൻസ്, മറ്റ് തീയതികൾ",
 "Carry what is left of a limit into the next month":"പരിധിയിൽ ബാക്കിയുള്ളത് അടുത്ത മാസത്തേക്ക് കൂട്ടുക", "Only last month’s unspent part is added.":"കഴിഞ്ഞ മാസം ചെലവാക്കാത്ത ഭാഗം മാത്രമേ കൂട്ടൂ.", "Going over is not taken off the next month.":"കവിഞ്ഞത് അടുത്ത മാസത്തിൽ നിന്ന് കുറയ്ക്കില്ല.",
 "About":"ആപ്പിനെക്കുറിച്ച്", "About the developer and support":"ഡെവലപ്പറെക്കുറിച്ചും പിന്തുണയും", "About and support":"ആപ്പിനെക്കുറിച്ചും പിന്തുണയും", "Developer of Uruppika":"ഉറുപ്പികയുടെ ഡെവലപ്പർ",
-"I am a systems engineer from Kollam, Kerala.":"ഞാൻ കൊല്ലത്തുനിന്നുള്ള ഒരു സിസ്റ്റംസ് എഞ്ചിനീയറാണ്.",
-"I built Uruppika to keep track of my own salary, and now share it with anyone who finds it useful.":"എന്റെ സ്വന്തം ശമ്പളത്തിന്റെ കണക്ക് സൂക്ഷിക്കാനാണ് ഉറുപ്പിക ഉണ്ടാക്കിയത്; ഇപ്പോൾ ഉപകാരപ്പെടുന്ന ആർക്കും ഇത് പങ്കുവയ്ക്കുന്നു.",
+
+
 "It is free, with no ads and no login.":"ഇത് സൗജന്യമാണ്; പരസ്യങ്ങളില്ല, ലോഗിൻ വേണ്ട.", "Nothing leaves your phone unless you send it yourself.":"നിങ്ങൾ സ്വയം അയയ്ക്കാതെ ഒന്നും ഫോൺ വിടില്ല.",
 "Find me":"എന്നെ കണ്ടെത്താം", "Website":"വെബ്സൈറ്റ്", "Email":"ഇമെയിൽ", "Write to me":"എനിക്ക് എഴുതൂ", "What is it about":"എന്തിനെക്കുറിച്ചാണ്",
 "A problem":"ഒരു പ്രശ്നം", "An idea":"ഒരു ആശയം", "A question":"ഒരു ചോദ്യം", "Thanks":"നന്ദി", "Your name":"നിങ്ങളുടെ പേര്", "PH:Optional":"വേണമെങ്കിൽ", "Your message":"നിങ്ങളുടെ സന്ദേശം",
@@ -1697,8 +1697,8 @@ _T36 = {
 "Money that left with no message":"മെസേജ് ഇല്ലാതെ പോയ പണം",
 "When your bank states a balance lower than the payments Uruppika saw can explain, Home asks what the rest was.":"ഉറുപ്പിക കണ്ട പേയ്മെന്റുകൾ കൊണ്ട് വിശദീകരിക്കാനാവുന്നതിലും കുറഞ്ഞ ബാലൻസ് നിങ്ങളുടെ ബാങ്ക് പറഞ്ഞാൽ, ബാക്കി എന്തായിരുന്നു എന്ന് ഹോം ചോദിക്കും.",
 "One screen, in Settings, shows whether bank SMS, app alerts, bank emails and reminders are reaching Uruppika, and how to fix what is not.":"ബാങ്ക് SMS, ആപ്പ് അറിയിപ്പുകൾ, ബാങ്ക് ഇമെയിലുകൾ, ഓർമ്മപ്പെടുത്തലുകൾ എന്നിവ ഉറുപ്പികയിൽ എത്തുന്നുണ്ടോ എന്നും, എത്താത്തത് എങ്ങനെ ശരിയാക്കാം എന്നും സെറ്റിംഗ്സിലെ ഒരൊറ്റ സ്ക്രീൻ കാണിക്കും.",
-"Scan a UPI code to pay and log in one go, and Home now says when money left your account with no message.":"UPI കോഡ് സ്കാൻ ചെയ്ത് ഒറ്റയടിക്ക് പണമടച്ച് ചേർക്കാം; മെസേജ് ഇല്ലാതെ അക്കൗണ്ടിൽ നിന്ന് പണം പോയാൽ ഹോം ഇനി അറിയിക്കും.",
-"Forms now ask before closing unsaved, and one screen in Settings shows what is connected.":"സേവ് ചെയ്യാതെ അടയ്ക്കും മുമ്പ് ഫോമുകൾ ഇനി ചോദിക്കും; എന്തെല്ലാം കണക്റ്റ് ആണെന്ന് സെറ്റിംഗ്സിലെ ഒരു സ്ക്രീൻ കാണിക്കും.",
+
+
 "You stayed under your daily money.":"ദിവസച്ചെലവിനുള്ള തുകയ്ക്കുള്ളിൽ നിങ്ങൾ നിന്നു.",
 "Move it to a goal before it melts into this month.":"ഈ മാസത്തെ ചെലവിൽ ലയിക്കും മുമ്പ് അത് ഒരു ലക്ഷ്യത്തിലേക്ക് മാറ്റൂ.",
 "Move it":"മാറ്റുക",
@@ -1763,6 +1763,35 @@ P36 = [
 ]
 P += [(_fill(src), out) for src, out in P36]
 
+# 1.37: the developer in a few more words, a shorter note on bank and payment apps, and two reminders on Home once a month
+_T37 = {
+"I am a systems engineer from Kollam, Kerala, with an MCA in cybersecurity.":"ഞാൻ കൊല്ലത്തുനിന്നുള്ള ഒരു സിസ്റ്റംസ് എഞ്ചിനീയറാണ്; സൈബർ സെക്യൂരിറ്റിയിൽ എംസിഎ ബിരുദമുണ്ട്.",
+"My day job is keeping Linux servers, storage and networks running.":"ലിനക്സ് സെർവറുകളും സ്റ്റോറേജും നെറ്റ്‌വർക്കുകളും മുടങ്ങാതെ പ്രവർത്തിപ്പിക്കുന്നതാണ് എന്റെ ജോലി.",
+"I built Uruppika to make my own salary last till payday, and now share it with anyone who finds it useful.":"എന്റെ സ്വന്തം ശമ്പളം അടുത്ത ശമ്പളദിവസം വരെ എത്തിക്കാനാണ് ഉറുപ്പിക ഉണ്ടാക്കിയത്; ഇപ്പോൾ ഉപകാരപ്പെടുന്ന ആർക്കും ഇത് പങ്കുവയ്ക്കുന്നു.",
+"Some payments send no SMS.":"ചില പേയ്മെന്റുകൾക്ക് SMS വരാറില്ല.",
+"With this on, Uruppika reads the alerts from your bank’s app and from payment apps such as PhonePe, Google Pay and Paytm, and logs what the SMS missed.":"ഇത് ഓൺ ആക്കിയാൽ നിങ്ങളുടെ ബാങ്കിന്റെ ആപ്പിന്റെയും PhonePe, Google Pay, Paytm പോലുള്ള പേയ്മെന്റ് ആപ്പുകളുടെയും അലർട്ടുകൾ ഉറുപ്പിക വായിച്ച്, SMS-ൽ വരാത്തവ ചേർക്കും.",
+"Check last month against your bank statement":"കഴിഞ്ഞ മാസം ബാങ്ക് സ്റ്റേറ്റ്മെന്റുമായി ഒത്തുനോക്കൂ",
+"A payment that sent no message is not in your log.":"മെസേജ് വരാത്ത ഒരു പേയ്മെന്റ് നിങ്ങളുടെ ലോഗിൽ ഉണ്ടാവില്ല.",
+"Bring in last month’s statement and Uruppika adds only what it does not already have.":"കഴിഞ്ഞ മാസത്തെ സ്റ്റേറ്റ്മെന്റ് ചേർത്താൽ, ഇതുവരെ ഇല്ലാത്തവ മാത്രം ഉറുപ്പിക ചേർക്കും.",
+"Not this month":"ഈ മാസം വേണ്ട",
+"Keep a backup off this phone":"ഈ ഫോണിന് പുറത്ത് ഒരു ബാക്കപ്പ് സൂക്ഷിക്കൂ",
+"The weekly backups sit in a folder on this phone.":"ആഴ്ചതോറുമുള്ള ബാക്കപ്പുകൾ ഈ ഫോണിലെ ഒരു ഫോൾഡറിലാണ്.",
+"Everything in Uruppika is stored only on this phone.":"ഉറുപ്പികയിലുള്ളതെല്ലാം ഈ ഫോണിൽ മാത്രമാണ് സൂക്ഷിച്ചിരിക്കുന്നത്.",
+"Save a backup file to Google Drive or another place outside the phone, so a lost phone does not take it all.":"ഫോൺ നഷ്ടപ്പെട്ടാൽ എല്ലാം പോകാതിരിക്കാൻ, ഒരു ബാക്കപ്പ് ഫയൽ Google Drive-ലോ ഫോണിന് പുറത്തുള്ള മറ്റൊരിടത്തോ സേവ് ചെയ്യൂ.",
+"Save a backup":"ബാക്കപ്പ് സേവ് ചെയ്യുക",
+"Opens faster":"വേഗത്തിൽ തുറക്കും",
+"The app opens quicker, and screens in Malayalam, Hindi and Tamil draw faster.":"ആപ്പ് കൂടുതൽ വേഗത്തിൽ തുറക്കും; മലയാളം, ഹിന്ദി, തമിഴ് സ്ക്രീനുകളും വേഗത്തിൽ തെളിയും.",
+"The app opens quicker.":"ആപ്പ് കൂടുതൽ വേഗത്തിൽ തുറക്കും.",
+"A statement check each month":"ഓരോ മാസവും സ്റ്റേറ്റ്മെന്റ് പരിശോധന",
+"In the first days of a month, Home offers to check last month against your bank statement, for payments that sent no message.":"മെസേജ് വരാത്ത പേയ്മെന്റുകൾ കണ്ടെത്താൻ, ഓരോ മാസത്തിന്റെയും ആദ്യ ദിവസങ്ങളിൽ കഴിഞ്ഞ മാസം ബാങ്ക് സ്റ്റേറ്റ്മെന്റുമായി ഒത്തുനോക്കാൻ ഹോം ഓർമ്മിപ്പിക്കും.",
+"A backup off the phone":"ഫോണിന് പുറത്ത് ഒരു ബാക്കപ്പ്",
+"Once a month Home reminds you to save a backup file somewhere outside this phone.":"ഈ ഫോണിന് പുറത്ത് എവിടെയെങ്കിലും ഒരു ബാക്കപ്പ് ഫയൽ സേവ് ചെയ്യാൻ മാസത്തിലൊരിക്കൽ ഹോം ഓർമ്മിപ്പിക്കും.",
+"Also new in 1.36":"1.36-ൽ വന്നവയും",
+"The app opens faster, and once a month Home reminds you to check your bank statement and to save a backup off the phone.":"ആപ്പ് വേഗത്തിൽ തുറക്കും; ബാങ്ക് സ്റ്റേറ്റ്മെന്റ് ഒത്തുനോക്കാനും ഫോണിന് പുറത്ത് ബാക്കപ്പ് സേവ് ചെയ്യാനും മാസത്തിലൊരിക്കൽ ഹോം ഓർമ്മിപ്പിക്കും.",
+"The app opens faster.":"ആപ്പ് വേഗത്തിൽ തുറക്കും.",
+}
+for _k, _v in _T37.items(): T.setdefault(_k, _v)
+
 _same = [k for k, v in T.items() if k.split(':', 1)[-1] == v]
 if _same: print('MAPS TO ITSELF', _same)
 
@@ -1787,10 +1816,18 @@ for code in ('hi', 'ta'):
     same = [k for k in keys if d['t'].get(k) is not None and d['t'][k] == k.split(':', 1)[-1] and _re.search('[A-Za-z]{4}', k)]
     print(code, 'strings', sum(1 for v in packs[code]['t'] if v is not None), 'of', len(keys), '| patterns', sum(1 for v in packs[code]['p'] if v is not None), 'of', len(pats),
           '| no longer in the app', len(gone), '| asks for a part its pattern lacks', len(bad), bad[:3], '| same as the English', len(same), same[:5])
-out = '{k:' + json.dumps(keys, ensure_ascii=False, separators=(',', ':')) + ',r:' + json.dumps(pats, ensure_ascii=False, separators=(',', ':')) + ',l:' + json.dumps(packs, ensure_ascii=False, separators=(',', ':')) + '}'
-open(os.path.join(ROOT, 'web', 'lang.js'), 'w', encoding='utf-8').write(out)
+# The page no longer carries these lists: they are files of the app, read through the phone only when a language is first used.
+# lang-keys.json has the English strings and the patterns once; lang-<code>.json has one language's wording in the same order.
+def put(name, x):
+    text = json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+    open(os.path.join(ROOT, 'web', name), 'w', encoding='utf-8').write(text)
+    return len(text.encode())
+size = put('lang-keys.json', {'k': keys, 'r': pats})
+for code in packs: size += put('lang-%s.json' % code, packs[code])
+old = os.path.join(ROOT, 'web', 'lang.js')
+if os.path.exists(old): os.remove(old)
 # for whoever writes another language: the strings and patterns in order, the patterns with their long parts named
 if os.environ.get('LANG_DUMP'):
     short = lambda s: s.replace(DY, '{DY}').replace(D, '{D}').replace(MY, '{MY}').replace(MO, '{MO}').replace(A, '{A}')
     open(os.environ['LANG_DUMP'], 'w', encoding='utf-8').write(json.dumps({'k': keys, 'r': pats, 'rs': [short(s) for s in pats], 'ml': packs['ml']}, ensure_ascii=False))
-print('strings', len(T), 'patterns', len(pats), 'bytes', len(out.encode()))
+print('strings', len(T), 'patterns', len(pats), 'bytes', size)

@@ -13,7 +13,7 @@ const MOCK = (args) => {
   });
   const seedText = args.seed || '';   // starter data a build may carry
   window.__st = st; window.__persist = persist;
-  window.__nv = { calls: [], exported: null, copied: '', importText: '', hadState: had, nFiles: Object.keys(st.files).length, sms: st.sms };
+  window.__nv = { calls: [], lang: [], exported: null, copied: '', importText: '', hadState: had, nFiles: Object.keys(st.files).length, sms: st.sms };
   const inbox = () => st.inbox || args.inbox;
   window.TPNative = {
     load: n => st.files[n] || '',
@@ -22,7 +22,8 @@ const MOCK = (args) => {
     list: () => Object.keys(st.files).join('\n'),
     theme: () => args.theme || 'light',
     seed: () => seedText,
-    info: () => JSON.stringify({ v: '1.36', nlc: !!st.nl, batt: st.batt === undefined ? args.batt !== false : !!st.batt, seen: args.seen || '', store: args.store || 'web', pkg: args.pkg || (args.store === 'play' ? 'app.uruppika' : 'app.tillpayday'), bd: args.bd === undefined ? '2026-12-01' : args.bd, ll: !!st.ll, tileAsk: true, sdk: 34, sms: st.sms, notif: st.notif, lock: !!st.lock, secure: args.secure !== false, nl: !!st.nl, bk: st.bk || { on: false, dir: '', at: 0, ok: false, msg: '' }, bkpw: !!st.bkpw }),
+    langPack: n => { window.__nv.lang.push(n); return (args.lang !== false && typeof __LANG === 'object' && __LANG[n]) || ''; },   // which lists were asked for is kept, to see that only the language in use is read
+    info: () => JSON.stringify({ v: '1.37', nlc: !!st.nl, batt: st.batt === undefined ? args.batt !== false : !!st.batt, seen: args.seen || '', store: args.store || 'web', pkg: args.pkg || (args.store === 'play' ? 'app.uruppika' : 'app.tillpayday'), bd: args.bd === undefined ? '2026-12-01' : args.bd, ll: !!st.ll, tileAsk: true, sdk: 34, sms: st.sms, notif: st.notif, lock: !!st.lock, secure: args.secure !== false, nl: !!st.nl, bk: st.bk || { on: false, dir: '', at: 0, ok: false, msg: '' }, bkpw: !!st.bkpw }),
     notifs: () => JSON.stringify(st.nl ? st.notifs : []),
     notifsDone: upTo => { window.__nv.calls.push('notifsDone:' + upTo); st.notifs = st.notifs.filter(n => n.ts > +upTo); persist(); },
     notifLog: () => JSON.stringify(st.nlog),
@@ -85,4 +86,15 @@ const MOCK = (args) => {
     unseal: (t, pw) => { try { const raw = decodeURIComponent(escape(atob(t.slice(18)))), i = raw.indexOf('\n'); return raw.slice(0, i) === pw ? raw.slice(i + 1) : ''; } catch (e) { return ''; } }
   };
 };
-module.exports = MOCK;
+// The wording in other languages is a set of files of the app (assets/lang-*.json), which the phone hands to the page when asked. Here they travel with
+// the stand-in itself. only(['ml']) makes one that carries just those languages.
+const fs = require('fs'), path = require('path');
+const withLang = names => {
+  const dir = path.join(__dirname, '..', 'assets'), packs = {};
+  const all = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /^lang-[a-z]+\.json$/.test(f)).map(f => f.slice(5, -5)) : [];
+  all.filter(n => !names || n === 'keys' || names.indexOf(n) >= 0).forEach(n => { packs[n] = fs.readFileSync(path.join(dir, 'lang-' + n + '.json'), 'utf8'); });
+  const f = new Function('args', 'const __LANG = ' + JSON.stringify(packs).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + ';\nreturn (' + MOCK.toString() + ')(args);');
+  f.only = withLang;
+  return f;
+};
+module.exports = withLang(null);

@@ -17,6 +17,7 @@ Console, in the format bundletool writes, signed with the same key as a JAR (the
 """
 import base64
 import datetime
+import glob
 import hashlib
 import os
 import shutil
@@ -259,6 +260,8 @@ def main(flavor='general'):
     shutil.copy(os.path.join(HERE, 'assets', 'index.html'), assets)
     for name in ('qr.js', 'qr-licence.txt'):   # the QR reader the page loads when a code is scanned, and its licence
         shutil.copy(os.path.join(HERE, 'assets', name), assets)
+    for src in sorted(glob.glob(os.path.join(HERE, 'assets', 'lang-*.json'))):   # the wording in each language, read when that language is first used
+        shutil.copy(src, assets)
     if flavor == 'personal':
         seed = os.path.join(HERE, 'personal', 'seed.json')
         if not os.path.exists(seed):

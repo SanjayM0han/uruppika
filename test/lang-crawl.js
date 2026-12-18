@@ -32,7 +32,7 @@ const leftIn = (page, sel) => page.evaluate(a => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Kolkata', locale: 'en-IN' });
   const page = await ctx.newPage();
   const data = JSON.parse(fs.readFileSync(path.join(__dirname, 'sample-data.json'), 'utf8'));
-  data.core.lang = LANG; data.core.ver = '1.36'; data.core.auto = Object.assign({}, data.core.auto, { on: 1, asked: 1 }); data.core.nf = { on: 1, asked: 1, chat: 1 };
+  data.core.lang = LANG; data.core.ver = '1.37'; data.core.auto = Object.assign({}, data.core.auto, { on: 1, asked: 1 }); data.core.nf = { on: 1, asked: 1, chat: 1 };
   data.core.al = [{ id: 'g1', t: 'gap', a: 180, i: '3017', ts: Date.parse('2026-12-18T13:00:00+05:30'), t0: Date.parse('2026-12-18T12:00:00+05:30') }];
   await page.addInitScript(MOCK, { inbox: { normal: [], debug: [], bank: [] }, data: JSON.stringify(data), grant: true, batt: false, upiSays: 'none' });
   await page.clock.install({ time: new Date('2026-12-18T14:30:00+05:30') });

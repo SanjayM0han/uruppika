@@ -64,7 +64,7 @@ const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringif
   await page.click('[data-nav=settings]'); await tick(200);
   ok(await page.$('#set-upd') === null && await page.$('[data-act=getnew]') === null, 'Settings has no Updates card', await txt(page, '#view'));
   ok(await page.$('#set-made [data-act=chai]') === null && /^Made by Sanjay Mohan/.test(await txt(page, '#set-made')), 'who made the app is still at the top, without Buy me a chai', await txt(page, '#set-made'));
-  ok(/^Uruppika 1\.36/.test(await txt(page, '.foot .foot-l')) || /Uruppika 1\.36/.test(await txt(page, '#view')), 'the version still shows', (await txt(page, '#view')).slice(-200));
+  ok(/^Uruppika 1\.37/.test(await txt(page, '.foot .foot-l')) || /Uruppika 1\.37/.test(await txt(page, '#view')), 'the version still shows', (await txt(page, '#view')).slice(-200));
   await page.screenshot({ path: path.join(SHOTS, '133-play-settings.png') });
   await allSet(page); await tick(200);
   const all = await txt(page, '#view');
@@ -75,7 +75,7 @@ const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringif
   await page.click('#set-about'); await tick(250);
   const about = await txt(page, '#sheet-body');
   ok(await txt(page, '#sheet-title') === 'About and support' && await page.$('#sp-chai') === null && !/chai|UPI|kotakbank/i.test(about), 'About and support has no chai and no UPI ID', about.slice(0, 200));
-  ok(/sanjaymohan237@gmail\.com|Write to him|Send/.test(about), 'the ways to reach him stay', about.slice(0, 160));
+  ok(/support\.uruppika@gmail\.com/.test(about) && !/sanjaymohan237/.test(about), 'the ways to reach him stay, at the support address', about.slice(0, 160));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await tools(page, tick);
   ok(await page.$('#view [data-act=getnew]') === null && !/Get the latest version/.test(await txt(page, '#view')), 'Tools has no Get the latest version');
@@ -108,7 +108,7 @@ const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringif
 
   console.log('D. what 1.33 brought, now listed under the newest');
   s = await open(browser, { data: withData(d => { d.core.ver = '1.31'; }) }); page = s.page; tick = s.tick;
-  ok(/New in 1\.36\s*Scan a UPI code to pay and log in one go, and Home now says when money left your account with no message\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 120));
+  ok(/New in 1\.37\s*The app opens faster, and once a month Home reminds you to check your bank statement and to save a backup off the phone\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 120));
   await page.click('[data-act=whatsnew]'); await tick(250);
   ok((await page.$$eval('#wn-33 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Ready for Android 16' && (await page.$$('#wn-32 li')).length === 1, 'the website build lists the Android 16 change from 1.33, and the code to scan from 1.32');
   await s.ctx.close();

@@ -1583,6 +1583,27 @@ function nfCallout(){
   if (core.nf.asked) return '';
   return callout('Catch payments that send no SMS', 'Some payments come with no bank SMS: UPI Lite, small UPI payments, or a bank that tells you only in its app. Uruppika can log them from the alerts of your bank’s app and payment apps.', 'Set it up', 'nfask', 'Not now', 'nflater');
 }
+/* Two things worth doing once a month, offered one at a time and only when Home has no other notice of this kind.
+   The statement: in the first ten days of a month, for the month before, on a phone whose bank messages were being read then. A payment that sent no
+   message is in the statement and nowhere else, and bringing a statement in adds only what the log lacks.
+   The backup: everything is on this phone alone, so every thirty days Home asks for a copy to be saved somewhere else. */
+const MONTH_MS = 30 * 86400000;
+const lastYm = () => { const t = today(), d = new Date(t.getFullYear(), t.getMonth() - 1, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
+const spendCount = () => Object.keys(months).reduce((n, k) => n + ((months[k] && months[k].items) || []).length, 0);
+function stmtCallout(){
+  if (!NV || !NV.pickStatement || core.cur !== 'INR') return '';
+  const info = nvInfo(), t = today();
+  if (t.getDate() > 10 || core.x.stmtFor === lastYm() || !((core.auto.on && info.sms) || (core.nf.on && info.nl))) return '';
+  if (!core.x.gapFrom || core.x.gapFrom >= new Date(t.getFullYear(), t.getMonth(), 1).getTime()) return '';   // messages were not being read last month
+  return callout('Check last month against your bank statement', 'A payment that sent no message is not in your log. Bring in last month’s statement and Uruppika adds only what it does not already have.', 'Bring in a statement', 'stmt', 'Not this month', 'stmtskip');
+}
+let bkWait = false;   // a backup file is being saved by hand: when it lands, the reminder waits another month
+function bkCallout(){
+  if (!NV || !NV.exportFile) return '';
+  if (Date.now() - Math.max(core.x.bkOut || 0, core.x.bkAsk || 0) < MONTH_MS || spendCount() < 10) return '';
+  return callout('Keep a backup off this phone', ((nvInfo().bk || {}).on ? 'The weekly backups sit in a folder on this phone.' : 'Everything in Uruppika is stored only on this phone.') + ' Save a backup file to Google Drive or another place outside the phone, so a lost phone does not take it all.', 'Save a backup', 'bksend', 'Not now', 'bklater');
+}
+const careCallout = () => stmtCallout() || bkCallout();
 function callout(title, body, btn, act, link, linkAct){
   return '<div class="callout"><strong>' + title + '</strong><p>' + body + '</p><button class="btn small" data-act="' + act + '">' + btn + '</button>' + (link ? '<button class="link" data-act="' + linkAct + '">' + link + '</button>' : '') + '</div>';
 }
@@ -1666,8 +1687,8 @@ function vToday(){
   if (crashText) h += callout('The app closed unexpectedly last time', 'Copy the error report so the problem can be found and fixed.', 'Copy report', 'copycrash', 'Dismiss', 'nocrash');
   if (core.x.demo) h += callout('You are looking at made-up data', 'None of this is yours. Tap around to see how the app works. When you have seen enough, start with your own.', 'Start with my own', 'demoend');
   if (NV && core.auto.on && !core.auto.asked && !nvInfo().sms && !core.x.demo) h += callout('Log spends automatically', SMS_WHY, 'Agree and turn on', 'autoask', 'Not now', 'autolater');
-  h += nfCallout();
-  h += qrCallout() + linkCallout();
+  const asks = nfCallout() + qrCallout() + linkCallout();
+  h += asks || (crashText || core.x.demo ? '' : careCallout());
   h += simpleHome();
   let need = alertsHtml() + heldHtml() + creditsHtml();
   if (NV && inrWaits() && ((core.auto.on && nvInfo().sms) || core.nf.on) && !core.x.demo) need += callout('Rupee bank messages are waiting for a rate', 'Bank messages are read in rupees. Say what a rupee comes to in your currency, and each rupee payment is logged at that rate.', 'Give the rate', 'inrrate');
@@ -1894,19 +1915,60 @@ function pLimits(){
 /* ================= Other languages =================
    The screens are written in English. With Malayalam, Hindi or Tamil chosen, text is put into that language as it reaches the page: whole strings from a
    list, and strings that carry amounts, dates or names by pattern. What is in neither stays in English. The lists are web/lang.js, built into the page
-   with the fonts: the English strings and the patterns once, and each language's wording in the same order. A language is unpacked when it is first used. */
-const LANG_ALL = /*LANG*/null, LANG_RE = [], LANG_PACK = {};
+   beside the page, not in it: lang-keys.json has the English strings and the patterns once, and lang-ml.json, lang-hi.json and lang-ta.json have each
+   language's wording in the same order. One is read, through the phone, only when its language is first used, so a phone kept in English never opens
+   them and one kept in Malayalam opens only Malayalam. The page itself is told just which languages there are. */
+const LANG_HAVE = /*LANGS*/[], LANG_SRC = {}, LANG_RE = [], LANG_PACK = {};
+/* The lists can be reached inside the app, and on a website; a copy of the page opened as a file on a computer has English only. */
+const LANG_CAN = !!(NV ? NV.langPack : /^https?:$/.test(location.protocol));
+const langHas = l => LANG_CAN && LANG_HAVE.indexOf(l) >= 0;
+function langRead(name){
+  if (name in LANG_SRC) return LANG_SRC[name];
+  let s = '', o = null;
+  try {
+    if (NV) s = NV.langPack(name) || '';
+    else { const x = new XMLHttpRequest(); x.open('GET', 'lang-' + name + '.json', false); x.send(); if (x.status === 200) s = x.responseText; }
+    if (s) o = JSON.parse(s);
+  } catch (e) { o = null; }
+  return LANG_SRC[name] = o;
+}
+/* A run of plain letters that any text matching a pattern must contain, or '' when none is certain. Only what stands outside every bracket counts, and
+   a letter that may be absent (one followed by ? * or {) does not. With it nearly all of the 800 patterns are ruled out for a piece of text by a plain
+   search, without being run: running each of them for the first time is what made a screen in another language slow to open. */
+function reLit(src){
+  let best = '', run = '', depth = 0, cls = false;
+  const end = () => { if (run.length > best.length) best = run; run = ''; };
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === '\\') { i++; end(); continue; }
+    if (cls) { if (c === ']') cls = false; continue; }
+    if (c === '[') { cls = true; end(); continue; }
+    if (c === '(') { depth++; end(); continue; }
+    if (c === ')') { depth--; end(); continue; }
+    if (depth > 0) continue;
+    if (c === '|') return '';   // either side may be the one that matches: nothing is certain
+    if (c === '?' || c === '*' || c === '{') { run = run.slice(0, -1); end(); if (c === '{') while (i < src.length && src[i] !== '}') i++; continue; }
+    if (c === '+' || c === '^' || c === '$' || c === '.' || c === '}') { end(); continue; }
+    run += c;
+  }
+  end();
+  return best.length >= 3 ? best : '';
+}
+const LANG_LIT = [];
 function langPack(l){
-  if (!LANG_ALL || !LANG_ALL.l[l]) return null;
+  if (!langHas(l)) return null;
   if (LANG_PACK[l]) return LANG_PACK[l];
-  const src = LANG_ALL.l[l], t = Object.create(null), p = [];
-  LANG_ALL.k.forEach((k, i) => { if (src.t[i] != null) t[k] = src.t[i]; });
-  LANG_ALL.r.forEach((r, i) => { if (src.p[i] != null) p.push([LANG_RE[i] || (LANG_RE[i] = new RegExp(r)), src.p[i]]); });
+  const keys = langRead('keys'), src = keys && langRead(l);
+  if (!src || !src.t || !src.p) return null;
+  const t = Object.create(null), p = [];
+  keys.k.forEach((k, i) => { if (src.t[i] != null) t[k] = src.t[i]; });
+  keys.r.forEach((r, i) => { if (src.p[i] != null) p.push([LANG_RE[i] || (LANG_RE[i] = new RegExp(r)), src.p[i], LANG_LIT[i] !== undefined ? LANG_LIT[i] : (LANG_LIT[i] = reLit(r))]); });
   return LANG_PACK[l] = {t, p, c:l};
 }
-const LANG_ML = langPack('ml');   // Malayalam is also what Ask answers in when a question is typed in Malayalam, whatever the screens are in
+const LANG_ML = langHas('ml');   // whether Malayalam is in this build at all
+const langMl = () => langPack('ml');              // Malayalam is also what Ask answers in when a question is typed in Malayalam, whatever the screens are in
 let LANG = null;                  // the language the screens are in, when it is not English
-const LANG_LIST = [['en', 'English'], ['ml', 'മലയാളം'], ['hi', 'हिन्दी'], ['ta', 'தமிழ்']].filter(x => x[0] === 'en' || (LANG_ALL && LANG_ALL.l[x[0]]));
+const LANG_LIST = [['en', 'English'], ['ml', 'മലയാളം'], ['hi', 'हिन्दी'], ['ta', 'தமிழ்']].filter(x => x[0] === 'en' || langHas(x[0]));
 const ML_DOW = {Mon:'തിങ്കൾ', Tue:'ചൊവ്വ', Wed:'ബുധൻ', Thu:'വ്യാഴം', Fri:'വെള്ളി', Sat:'ശനി', Sun:'ഞായർ'};
 const ML_MON = {Jan:'ജനു', Feb:'ഫെബ്രു', Mar:'മാർച്ച്', Apr:'ഏപ്രിൽ', May:'മേയ്', Jun:'ജൂൺ', Jul:'ജൂലൈ', Aug:'ഓഗ', Sep:'സെപ്റ്റം', Oct:'ഒക്ടോ', Nov:'നവം', Dec:'ഡിസം'};
 const ML_MONL = {January:'ജനുവരി', February:'ഫെബ്രുവരി', March:'മാർച്ച്', April:'ഏപ്രിൽ', May:'മേയ്', June:'ജൂൺ', July:'ജൂലൈ', August:'ഓഗസ്റ്റ്', September:'സെപ്റ്റംബർ', October:'ഒക്ടോബർ', November:'നവംബർ', December:'ഡിസംബർ'};
@@ -1921,22 +1983,35 @@ const LANG_WORDS = {
     mon:{Jan:'ஜன', Feb:'பிப்', Mar:'மார்ச்', Apr:'ஏப்', May:'மே', Jun:'ஜூன்', Jul:'ஜூலை', Aug:'ஆக', Sep:'செப்', Oct:'அக்', Nov:'நவ', Dec:'டிச'},
     monl:{January:'ஜனவரி', February:'பிப்ரவரி', March:'மார்ச்', April:'ஏப்ரல்', May:'மே', June:'ஜூன்', July:'ஜூலை', August:'ஆகஸ்ட்', September:'செப்டம்பர்', October:'அக்டோபர்', November:'நவம்பர்', December:'டிசம்பர்'}, acct:'கணக்கு'}
 };
+const DATE_RE = [new RegExp('\\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (\\d{1,2}) (' + MON_RE + ') (\\d{4})\\b', 'g'), new RegExp('\\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (\\d{1,2}) (' + MON_RE + ')\\b', 'g'),
+  new RegExp('\\b(\\d{1,2}) (' + MON_RE + ')\\b', 'g'), new RegExp('\\b(' + MON_RE + ') (\\d{4})\\b', 'g')];   // made once: this runs for every piece of text on a screen
 function mlDates(s, l){
+  if (!/[A-Z][a-z]{2}/.test(s)) return s;   // no day or month in it
   const W = LANG_WORDS[l] || LANG_WORDS.ml, ML_MON = W.mon, ML_DOW = W.dow, ML_MONL = W.monl;
-  return s.replace(new RegExp('\\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (\\d{1,2}) (' + MON_RE + ') (\\d{4})\\b', 'g'), (m, d, mo, y) => d + ' ' + ML_MON[mo] + ' ' + y)
-    .replace(new RegExp('\\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (\\d{1,2}) (' + MON_RE + ')\\b', 'g'), (m, w, d, mo) => d + ' ' + ML_MON[mo] + ', ' + ML_DOW[w])
-    .replace(new RegExp('\\b(\\d{1,2}) (' + MON_RE + ')\\b', 'g'), (m, d, mo) => d + ' ' + ML_MON[mo])
-    .replace(new RegExp('\\b(' + MON_RE + ') (\\d{4})\\b', 'g'), (m, mo, y) => ML_MON[mo] + ' ' + y)
+  return s.replace(DATE_RE[0], (m, d, mo, y) => d + ' ' + ML_MON[mo] + ' ' + y)
+    .replace(DATE_RE[1], (m, w, d, mo) => d + ' ' + ML_MON[mo] + ', ' + ML_DOW[w])
+    .replace(DATE_RE[2], (m, d, mo) => d + ' ' + ML_MON[mo])
+    .replace(DATE_RE[3], (m, mo, y) => ML_MON[mo] + ' ' + y)
     .replace(/\b(January|February|March|April|June|July|August|September|October|November|December)\b/g, m => ML_MONL[m]);
 }
+const ML_AUDIT = window.__mlAudit || null;   // tests only: every text is also worked out the long way, and any difference is noted
 function mlOne(k, L){
   const t = L.t[k]; if (t != null) return t;
-  for (const p of L.p) if (p[0].test(k)) return k.replace(p[0], p[1]);
-  return null;
+  let out = null;
+  for (const p of L.p) { if (p[2] && k.indexOf(p[2]) < 0) continue; if (p[0].test(k)) { out = k.replace(p[0], p[1]); break; } }
+  if (ML_AUDIT) { let slow = null; for (const p of L.p) if (p[0].test(k)) { slow = k.replace(p[0], p[1]); break; } ML_AUDIT.n++; if (slow !== out) ML_AUDIT.bad.push(k); }
+  return out;
 }
-/* A piece of text in the language of the screens (or the one given), or null to leave it. Several sentences are taken one by one, and all of them must be known. */
+/* A piece of text in the language of the screens (or the one given), or null to leave it. Several sentences are taken one by one, and all of them must be known.
+   A screen is drawn again at every tap and most of its text is the same as before, so each language remembers what it has already worked out. */
 function mlText(k, L){
-  L = L || LANG || LANG_ML;
+  L = L || LANG || langMl();
+  const M = L.m || (L.m = new Map());
+  let out = M.get(k);
+  if (out === undefined) { out = mlText1(k, L); if (M.size >= 5000) M.clear(); M.set(k, out); }
+  return out;
+}
+function mlText1(k, L){
   const mlOne1 = x => mlOne(x, L);
   let out = mlOne1(k);
   if (out == null && /[.?!]\s/.test(k)) {
@@ -2062,7 +2137,7 @@ function pAuto(){
   if (NV.addTile) h += '<div class="stack" style="margin-top:14px"><button class="btn quiet tall" data-act="addtile">Add a tile to the pull-down panel<small>It shows what is left today. A tap opens the app ready for a spend.</small></button></div>';
   if (info.sms) h += '<div class="stack" style="margin-top:22px"><button class="btn quiet" data-act="scannow">Check messages now</button><button class="btn quiet" data-act="smscheck">See how messages were read</button><button class="btn quiet" data-act="rescan">Read the last 35 days again</button></div>';
   else if (core.nf.on) h += '<div class="stack" style="margin-top:22px"><button class="btn quiet" data-act="smscheck">See what was read from notifications</button></div>';
-  h += '<h2 id="set-h-apps">Bank and payment apps</h2><p class="muted" style="margin-bottom:10px">Some money moves with no bank SMS: UPI Lite payments, or a bank that only tells you in its own app. With this on, the app reads the notifications from your bank’s app and from PhonePe, Google Pay, Paytm, BHIM and a few other payment apps, and logs what the SMS missed, both money going out and money coming in. Other apps are ignored unless you add them below.</p>';
+  h += '<h2 id="set-h-apps">Bank and payment apps</h2><p class="muted" id="nf-intro" style="margin-bottom:10px">Some payments send no SMS. With this on, Uruppika reads the alerts from your bank’s app and from payment apps such as PhonePe, Google Pay and Paytm, and logs what the SMS missed.</p>';
   h += '<label class="switch"><span>Read bank and payment notifications<small>' + (core.nf.on ? (info.nl ? 'On. Anything that also has a bank SMS is counted once.' : 'Waiting for Android’s permission.') : 'Off.') + '</small></span><input type="checkbox" data-nf="1"' + (core.nf.on ? ' checked' : '') + '></label>';
   if (core.nf.on && !info.nl) h += '<p class="hint" style="margin-top:10px">Android hasn’t allowed it yet. In the list that opens, turn on Uruppika. ' + (PLAY ? '' : NF_GREY + ' ') + '<button class="link" data-act="nlopen">Open notification access</button></p>';
   else if (core.nf.on && !info.sms) h += '<p class="hint" style="margin-top:10px">Without SMS access everything is logged from these notifications.</p>';
@@ -3978,8 +4053,9 @@ function backupNow(){
   try {
     let text = JSON.stringify({app:'till-payday', v:1, at:Date.now(), core, months});
     if (NV.seal) { text = NV.seal(text); if (!text) return toast('Couldn’t lock the backup with your password, so nothing was saved.'); }   // locked when a password is set
+    bkWait = true;
     NV.exportFile('uruppika-backup-' + iso(today()) + '.json', text);
-  } catch (e) { toast('Couldn’t start the backup.'); }
+  } catch (e) { bkWait = false; toast('Couldn’t start the backup.'); }
 }
 function restoreFrom(text){
   if (String(text || '').trim()[0] !== '{' && String(text || '').indexOf(SH_MARK) > -1) return shOpen(text);   // an update from someone in the household, not a backup
@@ -4630,8 +4706,8 @@ const C = {
    or the question was typed in Malayalam letters. An answer that has no Malayalam wording here falls back to the English one. */
 const ML_CH = new RegExp('[' + String.fromCharCode(0x0D00) + '-' + String.fromCharCode(0x0D7F) + ']');
 const askMl = q => !!LANG_ML && (core.lang === 'ml' || ML_CH.test(String(q || '')));
-const mT = s => { const t = LANG_ML && LANG_ML.t[s]; return t != null ? t : s; };
-const mX = s => { if (!LANG_ML || !s) return s; const t = mlText(s, LANG_ML); return t != null ? t : mlDates(s); };
+const mT = s => { const p = langMl(), t = p && p.t[s]; return t != null ? t : s; };
+const mX = s => { const p = langMl(); if (!p || !s) return s; const t = mlText(s, p); return t != null ? t : mlDates(s); };
 const mD = d => mlDates(fmtDay(d));
 const mDays = n => n + ' ദിവസം';
 const mSp = n => n + (n === 1 ? ' ചെലവ്' : ' ചെലവുകൾ');
@@ -5445,7 +5521,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.36';
+const VER = '1.37';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -5588,7 +5664,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, (qrCan() ? 'Scan a UPI code to pay and log in one go, and Home now says when money left your account with no message.' : 'Forms now ask before closing unsaved, and one screen in Settings shows what is connected.'), 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, (NV && NV.exportFile ? 'The app opens faster, and once a month Home reminds you to check your bank statement and to save a backup off the phone.' : 'The app opens faster.'), 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -6013,10 +6089,14 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li('Opens faster', LANG_ML ? 'The app opens quicker, and screens in Malayalam, Hindi and Tamil draw faster.' : 'The app opens quicker.') +
+    (NV && NV.pickStatement && core.cur === 'INR' ? li('A statement check each month', 'In the first days of a month, Home offers to check last month against your bank statement, for payments that sent no message.') : '') +
+    (NV && NV.exportFile ? li('A backup off the phone', 'Once a month Home reminds you to save a backup file somewhere outside this phone.') : '') + '</ul>' +
+    (seen >= verNum('1.36') ? '' : '<h3 class="wn-h">Also new in 1.36</h3><ul class="checklist" id="wn-36" style="margin-bottom:16px">' +
     (qrCan() ? li('Scan to pay', 'The new button beside Log spend takes a picture of a UPI code. Uruppika logs the spend, then opens your UPI app to pay.') : '') +
     (NV && core.cur === 'INR' ? li('Money that left with no message', 'When your bank states a balance lower than the payments Uruppika saw can explain, Home asks what the rest was.') : '') +
     (NV ? li('Is everything connected?', 'One screen, in Settings, shows whether bank SMS, app alerts, bank emails and reminders are reaching Uruppika, and how to fix what is not.') : '') +
-    (LANG_LIST.length > 2 ? li('Ask in Hindi and Tamil', 'Ask now answers the commonest questions in Hindi and Tamil, as it does in Malayalam. Type in the language, or in English letters.') : '') + '</ul>' +
+    (LANG_LIST.length > 2 ? li('Ask in Hindi and Tamil', 'Ask now answers the commonest questions in Hindi and Tamil, as it does in Malayalam. Type in the language, or in English letters.') : '') + '</ul>') +
     (seen >= verNum('1.35') ? '' : '<h3 class="wn-h">Also new in 1.35</h3><ul class="checklist" id="wn-35" style="margin-bottom:16px">' +
     li('It asks before closing', 'Close a form you changed with the cross, and the app asks whether to save or discard.') +
     (NV && NV.openNotifAccess ? li('App alerts, from Home', 'Home now offers to read the alerts of your bank’s app and payment apps, for payments that send no SMS.') +
@@ -6422,7 +6502,8 @@ function normX(x){
   return {tags, gifts, tax, gold:{p:pos(gd.p), t:+gd.t || 0}, salAc:/^\d{3,6}$/.test(String(o.salAc || '')) ? String(o.salAc) : '',
     inv, pledges, veh, cb, mand, score, sal, wish, ch, rev, rent, lost, biz, wishOff:pos(o.wishOff), demo:o.demo ? 1 : 0, upi, paying:pg, docs, fam, me:txt(o.me, 30), kinds, home, subs, rep, owe, sh, nw, ef, ren, roll:o.roll ? 1 : 0, simple:o.simple ? 1 : 0, calc, pb, don, kseb, shop,
     pins:Array.isArray(o.pins) ? o.pins.filter((a, i, all) => typeof a === 'string' && /^[a-z]{2,14}(:[a-z]{2,10})?$/.test(a) && all.indexOf(a) === i).slice(0, 8) : null, nomade:o.nomade ? 1 : 0,
-    smsAt:pos(o.smsAt), nogap:o.nogap ? 1 : 0, gapFrom:pos(o.gapFrom), battSeen:pos(o.battSeen), qrp};
+    smsAt:pos(o.smsAt), nogap:o.nogap ? 1 : 0, gapFrom:pos(o.gapFrom), battSeen:pos(o.battSeen), qrp,
+    stmtFor:/^\d{4}-\d{2}$/.test(String(o.stmtFor || '')) ? String(o.stmtFor) : '', bkOut:pos(o.bkOut), bkAsk:pos(o.bkAsk) || Date.now()};
 }
 const monYear = d => MON[d.getMonth()] + ' ' + d.getFullYear();
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
@@ -8352,6 +8433,7 @@ function appCat(cat, note){
 }
 function stmtSheet(list, pdf){
   const outs = list.filter(r => r.out > 0), ins = list.filter(r => r.inn > 0), ds = list.map(r => r.d).sort(); let acct = '', withIn = false, more = false;
+  if (core.x.stmtFor !== lastYm() && ds.some(d => String(d).slice(0, 7) === lastYm())) { core.x.stmtFor = lastYm(); touchCore(); }   // last month's statement is being looked at: Home need not ask for it
   const pick = [].concat(Object.keys(core.accts).map(k => ['a:' + k, acctName(k)]), core.cards.map(c => ['c:' + c.id, c.name]));
   const cnt = k => outs.filter(r => r.kind === k);
   const draw = () => {
@@ -8923,7 +9005,7 @@ function renDone(id){
 
 /* About the developer, ways to reach him, and a way to say thanks. The details sit in DEV; a row with nothing in it is left out.
    The app has no internet access: a link opens the browser, the form opens the mail app with the message written, and a tip opens a UPI app. */
-const DEV = {name:'Sanjay Mohan', site:'https://sanjaymohan.pages.dev', mail:'sanjaymohan237@gmail.com', linkedin:'https://www.linkedin.com/in/sanjay-mohan-246b71235/', insta:'https://instagram.com/sanjaymoh.an', github:'https://github.com/SanjayM0han', upi: PLAY ? '' : 'sanjaymohan@kotakbank'};
+const DEV = {name:'Sanjay Mohan', site:'https://sanjaymohan.pages.dev', mail:PLAY ? 'support.uruppika@gmail.com' : 'sanjaymohan237@gmail.com', linkedin:'https://www.linkedin.com/in/sanjay-mohan-246b71235/', insta:'https://instagram.com/sanjaymoh.an', github:'https://github.com/SanjayM0han', upi: PLAY ? '' : 'sanjaymohan@kotakbank'};
 const DEV_TOPICS = ['A problem', 'An idea', 'A question', 'Thanks'];
 const devOpen = u => { let ok = false; try { ok = !!(NV && NV.open && NV.open(u)); } catch (e) {} if (!ok) toast(/^mailto:/.test(u) ? 'Couldn’t open a mail app.' : 'Couldn’t open the browser.'); return ok; };
 const shareApp = () => { try { NV.share('Uruppika is a free salary and spending tracker for Android. It reads your bank messages, has no ads and needs no login. ' + (PLAY ? 'https://' + PLAY_URL : DEV.site + '/uruppika'), ''); } catch (e) { toast('Couldn’t open an app to send it with.'); } };
@@ -8963,17 +9045,17 @@ function supportSheet(){
     const tp = $('#sp-topic'); if (tp) tp.innerHTML = DEV_TOPICS.map(t => '<button type="button" class="chip" data-sact="topic" data-v="' + esc(t) + '" aria-pressed="' + (topic === t) + '">' + t + '</button>').join('');
   };
   openSheet('About and support', '<div class="devcard" id="sp-about"><span class="dev-n" data-keep>' + esc(DEV.name) + '</span><span class="dev-r">Developer of Uruppika</span></div>' +
-    '<p style="margin:0 0 10px">I am a systems engineer from Kollam, Kerala. I built Uruppika to keep track of my own salary, and now share it with anyone who finds it useful.</p>' +
+    '<p id="sp-intro" style="margin:0 0 10px">I am a systems engineer from Kollam, Kerala, with an MCA in cybersecurity. My day job is keeping Linux servers, storage and networks running. I built Uruppika to make my own salary last till payday, and now share it with anyone who finds it useful.</p>' +
     '<p class="muted" style="margin:0 0 6px">It is free, with no ads and no login. Nothing leaves your phone unless you send it yourself.</p>' +
     '<p style="margin:0 0 12px"><button class="link" id="sp-privacy" data-sact="privacy">Privacy policy</button><button class="link" id="sp-source" data-sact="source" style="margin-left:18px">Source code</button></p>' +
-    '<p class="hint" id="sp-lic" style="margin:0 0 12px">The QR reader: <span data-keep>jsQR, Apache License 2.0</span></p>' +
     (DEV.upi ? '<div class="chai-card" id="sp-chai"><strong>Buy me a chai</strong><p>Uruppika stays free whether you do or not. If it has helped you, this is a way to say so.</p><button class="btn small" data-sact="chai">Buy me a chai</button></div>' : '') +
     (links.length ? '<h2>Find me</h2><ul class="list" id="sp-links">' + links.map(l => '<li><button class="row" data-sact="link" data-u="' + esc(l[3]) + '"><span class="row-main"><span class="row-title">' + l[1] + '</span><span class="row-meta" data-keep>' + esc(l[2]) + '</span></span></button></li>').join('') + '</ul>' : '') +
     (DEV.mail ? '<h2>Write to me</h2><div class="field"><label id="sp-tl">What is it about</label><div class="chips wrap" id="sp-topic" role="group" aria-labelledby="sp-tl"></div></div>' +
       textField('Your name', 'sp-name', core.x.me || '', 'Optional', '') +
       '<div class="field"><label for="sp-msg">Your message</label><textarea id="sp-msg" rows="5" maxlength="2000"></textarea><p class="hint">This opens your mail app with the message written. Nothing is sent until you press send there, and the app adds only its version number.</p></div>' +
       '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="send">Write the email</button>' : '') +
-    '<h2>Pass it on</h2><div class="stack"><button class="btn quiet" data-sact="shareapp">Share Uruppika with a friend</button></div>', {
+    '<h2>Pass it on</h2><div class="stack"><button class="btn quiet" data-sact="shareapp">Share Uruppika with a friend</button></div>' +
+    '<p class="hint" id="sp-lic" style="margin:14px 0 0">The QR reader: <span data-keep>jsQR, Apache License 2.0</span></p>', {
     init: draw, noFocus: true,
     input(){ const e = $('#s-err'); if (e && e.textContent) fail(''); },
     link(el){ devOpen(el.dataset.u); }, privacy(){ privacySheet(); }, source(){ devOpen(SOURCE_URL); },
@@ -10723,7 +10805,11 @@ if (NV) {
       if (ok) { render(); autoScan(true); } else { render(); if (!rationale) permBlockedSheet(); else toast('SMS access wasn’t allowed. You can turn it on in Settings.'); }
     },
     onTheme(t){ document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light'; },
-    onExport(ok, picked){ if (picked) toast(ok ? 'File saved.' : 'Couldn’t save the file.'); },
+    onExport(ok, picked){
+      if (picked) toast(ok ? 'File saved.' : 'Couldn’t save the file.');
+      if (bkWait && picked && ok) { core.x.bkOut = Date.now(); touchCore(); if (cur === 'home') render(); }
+      bkWait = false;
+    },
     onLock(ok, tried){ render(); toast(ok ? (nvInfo().lock ? 'App lock is on.' : 'App lock is off.') : tried ? 'Not turned on, because unlocking didn’t go through.' : 'Set a screen lock on the phone first.'); },
     onImport(){ let t = ''; try { t = NV.takeImport(); } catch (e) {} restoreFrom(t); },
     onImportFail(){ toast('Couldn’t open the file picker.'); },
@@ -10765,6 +10851,9 @@ Object.assign(A, {
   voice(){ try { NV.voice(core.lang === 'ml' ? 'ml-IN' : 'en-IN'); } catch (e) { toast('This phone has no speech service to use.'); } },
   addtile(){ try { NV.addTile(); } catch (e) { tileDone(-1); } },
   stmt(){ try { NV.pickStatement(); } catch (e) { toast('Couldn’t open the file picker.'); } },
+  stmtskip(){ core.x.stmtFor = lastYm(); touchCore(); render(); },
+  bksend(){ backupNow(); },
+  bklater(){ core.x.bkAsk = Date.now(); touchCore(); render(); },
   viewer(){ viewerSave(); }
 });
 
