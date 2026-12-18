@@ -284,7 +284,12 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   data13.months['2026-10'] = { items: [old('o1', '2026-10-14', 199, 'Netflix', { s: 'sx1', w: 'Netflix', c: 'fun' }), old('o2', '2026-10-03', 800, 'Shoes'), tea('o3', '2026-10-05'), tea('o4', '2026-10-06')], updatedAt: 1 };
   data13.months['2026-11'] = { items: [old('n1', '2026-11-14', 199, 'Netflix', { s: 'sx2', w: 'Netflix', c: 'fun' }), old('n2', '2026-11-20', 119, 'Spotify India', { s: 'sx3', w: 'Spotify India' }), tea('n3', '2026-11-05'), tea('n4', '2026-11-06'), tea('n5', '2026-11-07')], updatedAt: 1 };
   const inr = n => '₹' + new Intl.NumberFormat('en-IN').format(Math.round(n));
-  const toastOf = page => txt(page, '#toast');
+  // 1.35: the switch says what will be read before Android's list opens. These parts are about notifications alone, so bank chats and mail stay off as before.
+const nfOn = async (page, tick) => {
+  await page.click('input[data-nf]'); await tick(150);
+  if (await page.isVisible('#nf-chat')) { await page.uncheck('#nf-chat'); await page.click('[data-sact=yes]'); await tick(150); await page.evaluate(() => window.TP.onResume()); await tick(200); }
+};
+const toastOf = page => txt(page, '#toast');
   const cashRow = page => txt(page, '[data-act=cash] .amt');
   const sub = (page, name) => nav(page, SUBS[name]);
   const dec = async page => (await month(page, '2026-12')).items;
@@ -424,7 +429,7 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   console.log('J. version 1.3: payment notifications, weekly backup, undo delete, coach, backup file');
   await sub(page, 'auto'); await tick(100);
   ok(/Read bank and payment notifications\s*Off\./.test(await txt(page, '#view')), 'reading notifications is off to begin with');
-  await page.click('input[data-nf]'); await tick(100);
+  await nfOn(page, tick);
   ok((await page.evaluate(() => window.__nv.calls)).includes('openNotifAccess') && (await core(page)).nf.on === 1 && /On\. Anything that also has a bank SMS is counted once\./.test(await txt(page, '#view')), 'turning it on opens Android’s notification access');
   ok(/(^|\n)nf=1(\n|$)/.test(await page.evaluate(() => window.__st.status)), 'the background code is told');
   const notes = [
@@ -823,7 +828,7 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   ok(p349 && p349.n === 'Appleservices' && !p349.o && !p349.h && !p349.b, 'the same payee at another price is an ordinary spend, not the subscription again', p349);
 
   // the same person through a payment app's notification
-  await nav(page, 'settings'); await tick(100); await page.click('input[data-nf]'); await tick(100);
+  await nav(page, 'settings'); await tick(100); await nfOn(page, tick);
   await page.evaluate(n => { window.__st.notifs = n; window.__persist(); }, [{ ts: at('2026-12-02', '14:55'), a: 25, who: 'Rahul K S', app: 'Google Pay', k: 'nT', raw: 'Rahul K S: You paid ₹25.00' }]);
   await nav(page, 'home'); await resume();
   items = await dec(page);
@@ -1175,7 +1180,7 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   console.log('R. version 1.10: the signature');
   s = await open(browser, {}); page = s.page; tick = s.tick;
   await nav(page, 'settings'); await tick(100);
-  ok(await txt(page, '.foot .foot-l') === 'Uruppika 1.34Made by Sanjay Mohan' && await page.isVisible('.foot .sig'), 'Settings shows who made the app, under the version', await txt(page, '.foot'));
+  ok(await txt(page, '.foot .foot-l') === 'Uruppika 1.35Made by Sanjay Mohan' && await page.isVisible('.foot .sig'), 'Settings shows who made the app, under the version', await txt(page, '.foot'));
   await page.evaluate(() => document.querySelector('.foot').scrollIntoView()); await page.screenshot({ path: SHOTS + '/r2-settings-signed.png' });
   ok(await overflow(page) <= 0 && s.errs.length === 0, 'it fits, with no script errors', s.errs);
   await s.ctx.close();
@@ -1323,7 +1328,7 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   await page.click('[data-act=lang][data-l=ml]'); await tick(100);
   c = await core(page);
   ok(c.lang === 'ml' && await page.evaluate(() => document.documentElement.lang) === 'ml' && await tabsT() === 'ഹോം|ചെലവുകൾ|ബില്ലുകൾ|പണം|ടൂളുകൾ' && await txt(page, '#bar-title') === 'സെറ്റിംഗ്സ്', 'choosing Malayalam puts the tabs and the title into Malayalam at once', await tabsT());
-  ok((await page.$$eval('[data-act=lang]', e => e.map(x => x.textContent + ':' + x.getAttribute('aria-pressed')))).join() === 'English:false,മലയാളം:true,हिन्दी:false,தமிழ்:false' && /ഭാഷ/.test(await txt(page, '#view')) && /നിങ്ങളുടെ വിവരങ്ങൾ/.test(await txt(page, '#view')) && /ഉറുപ്പിക 1\.34നിർമ്മിച്ചത് Sanjay Mohan/.test(await txt(page, '.foot .foot-l')), 'the switch keeps each language in its own letters, and the rest of Settings follows', await txt(page, '.foot .foot-l'));
+  ok((await page.$$eval('[data-act=lang]', e => e.map(x => x.textContent + ':' + x.getAttribute('aria-pressed')))).join() === 'English:false,മലയാളം:true,हिन्दी:false,தமிழ்:false' && /ഭാഷ/.test(await txt(page, '#view')) && /നിങ്ങളുടെ വിവരങ്ങൾ/.test(await txt(page, '#view')) && /ഉറുപ്പിക 1\.35നിർമ്മിച്ചത് Sanjay Mohan/.test(await txt(page, '.foot .foot-l')), 'the switch keeps each language in its own letters, and the rest of Settings follows', await txt(page, '.foot .foot-l'));
   await page.screenshot({ path: SHOTS + '/t1-settings-ml.png', fullPage: true });
   await nav(page, 'home'); await tick(100);
   ok(/ഇന്ന് ബാക്കി/.test(await txt(page, '.hero')) && await txt(page, '[data-act=log]') === 'ചെലവ് ചേർക്കുക' && await page.getAttribute('#q-note', 'placeholder') === 'എന്തിന്? അല്ലെങ്കിൽ “chai 20 cash”' && (await page.$$eval('#q-chips .chip', e => e.map(x => x.textContent))).slice(0, 3).join() === 'ഭക്ഷണം,ചായ,യാത്ര', 'Home reads in Malayalam: the figure, the button, the placeholder and the categories', await txt(page, '.hero'));
@@ -1379,7 +1384,7 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   ok(/Bank and payment apps/.test(await txt(page, '#view')) && /Read bank and payment notifications\s*Off\./.test(await txt(page, '#view')), 'the setting names bank apps too');
   await page.click('[data-act=autoask]'); await tick(200);
   if (await page.isVisible('[data-sact=now]')) { await page.click('[data-sact=now]'); await tick(300); }
-  await page.click('input[data-nf]'); await tick(100);
+  await nfOn(page, tick);
   ok((await core(page)).nf.on === 1 && /On\. Anything that also has a bank SMS is counted once\./.test(await txt(page, '#view')), 'switched on');
   const incBefore = ((await core(page)).inc || []).length;
   await page.evaluate(x => { window.__st.inbox = x; window.__persist(); }, INBOX16);
@@ -1418,7 +1423,7 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   s = await open(browser, { mock: { inbox: INBOX16 } }); page = s.page; tick = s.tick;
   const b0 = (await dec(page)).length, i0 = ((await core(page)).inc || []).length;
   await nav(page, 'settings'); await tick(100);
-  await page.click('input[data-nf]'); await tick(100);
+  await nfOn(page, tick);
   ok(/Without SMS access everything is logged from these notifications\./.test(await txt(page, '#view')), 'says what happens with SMS access off');
   await nav(page, 'home'); await tick(5000);
   await page.evaluate(() => window.TP.onResume()); await tick(300);
@@ -1442,7 +1447,7 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   await nav(page, 'settings'); await tick(100);
   await page.click('[data-act=autoask]'); await tick(200);
   if (await page.isVisible('[data-sact=now]')) { await page.click('[data-sact=now]'); await tick(300); }
-  await page.click('input[data-nf]'); await tick(100);
+  await nfOn(page, tick);
   const b1 = (await dec(page)).length;
   const gp = [{ ts: at('2026-12-02', '14:31') + 5000, a: 60, who: 'Sree Tea Stall', app: 'Google Pay', k: 'nT', raw: 'Sree Tea Stall: You paid ₹60.00' },
               { ts: at('2026-12-02', '14:33') + 4000, a: 85, who: 'Modern Bakery', app: 'Google Pay', k: 'nU', raw: 'Modern Bakery: You paid ₹85.00' }];
@@ -1567,7 +1572,7 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   ok(!(await page.$('input[data-nfchat]')) && !(await page.$('[data-act=pickapps]')), 'the extra choices stay hidden until reading notifications is on');
   await page.click('[data-act=autoask]'); await tick(200);
   if (await page.isVisible('[data-sact=now]')) { await page.click('[data-sact=now]'); await tick(300); }
-  await page.click('input[data-nf]'); await tick(100);
+  await nfOn(page, tick);
   ok(/Bank alerts in Messages, WhatsApp and email\s*Off\. Chats, mail and the messages app are not looked at\./.test(await txt(page, '#view')) && await txt(page, '#nf-apps') === 'Banks’ and payment apps are read already', 'WhatsApp and mail are off to begin with, and the built-in apps are named as read', await txt(page, '#nf-apps'));
   let stW = await page.evaluate(() => window.__st.status);
   ok(/(^|\n)nfchat=0(\n|$)/.test(stW) && /(^|\n)apps=(\n|$)/.test(stW) && /(^|\n)noapps=(\n|$)/.test(stW), 'the background code is told nothing extra is read', stW.split('\n').filter(l => /^(nf|apps|noapps)/.test(l)));
@@ -1710,7 +1715,7 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   await nav(page, 'settings'); await tick(100);
   await page.click('[data-act=autoask]'); await tick(200);
   if (await page.isVisible('[data-sact=now]')) { await page.click('[data-sact=now]'); await tick(300); }
-  await page.click('input[data-nf]'); await tick(100);
+  await nfOn(page, tick);
   await page.evaluate(x => { window.__st.inbox = x; window.__persist(); }, INBOX18);
   await nav(page, 'home'); await tick(5000);
   await page.evaluate(() => window.TP.onResume()); await tick(300);
@@ -1988,14 +1993,14 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   // an install from before this version is told what is new; a new one is not
   const oldData = JSON.parse(SAMPLE); delete oldData.core.ver;
   s = await open(browser, { data: JSON.stringify(oldData), mock: { inbox: { normal: [], debug: [], bank: [] } } }); page = s.page; tick = s.tick;
-  ok(/New in 1\.34\s*The privacy policy is now inside the app\./.test(await txt(page, '.need')), 'after the update Home says there is something new', (await txt(page, '.need')).slice(0, 200));
+  ok(/New in 1\.35\s*Forms now ask before closing unsaved, and Home can turn on bank and payment app alerts\./.test(await txt(page, '.need')), 'after the update Home says there is something new', (await txt(page, '.need')).slice(0, 200));
   await page.click('[data-act=whatsnew]'); await tick(150);
-  ok(await txt(page, '#sheet-title') === 'New in 1.34' && (await page.$$('#wn-list li')).length === 2 && /Privacy policy\s*In About and support/.test(await txt(page, '#wn-list')) && /A clearer question before SMS access\s*Before Android asks/.test(await txt(page, '#wn-list')) && /Also new in 1\.33/.test(await txt(page, '#sheet-body')) && /Ready for Android 16\s*On new phones the app now reaches the edges/.test(await txt(page, '#wn-33')) && /Also new in 1\.32/.test(await txt(page, '#sheet-body')) && /A code to scan\s*Under Buy me a chai\./.test(await txt(page, '#wn-32')) && (await page.$$('#wn-31 li')).length === 3 && /Also new in 1\.31/.test(await txt(page, '#sheet-body')) && /Tools has its own place\s*The last button at the bottom is now Tools\./.test(await txt(page, '#wn-31')) && /Get the latest version\s*At the top of Settings/.test(await txt(page, '#wn-31')) && (await page.$$('#wn-30 li')).length === 3 && /Also new in 1\.30/.test(await txt(page, '#sheet-body')) && /Buy me a chai\s*On a page of its own/.test(await txt(page, '#wn-30')) && (await page.$$('#wn-29 li')).length === 1 && /Also new in 1\.29/.test(await txt(page, '#sheet-body')) && /Hindi and Tamil\s*Under Settings, Language\./.test(await txt(page, '#wn-29')) && (await page.$$('#wn-28 li')).length === 1 && /Also new in 1\.28/.test(await txt(page, '#sheet-body')) && /PDF bank statements\s*Under Settings/.test(await txt(page, '#wn-28')) && (await page.$$('#wn-27 li')).length === 1 && /Also new in 1\.27/.test(await txt(page, '#sheet-body')) && /Shopping list\s*Under Tools/.test(await txt(page, '#wn-27')) && (await page.$$('#wn-26 li')).length === 4 && /Also new in 1\.26/.test(await txt(page, '#sheet-body')) && /Bring in from another money app\s*Under Settings/.test(await txt(page, '#wn-26')) && /KSEB bill estimate\s*Under Tools/.test(await txt(page, '#wn-26')) && (await page.$$('#wn-25 li')).length === 3 && /Also new in 1\.25/.test(await txt(page, '#sheet-body')) && /Old or new tax regime\s*Under Tools/.test(await txt(page, '#wn-25')) && /Gratuity and PF\s*Under Tools/.test(await txt(page, '#wn-25')) && (await page.$$('#wn-24 li')).length === 2 && /Also new in 1\.24/.test(await txt(page, '#sheet-body')) && /Split a trip with friends\s*In a trip or event/.test(await txt(page, '#wn-24')) && (await page.$$('#wn-23 li')).length === 2 && /Also new in 1\.23/.test(await txt(page, '#sheet-body')) && /The basics, or everything\s*Under Settings/.test(await txt(page, '#wn-23')) && /Month card\s*Under Tools/.test(await txt(page, '#wn-23')) && (await page.$$('#wn-22 li')).length === 5 && /Also new in 1\.22/.test(await txt(page, '#sheet-body')) && /Needs, wants and savings\s*Under Tools/.test(await txt(page, '#wn-22')) && /About the developer\s*Under Settings/.test(await txt(page, '#wn-22')) && (await page.$$('#wn-21 li')).length === 4 && /Also new in 1\.21/.test(await txt(page, '#sheet-body')) && /Solo, couple and family\s*Each person keeps their own Uruppika/.test(await txt(page, '#wn-21')) && /Only what you mark leaves the phone/.test(await txt(page, '#wn-21')) && (await page.$$('#wn-20 li')).length === 5 && /Also new in 1\.20/.test(await txt(page, '#sheet-body')) && /A sum in the amount box\s*Type 120\+45/.test(await txt(page, '#wn-20')) && /Money I owe\s*Under Tools/.test(await txt(page, '#wn-20')) && (await page.$$('#wn-19 li')).length === 3 && /Also new in 1\.19/.test(await txt(page, '#sheet-body')) && /Other currencies\s*Under Settings, Currency/.test(await txt(page, '#wn-19')) && /Sent home\s*Under Tools/.test(await txt(page, '#wn-19')) && (await page.$$('#wn-18 li')).length === 1 && /Also new in 1\.18/.test(await txt(page, '#sheet-body')) && /Something else, for a payment that needs a tap\s*On Home, under each payment/.test(await txt(page, '#wn-18')) && (await page.$$('#wn-old li')).length === 8 && /Also new in 1\.17/.test(await txt(page, '#sheet-body')) && /Bring in a bank statement\s*Under Settings, Backup and export/.test(await txt(page, '#wn-old')), 'the sheet lists it, with what came in the version before for an install that skipped it');
+  ok(await txt(page, '#sheet-title') === 'New in 1.35' && (await page.$$('#wn-list li')).length === 6 && /It asks before closing\s*Close a form you changed/.test(await txt(page, '#wn-list')) && /Also new in 1\.34/.test(await txt(page, '#sheet-body')) && /Privacy policy\s*In About and support/.test(await txt(page, '#wn-34')) && /A clearer question before SMS access\s*Before Android asks/.test(await txt(page, '#wn-34')) && /Also new in 1\.33/.test(await txt(page, '#sheet-body')) && /Ready for Android 16\s*On new phones the app now reaches the edges/.test(await txt(page, '#wn-33')) && /Also new in 1\.32/.test(await txt(page, '#sheet-body')) && /A code to scan\s*Under Buy me a chai\./.test(await txt(page, '#wn-32')) && (await page.$$('#wn-31 li')).length === 3 && /Also new in 1\.31/.test(await txt(page, '#sheet-body')) && /Tools has its own place\s*The last button at the bottom is now Tools\./.test(await txt(page, '#wn-31')) && /Get the latest version\s*At the top of Settings/.test(await txt(page, '#wn-31')) && (await page.$$('#wn-30 li')).length === 3 && /Also new in 1\.30/.test(await txt(page, '#sheet-body')) && /Buy me a chai\s*On a page of its own/.test(await txt(page, '#wn-30')) && (await page.$$('#wn-29 li')).length === 1 && /Also new in 1\.29/.test(await txt(page, '#sheet-body')) && /Hindi and Tamil\s*Under Settings, Language\./.test(await txt(page, '#wn-29')) && (await page.$$('#wn-28 li')).length === 1 && /Also new in 1\.28/.test(await txt(page, '#sheet-body')) && /PDF bank statements\s*Under Settings/.test(await txt(page, '#wn-28')) && (await page.$$('#wn-27 li')).length === 1 && /Also new in 1\.27/.test(await txt(page, '#sheet-body')) && /Shopping list\s*Under Tools/.test(await txt(page, '#wn-27')) && (await page.$$('#wn-26 li')).length === 4 && /Also new in 1\.26/.test(await txt(page, '#sheet-body')) && /Bring in from another money app\s*Under Settings/.test(await txt(page, '#wn-26')) && /KSEB bill estimate\s*Under Tools/.test(await txt(page, '#wn-26')) && (await page.$$('#wn-25 li')).length === 3 && /Also new in 1\.25/.test(await txt(page, '#sheet-body')) && /Old or new tax regime\s*Under Tools/.test(await txt(page, '#wn-25')) && /Gratuity and PF\s*Under Tools/.test(await txt(page, '#wn-25')) && (await page.$$('#wn-24 li')).length === 2 && /Also new in 1\.24/.test(await txt(page, '#sheet-body')) && /Split a trip with friends\s*In a trip or event/.test(await txt(page, '#wn-24')) && (await page.$$('#wn-23 li')).length === 2 && /Also new in 1\.23/.test(await txt(page, '#sheet-body')) && /The basics, or everything\s*Under Settings/.test(await txt(page, '#wn-23')) && /Month card\s*Under Tools/.test(await txt(page, '#wn-23')) && (await page.$$('#wn-22 li')).length === 5 && /Also new in 1\.22/.test(await txt(page, '#sheet-body')) && /Needs, wants and savings\s*Under Tools/.test(await txt(page, '#wn-22')) && /About the developer\s*Under Settings/.test(await txt(page, '#wn-22')) && (await page.$$('#wn-21 li')).length === 4 && /Also new in 1\.21/.test(await txt(page, '#sheet-body')) && /Solo, couple and family\s*Each person keeps their own Uruppika/.test(await txt(page, '#wn-21')) && /Only what you mark leaves the phone/.test(await txt(page, '#wn-21')) && (await page.$$('#wn-20 li')).length === 5 && /Also new in 1\.20/.test(await txt(page, '#sheet-body')) && /A sum in the amount box\s*Type 120\+45/.test(await txt(page, '#wn-20')) && /Money I owe\s*Under Tools/.test(await txt(page, '#wn-20')) && (await page.$$('#wn-19 li')).length === 3 && /Also new in 1\.19/.test(await txt(page, '#sheet-body')) && /Other currencies\s*Under Settings, Currency/.test(await txt(page, '#wn-19')) && /Sent home\s*Under Tools/.test(await txt(page, '#wn-19')) && (await page.$$('#wn-18 li')).length === 1 && /Also new in 1\.18/.test(await txt(page, '#sheet-body')) && /Something else, for a payment that needs a tap\s*On Home, under each payment/.test(await txt(page, '#wn-18')) && (await page.$$('#wn-old li')).length === 8 && /Also new in 1\.17/.test(await txt(page, '#sheet-body')) && /Bring in a bank statement\s*Under Settings, Backup and export/.test(await txt(page, '#wn-old')), 'the sheet lists it, with what came in the version before for an install that skipped it');
   await page.click('#sheet [data-sact=ok]'); await tick(150);
-  ok((await core(page)).ver === '1.34' && !/New in 1\.34/.test(await txt(page, '#view')), 'once seen, it does not come back');
+  ok((await core(page)).ver === '1.35' && !/New in 1\.35/.test(await txt(page, '#view')), 'once seen, it does not come back');
   await s.ctx.close();
   s = await open(browser, {}); page = s.page; tick = s.tick;
-  ok(!/New in 1\.34/.test(await txt(page, '#view')), 'data already on this version is not told again');
+  ok(!/New in 1\.35/.test(await txt(page, '#view')), 'data already on this version is not told again');
 
   // hide amounts
   ok(await page.getAttribute('#bar-hide', 'aria-pressed') === 'false' && await page.getAttribute('#bar-hide', 'aria-label') === 'Hide amounts' && /^₹\d/.test(await txt(page, '.hero-num')), 'the eye starts open');
@@ -2167,7 +2172,7 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   ok((await page.$$eval('#ac-apps .chip', e => e.map(x => x.getAttribute('aria-pressed')))).join() === 'false,false,false' && await page.isHidden('#ac-open'), 'a bank with no app on the phone has none picked');
   await page.click('.sheet-head [data-close]'); await tick(100);
   // the switch for chats names the messages app
-  await nav(page, 'settings'); await page.click('input[data-nf]'); await tick(100);
+  await nav(page, 'settings'); await nfOn(page, tick);
   ok(/Bank alerts in Messages, WhatsApp and email\s*Off\. Chats, mail and the messages app are not looked at\./.test(await txt(page, '#view')), 'the chats switch covers the messages app too');
   // Malayalam
   await page.click('[data-act=lang][data-l=ml]'); await tick(150);
@@ -2595,12 +2600,12 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   await page.locator('#k-list li', { hasText: 'Cashback on offer' }).locator('[data-sact=rep]').click(); await tick(250);
   ok(await txt(page, '#sheet-title') === 'Report this message' && /Every digit is turned into an X first/.test(await txt(page, '#sheet-body')), 'a message can be reported from there');
   const view0 = await page.textContent('#mr-view');
-  ok(/^Uruppika 1\.34 read a message wrongly\.\nFrom: VM-HDFCBK\nRead as: Skipped: Cashback on offer, not paid yet\nMessage: Rs\.XXX cashback will be credited to your HDFC Bank Credit Card ending XXXX within XX days\.$/.test(view0), 'what will be sent has every digit hidden', view0);
+  ok(/^Uruppika 1\.35 read a message wrongly\.\nFrom: VM-HDFCBK\nRead as: Skipped: Cashback on offer, not paid yet\nMessage: Rs\.XXX cashback will be credited to your HDFC Bank Credit Card ending XXXX within XX days\.$/.test(view0), 'what will be sent has every digit hidden', view0);
   await page.click('#mr-should [data-v=not]'); await page.fill('#mr-note', 'only an offer'); await tick(100);
   ok(/\nIt was: Not a payment, only an offer\n/.test(await page.textContent('#mr-view')), 'what it really was is added', await page.textContent('#mr-view'));
   await page.click('#sheet [data-sact=wa]'); await tick(100);
   const sent = (await page.evaluate(() => window.__nv.calls)).filter(k => k.indexOf('share:com.whatsapp:') === 0).pop() || '';
-  ok(/^share:com\.whatsapp:Uruppika 1\.34 read a message wrongly\./.test(sent) && !/\d/.test(sent.split('Message: ')[1]), 'it goes to WhatsApp, with no digit of the message in it', sent.slice(0, 200));
+  ok(/^share:com\.whatsapp:Uruppika 1\.35 read a message wrongly\./.test(sent) && !/\d/.test(sent.split('Message: ')[1]), 'it goes to WhatsApp, with no digit of the message in it', sent.slice(0, 200));
   await page.click('#sheet [data-sact=back]'); await tick(250);
   ok(await txt(page, '#sheet-title') === 'Messages from the last 14 days', 'and Back returns to the messages');
   await shut();

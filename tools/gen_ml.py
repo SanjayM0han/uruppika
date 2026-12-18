@@ -1241,7 +1241,7 @@ P += [(_fill(src), out) for src, out in P22]
 _T23 = {
 "Showing the basics: Home, Spends and Bills.":"അടിസ്ഥാന കാര്യങ്ങൾ മാത്രം കാണിക്കുന്നു: ഹോം, ചെലവുകൾ, ബില്ലുകൾ.", "Showing everything now.":"ഇപ്പോൾ എല്ലാം കാണിക്കുന്നു.",
 "Showing everything now. The basics can be set again in Settings.":"ഇപ്പോൾ എല്ലാം കാണിക്കുന്നു. അടിസ്ഥാന കാര്യങ്ങൾ മാത്രം മതിയെങ്കിൽ സെറ്റിംഗ്സിൽ വീണ്ടും വയ്ക്കാം.",
-"You are seeing the basics.":"നിങ്ങൾ കാണുന്നത് അടിസ്ഥാന കാര്യങ്ങൾ മാത്രം.", "Show cards, accounts, planning and tools":"കാർഡുകൾ, അക്കൗണ്ടുകൾ, പ്ലാനിംഗ്, ടൂളുകൾ എന്നിവ കാണിക്കുക",
+
 "How much to show":"എത്രത്തോളം കാണിക്കണം", "AL:How much to show":"എത്രത്തോളം കാണിക്കണം", "The basics":"അടിസ്ഥാന കാര്യങ്ങൾ", "Everything":"എല്ലാം",
 "Home, Spends and Bills. Cards, accounts, salary planning and the tools are put away, with everything in them kept.":"ഹോം, ചെലവുകൾ, ബില്ലുകൾ. കാർഡുകൾ, അക്കൗണ്ടുകൾ, ശമ്പള പ്ലാനിംഗ്, ടൂളുകൾ എന്നിവ മാറ്റിവച്ചിരിക്കുന്നു; അവയിലുള്ളതെല്ലാം സുരക്ഷിതമാണ്.",
 "Every part of the app is shown.":"ആപ്പിന്റെ എല്ലാ ഭാഗവും കാണിക്കുന്നു.",
@@ -1575,6 +1575,56 @@ _T34 = {
 "Also new in 1.33":"1.33-ൽ വന്നവയും",
 }
 for _k, _v in _T34.items(): T.setdefault(_k, _v)
+
+_T35 = {
+"Everything shows cards, accounts, salary planning and the tools too. The basics are Home, Spends and Bills. You can switch any time in Settings.":"‘എല്ലാം’ തിരഞ്ഞെടുത്താൽ കാർഡുകൾ, അക്കൗണ്ടുകൾ, ശമ്പള പ്ലാനിംഗ്, ടൂളുകൾ എന്നിവയും കാണാം. അടിസ്ഥാന കാര്യങ്ങൾ എന്നാൽ ഹോം, ചെലവുകൾ, ബില്ലുകൾ. സെറ്റിംഗ്സിൽ എപ്പോൾ വേണമെങ്കിലും മാറ്റാം.",
+"Under Settings, “How much to show”. The basics leave Home, Spends and Bills in the bar at the bottom. A new install shows everything.":"സെറ്റിംഗ്സിലെ “എത്രത്തോളം കാണിക്കണം” എന്നതിൽ. അടിസ്ഥാന കാര്യങ്ങൾ മാത്രമാക്കിയാൽ താഴെയുള്ള ബാറിൽ ഹോം, ചെലവുകൾ, ബില്ലുകൾ മാത്രം. പുതുതായി ഇൻസ്റ്റാൾ ചെയ്യുമ്പോൾ എല്ലാം കാണിക്കും.",
+"Save your changes?":"മാറ്റങ്ങൾ സേവ് ചെയ്യണോ?",
+"You changed something here and it isn’t saved yet.":"ഇവിടെ നിങ്ങൾ വരുത്തിയ മാറ്റം ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.",
+"Discard":"ഒഴിവാക്കുക",
+"Keep editing":"തിരുത്തൽ തുടരുക",
+"Uruppika reads the notifications from your bank’s app and from payment apps such as Google Pay, PhonePe, Paytm and BHIM, and logs the payments and the money coming in that had no bank SMS. Notifications from other apps are ignored. The app has no internet access, so nothing it reads leaves this phone.":"നിങ്ങളുടെ ബാങ്കിന്റെ ആപ്പിന്റെയും Google Pay, PhonePe, Paytm, BHIM പോലുള്ള പേയ്മെന്റ് ആപ്പുകളുടെയും നോട്ടിഫിക്കേഷനുകൾ ഉറുപ്പിക വായിക്കും; ബാങ്ക് SMS വരാത്ത പേയ്മെന്റുകളും വന്ന പണവും അതിൽനിന്ന് ചേർക്കും. മറ്റ് ആപ്പുകളുടെ നോട്ടിഫിക്കേഷനുകൾ നോക്കില്ല. ആപ്പിന് ഇന്റർനെറ്റ് ഇല്ലാത്തതിനാൽ വായിക്കുന്നതൊന്നും ഈ ഫോണിന് പുറത്തുപോകില്ല.",
+"From 1 January 2027, banks need not send an SMS for a payment of ₹500 or less. Many will tell you in their app or by email instead.":"2027 ജനുവരി 1 മുതൽ, ₹500 വരെയുള്ള പേയ്മെന്റുകൾക്ക് ബാങ്കുകൾ SMS അയയ്ക്കണമെന്നില്ല. പകരം പല ബാങ്കുകളും സ്വന്തം ആപ്പിലോ ഇമെയിലിലോ അറിയിക്കും.",
+"Also bank alerts in Messages, WhatsApp and email":"Messages, WhatsApp, ഇമെയിൽ വഴിയുള്ള ബാങ്ക് അറിയിപ്പുകളും",
+"Only a message whose sender is a bank is looked at, and only a debit or credit with your account or card number is kept.":"അയച്ചത് ബാങ്കാണെങ്കിൽ മാത്രമേ മെസേജ് നോക്കൂ; നിങ്ങളുടെ അക്കൗണ്ട്/കാർഡ് നമ്പറുള്ള ഡെബിറ്റോ ക്രെഡിറ്റോ മാത്രമേ സൂക്ഷിക്കൂ.",
+"Android opens a list next. Turn on Uruppika there, then come back.":"അടുത്തതായി Android ഒരു ലിസ്റ്റ് തുറക്കും. അതിൽ ഉറുപ്പിക ഓൺ ആക്കി തിരികെ വരൂ.",
+"Agree and open the list":"സമ്മതിച്ച് ലിസ്റ്റ് തുറക്കുക",
+"Bank and payment app alerts":"ബാങ്ക്, പേയ്മെന്റ് ആപ്പ് അറിയിപ്പുകൾ",
+"Catch payments that send no SMS":"SMS വരാത്ത പേയ്മെന്റുകളും പിടിക്കാം",
+"Some payments come with no bank SMS: UPI Lite, small UPI payments, or a bank that tells you only in its app. Uruppika can log them from the alerts of your bank’s app and payment apps.":"ചില പേയ്മെന്റുകൾക്ക് ബാങ്ക് SMS വരാറില്ല: UPI Lite, ചെറിയ UPI പേയ്മെന്റുകൾ, അല്ലെങ്കിൽ സ്വന്തം ആപ്പിൽ മാത്രം അറിയിക്കുന്ന ബാങ്ക്. നിങ്ങളുടെ ബാങ്ക് ആപ്പിന്റെയും പേയ്മെന്റ് ആപ്പുകളുടെയും അറിയിപ്പുകളിൽനിന്ന് ഉറുപ്പികയ്ക്ക് അവ ചേർക്കാനാകും.",
+"Set it up":"സജ്ജമാക്കുക",
+"Allow app alerts in Android":"Android-ൽ ആപ്പ് അറിയിപ്പുകൾ അനുവദിക്കുക",
+"Reading bank and payment app alerts is switched on, but Android hasn’t allowed it yet.":"ബാങ്ക്, പേയ്മെന്റ് ആപ്പ് അറിയിപ്പുകൾ വായിക്കൽ ഓൺ ആണ്, പക്ഷേ Android ഇതുവരെ അനുവദിച്ചിട്ടില്ല.",
+"In the list that opens, turn on Uruppika.":"തുറക്കുന്ന ലിസ്റ്റിൽ ഉറുപ്പിക ഓൺ ആക്കുക.",
+"If it’s greyed out, open App info for Uruppika, tap the three dots at the top right and choose Allow restricted settings, then try again.":"അത് മങ്ങിയ നിലയിലാണെങ്കിൽ, ഉറുപ്പികയുടെ App info തുറന്ന് മുകളിൽ വലതുവശത്തെ മൂന്ന് കുത്തുകളിൽ തൊട്ട് Allow restricted settings തിരഞ്ഞെടുക്കുക; എന്നിട്ട് വീണ്ടും ശ്രമിക്കുക.",
+"Android hasn’t allowed it yet.":"Android ഇതുവരെ അനുവദിച്ചിട്ടില്ല.",
+"Open the list":"ലിസ്റ്റ് തുറക്കുക",
+"Turn it off":"ഓഫ് ആക്കുക",
+"Reading bank and payment app alerts is on.":"ബാങ്ക്, പേയ്മെന്റ് ആപ്പ് അറിയിപ്പുകൾ വായിക്കൽ ഓൺ ആയി.",
+"Turned off. You can turn it on again in Settings.":"ഓഫ് ആക്കി. സെറ്റിംഗ്സിൽ വീണ്ടും ഓൺ ആക്കാം.",
+"Source code":"സോഴ്സ് കോഡ്",
+"It asks before closing":"അടയ്ക്കും മുമ്പ് ചോദിക്കും",
+"Close a form you changed with the cross, and the app asks whether to save or discard.":"മാറ്റം വരുത്തിയ ഫോം × അമർത്തി അടച്ചാൽ, സേവ് ചെയ്യണോ ഒഴിവാക്കണോ എന്ന് ആപ്പ് ചോദിക്കും.",
+"App alerts, from Home":"ഹോമിൽ നിന്നുതന്നെ ആപ്പ് അറിയിപ്പുകൾ",
+"Home now offers to read the alerts of your bank’s app and payment apps, for payments that send no SMS.":"SMS വരാത്ത പേയ്മെന്റുകൾക്കായി, നിങ്ങളുടെ ബാങ്ക് ആപ്പിന്റെയും പേയ്മെന്റ് ആപ്പുകളുടെയും അറിയിപ്പുകൾ വായിക്കുന്നത് ഹോമിൽനിന്നുതന്നെ ഓൺ ആക്കാം.",
+"Ready for fewer bank SMS":"ബാങ്ക് SMS കുറഞ്ഞാലും തയ്യാർ",
+"From 1 January 2027 banks may stop the SMS for payments of ₹500 or less. With app alerts and bank emails read, those are still logged.":"2027 ജനുവരി 1 മുതൽ ₹500 വരെയുള്ള പേയ്മെന്റുകൾക്ക് ബാങ്കുകൾ SMS നിർത്തിയേക്കാം. ആപ്പ് അറിയിപ്പുകളും ബാങ്ക് ഇമെയിലുകളും വായിക്കാൻ അനുവദിച്ചാൽ അവയും ചേർക്കപ്പെടും.",
+"Everything from the start":"തുടക്കം മുതൽ എല്ലാം",
+"A new install now shows Money and Tools too. “How much to show” in Settings still switches to the basics.":"പുതുതായി ഇൻസ്റ്റാൾ ചെയ്യുമ്പോൾ ഇനി പണം, ടൂളുകൾ എന്നിവയും കാണാം. സെറ്റിംഗ്സിലെ “എത്രത്തോളം കാണിക്കണം” വഴി അടിസ്ഥാന കാര്യങ്ങളിലേക്ക് മാറാം.",
+"The code is public":"കോഡ് എല്ലാവർക്കും കാണാം",
+"Anyone can read how the app works. The link is in About and support.":"ആപ്പ് എങ്ങനെ പ്രവർത്തിക്കുന്നുവെന്ന് ആർക്കും വായിക്കാം. ലിങ്ക് “ആപ്പിനെക്കുറിച്ചും പിന്തുണയും” എന്നതിലുണ്ട്.",
+"Set up once more":"ഒരിക്കൽ കൂടി സജ്ജമാക്കുക",
+"If you use the home-screen widget, the quick tile or app alerts, add them again after this update.":"ഹോം സ്ക്രീൻ വിജറ്റ്, ക്വിക്ക് ടൈൽ, ആപ്പ് അറിയിപ്പുകൾ എന്നിവ ഉപയോഗിക്കുന്നുണ്ടെങ്കിൽ, ഈ അപ്ഡേറ്റിനു ശേഷം അവ ഒരിക്കൽ കൂടി ചേർക്കുക.",
+"Also new in 1.34":"1.34-ൽ വന്നവയും",
+"Forms now ask before closing unsaved, and Home can turn on bank and payment app alerts.":"സേവ് ചെയ്യാതെ അടയ്ക്കും മുമ്പ് ഫോമുകൾ ഇനി ചോദിക്കും; ബാങ്ക്, പേയ്മെന്റ് ആപ്പ് അറിയിപ്പുകൾ ഹോമിൽനിന്നുതന്നെ ഓൺ ആക്കാം.",
+"For alerts by email, your bank needs your email address, and the mail app’s notifications must be on.":"ഇമെയിൽ അറിയിപ്പുകൾക്ക്, ബാങ്കിൽ നിങ്ങളുടെ ഇമെയിൽ വിലാസം നൽകിയിരിക്കണം; മെയിൽ ആപ്പിന്റെ നോട്ടിഫിക്കേഷനുകളും ഓൺ ആയിരിക്കണം.",
+"Show everything":"എല്ലാം കാണിക്കുക",
+"Only Home, Spends and Bills are shown.":"ഹോം, ചെലവുകൾ, ബില്ലുകൾ എന്നിവ മാത്രം കാണിക്കുന്നു.",
+"Cards, accounts, planning and tools are shown too.":"കാർഡുകൾ, അക്കൗണ്ടുകൾ, പ്ലാനിംഗ്, ടൂളുകൾ എന്നിവയും കാണിക്കുന്നു.",
+"Basics or everything, on Home":"അടിസ്ഥാന കാര്യങ്ങളോ എല്ലാമോ, ഹോമിൽത്തന്നെ",
+"A switch at the top of Home shows every part of the app, or only Home, Spends and Bills.":"ഹോമിന്റെ മുകളിലുള്ള സ്വിച്ച് ആപ്പിന്റെ എല്ലാ ഭാഗങ്ങളും കാണിക്കും, അല്ലെങ്കിൽ ഹോം, ചെലവുകൾ, ബില്ലുകൾ എന്നിവ മാത്രം.",
+}
+for _k, _v in _T35.items(): T.setdefault(_k, _v)
 
 _same = [k for k, v in T.items() if k.split(':', 1)[-1] == v]
 if _same: print('MAPS TO ITSELF', _same)

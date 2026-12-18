@@ -98,6 +98,10 @@ node test/v128-test.js                                # PDF bank statements
 node test/v129-test.js                                # Hindi and Tamil
 node test/v130-test.js                                # Settings in its new order, the chai page, Home's shortcuts, finding a tool
 node test/v131-test.js                                # Tools as the fifth tab, Settings as a list, the version card
+node test/v132-test.js                                # the QR for Buy me a chai, About and support
+node test/v133-test.js                                # Android 16, and the build for Google Play
+node test/v134-test.js                                # the privacy policy, the question before SMS access
+node test/v135-test.js                                # asking before a changed form closes, app alerts and the layout switch on Home
 ```
 
 ## Adding a bank format

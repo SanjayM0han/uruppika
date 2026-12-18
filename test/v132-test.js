@@ -141,20 +141,20 @@ const openChai = async (page, tick) => { await page.click('[data-nav=settings]')
   console.log('B. what is new');
   const old = JSON.parse(SAMPLE); old.core.ver = '1.31';
   s = await open(browser, { data: JSON.stringify(old) }); page = s.page; tick = s.tick;
-  ok(/New in 1\.34\s*The privacy policy is now inside the app\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 120));
+  ok(/New in 1\.35\s*Forms now ask before closing unsaved, and Home can turn on bank and payment app alerts\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 120));
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.34' && (await page.$$eval('#wn-list li .row-title', e => e.map(x => x.textContent))).join('|') === 'Privacy policy|A clearer question before SMS access' && (await page.$$eval('#wn-33 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Ready for Android 16' && (await page.$$eval('#wn-32 li .row-title', e => e.map(x => x.textContent))).join('|') === 'A code to scan' && await page.$('#wn-31') === null, 'coming from 1.31, what 1.33 and 1.32 brought is listed under what 1.34 brought, and nothing older', await txt(page, '#wn-list'));
+  ok(await txt(page, '#sheet-title') === 'New in 1.35' && (await page.$$eval('#wn-list li .row-title', e => e.map(x => x.textContent))).join('|') === 'It asks before closing|App alerts, from Home|Ready for fewer bank SMS|Everything from the start|Basics or everything, on Home|The code is public|Set up once more' && (await page.$$eval('#wn-34 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Privacy policy|A clearer question before SMS access' && (await page.$$eval('#wn-33 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Ready for Android 16' && (await page.$$eval('#wn-32 li .row-title', e => e.map(x => x.textContent))).join('|') === 'A code to scan' && await page.$('#wn-31') === null, 'coming from 1.31, what 1.34, 1.33 and 1.32 brought is listed under what 1.35 brought, and nothing older', await txt(page, '#wn-list'));
   await page.click('#sheet [data-sact=ok]'); await tick(150);
-  ok((await core(page)).ver === '1.34' && !s.errs.length, 'and is not shown again');
+  ok((await core(page)).ver === '1.35' && !s.errs.length, 'and is not shown again');
   await s.ctx.close();
   const older = JSON.parse(SAMPLE); older.core.ver = '1.30';
   s = await open(browser, { data: JSON.stringify(older) }); page = s.page; tick = s.tick;
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok((await page.$$('#wn-list li')).length === 2 && (await page.$$('#wn-31 li')).length === 3 && /Also new in 1\.31/.test(await txt(page, '#sheet-body')) && await page.$('#wn-30') === null, 'coming from 1.30, what 1.31 brought is listed under it', (await txt(page, '#sheet-body')).slice(0, 160));
+  ok((await page.$$('#wn-list li')).length === 7 && (await page.$$('#wn-34 li')).length === 2 && (await page.$$('#wn-31 li')).length === 3 && /Also new in 1\.31/.test(await txt(page, '#sheet-body')) && await page.$('#wn-30') === null, 'coming from 1.30, what 1.31 brought is listed under it', (await txt(page, '#sheet-body')).slice(0, 160));
   await s.ctx.close();
   s = await open(browser, {}); page = s.page; tick = s.tick;
   await allSet(page);
-  ok(/^Uruppika 1\.34/.test(await txt(page, '.foot .foot-l')), 'Settings shows the new version', await txt(page, '.foot .foot-l'));
+  ok(/^Uruppika 1\.35/.test(await txt(page, '.foot .foot-l')), 'Settings shows the new version', await txt(page, '.foot .foot-l'));
   await s.ctx.close();
 
   console.log('C. in Malayalam, Hindi and Tamil, dark, on a narrow phone');

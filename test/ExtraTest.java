@@ -220,6 +220,28 @@ public class ExtraTest {
         eq("with no account number it is not kept", PayNotif.alertRead("com.whatsapp", "HDFC Bank (WhatsApp)", "You paid ₹250 to Swiggy", now, true).type, "skip");
         eq("the same words from a bank's own app are", PayNotif.alertRead("money.jupiter", "Jupiter", "You paid ₹250 to Swiggy", now, false).type, "spend");
         eq("an offer in WhatsApp", PayNotif.alertRead("com.whatsapp", "HDFC Bank (WhatsApp)", "Get up to Rs 500 off on flights with your HDFC Bank Credit Card ending 7731. T&C apply", now, true).type, "skip");
+
+        // ---- 1.35: banks' mail alerts, which from January 2027 may be the only word of a payment of Rs 500 or less. Gmail shows the sender as the title,
+        // and the subject with the first lines of the mail as the text.
+        String[][] mails = {
+            {"HDFC Bank InstaAlerts", "\u2757 You have done a UPI txn. Check details!\nDear Customer, Rs.45.00 has been debited from account 1234 to VPA paytmqr28100505@paytm SRI KRISHNA STORES on 17-12-26. Your UPI transaction reference number is 635112345678.", "spend|45.0|acct:1234|Sri Krishna Stores"},
+            {"HDFC Bank InstaAlerts", "Alert : Update on your HDFC Bank Credit Card\nDear Card Member, Thank you for using your HDFC Bank Credit Card ending 4321 for Rs 349.00 at SWIGGY on 17-12-2026 20:15:10. Authorization code:- 012345", "spend|349.0|card:4321|Swiggy"},
+            {"ICICI Bank", "ICICI Bank Account XX123 debited\nDear Customer, Your ICICI Bank Account XX123 has been debited with INR 120.00 on 17-Dec-26. Info: UPI-635112345678-RAMU TEA STALL. The Available Balance is INR 8,412.55.", "spend|120.0|acct:123|Ramu Tea Stall"},
+            {"ICICI Bank", "Transaction alert for your ICICI Bank Credit Card\nDear Customer, Your ICICI Bank Credit Card XX7007 has been used for a transaction of INR 250.00 on Dec 17, 2026 at 08:15:10. Info: ZOMATO.", "spend|250.0|card:7007|Zomato"},
+            {"Axis Bank Alerts", "Debit transaction alert for Axis Bank A/c\nDear Customer, Your A/c no. XX1234 has been debited with INR 120.00 on 17-12-2026 at 10:15:22 IST. Info- UPI/P2M/635112345678/RAMU TEA.", "spend|120.0|acct:1234|Ramu Tea"},
+            {"Kotak 811", "Kotak UPI: Sent Rs.80.00\nSent Rs.80.00 from Kotak Bank AC X1234 to ramutea@okaxis on 17-12-26.UPI Ref 635112345678.", "spend|80.0|acct:1234|Ramutea"},
+            {"State Bank of India", "SBI UPI debit alert\nDear SBI UPI User, your A/c X3456 debited by Rs150.0 on 17Dec26 trf to RAMU TEA Refno 635112345678.", "spend|150.0|acct:3456|Ramu Tea"},
+            {"HDFC Bank InstaAlerts", "View: Account update for your HDFC Bank A/c\nDear Customer, Rs. 250.00 is successfully credited to your account **1234 by VPA anu@okhdfcbank ANU T on 17-12-26.", "credit|250.0|acct:1234|Anu"},
+        };
+        for (String[] m : mails) {
+            SmsParser.Txn t = PayNotif.alertRead("com.google.android.gm", m[0] + " (Gmail)", PayNotif.bankText(m[0], m[1]), now, true);
+            eq("a mail from " + m[0] + ": " + m[2], PayNotif.fromBank(m[0]) + "|" + t.type + "|" + t.amount + "|" + t.instKind + ":" + t.instId + "|" + t.who, "true|" + m[2]);
+        }
+        eq("a shop's mail is not a bank's", PayNotif.fromBank("Amazon.in") + "," + PayNotif.fromBank("Anu T"), "false,false");
+        eq("a bank's offer by mail is not a payment", PayNotif.alertRead("com.google.android.gm", "HDFC Bank (Gmail)", "Get 10% off with your HDFC Bank Credit Card ending 4321\nShop for Rs 5,000 and get Rs 500 off. T&C apply.", now, true).type, "skip");
+        eq("a bank's mail that names no account is not kept", PayNotif.alertRead("com.google.android.gm", "Federal Bank (Gmail)", "Rs 75.00 debited via UPI on 17-12-2026 10:15:22 to VPA ramutea@okaxis.Ref No 635112345678.", now, true).type, "skip");
+        // the same wordings in an SMS keep their payee
+        eq("an SMS with a UPI reference keeps its payee", SmsParser.parse("AX-AXISBK", "INR 120.00 debited A/c no. XX1234 17-12-26, 10:15:22 UPI/P2M/635112345678/RAMU TEA Not you? SMS BLOCKUPI Cust ID to 919951860002 Axis Bank", now).who, "Ramu Tea");
         eq("a chat about money that is no alert", PayNotif.alertRead("com.whatsapp", "Axis Rahul (WhatsApp)", "send me Rs 500 when you can", now, true).type, "skip");
         PayNotif.Hit pk = PayNotif.parseAs("Tribe", "com.tribe.pay", "Payment successful", "₹250 paid to Swiggy", now);
         eq("an app picked by hand, worded like a payment app", pk.pay + " " + pk.amount + " " + pk.who + " " + pk.app + " " + pk.key.startsWith("n"), "true 250.0 Swiggy Tribe true");

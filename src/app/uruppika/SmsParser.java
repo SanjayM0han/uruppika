@@ -104,6 +104,7 @@ public final class SmsParser {
         "\\bdebited\\b|\\bspent\\b|\\bwithdrawn\\b|\\bwithdrawal\\b|\\bdeducted\\b|\\bpurchase\\b|\\bsent\\b|\\bpaid\\b|\\bdebit\\b(?!\\s*card)|\\btxn\\s+(?:of\\s+)?(?:rs|inr|\u20B9)|"
         + "\\btransaction\\s+(?:of|for)\\s+(?:rs|inr|\u20B9)|\\btransaction\\s+number\\s+\\w+\\s+for\\s+(?:rs|inr)|\\bused\\s+(?:for|at)\\b|\\bcharged\\b|\\btransferred\\b|\\btrf\\b|\\bwdl\\b|"
         + "payment\\s+of\\s+(?:rs\\.?|inr|\u20B9)\\s*[\\d,.]+\\s+(?:has\\s+been\\s+|is\\s+|was\\s+)?(?:made|done|successful)|"
+        + "\\busing\\s+your\\b[^.]{0,60}\\bcard\\b[^.]{0,40}\\bfor\\s+(?:rs\\.?|inr|\u20B9)\\s*\\d|"
         + "\\blevied\\b|\\bby\\s+debiting\\b|\\bdebiting\\s+(?:your\\s+)?(?:a/c|ac|acct|account)|added\\s+to\\s+(?:your\\s+)?upi\\s*lite|upi\\s*lite\\b[^.]{0,30}\\b(?:loaded|topped|top[- ]?up)");
 
     /** A spend in foreign money: a currency code or a dollar sign, then the amount. Used only when the message gives no rupee figure. */
@@ -184,6 +185,10 @@ public final class SmsParser {
     private static final Pattern P_FOR = Pattern.compile("\\bfor\\s+(?:upi\\s+)?(?:mandate|autopay|auto[- ]?debit)\\s+(?:of\\s+|to\\s+)?([A-Za-z][^;(]{1,40}?)" + END, CI);
     private static final Pattern P_TIME = Pattern.compile("\\d{2}:\\d{2}:\\d{2}\\s+(?:ist\\s+)?([A-Za-z][^;(]{1,60}?)(?=\\s+avl\\b|\\s+bal\\b|\\s+not\\s+(?:you|u)\\b|\\s+sms\\b|\\s+available\\b|\\s+if\\s+not\\b|\\s*$)", CI);
     private static final Pattern P_INFO = Pattern.compile("\\binfo\\s*[:\\-]\\s*([^;(]{2,50}?)(?=\\s*\\.(?:\\s|$)|\\s+avl\\b|\\s+bal\\b|\\s*$)", CI);
+    /** The name at the end of a UPI reference, as banks write it in a mail or an SMS: UPI/P2M/635112345678/RAMU TEA, or UPI-635112345678-RAMU TEA STALL. */
+    private static final Pattern P_UPIREF = Pattern.compile("\\bupi[/-](?:p2[amp][/-])?\\d{9,}[/-]([A-Za-z][^;(/]{1,40}?)" + END, CI);
+    /** A UPI address with the payee's name after it, as in "to VPA paytmqr2810@paytm SRI KRISHNA STORES": the name says more than the address. */
+    private static final Pattern VPA_NAME = Pattern.compile("^[\\w.\\-]{2,}@[a-z]{2,}\\s+([A-Za-z][A-Za-z0-9 .&'\\-]{2,40})$", CI);
     private static final Pattern P_SEMI = Pattern.compile(";\\s*([A-Za-z][A-Za-z0-9 .&'\\-]{1,40}?)\\s+credited", CI);
     private static final Pattern P_ON = Pattern.compile("\\bon\\s+(?!\\d)(?!date\\b)([A-Za-z][^;(]{1,40}?)(?=\\s*\\.(?:\\s|$)|\\s+avl\\b|\\s*$)", CI);
     private static final Pattern SLASHED = Pattern.compile("^(?:upi|imps|neft|rtgs|atm|pos|ecom|ach|nach|mob|inb)[\\w-]*/|/.*/", CI);
@@ -567,7 +572,7 @@ public final class SmsParser {
     }
 
     private static String payee(String s) {
-        Pattern[] ps = {P_AT, P_TO, P_FOR, P_TIME, P_INFO, P_SEMI, P_ON};
+        Pattern[] ps = {P_UPIREF, P_AT, P_TO, P_FOR, P_TIME, P_INFO, P_SEMI, P_ON};
         for (Pattern p : ps) {
             Matcher m = p.matcher(s);
             while (m.find()) {
@@ -602,8 +607,10 @@ public final class SmsParser {
             for (String p : parts) { String q = p.trim(); if (HAS_LETTER.matcher(q).find() && !q.matches("(?i)upi|p2m|p2a|p2p|imps|neft|dr|cr|mob|inb") && q.length() >= best.length()) best = q; }
             w = best;
         }
+        Matcher vn = VPA_NAME.matcher(w);
         int at = w.indexOf('@');
-        if (at > 0) w = w.substring(0, at);
+        if (vn.matches()) w = vn.group(1);
+        else if (at > 0) w = w.substring(0, at);
         // "Google for Rs.89.00": the amount repeated after the payee is not part of the name
         w = w.replaceAll("(?i)\\s+for\\s+(?:rs\\.?|inr|\u20B9)\\s*[\\d,.]+.*$", "");
         w = w.replaceAll("(?i)^(?:m/s\\.?|mr\\.?|mrs\\.?|ms\\.?|vpa)\\s+", "").replaceAll("[\\s.,:;\\-_*]+$", "").replaceAll("^[\\s.,:;\\-_*]+", "").replaceAll("\\s+", " ");

@@ -2,12 +2,29 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
-## Not released yet
+## New in 1.35
 
+- **It asks before closing** (`leaveAsk()`, `sheetDirty()`): closing a changed form with the cross, a tap outside it, Back or
+  Escape asks "Save your changes?" with Save, Discard and Keep editing. Only a form with a Save button asks, and only after
+  something in it was touched and changed; Cancel still closes at once. A sheet whose state is not in its inputs gives its
+  own `dirty()` (the app picker does).
+- **App alerts, from Home** (`nfCallout()`, `nfSheet()`): Home offers "Catch payments that send no SMS". The sheet says what
+  is read and what is kept before Android's list opens, and the switch in Settings opens the same sheet. When it is on in the
+  app but Android has not allowed it, Home shows "Allow app alerts in Android". `core.nf.asked` remembers "Not now".
+- **Ready for fewer bank SMS**: from 1 January 2027 a bank need not send an SMS for an electronic payment of Rs 500 or less,
+  and must send an email where it has the address. The app says so to rupee users where it offers app alerts, and Settings
+  says what a mail alert needs. The reader (`SmsParser`) learnt three wordings banks use in mail: "Thank you for using your
+  ... Card ending 4321 for Rs 349.00 at SWIGGY" is a spend, a UPI reference gives its payee (`UPI/P2M/635112345678/RAMU TEA`,
+  `UPI-635112345678-RAMU TEA STALL`), and a name after a UPI address is used in place of the address.
+- **Everything from the start**: a new install opens in the Everything layout. An install that already chose keeps its choice.
+- **Basics or everything, on Home** (`simpleHome()`): a "Show everything" switch at the top of Home, under any notices, in both
+  layouts. It sets the same `core.x.simple` as "How much to show" in Settings, and replaces the line Home used to show only
+  in the basics.
+- **Source code** link in About and support, to this repository.
 - **The code is in `app.uruppika`** (`src/app/uruppika/`), and the app's own actions are named `app.uruppika.*`. The website
   and Personal builds keep their install ID, `app.tillpayday` (`WEBSITE_PACKAGE` in `build.py`), so updates still install over
   old copies and keep their data. Because the classes moved, anyone who added the home-screen widget or the quick-settings tile,
-  or allowed reading bank and payment app alerts, sets that up again once after updating.
+  or allowed reading bank and payment app alerts, sets that up again once after updating. What's new says so.
 
 ## New in 1.34
 

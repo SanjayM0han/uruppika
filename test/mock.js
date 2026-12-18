@@ -5,6 +5,12 @@ const MOCK = (args) => {
   if (!had) st = { files: {}, sms: false, notif: false, inbox: null, status: '', nl: false, bk: null, notifs: (args.notifs || []).slice(), nlog: (args.nlog || []).slice(), action: args.action || '' };
   if (!had && args.data) { const d = JSON.parse(args.data); st.files['core.json'] = JSON.stringify(d.core); for (const k in d.months || {}) st.files['m-' + k + '.json'] = JSON.stringify(d.months[k]); }
   const persist = () => { window.name = JSON.stringify(st); };
+  // Tests written before 1.35 close a changed sheet with the cross and expect it gone. Unless a test asks to see the
+  // question (leave: true), it is answered with Discard for them.
+  if (!args.leave) document.addEventListener('DOMContentLoaded', () => {
+    const el = document.getElementById('leave'); if (!el) return;
+    new MutationObserver(() => { if (!el.hidden) { const b = el.querySelector('[data-leave=drop]'); if (b) b.click(); } }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+  });
   const seedText = args.seed || '';   // starter data a build may carry
   window.__st = st; window.__persist = persist;
   window.__nv = { calls: [], exported: null, copied: '', importText: '', hadState: had, nFiles: Object.keys(st.files).length, sms: st.sms };
@@ -16,7 +22,7 @@ const MOCK = (args) => {
     list: () => Object.keys(st.files).join('\n'),
     theme: () => args.theme || 'light',
     seed: () => seedText,
-    info: () => JSON.stringify({ v: '1.34', store: args.store || 'web', pkg: args.pkg || (args.store === 'play' ? 'app.uruppika' : 'app.tillpayday'), bd: args.bd === undefined ? '2026-12-01' : args.bd, ll: !!st.ll, tileAsk: true, sdk: 34, sms: st.sms, notif: st.notif, lock: !!st.lock, secure: args.secure !== false, nl: !!st.nl, bk: st.bk || { on: false, dir: '', at: 0, ok: false, msg: '' }, bkpw: !!st.bkpw }),
+    info: () => JSON.stringify({ v: '1.35', store: args.store || 'web', pkg: args.pkg || (args.store === 'play' ? 'app.uruppika' : 'app.tillpayday'), bd: args.bd === undefined ? '2026-12-01' : args.bd, ll: !!st.ll, tileAsk: true, sdk: 34, sms: st.sms, notif: st.notif, lock: !!st.lock, secure: args.secure !== false, nl: !!st.nl, bk: st.bk || { on: false, dir: '', at: 0, ok: false, msg: '' }, bkpw: !!st.bkpw }),
     notifs: () => JSON.stringify(st.nl ? st.notifs : []),
     notifsDone: upTo => { window.__nv.calls.push('notifsDone:' + upTo); st.notifs = st.notifs.filter(n => n.ts > +upTo); persist(); },
     notifLog: () => JSON.stringify(st.nlog),
