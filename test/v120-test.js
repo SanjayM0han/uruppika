@@ -53,6 +53,8 @@ const nav = async (page, to) => {
     if (b && /^Show (all|the other)/.test(await b.textContent())) await b.click();
   }
 };
+// 1.39: a new install opens the list of what to connect after the welcome sheet; these parts are about what comes after it
+const pastList = async (page, tick) => { if (await page.isVisible('#lk-done')) { await page.click('#lk-done'); await tick(250); } };
 const toastOf = async page => (await txt(page, '#toast')).replace(/Undo$/, '');
 const TODAY = '2026-12-02';
 const dayItems = async (page, d) => (await month(page, d.slice(0, 7))).items.filter(i => i.d === d);
@@ -249,7 +251,7 @@ const dayItems = async (page, d) => (await month(page, d.slice(0, 7))).items.fil
 
   console.log('I. in dirhams');
   s = await open(browser, { data: '' }); page = s.page; tick = s.tick;
-  await page.click('#w-cur [data-v=AED]'); await tick(60); await page.click('#sheet [data-sact=save]'); await tick(250);
+  await page.click('#w-cur [data-v=AED]'); await tick(60); await page.click('#sheet [data-sact=save]'); await tick(250); await pastList(page, tick);
   await page.fill('#q-amt', '12.50+7.25'); await page.fill('#q-note', 'lunch'); await page.click('#q-go'); await tick(250);
   it = (await dayItems(page, TODAY))[0];
   ok(it && it.a === 19.75 && it.sc === 'food.out' && await txt(page, '.hero-num') === 'AED 30.25', 'a sum with fils is right to the fils', [it, await txt(page, '.hero-num')]);

@@ -111,6 +111,7 @@ node test/v135-test.js                                # asking before a changed 
 node test/v136-test.js                                # is everything connected, money that left with no message, scan to pay, Ask in Hindi and Tamil
 node test/v137-test.js                                # languages read from their own files, the two monthly reminders, about the developer
 node test/v138-test.js                                # a backup to Google Drive, the fonts as files, more answers from Ask in Hindi and Tamil
+node test/v139-test.js                                # the switch in the streak's line, the card and list for what to connect, a month's likely doubles
 ```
 
 ## Adding a bank format

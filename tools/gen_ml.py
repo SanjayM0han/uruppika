@@ -1576,7 +1576,6 @@ _T34 = {
 for _k, _v in _T34.items(): T.setdefault(_k, _v)
 
 _T35 = {
-"Everything shows cards, accounts, salary planning and the tools too. The basics are Home, Spends and Bills. You can switch any time in Settings.":"‘എല്ലാം’ തിരഞ്ഞെടുത്താൽ കാർഡുകൾ, അക്കൗണ്ടുകൾ, ശമ്പള പ്ലാനിംഗ്, ടൂളുകൾ എന്നിവയും കാണാം. അടിസ്ഥാന കാര്യങ്ങൾ എന്നാൽ ഹോം, ചെലവുകൾ, ബില്ലുകൾ. സെറ്റിംഗ്സിൽ എപ്പോൾ വേണമെങ്കിലും മാറ്റാം.",
 "Under Settings, “How much to show”. The basics leave Home, Spends and Bills in the bar at the bottom. A new install shows everything.":"സെറ്റിംഗ്സിലെ “എത്രത്തോളം കാണിക്കണം” എന്നതിൽ. അടിസ്ഥാന കാര്യങ്ങൾ മാത്രമാക്കിയാൽ താഴെയുള്ള ബാറിൽ ഹോം, ചെലവുകൾ, ബില്ലുകൾ മാത്രം. പുതുതായി ഇൻസ്റ്റാൾ ചെയ്യുമ്പോൾ എല്ലാം കാണിക്കും.",
 "Save your changes?":"മാറ്റങ്ങൾ സേവ് ചെയ്യണോ?",
 "You changed something here and it isn’t saved yet.":"ഇവിടെ നിങ്ങൾ വരുത്തിയ മാറ്റം ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല.",
@@ -1617,8 +1616,6 @@ _T35 = {
 "Also new in 1.34":"1.34-ൽ വന്നവയും",
 "For alerts by email, your bank needs your email address, and the mail app’s notifications must be on.":"ഇമെയിൽ അറിയിപ്പുകൾക്ക്, ബാങ്കിൽ നിങ്ങളുടെ ഇമെയിൽ വിലാസം നൽകിയിരിക്കണം; മെയിൽ ആപ്പിന്റെ നോട്ടിഫിക്കേഷനുകളും ഓൺ ആയിരിക്കണം.",
 "Show everything":"എല്ലാം കാണിക്കുക",
-"Only Home, Spends and Bills are shown.":"ഹോം, ചെലവുകൾ, ബില്ലുകൾ എന്നിവ മാത്രം കാണിക്കുന്നു.",
-"Cards, accounts, planning and tools are shown too.":"കാർഡുകൾ, അക്കൗണ്ടുകൾ, പ്ലാനിംഗ്, ടൂളുകൾ എന്നിവയും കാണിക്കുന്നു.",
 "Basics or everything, on Home":"അടിസ്ഥാന കാര്യങ്ങളോ എല്ലാമോ, ഹോമിൽത്തന്നെ",
 "A switch at the top of Home shows every part of the app, or only Home, Spends and Bills.":"ഹോമിന്റെ മുകളിലുള്ള സ്വിച്ച് ആപ്പിന്റെ എല്ലാ ഭാഗങ്ങളും കാണിക്കും, അല്ലെങ്കിൽ ഹോം, ചെലവുകൾ, ബില്ലുകൾ എന്നിവ മാത്രം.",
 }
@@ -1811,8 +1808,6 @@ _T38 = {
 "The statement, from the notice":"അറിയിപ്പിൽ നിന്നുതന്നെ സ്റ്റേറ്റ്മെന്റ്",
 "When Home says money left with no message, Check the statement opens the file picker for it.":"മെസേജ് ഇല്ലാതെ പണം പോയെന്ന് ഹോം പറയുമ്പോൾ, ‘സ്റ്റേറ്റ്മെന്റ് നോക്കുക’ അതിനുള്ള ഫയൽ പിക്കർ തുറക്കും.",
 "Also new in 1.37":"1.37-ൽ വന്നവയും",
-"A backup can now go straight to Google Drive, and Ask answers more questions in Hindi and Tamil.":"ബാക്കപ്പ് ഇനി നേരിട്ട് Google Drive-ലേക്ക് അയയ്ക്കാം; ‘ചോദിക്കൂ’ ഹിന്ദിയിലും തമിഴിലും കൂടുതൽ ചോദ്യങ്ങൾക്ക് ഉത്തരം നൽകും.",
-"Ask answers more questions in Hindi and Tamil.":"‘ചോദിക്കൂ’ ഹിന്ദിയിലും തമിഴിലും കൂടുതൽ ചോദ്യങ്ങൾക്ക് ഉത്തരം നൽകും.",
 }
 for _k, _v in _T38.items(): T.setdefault(_k, _v)
 
@@ -1832,6 +1827,51 @@ P38 = [
  (r"^{A} may be logged twice$", "$1 രണ്ടുതവണ ചേർത്തിരിക്കാം"),
 ]
 P += [(_fill(src), out) for src, out in P38]
+
+# 1.39: the layout switch as one word, the setup card and the list after the welcome screen, a month's likely doubles, and what is new
+_T39 = {
+"Basics":"അടിസ്ഥാനം",
+"Showing everything: cards, accounts, planning and tools too.":"എല്ലാം കാണിക്കുന്നു: കാർഡുകൾ, അക്കൗണ്ടുകൾ, പ്ലാനിംഗ്, ടൂളുകൾ എന്നിവയും.",
+"Turn these on and Uruppika logs your spends by itself.":"ഇവ ഓൺ ആക്കിയാൽ ഉറുപ്പിക നിങ്ങളുടെ ചെലവുകൾ തനിയെ ചേർക്കും.",
+"Finish connecting":"കണക്റ്റ് ചെയ്യൽ പൂർത്തിയാക്കുക",
+"Connect now":"ഇപ്പോൾ കണക്റ്റ് ചെയ്യുക",
+"It is in Settings, under Bank and payment apps.":"ഇത് സെറ്റിംഗ്സിൽ ‘ബാങ്ക്, പേയ്മെന്റ് ആപ്പുകൾ’ എന്നതിലുണ്ട്.",
+"You can leave any of them for later and log by hand.":"ഇവയിൽ ഏതും പിന്നീടാക്കാം; അതുവരെ കൈകൊണ്ട് ചേർക്കാം.",
+"I’ll do the rest later":"ബാക്കി പിന്നീട് ചെയ്യാം",
+"Speak":"പറയൂ",
+"Scan":"സ്കാൻ",
+"Everything shows cards, accounts, salary planning and the tools too. The basics are Home, Spends and Bills. You can switch any time on Home.":"‘എല്ലാം’ തിരഞ്ഞെടുത്താൽ കാർഡുകൾ, അക്കൗണ്ടുകൾ, ശമ്പള പ്ലാനിംഗ്, ടൂളുകൾ എന്നിവയും കാണാം. അടിസ്ഥാന കാര്യങ്ങൾ എന്നാൽ ഹോം, ചെലവുകൾ, ബില്ലുകൾ. ഹോമിൽ എപ്പോൾ വേണമെങ്കിലും മാറ്റാം.",
+"Possible duplicates":"ഇരട്ടിപ്പാകാൻ സാധ്യതയുള്ളവ",
+"Each pair is the same amount, read from two places within three hours.":"ഓരോ ജോഡിയും ഒരേ തുകയാണ്; മൂന്ന് മണിക്കൂറിനുള്ളിൽ രണ്ടിടത്തുനിന്ന് വായിച്ചത്.",
+"If a pair was one payment, keep one.":"ഒരു ജോഡി ഒരേ പേയ്മെന്റാണെങ്കിൽ ഒന്ന് മാത്രം വയ്ക്കുക.",
+"From a bank SMS":"ബാങ്ക് SMS-ൽ നിന്ന്",
+"From a bank’s app or email":"ബാങ്കിന്റെ ആപ്പിൽ നിന്നോ ഇമെയിലിൽ നിന്നോ",
+"From a payment app":"പേയ്മെന്റ് ആപ്പിൽ നിന്ന്",
+"See all":"എല്ലാം കാണുക",
+"Is everything connected, on Home":"‘എല്ലാം കണക്റ്റ് ആയിട്ടുണ്ടോ?’ ഇനി ഹോമിൽ",
+"A card on Home lists what the phone must allow, with a tick beside each one that is on.":"ഫോൺ അനുവദിക്കേണ്ടവ ഹോമിലെ ഒരു കാർഡിൽ കാണാം; ഓൺ ആയ ഓരോന്നിനും ഒരു ടിക്ക്.",
+"A new install opens the same list after the first screen.":"പുതുതായി ഇൻസ്റ്റാൾ ചെയ്താൽ ആദ്യ സ്ക്രീനിനു ശേഷം ഇതേ പട്ടിക തുറക്കും.",
+"Basics or Everything, in one line":"അടിസ്ഥാനം അല്ലെങ്കിൽ എല്ലാം, ഒറ്റ വരിയിൽ",
+"The switch now sits beside your streak and takes no room of its own.":"സ്വിച്ച് ഇനി നിങ്ങളുടെ തുടർച്ചയുടെ വരിയിലാണ്; അതിന് വേറെ സ്ഥലം വേണ്ട.",
+"Its word says which layout you are in.":"അതിലെ വാക്ക് ഇപ്പോൾ ഏത് രൂപത്തിലാണെന്ന് പറയും.",
+"Possible duplicates for the month":"മാസത്തിലെ ഇരട്ടിപ്പുകൾ ഒരിടത്ത്",
+"Under Spends, a list of entries that may be one payment logged twice, each with Keep one or They are two.":"‘ചെലവുകൾ’ എന്നതിൽ, ഒരേ പേയ്മെന്റ് രണ്ടുതവണ ചേർത്തതാകാവുന്നവയുടെ പട്ടിക; ഓരോന്നിനും ‘ഒന്ന് മതി’ അല്ലെങ്കിൽ ‘രണ്ടും വേറെ’.",
+"Buttons that look like buttons":"ബട്ടണുകൾ ഇനി ബട്ടണുകളായിത്തന്നെ കാണാം",
+"The wide buttons in Settings now carry a picture and an arrow, and small buttons take a tap a little outside their edge.":"സെറ്റിംഗ്സിലെ വീതിയുള്ള ബട്ടണുകളിൽ ഇനി ഒരു ചിത്രവും അമ്പടയാളവുമുണ്ട്; ചെറിയ ബട്ടണുകൾ അരികിന് അല്പം പുറത്തുള്ള ടാപ്പും സ്വീകരിക്കും.",
+"Text size on the first screen":"ആദ്യ സ്ക്രീനിൽത്തന്നെ അക്ഷര വലുപ്പം",
+"Normal, Large or Larger can be chosen before anything else.":"മറ്റെന്തിനും മുമ്പ് സാധാരണ, വലുത്, കൂടുതൽ വലുത് എന്നിവയിൽ ഒന്ന് തിരഞ്ഞെടുക്കാം.",
+"It is in Settings, under General, too.":"ഇത് സെറ്റിംഗ്സിലെ ‘പൊതുവായവ’ എന്നതിലുമുണ്ട്.",
+"Also new in 1.38":"1.38-ൽ വന്നവയും",
+"Home is tidier, and one card shows what still needs connecting.":"ഹോം കൂടുതൽ ഒതുക്കമുള്ളതായി; ഇനിയും കണക്റ്റ് ചെയ്യാനുള്ളത് ഒരു കാർഡിൽ കാണാം.",
+"Home is tidier, and the wide buttons show what they are for.":"ഹോം കൂടുതൽ ഒതുക്കമുള്ളതായി; വീതിയുള്ള ബട്ടണുകൾ അവ എന്തിനാണെന്ന് കാണിക്കും.",
+# the second half of the streak's line is a piece of text by itself, after the bold count; it had no wording before 1.39
+", log today to keep it":"; നിലനിർത്താൻ ഇന്ന് ചേർക്കൂ",
+}
+for _k, _v in _T39.items(): T.setdefault(_k, _v)
+P39 = [
+ (r"^Nothing in {MO} looks logged twice\.$", "$1-ൽ ഒന്നും രണ്ടുതവണ ചേർത്തതായി കാണുന്നില്ല."),
+]
+P += [(_fill(src), out) for src, out in P39]
 
 _same = [k for k, v in T.items() if k.split(':', 1)[-1] == v]
 if _same: print('MAPS TO ITSELF', _same)

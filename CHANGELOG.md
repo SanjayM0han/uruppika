@@ -2,6 +2,27 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.39
+
+- **Basics or Everything, in one line** (`simpleHome()`): the switch at the top of Home is now one word and a switch at the right end of the
+  streak's line, so it takes no row of its own. The word is the layout in use, and flipping it says in a toast what changed.
+- **Is everything connected, on Home** (`linkCard()`): a card lists what the phone must allow for the app to log by itself (bank SMS, app
+  alerts, the battery setting once alerts are on, reminders), each with a tick or an empty ring. It shows until all are on, or until
+  Later has been tapped three times (`core.x.linkNo`), three days apart (`core.x.linkAt`). While it shows it stands in for the single
+  offers Home used to make one after another. Bank emails are a choice (`opt`) and are not counted.
+- **The same list after the welcome sheet** (`linkFirst`): a new install opens it after Start. Anything started from the list (the SMS
+  question, Android's list for app alerts, the first reading of the inbox) leads back to it (`linkFrom()`, `linkReturn()`). The SMS row
+  always shows what will be read before Android is asked.
+- **Possible duplicates for a month** (`dupFind()`, `dupMonth()`, `dupSheet()`): the look for one payment logged twice now also runs over a
+  whole month. Spends shows a button with the count when there are any, and the list offers Keep one or They are two for each pair.
+- **Buttons that look like buttons** (`tall()`): the wide buttons in Settings carry a picture and an arrow. Small buttons and text
+  buttons take a tap a little outside their edge (`::before`), without changing size.
+- **Text size on the first screen**, and Speak and Scan written under the two buttons beside Log spend.
+- A sheet that takes another's place starts at its top (`openSheet`), and a sheet can say what happens when it closes (`closed`).
+- The second half of the streak's line (", log today to keep it") is now translated; it was a piece of text by itself with no wording.
+- Tests: `test/v139-test.js` (111 checks). `test/sample-data.json` is someone who has put Home's card away (`x.linkNo: 3`), so the
+  tests written before 1.39 see Home as they did.
+
 ## New in 1.38
 
 - **Back up to Google Drive** (`backupSend()`, `DRIVE_PKG`): a button in Settings, Backup and export, and the first button of

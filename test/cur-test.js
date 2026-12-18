@@ -54,6 +54,8 @@ const nav = async (page, to) => {
   }
 };
 const NB = ' ';   // the helper that reads text turns the no-break space after a currency code into a plain one
+// 1.39: a new install opens the list of what to connect after the welcome sheet; these parts are about what comes after it
+const pastList = async (page, tick) => { if (await page.isVisible('#lk-done')) { await page.click('#lk-done'); await tick(250); } };
 const toastOf = async page => (await txt(page, '#toast')).replace(/Undo$/, '');
 const fresh = async (browser, cur, more) => {
   const s = await open(browser, Object.assign({ data: '' }, more || {}));
@@ -71,7 +73,7 @@ const fresh = async (browser, cur, more) => {
   await page.click('#w-cur [data-v=AED]'); await tick(60);
   ok(await page.inputValue('#w-daily') === '50' && await txt(page, '#sheet .money > span') === 'AED' && await page.getAttribute('#w-cur [data-v=AED]', 'aria-pressed') === 'true' && /money code/.test(await page.getAttribute('#sheet .field .money', 'class')),
     'picking dirhams changes the sign and the starting limit', [await page.inputValue('#w-daily'), await txt(page, '#sheet .money > span')]);
-  await page.fill('#w-pay', '28'); await page.click('#sheet [data-sact=save]'); await tick(250);
+  await page.fill('#w-pay', '28'); await page.click('#sheet [data-sact=save]'); await tick(250); await pastList(page, tick);
   let c = await core(page);
   ok(c.cur === 'AED' && c.daily === 50 && c.auto.hold === 200 && c.payday === 28, 'the currency, the limit and a hold amount to match are saved', [c.cur, c.daily, c.auto.hold]);
   ok(await txt(page, '.hero-num') === 'AED' + NB + '50' && await txt(page, '.hero-code') === 'AED' && await txt(page, '.note-seal') === 'AED' && await toastOf(page) === 'You’re set: AED' + NB + '50 a day. Log your first spend here.',
@@ -169,7 +171,7 @@ const fresh = async (browser, cur, more) => {
   console.log('G. dinars, with three places');
   s = await fresh(browser, 'KWD'); page = s.page; tick = s.tick;
   ok(await page.inputValue('#w-daily') === '5', 'a dinar limit starts small', await page.inputValue('#w-daily'));
-  await page.fill('#w-daily', '4.5'); await page.click('#sheet [data-sact=save]'); await tick(250);
+  await page.fill('#w-daily', '4.5'); await page.click('#sheet [data-sact=save]'); await tick(250); await pastList(page, tick);
   await page.fill('#q-note', 'tea 0.250 cash'); await tick(80);
   ok(await txt(page, '#q-smart') === 'Reads as KWD' + NB + '0.250 for tea, Tea and snacks, Cash.', 'fils are read to three places', await txt(page, '#q-smart'));
   await page.click('#q-go'); await tick(250);
@@ -182,7 +184,7 @@ const fresh = async (browser, cur, more) => {
   console.log('H. rupee bank messages when your currency is not the rupee');
   s = await fresh(browser, 'AED'); page = s.page; tick = s.tick;
   await page.click('#sheet [data-sact=save]'); await tick(250);
-  await page.click('[data-act=autoask]'); await tick(400);
+  await page.click('[data-sact=lksms]'); await tick(250); await page.click('[data-sact=yes]'); await tick(400);   // since 1.39 a new install turns SMS on from the list that follows the welcome sheet
   c = await core(page); m = await month(page, '2026-12');
   ok(!c.smsTs && !m.items.length && !c.fxq.length && !(await page.isVisible('#sheet')) && /Rupee bank messages are waiting for a rate/.test(await txt(page, '#view')), 'with no rupee rate nothing is read, and Home says why', (await txt(page, '#view')).slice(0, 300));
   await page.click('[data-act=inrrate]'); await tick(250);

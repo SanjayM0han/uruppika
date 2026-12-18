@@ -60,6 +60,8 @@ const dayItems = async (page, d) => (await month(page, d.slice(0, 7))).items.fil
 const xOf = async page => (await core(page)).x;
 const calls = page => page.evaluate(() => window.__nv.calls.slice());
 const tabs = page => page.$$eval('.tabs a', a => a.filter(x => !x.hidden && x.offsetParent !== null).map(x => x.dataset.tab).join());
+// 1.39: a new install opens the list of what to connect after the welcome sheet; these parts are about what comes after it
+const pastList = async (page, tick) => { if (await page.isVisible('#lk-done')) { await page.click('#lk-done'); await tick(250); } };
 const still = async page => { await page.clock.runFor(700); await page.waitForTimeout(600); };
 const savePic = async (page, name) => { const im = await page.evaluate(() => window.__nv.image); fs.writeFileSync(path.join(SHOTS, name), Buffer.from(im.b, 'base64')); return im; };
 
@@ -77,12 +79,12 @@ const savePic = async (page, name) => { const im = await page.evaluate(() => win
   await page.click('#set-simple [data-v="1"]'); await tick(250);
   ok((await xOf(page)).simple === 1 && await tabs(page) === 'home,spends,bills' && await toastOf(page) === 'Showing the basics: Home, Spends and Bills.' && /Cards, accounts, salary planning and the tools are put away, with everything in them kept\./.test(await txt(page, '#view')), 'the bar goes down to Home, Spends and Bills', await tabs(page));
   await page.click('[data-nav=back]'); await page.click('[data-nav=back]'); await tick(200);
-  ok(!(await page.isChecked('#home-all input')) && /Show everything\s*Only Home, Spends and Bills are shown\./.test(await txt(page, '#home-all')), 'Home says so, with a switch back', await txt(page, '#home-all'));
+  ok(!(await page.isChecked('#home-all input')) && await txt(page, '#home-all') === 'Basics', 'Home says so in a word, with a switch back', await txt(page, '#home-all'));
   ok((await core(page)).cards.length === 18 && (await core(page)).goals.length === 2, 'nothing kept in the other parts is touched');
   await page.click('a[data-tab=bills]'); await tick(150); await page.click('a[data-tab=spends]'); await tick(150);
   ok(await page.getAttribute('a[data-tab=spends]', 'aria-current') === 'page', 'the three tabs work as before');
   await page.click('a[data-tab=home]'); await tick(150); await page.click('#home-all input'); await tick(250);
-  ok(!(await xOf(page)).simple && await tabs(page) === 'home,spends,bills,cards,plan' && await toastOf(page) === 'Showing everything now.' && await page.isChecked('#home-all input'), 'one tap on Home shows everything again', await tabs(page));
+  ok(!(await xOf(page)).simple && await tabs(page) === 'home,spends,bills,cards,plan' && await toastOf(page) === 'Showing everything: cards, accounts, planning and tools too.' && await page.isChecked('#home-all input') && await txt(page, '#home-all') === 'Everything', 'one tap on Home shows everything again, and says what that adds', await tabs(page));
   // a link that leads into the full app turns the basics off by itself
   await nav(page, 'settings'); await tick(150); await page.click('#set-simple [data-v="1"]'); await tick(250); await page.click('[data-nav=back]'); await page.click('[data-nav=back]'); await tick(200);
   await page.evaluate(() => { location.hash = 'plan'; }); await tick(250);
@@ -99,14 +101,14 @@ const savePic = async (page, name) => { const im = await page.evaluate(() => win
   ok(await page.getAttribute('#w-show [data-v="0"]', 'aria-pressed') === 'true' && /The basics are Home, Spends and Bills\./.test(await txt(page, '#sheet-body')), 'since 1.35 the welcome sheet starts on everything, and still says what the basics are');
   await page.click('#w-show [data-v="1"]');   // the rest of this part is about a new install that chose the basics
   await still(page); await page.screenshot({ path: path.join(SHOTS, '123-welcome.png') });
-  await page.click('#sheet [data-sact=save]'); await tick(250);
+  await page.click('#sheet [data-sact=save]'); await tick(250); await pastList(page, tick);
   ok((await xOf(page)).simple === 1 && await tabs(page) === 'home,spends,bills' && !(await page.isChecked('#home-all input')), 'a new install that chose the basics starts with the three tabs', await tabs(page));
   await page.fill('#q-amt', '40'); await page.fill('#q-note', 'chai'); await page.click('#q-go'); await tick(250);
   ok(/Chai/.test(await txt(page, '#view')), 'and logging a spend works as ever');
   ok(!s.errs.length, 'no page errors', s.errs);
   await s.ctx.close();
   s = await open(browser, { data: '' }); page = s.page; tick = s.tick;
-  await page.click('#w-show [data-v="0"]'); await tick(60); await page.click('#sheet [data-sact=save]'); await tick(250);
+  await page.click('#w-show [data-v="0"]'); await tick(60); await page.click('#sheet [data-sact=save]'); await tick(250); await pastList(page, tick);
   ok(!(await xOf(page)).simple && await tabs(page) === 'home,spends,bills,cards,plan', 'picking Everything on the welcome sheet shows it all', await tabs(page));
   await nav(page, 'tools'); await tick(150); await page.click('#view [data-act=monthcard]'); await tick(300);
   ok(await page.$('#mc-cv') === null && /Nothing is logged in December 2026 yet\./.test(await txt(page, '#mc-none')), 'a month card with nothing logged says so', await txt(page, '#sheet-body'));
@@ -158,7 +160,7 @@ const savePic = async (page, name) => { const im = await page.evaluate(() => win
   text = ((await calls(page)).filter(q => /^share::/.test(q)).pop() || '').slice(7);
   ok(/^എന്റെ ഡിസംബർ 2026\n/.test(text) && /ദിവസത്തിൽ പരിധിക്കുള്ളിൽ നിന്ന ദിവസങ്ങൾ/.test(text) && !/[A-Za-z]{3}/.test(text.replace(/https:\/\/\S+/, '')), 'and the card as text, with no English left', text);
   await nav(page, 'settings'); await tick(150); await page.click('#set-simple [data-v="1"]'); await tick(250); await page.click('[data-nav=back]'); await page.click('[data-nav=back]'); await tick(250);
-  ok(/എല്ലാം കാണിക്കുക\s*ഹോം, ചെലവുകൾ, ബില്ലുകൾ എന്നിവ മാത്രം കാണിക്കുന്നു\./.test(await txt(page, '#home-all')) && await overflow(page) <= 0, 'the switch on Home', await txt(page, '#home-all'));
+  ok(await txt(page, '#home-all') === 'അടിസ്ഥാനം' && await overflow(page) <= 0, 'the switch on Home', await txt(page, '#home-all'));
   ok(!s.errs.length, 'no page errors', s.errs);
   await s.ctx.close();
 

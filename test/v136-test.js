@@ -36,7 +36,7 @@ const toastOf = async page => (await txt(page, '#toast')).replace(/Undo$/, '');
 const spends = page => page.evaluate(() => { const out = []; for (const k in window.__st.files) if (/^m-/.test(k)) JSON.parse(window.__st.files[k]).items.forEach(i => out.push(i)); return out; });
 const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringify(d); };
 // a phone that has answered every question, with nothing waiting on Home
-const DONE = f => withData(d => { d.core.ver = '1.38'; d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.nf = { on: 0, asked: 1 }; if (f) f(d); });
+const DONE = f => withData(d => { d.core.ver = '1.39'; d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.nf = { on: 0, asked: 1 }; if (f) f(d); });
 const rowsOf = page => page.$$eval('#lk-list .lk', e => e.map(r => r.dataset.k + ':' + r.dataset.ok + ':' + (r.querySelector('button') ? r.querySelector('button').textContent : r.querySelector('.lk-ok') ? 'OK' : '-')));
 const rowText = (page, k) => txt(page, '#lk-list .lk[data-k=' + k + '] .row-meta');
 // the phone hears from the bank: messages put in the inbox, then the app comes to the front
@@ -67,15 +67,15 @@ const sms = (k, ts, type, a, bal, extra) => Object.assign({ k, ts, from: 'VM-HDF
   await page.click('[data-sact=lknf]'); await tick(250);
   ok(await txt(page, '#sheet-title') === 'Bank and payment app alerts', 'Set it up says what will be read before Android’s list opens');
   await page.click('[data-sact=yes]'); await tick(200); await page.evaluate(() => window.TP.onResume()); await tick(300);
-  await tick(6000);   // the toast that says alerts are on goes before the next tap
-  await page.click('#set-link'); await tick(250);
+  ok(await txt(page, '#sheet-title') === 'Is everything connected?', 'since 1.39, coming back from Android’s list opens the same sheet again');
   ok((await rowsOf(page)).join() === 'sms:0:Turn on,nf:1:OK,mail:1:OK,batt:0:Open app settings,rem:1:OK', 'with alerts on, bank emails follow and the battery row appears', await rowsOf(page));
   ok(/^Android may stop Uruppika to save battery, and alerts are then missed\. In the app’s settings, set battery use to Unrestricted, and allow Autostart if your phone has it\.$/.test(await rowText(page, 'batt')), 'the battery row says what to change');
   await page.click('[data-sact=lksms]'); await tick(400);
-  ok((await calls(page)).indexOf('askSms') > -1, 'Turn on asks for SMS access');
+  ok(await page.isVisible('#sms-why') && (await calls(page)).indexOf('askSms') < 0, 'since 1.39, Turn on first says what will be read, and Android is not asked yet');
+  await page.click('[data-sact=yes]'); await tick(400);
+  ok((await calls(page)).indexOf('askSms') > -1, 'Agree asks for SMS access');
   if (await page.isVisible('[data-sact=now]')) { await page.click('[data-sact=now]'); await tick(300); }   // the first reading of the inbox
-  await tick(8000);
-  await page.click('#set-link'); await tick(250);
+  ok(await txt(page, '#sheet-title') === 'Is everything connected?', 'and the same sheet comes back by itself');
   ok((await rowsOf(page))[0] === 'sms:1:OK' && await txt(page, '#lk-sum') === 'One thing needs a look.', 'and SMS shows as connected, with one thing left', [await rowsOf(page), await txt(page, '#lk-sum')]);
   ok(!s.errs.length, 'no page errors', s.errs);
   await s.ctx.close();
@@ -331,7 +331,7 @@ const sms = (k, ts, type, a, bal, extra) => Object.assign({ k, ts, from: 'VM-HDF
 
   console.log('D. what is new');
   s = await open(browser, { data: withData(d => { d.core.ver = '1.34'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; }) }); ({ page, tick } = s);
-  ok((await callouts(page)).indexOf('New in 1.38') > -1, 'someone coming from 1.34 sees a note about 1.38', await callouts(page));
+  ok((await callouts(page)).indexOf('New in 1.39') > -1, 'someone coming from 1.34 sees a note about 1.38', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(250);
   ok((await page.$$eval('#wn-36 .row-title', e => e.map(x => x.textContent))).slice(0, 3).join('|') === 'Scan to pay|Money that left with no message|Is everything connected?', 'What’s new lists the three under 1.36', await page.$$eval('#wn-36 .row-title', e => e.map(x => x.textContent)));
   ok((await page.$$eval('#wn-35 .row-title', e => e.map(x => x.textContent))).join('|') === 'It asks before closing|App alerts, from Home|Ready for fewer bank SMS|Everything from the start|Basics or everything, on Home|The code is public|Set up once more', 'and lists 1.35 under it, which no one was sent', await page.$$eval('#wn-35 .row-title', e => e.map(x => x.textContent)));

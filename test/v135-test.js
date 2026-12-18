@@ -34,9 +34,11 @@ const callouts = page => page.$$eval('.callout strong', e => e.map(x => x.textCo
 const tabs = page => page.$$eval('.tabs a', e => e.filter(x => !x.hidden && x.offsetParent).map(x => x.textContent.trim()));
 const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringify(d); };
 // a phone where the SMS question is answered already, so Home has room for the next one
-const SMS_DONE = withData(d => { d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.ver = '1.38'; });
+const SMS_DONE = withData(d => { d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.ver = '1.39'; });
 const PLAY = { store: 'play' };
 
+// 1.39: a new install opens the list of what to connect after the welcome sheet; these parts are about what comes after it
+const pastList = async (page, tick) => { if (await page.isVisible('#lk-done')) { await page.click('#lk-done'); await tick(250); } };
 (async () => {
   const browser = await chromium.launch();
   let s, page, tick;
@@ -45,16 +47,16 @@ const PLAY = { store: 'play' };
   s = await open(browser, { data: null }); ({ page, tick } = s);
   ok(await txt(page, '#sheet-title') === 'Welcome to Uruppika', 'a new install opens on the welcome sheet');
   ok((await page.$$eval('#w-show .chip', e => e.map(x => x.textContent + ':' + x.getAttribute('aria-pressed')))).join() === 'Everything:true,The basics:false', 'Everything comes first and is the one picked', await page.$$eval('#w-show .chip', e => e.map(x => x.textContent + ':' + x.getAttribute('aria-pressed'))));
-  ok(/^Everything shows cards, accounts, salary planning and the tools too\. The basics are Home, Spends and Bills\. You can switch any time in Settings\.$/.test(await txt(page, '#w-show + .hint')), 'the line under it says what each one shows');
+  ok(/^Everything shows cards, accounts, salary planning and the tools too\. The basics are Home, Spends and Bills\. You can switch any time on Home\.$/.test(await txt(page, '#w-show + .hint')), 'the line under it says what each one shows');
   await page.screenshot({ path: path.join(SHOTS, 'v135-welcome.png') });
-  await page.click('[data-sact=save]'); await tick(300);
+  await page.click('[data-sact=save]'); await tick(300); await pastList(page, tick);
   ok((await core(page)).x.simple === 0, 'Start keeps everything', (await core(page)).x.simple);
   ok((await tabs(page)).join() === 'Home,Spends,Bills,Money,Tools', 'all five tabs are in the bar', await tabs(page));
   ok(!s.errs.length, 'no page errors', s.errs);
   await s.ctx.close();
 
   s = await open(browser, { data: null }); ({ page, tick } = s);
-  await page.click('#w-show [data-v="1"]'); await page.click('[data-sact=save]'); await tick(300);
+  await page.click('#w-show [data-v="1"]'); await page.click('[data-sact=save]'); await tick(300); await pastList(page, tick);
   ok((await core(page)).x.simple === 1 && (await tabs(page)).join() === 'Home,Spends,Bills', 'choosing the basics still gives three tabs', await tabs(page));
   await s.ctx.close();
 
@@ -65,13 +67,13 @@ const PLAY = { store: 'play' };
 
   console.log('A2. the same choice as a switch on Home');
   s = await open(browser, { data: SMS_DONE }); ({ page, tick } = s);
-  ok(await page.isChecked('#home-all input') && await txt(page, '#home-all') === 'Show everythingCards, accounts, planning and tools are shown too.', 'with everything showing, the switch on Home is on and says what that adds', await txt(page, '#home-all'));
-  ok(await page.evaluate(() => { const a = document.querySelector('#home-all'), b = document.querySelector('.streak'), c = document.querySelector('.hero'); return !!(a.compareDocumentPosition(b) & 4) && a.getBoundingClientRect().bottom <= b.getBoundingClientRect().top && c.getBoundingClientRect().bottom < 844; }), 'it sits at the top of Home, above the streak, and the day’s number is still on the first screen');
+  ok(await page.isChecked('#home-all input') && await txt(page, '#home-all') === 'Everything', 'with everything showing, the switch on Home is on and says Everything', await txt(page, '#home-all'));
+  ok(await page.evaluate(() => { const a = document.querySelector('#home-all'), b = document.querySelector('.streak'), c = document.querySelector('.hero'); return b.contains(a) && a.getBoundingClientRect().right <= b.getBoundingClientRect().right + 1 && b.getBoundingClientRect().height <= 76 && c.getBoundingClientRect().bottom < 844; }), 'since 1.39 it shares the streak’s line at the top of Home, and the day’s number is still on the first screen');
   ok(await page.evaluate(() => { const r = document.querySelector('#home-all').getBoundingClientRect(); return r.height >= 44 && r.height <= 76; }), 'it is big enough to tap and takes little room', await page.evaluate(() => document.querySelector('#home-all').getBoundingClientRect().height));
   await page.screenshot({ path: path.join(SHOTS, 'v135-home-switch-on.png') });
   await page.click('#home-all input'); await tick(250);
   ok((await core(page)).x.simple === 1 && (await tabs(page)).join() === 'Home,Spends,Bills' && (await txt(page, '#toast')).replace(/Undo$/, '') === 'Showing the basics: Home, Spends and Bills.', 'switching it off leaves Home, Spends and Bills, and says so', [await tabs(page), await txt(page, '#toast').catch(() => '')]);
-  ok(!(await page.isChecked('#home-all input')) && await txt(page, '#home-all') === 'Show everythingOnly Home, Spends and Bills are shown.', 'the switch stays on Home, now off', await txt(page, '#home-all'));
+  ok(!(await page.isChecked('#home-all input')) && await txt(page, '#home-all') === 'Basics', 'the switch stays on Home, now off, and says Basics', await txt(page, '#home-all'));
   await page.screenshot({ path: path.join(SHOTS, 'v135-home-switch-off.png') });
   await page.click('[data-nav=settings]'); await tick(200); await page.click('[data-act=setsec][data-sec=gen]'); await tick(200);
   ok(await page.getAttribute('#set-simple [data-v="1"]', 'aria-pressed') === 'true', 'Settings shows the same choice');
@@ -80,11 +82,11 @@ const PLAY = { store: 'play' };
   await page.click('#home-all span'); await tick(250);
   ok((await core(page)).x.simple === 1, 'a tap on its words works too');
   await page.click('#home-all input'); await tick(250);
-  ok((await core(page)).x.simple === 0 && (await tabs(page)).join() === 'Home,Spends,Bills,Money,Tools' && (await txt(page, '#toast')).replace(/Undo$/, '') === 'Showing everything now.', 'switching it on brings every tab back', await tabs(page));
+  ok((await core(page)).x.simple === 0 && (await tabs(page)).join() === 'Home,Spends,Bills,Money,Tools' && (await txt(page, '#toast')).replace(/Undo$/, '') === 'Showing everything: cards, accounts, planning and tools too.', 'switching it on brings every tab back, and says what that adds', await tabs(page));
   ok(!s.errs.length, 'no page errors', s.errs);
   await s.ctx.close();
-  s = await open(browser, { data: withData(d => { d.core.ver = '1.38'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; d.core.lang = 'ml'; }) }); ({ page, tick } = s);
-  ok(/^എല്ലാം കാണിക്കുക/.test(await txt(page, '#home-all')) && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'in Malayalam it fits the screen', await txt(page, '#home-all'));
+  s = await open(browser, { data: withData(d => { d.core.ver = '1.39'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; d.core.lang = 'ml'; }) }); ({ page, tick } = s);
+  ok(await txt(page, '#home-all') === 'എല്ലാം' && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'in Malayalam it fits the screen', await txt(page, '#home-all'));
   await page.screenshot({ path: path.join(SHOTS, 'v135-home-switch-ml.png') });
   await s.ctx.close();
 
@@ -119,7 +121,9 @@ const PLAY = { store: 'play' };
   s = await open(browser, { data: null }); ({ page, tick } = s);
   await page.fill('#w-daily', '750'); await page.click('.sheet-head .x'); await tick(150);
   await page.click('[data-leave=save]'); await tick(300);
-  ok(!(await page.isVisible('#sheet')) && (await core(page)).daily === 750, 'Save saves and closes', (await core(page)).daily);
+  ok(await txt(page, '#sheet-title') === 'Is everything connected?' && (await core(page)).daily === 750, 'Save saves, and since 1.39 the list of what to connect follows the welcome sheet', (await core(page)).daily);
+  await pastList(page, tick);
+  ok(!(await page.isVisible('#sheet')), 'which closes with its own button');
   await s.ctx.close();
 
   s = await open(browser, { data: null }); ({ page, tick } = s);
@@ -129,7 +133,7 @@ const PLAY = { store: 'play' };
   await s.ctx.close();
 
   // the list of apps: the Save is at the bottom of a long list
-  s = await open(browser, { data: withData(d => { d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1 }; d.core.ver = '1.38'; }), mock: {} }); ({ page, tick } = s);
+  s = await open(browser, { data: withData(d => { d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1 }; d.core.ver = '1.39'; }), mock: {} }); ({ page, tick } = s);
   await page.evaluate(() => { window.__st.nl = true; window.__persist(); window.TP.onResume(); }); await tick(200);
   const appsOpen = async () => { await page.click('[data-nav=settings]'); await tick(200); await page.click('[data-act=setsec][data-sec=apps]'); await tick(200); await page.click('[data-act=pickapps]'); await tick(250); };
   await appsOpen();
@@ -159,7 +163,7 @@ const PLAY = { store: 'play' };
   await s.ctx.close();
 
   // in Malayalam
-  s = await open(browser, { data: withData(d => { d.core.lang = 'ml'; d.core.ver = '1.38'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 0 }; }) }); ({ page, tick } = s);
+  s = await open(browser, { data: withData(d => { d.core.lang = 'ml'; d.core.ver = '1.39'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 0 }; }) }); ({ page, tick } = s);
   ok((await callouts(page)).indexOf('SMS വരാത്ത പേയ്മെന്റുകളും പിടിക്കാം') > -1, 'Home’s offer is in Malayalam', await callouts(page));
   await page.click('[data-act=nfask]'); await tick(250);
   ok(await txt(page, '#sheet-title') === 'ബാങ്ക്, പേയ്മെന്റ് ആപ്പ് അറിയിപ്പുകൾ' && /^നിങ്ങളുടെ ബാങ്കിന്റെ ആപ്പിന്റെയും Google Pay, PhonePe, Paytm, BHIM/.test(await txt(page, '#nf-why')), 'and so is what it will read', await txt(page, '#sheet-title'));
@@ -168,14 +172,14 @@ const PLAY = { store: 'play' };
   await page.click('.sheet-head .x'); await tick(200);
   await s.ctx.close();
   for (const [l, title, askT] of [['hi', 'बिना SMS वाले पेमेंट भी पकड़ें', 'बदलाव सेव करें?'], ['ta', 'SMS வராத பேமெண்ட்களையும் பிடிக்கலாம்', 'மாற்றங்களைச் சேமிக்கவா?'], ['ml', 'SMS വരാത്ത പേയ്മെന്റുകളും പിടിക്കാം', 'മാറ്റങ്ങൾ സേവ് ചെയ്യണോ?']]) {
-    s = await open(browser, { data: withData(d => { d.core.lang = l; d.core.ver = '1.38'; d.core.auto = { on: 1, asked: 1 }; }) }); ({ page, tick } = s);
+    s = await open(browser, { data: withData(d => { d.core.lang = l; d.core.ver = '1.39'; d.core.auto = { on: 1, asked: 1 }; }) }); ({ page, tick } = s);
     ok((await callouts(page)).indexOf(title) > -1, l + ': Home’s offer is translated', await callouts(page));
     ok(await page.evaluate(() => document.querySelector('#leave-t').textContent) === askT, l + ': so is the question before closing', await page.evaluate(() => document.querySelector('#leave-t').textContent));
     await s.ctx.close();
   }
 
   console.log('C. bank and payment app alerts, offered on Home');
-  s = await open(browser, { data: withData(d => { d.core.ver = '1.38'; }) }); ({ page, tick } = s);
+  s = await open(browser, { data: withData(d => { d.core.ver = '1.39'; }) }); ({ page, tick } = s);
   ok((await callouts(page))[0] === 'Log spends automatically' && (await callouts(page)).indexOf('Catch payments that send no SMS') < 0, 'while the SMS question is open, Home asks only that', await callouts(page));
   await page.click('[data-act=autolater]'); await tick(200);
   ok((await callouts(page))[0] === 'Catch payments that send no SMS', 'once it is answered, Home offers app alerts', await callouts(page));
@@ -253,17 +257,17 @@ const PLAY = { store: 'play' };
   ok(!(await page.$('#nf-mailhint')), 'and says nothing of it once chats and mail are not read');
   await s.ctx.close();
 
-  s = await open(browser, { data: withData(d => { d.core.ver = '1.38'; d.core.auto = { on: 1, asked: 1 }; d.core.cur = 'AED'; }) }); ({ page, tick } = s);
+  s = await open(browser, { data: withData(d => { d.core.ver = '1.39'; d.core.auto = { on: 1, asked: 1 }; d.core.cur = 'AED'; }) }); ({ page, tick } = s);
   await page.click('[data-act=nfask]'); await tick(250);
   ok(!(await page.$('#nf-2027')), 'with dirhams as the main currency, the line about Indian banks is left out');
   await s.ctx.close();
 
   console.log('D. what is new, and the source code');
   s = await open(browser, { data: withData(d => { d.core.ver = '1.34'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; }) }); ({ page, tick } = s);
-  ok((await callouts(page)).indexOf('New in 1.38') > -1, 'someone coming from 1.34 sees a note about 1.35', await callouts(page));
+  ok((await callouts(page)).indexOf('New in 1.39') > -1, 'someone coming from 1.34 sees a note about 1.35', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(250);
   let wn = await page.$$eval('#wn-list .row-title', e => e.map(x => x.textContent));
-  ok(wn.join('|') === 'Back up to Google Drive|More answers in Hindi and Tamil|Its own letters for each language|The statement, from the notice|One payment, counted once' && (await page.$$eval('#wn-37 .row-title', e => e.map(x => x.textContent))).join('|') === 'Opens faster|A statement check each month|A backup off the phone' && (await page.$$eval('#wn-36 .row-title', e => e.map(x => x.textContent))).join('|') === 'Scan to pay|Money that left with no message|Is everything connected?|Ask in Hindi and Tamil' && (await page.$$eval('#wn-35 .row-title', e => e.map(x => x.textContent))).join('|') === 'It asks before closing|App alerts, from Home|Ready for fewer bank SMS|Everything from the start|Basics or everything, on Home|The code is public|Set up once more', 'What’s new lists 1.38 first, then what 1.35 brought, with the widget, tile and alerts to set up once more', wn);
+  ok(wn.join('|') === 'Is everything connected, on Home|Basics or Everything, in one line|Possible duplicates for the month|Buttons that look like buttons|Text size on the first screen' && (await page.$$eval('#wn-38 .row-title', e => e.map(x => x.textContent))).join('|') === 'Back up to Google Drive|More answers in Hindi and Tamil|Its own letters for each language|The statement, from the notice|One payment, counted once' && (await page.$$eval('#wn-37 .row-title', e => e.map(x => x.textContent))).join('|') === 'Opens faster|A statement check each month|A backup off the phone' && (await page.$$eval('#wn-36 .row-title', e => e.map(x => x.textContent))).join('|') === 'Scan to pay|Money that left with no message|Is everything connected?|Ask in Hindi and Tamil' && (await page.$$eval('#wn-35 .row-title', e => e.map(x => x.textContent))).join('|') === 'It asks before closing|App alerts, from Home|Ready for fewer bank SMS|Everything from the start|Basics or everything, on Home|The code is public|Set up once more', 'What’s new lists 1.39 first, then each version back to what 1.35 brought, with the widget, tile and alerts to set up once more', wn);
   ok(!(await page.$('#wn-34')), 'and does not repeat 1.34 to someone who has seen it');
   await page.screenshot({ path: path.join(SHOTS, 'v135-whatsnew.png') });
   await s.ctx.close();

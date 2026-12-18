@@ -571,6 +571,57 @@ html[lang="ml"] .again::before{content:"വീണ്ടും"}
 .made.upd.old{border-left:4px solid var(--note);border-radius:6px 14px 14px 6px}
 #set-list{margin-top:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+/* ================= version 1.39 ================= */
+/* Home: the Basics or Everything switch shares the streak's line, so it takes no row of its own */
+.streak{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;min-height:44px;margin-top:0}
+.streak-say{line-height:1.5}
+.streak .dots{display:inline-flex;gap:5px;vertical-align:-1px;margin-left:4px}
+.streak .dot{width:10px;height:10px}
+.switch.home-all{display:inline-flex;gap:8px;padding:0;margin:0;border:0;min-height:44px;font-size:15px;white-space:nowrap;color:var(--ink)}
+/* a tick in a ring: done, or still to do */
+.tk{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--note);display:grid;place-items:center}
+.tk svg{width:14px;height:14px;fill:none;stroke:var(--paper);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.tk.ok{background:var(--save);border-color:var(--save)}
+.tk.ok svg{opacity:1}
+.tk.opt{border-color:var(--line-2)}
+/* the setup card on Home: what the phone must allow, each with its tick */
+.setup-l{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.setup-l li{display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.3}
+.setup .tk{width:22px;height:22px}
+/* the same list in full, as a sheet */
+.lk-bar{display:flex;gap:5px;margin:0 0 12px}
+.lk-bar span{flex:1;height:6px;border-radius:3px;background:var(--line-2)}
+.lk-bar span.ok{background:var(--save)}
+.lk .tk{margin-top:1px}
+.lk .row-title{font-size:16px}
+.lk .btn.small{min-height:42px;font-size:15px;padding:0 18px}
+/* a wide button that leads somewhere: a picture of what it is for, and an arrow, so it reads as something to tap without the words */
+.btn.tall{position:relative;padding-right:40px;overflow-wrap:anywhere}
+.btn.tall::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-50%) rotate(-45deg);opacity:.5}
+.btn.tall.pic{display:flex;align-items:center;gap:12px}
+.btn.tall.pic>.tall-t{flex:1;min-width:0}
+/* small controls keep their size and take a tap a little outside it, for a thumb that is not exact */
+.btn.small,button.link{position:relative}
+.btn.small::before{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
+button.link::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+/* the two buttons beside Log spend say what they are */
+.mic{align-content:center;gap:2px}
+.mic svg{width:20px;height:20px}
+.mic small{display:block;font-size:11px;font-weight:600;line-height:1.1;color:var(--ink-2)}
+/* text size on the first screen: three letters, small to large */
+.tzrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;font-weight:600}
+.tzrow .seg3{flex:none}
+.tzrow .seg3 button{min-width:52px;min-height:44px;padding:0;line-height:1}
+/* likely double entries, a pair to a card */
+.dup{padding:14px 0;border-bottom:1px solid var(--line)}
+.dup:last-child{border-bottom:0}
+.dup .row-title{display:block;font-size:17px;font-weight:700}
+.dup .row-meta{display:block;margin-top:3px}
+.dup .row-meta::first-letter{text-transform:uppercase}
+.dup .two{margin-top:12px}
+.dup .btn.small{width:100%;min-height:42px;font-size:15px;white-space:normal}
+#mo-dups{grid-column:1/-1}
+#mo-dups b{margin-left:auto;min-width:24px;height:24px;border-radius:12px;background:var(--note);color:var(--note-ink);display:grid;place-items:center;font-size:13px;padding:0 6px}
 </style>
 </head>
 <body>
@@ -1515,6 +1566,18 @@ const ICON = {
   wallet:'<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6H18v3M4 7.5V17a1.5 1.5 0 0 0 1.5 1.5H20V9H5.5A1.5 1.5 0 0 1 4 7.5zM16.5 13.7h.01"/>',
   bank:'<path d="M4 9.5L12 5l8 4.5M5.5 10v7M10 10v7M14 10v7M18.5 10v7M4 19.5h16"/>'
 };
+Object.assign(ICON, {
+  apps:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><path d="M13.8 17.2l2.1 2.1 4.1-4.6"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  cloud:'<path d="M7.5 18A4.5 4.5 0 0 1 6.9 9.04 6 6 0 0 1 18 10.2 3.9 3.9 0 0 1 17 18M12 20.5V13M9 15.8l3-3 3 3"/>',
+  send:'<path d="M4 13v5.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V13M12 15V4M8 7.8l4-4 4 4"/>',
+  doc:'<path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v4h4M9 12h6M9 16h6"/>',
+  inbox:'<path d="M4 13v5.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V13M12 4v11M8 11.2l4 4 4-4"/>',
+  screen:'<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M9 20.5h6M12 17v3.5"/>',
+  key:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 14.5v2"/>',
+  tile:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12h6M12 9v6"/>',
+  dup:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'
+});
 const ico = name => '<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">' + (ICON[name] || ICON.other) + '</svg></span>';
 function itemIcon(it){
   if (it.pp && !it.o && (!it.n || it.c === 'other')) return ico('lent');
@@ -1569,10 +1632,10 @@ function nfSheet(){
     noFocus: true,
     yes(){
       core.nf.on = 1; core.nf.chat = $('#nf-chat').checked ? 1 : 0; core.nf.asked = 1; touchCore(); closeSheet(); render();
-      if (nvInfo().nl) toast('Reading bank and payment app alerts is on.');
+      if (nvInfo().nl) { if (!linkReturn()) toast('Reading bank and payment app alerts is on.'); }
       else { nfWait = true; try { NV.openNotifAccess(); } catch (e) {} }
     },
-    no(){ core.nf.asked = 1; touchCore(); closeSheet(); render(); toast('You can turn it on later in Settings.'); }
+    no(){ core.nf.asked = 1; touchCore(); closeSheet(); render(); if (!linkReturn()) toast('You can turn it on later in Settings.'); }
   });
 }
 /* Home's line about it: the offer once, and a reminder while it is switched on here but Android has not allowed it (as after the 1.35 update, which Android treats as a new listener). */
@@ -1605,6 +1668,10 @@ function bkCallout(){
   return callout('Keep a backup off this phone', ((nvInfo().bk || {}).on ? 'The weekly backups sit in a folder on this phone.' : 'Everything in Uruppika is stored only on this phone.') + ' Save a backup file to Google Drive or another place outside the phone, so a lost phone does not take it all.', NV.shareFile ? 'Back up to Google Drive' : 'Save a backup', NV.shareFile ? 'bkdrive' : 'bksend', 'Not now', 'bklater');
 }
 const careCallout = () => stmtCallout() || bkCallout();
+/* A wide button with a picture of what it is for. attr carries its action and id; sub may carry an id of its own. */
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const tk = (ok, cls) => '<span class="tk' + (ok ? ' ok' : '') + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + TICK + '</span>';
+const tall = (attr, icon, title, sub, subId) => '<button class="btn quiet tall pic" ' + attr + '>' + ico(icon) + '<span class="tall-t">' + title + (sub ? '<small' + (subId ? ' id="' + subId + '"' : '') + '>' + sub + '</small>' : '') + '</span></button>';
 function callout(title, body, btn, act, link, linkAct){
   return '<div class="callout"><strong>' + title + '</strong><p>' + body + '</p><button class="btn small" data-act="' + act + '">' + btn + '</button>' + (link ? '<button class="link" data-act="' + linkAct + '">' + link + '</button>' : '') + '</div>';
 }
@@ -1687,10 +1754,10 @@ function vToday(){
   let h = '';
   if (crashText) h += callout('The app closed unexpectedly last time', 'Copy the error report so the problem can be found and fixed.', 'Copy report', 'copycrash', 'Dismiss', 'nocrash');
   if (core.x.demo) h += callout('You are looking at made-up data', 'None of this is yours. Tap around to see how the app works. When you have seen enough, start with your own.', 'Start with my own', 'demoend');
-  if (NV && core.auto.on && !core.auto.asked && !nvInfo().sms && !core.x.demo) h += callout('Log spends automatically', SMS_WHY, 'Agree and turn on', 'autoask', 'Not now', 'autolater');
-  const asks = nfCallout() + qrCallout() + linkCallout();
+  const setup = linkCard();
+  if (!setup && NV && core.auto.on && !core.auto.asked && !nvInfo().sms && !core.x.demo) h += callout('Log spends automatically', SMS_WHY, 'Agree and turn on', 'autoask', 'Not now', 'autolater');
+  const asks = setup ? setup + qrCallout() : nfCallout() + qrCallout() + linkCallout();
   h += asks || (crashText || core.x.demo ? '' : careCallout());
-  h += simpleHome();
   let need = alertsHtml() + heldHtml() + creditsHtml();
   if (NV && inrWaits() && ((core.auto.on && nvInfo().sms) || core.nf.on) && !core.x.demo) need += callout('Rupee bank messages are waiting for a rate', 'Bank messages are read in rupees. Say what a rupee comes to in your currency, and each rupee payment is logged at that rate.', 'Give the rate', 'inrrate');
   const due = oweOpen().filter(o => o.by && o.by <= iso(addDays(today(), 3))).sort((a, b) => a.by < b.by ? -1 : 1)[0];
@@ -1710,8 +1777,8 @@ function vToday(){
     if (ck) logged7++;
     dots += '<span class="dot ' + (ck ? (b && b.total > limitFor(di) ? 'over' : 'ok') : 'none') + '"></span>';
   }
-  h += '<div class="streak"><span>' + (st ? '<b>' + st + '-day streak</b>' + (checked(ti) ? '' : ', log today to keep it') : 'No streak yet. Log today to start one.') + '</span>' +
-    '<span class="dots" role="img" aria-label="Logged on ' + logged7 + ' of the last 7 days">' + dots + '</span></div>' + chLine();
+  h += '<div class="streak"><span class="streak-say"><span>' + (st ? '<b>' + st + '-day streak</b>' + (checked(ti) ? '' : ', log today to keep it') : 'No streak yet. Log today to start one.') + '</span> ' +
+    '<span class="dots" role="img" aria-label="Logged on ' + logged7 + ' of the last 7 days">' + dots + '</span></span>' + simpleHome() + '</div>' + chLine();
 
   h += '<p class="hero' + (left < 0 ? ' is-over' : '') + '"><span class="hero-num' + (heroLen > 6 ? ' long' : heroLen > 4 ? ' mid' : '') + '">' + (curSign().length > 1 ? '<small class="hero-code">' + CUR().s + '</small>' + heroTxt.slice(CUR().s.length) : heroTxt) + '</span> <span class="hero-tail">' + (left < 0 ? 'over today' : 'left today') + '</span></p>';
   h += '<div class="note" role="img" aria-label="' + rs(day.total) + ' spent of ' + rs(limit) + ' today">' +
@@ -1719,8 +1786,8 @@ function vToday(){
     '<div class="note-face" id="note-face" data-cut="' + cut + '" style="--cut:' + cut + '%"><span class="note-denom' + (nf.format(limit).length > 4 ? ' long' : '') + '"><small>' + curSign() + '</small>' + (HIDE ? DOTS : nf.format(limit)) + '<span>a day</span></span><span class="note-seal' + (curSign().length > 1 ? ' code' : '') + '">' + curSign() + '</span></div></div>';
   h += '<p class="sub"><span>' + rs(day.total) + ' spent of ' + rs(limit) + '</span><button class="link" data-act="limit">Change limit</button></p>';
 
-  const goMore = (NV && NV.voice ? '<button type="button" class="mic" data-act="voice" aria-label="Say it"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>' : '') +
-    (qrCan() ? '<button type="button" class="mic" data-act="scanpay" id="q-qr" aria-label="Scan a code to pay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 19.5v.5M19.5 14h.5"/></svg></button>' : '');
+  const goMore = (NV && NV.voice ? '<button type="button" class="mic" data-act="voice" aria-label="Say it"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg><small>Speak</small></button>' : '') +
+    (qrCan() ? '<button type="button" class="mic" data-act="scanpay" id="q-qr" aria-label="Scan a code to pay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 19.5v.5M19.5 14h.5"/></svg><small>Scan</small></button>' : '');
   h += '<div class="quick"><div class="quick-row">' +
     '<label class="' + moneyCls() + '"><span aria-hidden="true">' + curSign() + '</span><input id="q-amt" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="' + (core.cur === 'INR' ? 'Amount in rupees' : 'Amount') + '" value="' + esc(draft.amt) + '">' + calcBtn + '</label>' +
     '<input id="q-note" autocomplete="off" maxlength="80" placeholder="What for, or “chai 20 cash”" aria-label="What was it for. You can also type the amount here, or ask a question" value="' + esc(draft.note) + '"></div>' +
@@ -1831,7 +1898,9 @@ function vMonth(){
   if (owedM > 0) h += '<p class="hint">' + rs(owedM) + ' paid for other people this month is still to come back.</p>';
   h += '<p class="sub" style="margin-top:10px"><span>' + (inc > 0 ? rs(inc) + ' of other income' : 'No other income noted') + '</span><button class="link" data-act="income">' + (inc > 0 ? 'See or add' : 'Add income') + '</button></p>';
   /* the two reports used to be found only at the foot of this long page */
-  h += '<div class="chips wrap short" id="mo-quick"><button type="button" class="chip sc" data-act="report"><svg viewBox="0 0 24 24">' + ICON.bill + '</svg><span>Report for ' + MONL[m] + '</span></button><button type="button" class="chip sc" data-act="range"><svg viewBox="0 0 24 24">' + ICON.bill + '</svg><span>Report for any dates</span></button></div>';
+  const dupN = dupMonth(viewMonth).length;
+  h += '<div class="chips wrap short" id="mo-quick"><button type="button" class="chip sc" data-act="report"><svg viewBox="0 0 24 24">' + ICON.bill + '</svg><span>Report for ' + MONL[m] + '</span></button><button type="button" class="chip sc" data-act="range"><svg viewBox="0 0 24 24">' + ICON.bill + '</svg><span>Report for any dates</span></button>' +
+    (dupN ? '<button type="button" class="chip sc" data-act="dups" id="mo-dups"><svg viewBox="0 0 24 24">' + ICON.dup + '</svg><span>Possible duplicates</span><b data-keep>' + dupN + '</b></button>' : '') + '</div>';
   if (total > 0) h += '<h2>Day by day</h2>' + colChart(dayCols, {label:'What was spent on each day of ' + MONL[m], line:limitFor(viewMonth === curKey ? iso(t) : viewMonth + '-' + pad(n))}) + '<p class="hint">The dashed line is your daily limit. Days over it are in red.</p>';
   h += '<h2>Daily check</h2><p class="muted">' + (logged ? within + ' of ' + logged + ' logged days stayed within the limit.' : 'No days logged this month.') + '</p>';
   h += '<div class="cal">' + ['M','T','W','T','F','S','S'].map(x => '<span class="cal-h" aria-hidden="true">' + x + '</span>').join('') +
@@ -2135,7 +2204,7 @@ function pAuto(){
     sw('nBal', 'Low balance before bills', 'When the account that pays your bills holds less than what’s due in the next 5 days.') +
     sw('nNudge', 'A nudge at 9 at night', 'Only when nothing is logged that day.') + sw('nWeek', 'The week, on Sunday evening', 'The total, the top three places and how it compares with last week.');
   if (NV.setLeftNote) h += '<label class="switch"><span>Keep “left today” on the lock screen<small>' + (info.ll ? 'On. One quiet line that stays in place and can be read without unlocking. With amounts hidden, it shows no figure.' : 'One quiet line that stays in place and can be read without unlocking.') + '</small></span><input type="checkbox" data-ll="1"' + (info.ll ? ' checked' : '') + '></label>';
-  if (NV.addTile) h += '<div class="stack" style="margin-top:14px"><button class="btn quiet tall" data-act="addtile">Add a tile to the pull-down panel<small>It shows what is left today. A tap opens the app ready for a spend.</small></button></div>';
+  if (NV.addTile) h += '<div class="stack" style="margin-top:14px">' + tall('data-act="addtile"', 'tile', 'Add a tile to the pull-down panel', 'It shows what is left today. A tap opens the app ready for a spend.') + '</div>';
   if (info.sms) h += '<div class="stack" style="margin-top:22px"><button class="btn quiet" data-act="scannow">Check messages now</button><button class="btn quiet" data-act="smscheck">See how messages were read</button><button class="btn quiet" data-act="rescan">Read the last 35 days again</button></div>';
   else if (core.nf.on) h += '<div class="stack" style="margin-top:22px"><button class="btn quiet" data-act="smscheck">See what was read from notifications</button></div>';
   h += '<h2 id="set-h-apps">Bank and payment apps</h2><p class="muted" id="nf-intro" style="margin-bottom:10px">Some payments send no SMS. With this on, Uruppika reads the alerts from your bank’s app and from payment apps such as PhonePe, Google Pay and Paytm, and logs what the SMS missed.</p>';
@@ -2146,23 +2215,23 @@ function pAuto(){
     const extra = core.nf.apps.length, less = core.nf.off.length;
     h += '<label class="switch"><span>Bank alerts in Messages, WhatsApp and email<small>' + (core.nf.chat ? 'On. Only a message whose sender is a bank is looked at, and only a debit or credit with your account or card number is kept. This also picks up the chat-style messages some banks send in place of SMS.' : 'Off. Chats, mail and the messages app are not looked at.') + '</small></span><input type="checkbox" data-nfchat="1"' + (core.nf.chat ? ' checked' : '') + '></label>';
     if (core.nf.chat) h += '<p class="hint" id="nf-mailhint" style="margin-top:8px">For alerts by email, your bank needs your email address, and the mail app’s notifications must be on.</p>';
-    if (NV.apps) h += '<div class="stack" style="margin-top:14px"><button class="btn quiet tall" data-act="pickapps">Choose the apps to read<small id="nf-apps">' + (extra || less ? [extra ? extra + (extra === 1 ? ' app' : ' apps') + ' added by you' : '', less ? less + ' switched off' : ''].filter(Boolean).join(', ') : 'Banks’ and payment apps are read already') + '</small></button></div>';
+    if (NV.apps) h += '<div class="stack" style="margin-top:14px">' + tall('data-act="pickapps" id="set-apps"', 'apps', 'Choose the apps to read', extra || less ? [extra ? extra + (extra === 1 ? ' app' : ' apps') + ' added by you' : '', less ? less + ' switched off' : ''].filter(Boolean).join(', ') : 'Banks’ and payment apps are read already', 'nf-apps') + '</div>';
   }
   if (core.cur === 'INR') h += '<label class="switch" style="margin-top:14px"><span>Tell me when money leaves with no message<small>' + (core.x.nogap ? 'Off.' : 'On. When a bank states a balance lower than the payments Uruppika saw can explain, Home asks what the rest was.') + '</small></span><input type="checkbox" data-gap="1"' + (core.x.nogap ? '' : ' checked') + '></label>';
-  h += '<div class="stack" style="margin-top:22px"><button class="btn quiet tall" data-act="linkcheck" id="set-link">Is everything connected?<small>' + linkLine() + '</small></button></div>';
+  h += '<div class="stack" style="margin-top:22px">' + tall('data-act="linkcheck" id="set-link"', 'link', 'Is everything connected?', linkLine()) + '</div>';
   h += '<h2 id="set-h-lock">Privacy</h2><label class="switch"><span>Lock the app<small>' + (info.secure ? 'Asks for your fingerprint or screen lock when you open it, and keeps it out of screenshots.' : 'Set a screen lock on the phone first.') + '</small></span><input type="checkbox" data-lock="1"' + (info.lock ? ' checked' : '') + (info.secure || info.lock ? '' : ' disabled') + '></label>';
   const bk = info.bk || {};
   h += '<h2 id="set-h-backup">Backup and export</h2><p class="muted" style="margin-bottom:6px">Everything is stored only on this phone. Keep a backup, and save one before you uninstall or change phones.</p>';
   h += '<label class="switch"><span>Back up every week<small>' + (bk.on ? 'To ' + esc(bk.dir || 'the folder you chose') + '. ' + (bk.at ? (bk.ok ? 'Last saved ' + fmtDay(new Date(bk.at)) + '.' : 'The last try failed: ' + esc(bk.msg || 'unknown reason')) : 'Not saved yet.') : 'Saves a backup file by itself to a folder you choose, and keeps the newest five.') + '</small></span><input type="checkbox" data-bk="1"' + (bk.on ? ' checked' : '') + '></label>';
   if (bk.on) h += '<p class="hint" style="margin-top:10px">The folder is on this phone, so a lost or broken phone takes the backups with it. Choose a folder that a cloud app syncs, or copy the newest file somewhere else now and then.</p><div class="two" style="margin-top:10px"><button class="btn quiet" data-act="bknow">Back up now</button><button class="btn quiet" data-act="bkpick">Change folder</button></div>';
-  h += '<div class="stack"><button class="btn quiet" data-act="backup">Save a backup file</button>' +
-    (NV.shareFile ? '<button class="btn quiet tall" data-act="bkdrive" id="bk-drive">Back up to Google Drive<small>Hands a backup file to the Drive app, which uploads it. Uruppika itself still cannot go online. To get it back, tap Restore from a backup and pick the file from Drive.</small></button>' +
-      '<button class="btn quiet tall" data-act="bkshare" id="bk-share">Send a backup to another app<small>To your own email, or to any app that takes a file.</small></button>' : '') +
-    '<button class="btn quiet" data-act="restore">Restore from a backup</button><button class="btn quiet" data-act="csv">Export spends as a spreadsheet</button>' +
-    (NV.pickStatement ? '<button class="btn quiet tall" data-act="stmt">Bring in a bank statement<small>An Excel, CSV or PDF file from your bank, for months the messages did not cover.</small></button>' +
-      '<button class="btn quiet tall" data-act="stmt" id="imp-app">Bring in from another money app<small>Its Excel or CSV export, with a date, an amount, a category and a note for each entry.</small></button>' : '') +
-    (NV.exportText ? '<button class="btn quiet tall" data-act="viewer">Save the viewer for a computer<small>One file that opens a backup in a computer’s browser, to read and print. It works offline.</small></button>' : '') +
-    (NV.backupPw ? '<button class="btn quiet tall" data-act="bkpw">' + (info.bkpw ? 'Backup password is on' : 'Put a password on backups') + '<small>' + (info.bkpw ? 'Backup files are written locked. Tap to change or remove it.' : 'Locks every backup file, so it opens only with the password.') + '</small></button>' : '') + '</div>';
+  h += '<div class="stack">' + tall('data-act="backup"', 'save', 'Save a backup file') +
+    (NV.shareFile ? tall('data-act="bkdrive" id="bk-drive"', 'cloud', 'Back up to Google Drive', 'Hands a backup file to the Drive app, which uploads it. Uruppika itself still cannot go online. To get it back, tap Restore from a backup and pick the file from Drive.') +
+      tall('data-act="bkshare" id="bk-share"', 'send', 'Send a backup to another app', 'To your own email, or to any app that takes a file.') : '') +
+    tall('data-act="restore"', 'refund', 'Restore from a backup') + tall('data-act="csv"', 'bill', 'Export spends as a spreadsheet') +
+    (NV.pickStatement ? tall('data-act="stmt"', 'doc', 'Bring in a bank statement', 'An Excel, CSV or PDF file from your bank, for months the messages did not cover.') +
+      tall('data-act="stmt" id="imp-app"', 'inbox', 'Bring in from another money app', 'Its Excel or CSV export, with a date, an amount, a category and a note for each entry.') : '') +
+    (NV.exportText ? tall('data-act="viewer"', 'screen', 'Save the viewer for a computer', 'One file that opens a backup in a computer’s browser, to read and print. It works offline.') : '') +
+    (NV.backupPw ? tall('data-act="bkpw"', 'key', info.bkpw ? 'Backup password is on' : 'Put a password on backups', info.bkpw ? 'Backup files are written locked. Tap to change or remove it.' : 'Locks every backup file, so it opens only with the password.') : '') + '</div>';
   return h;
 }
 function pSplit(){
@@ -2560,6 +2629,7 @@ function toast(msg, undo){
 let SH = null;
 const sheet = $('#sheet');
 function openSheet(title, html, handlers){
+  const again = !sheet.hidden && $('#sheet-title').textContent === title;
   $('#sheet-title').textContent = title;
   $('#sheet-body').innerHTML = html;
   SH = handlers || {};
@@ -2567,11 +2637,12 @@ function openSheet(title, html, handlers){
   sheet.hidden = false;
   requestAnimationFrame(() => sheet.classList.add('open'));
   if (SH.init) SH.init();
+  if (!again) { try { $('.sheet-panel').scrollTop = 0; } catch (e) {} }
   SH._base = sheetSnap(); SH._touched = false; leaveHide();
   const f = $(SH.focus || '#sheet-body input:not([type=checkbox]):not([type=date])');
   if (f && !SH.noFocus) setTimeout(() => { try { const a = document.activeElement; if (f.isConnected && !(a && a.tagName === 'INPUT' && sheet.contains(a))) { f.focus(); f.select(); } } catch (e) {} }, 80);
 }
-function closeSheet(){ sheet.classList.remove('open'); sheet.hidden = true; SH = null; leaveHide(); }
+function closeSheet(){ const after = SH && SH.closed; sheet.classList.remove('open'); sheet.hidden = true; SH = null; leaveHide(); if (after) after(); }
 /* 1.35: closing a sheet with the cross, the dimmed area, Escape or Back asks first when something in it was changed and it has a Save.
    A Cancel button means discard, and closes at once. What the fields hold is compared with what they held when the sheet opened;
    a sheet that keeps its choices elsewhere says so itself with dirty(). */
@@ -2750,15 +2821,18 @@ function splitSheet(){
 /* Shown once, when nothing is stored yet. Closing it keeps the defaults. */
 function welcomeSheet(){
   openSheet('Welcome to Uruppika',
-    (LANG_ML ? langSeg('data-sact="lang"') : '') + '<p style="margin-bottom:16px">Give yourself a daily spending limit and log what you spend. Uruppika shows what’s left for today and keeps your bills, cards and savings goals in one place. ' +
+    (LANG_ML ? langSeg('data-sact="lang"') : '') +
+    '<div class="tzrow"><span id="w-tzl">Text size</span><div class="seg3" id="w-tz" role="group" aria-labelledby="w-tzl">' + ['Normal', 'Large', 'Larger'].map((n, i) => '<button type="button" data-sact="tz" data-v="' + i + '" aria-label="' + n + '" aria-pressed="' + ((core.tz || 0) === i) + '" style="font-size:' + [15, 19, 23][i] + 'px">A</button>').join('') + '</div></div>' +
+    '<p style="margin-bottom:16px">Give yourself a daily spending limit and log what you spend. Uruppika shows what’s left for today and keeps your bills, cards and savings goals in one place. ' +
       (NV ? 'Nothing leaves this phone: the app has no internet access.' : 'Everything is saved on this device only.') + '</p>' +
     '<div class="field"><label id="w-cl">Currency</label><div class="chips wrap" id="w-cur" role="group" aria-labelledby="w-cl">' + CUR_IDS.map(c => curChip(c, core.cur === c, 'data-sact="cur"')).join('') + '</div></div>' +
     moneyField('Daily spending limit', 'w-daily', core.daily, 'For food, travel and other everyday spending. Bills and savings are counted apart. You can change it any time.') +
     textField('Payday, day of the month', 'w-pay', '', '1', 'numeric', 'The day your salary usually arrives. Leave it empty if it varies.') +
-    '<div class="field"><label id="w-sl">How much to show</label><div class="chips wrap" id="w-show" role="group" aria-labelledby="w-sl"><button type="button" class="chip" data-sact="show" data-v="0" aria-pressed="true">Everything</button><button type="button" class="chip" data-sact="show" data-v="1" aria-pressed="false">The basics</button></div><p class="hint">Everything shows cards, accounts, salary planning and the tools too. The basics are Home, Spends and Bills. You can switch any time in Settings.</p></div>' +
+    '<div class="field"><label id="w-sl">How much to show</label><div class="chips wrap" id="w-show" role="group" aria-labelledby="w-sl"><button type="button" class="chip" data-sact="show" data-v="0" aria-pressed="true">Everything</button><button type="button" class="chip" data-sact="show" data-v="1" aria-pressed="false">The basics</button></div><p class="hint">Everything shows cards, accounts, salary planning and the tools too. The basics are Home, Spends and Bills. You can switch any time on Home.</p></div>' +
     '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save">Start</button><button class="btn quiet" data-sact="demo" style="margin-top:10px">Look around with made-up data first</button>' + sigHtml('end'), {
     noFocus: true,
     show(el){ document.querySelectorAll('#w-show .chip').forEach(b => b.setAttribute('aria-pressed', String(b === el))); },
+    tz(el){ core.tz = clamp(parseInt(el.dataset.v, 10) || 0, 0, 2); touchCore(); applyZoom(); document.querySelectorAll('#w-tz button').forEach(b => b.setAttribute('aria-pressed', String(b === el))); },
     demo(){ demoStart(); },
     cur(el){
       const inp = $('#w-daily'), same = inp.value === String(core.daily), box = inp.parentNode;
@@ -2775,7 +2849,8 @@ function welcomeSheet(){
       if (raw && !(pd >= 1 && pd <= 31)) return fail('Payday must be a day between 1 and 31, or empty.');
       core.daily = v; if (raw) core.payday = pd;
       core.x.simple = $('#w-show [data-v="1"]').getAttribute('aria-pressed') === 'true' ? 1 : 0;
-      touchCore(); closeSheet(); render(); toast('You’re set: ' + rs(v) + ' a day. Log your first spend here.');
+      touchCore(); closeSheet(); render();
+      if (NV && linkBad()) { linkFirst = true; linkSheet(); } else toast('You’re set: ' + rs(v) + ' a day. Log your first spend here.');
     }
   });
 }
@@ -3893,8 +3968,9 @@ function firstScan(){
   const pick = from => {
     const r = batch(() => { const x = ingest(raw.msgs.filter(m => m.ts >= from || m.type === 'stmt' || m.type === 'cardpay')); core.smsTs = Math.max(raw.max || 0, Date.now() - 1000); core.auto.asked = 1; touchCore(); return x; });
     closeSheet(); render();
-    toast(scanSummary(r) || 'Auto-log is on. New bank SMS will be logged.');
-    const info = nvInfo(); if (info.sdk >= 33 && !info.notif) { try { NV.askNotif(); } catch (e) {} }
+    const back = linkReturn(), said = scanSummary(r) || 'Auto-log is on. New bank SMS will be logged.';
+    toast(said);
+    const info = nvInfo(); if (!back && info.sdk >= 33 && !info.notif) { try { NV.askNotif(); } catch (e) {} }   // from the list, reminders have a row of their own
   };
   const opt = (act, label, sub) => '<button class="btn quiet tall" data-sact="' + act + '">' + label + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
   openSheet('How far back?', '<p style="margin-bottom:14px">' + (pays.length ? 'Your messages from the last 35 days hold ' + pays.length + ' bank payments.' : 'No bank payments turned up in your messages from the last 35 days.') + ' Choose where the log should start.</p>' +
@@ -5816,7 +5892,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.38';
+const VER = '1.39';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -5921,11 +5997,10 @@ function acall(title, body, btn, act, id, link, linkAct, more, moreAct){
    app or mail, a payment app), which the app was not sure enough of to join by itself. Home asks, and one tap joins them. Two entries from the
    same place are two payments, and so are two that each already have their second telling. */
 const srcOf = i => i.nt ? 'n' : i.sr === 'a' ? 'a' : 's';
-function dupPairs(){
-  const t = today(), list = [], gone = new Set(core.seen), out = [];
-  for (let n = 0; n < 3; n++) itemsOn(iso(addDays(t, -n))).forEach(x => { if (x.s && !x.o && x.x !== 'atm' && x.g !== 'atm') list.push(x); });
+function dupFind(list, max){
+  const gone = new Set(core.seen), out = [];
   list.sort((x, y) => x.t - y.t);
-  for (let i = 0; i < list.length && out.length < 2; i++) for (let j = i + 1; j < list.length; j++) {
+  for (let i = 0; i < list.length && out.length < max; i++) for (let j = i + 1; j < list.length; j++) {
     const a = list[i], b = list[j], sa = srcOf(a), sb = srcOf(b);
     if (b.t - a.t > 3 * 3600000) break;
     if (Math.abs(a.a - b.a) >= 0.005 || sa === sb || (a.i && b.i && !sameEnd(a.i, b.i))) continue;
@@ -5937,11 +6012,52 @@ function dupPairs(){
   }
   return out;
 }
-const SRC_SAY = {s:'a bank SMS', a:'a bank’s app or email', n:'a payment app'};
+const dupOk = x => x.s && !x.o && x.x !== 'atm' && x.g !== 'atm';
+function dupPairs(){
+  const t = today(), list = [];
+  for (let n = 0; n < 3; n++) itemsOn(iso(addDays(t, -n))).forEach(x => { if (dupOk(x)) list.push(x); });
+  return dupFind(list, 2);
+}
+/* 1.39: the same look over a whole month, for the list under Spends. */
+function dupMonth(mk){ const mo = months[mk]; return mo ? dupFind(mo.items.filter(dupOk), 40) : []; }
+// the earlier entry stays and takes what the later one knew; the later goes to the bin, and its messages are not read in again
+function dupKeep(p){
+  const keep = p.a, was = clone(keep); let gone = null;
+  batch(() => {
+    gone = removeSpend(p.b.id); if (!gone) return;
+    if (!keep.w && gone.w) { keep.w = gone.w; if (!keep.n) keep.n = gone.w; if (keep.c === 'other') keep.c = guessCat(gone.w); }
+    if (!keep.i && gone.i) keep.i = gone.i;
+    if (!keep.f && gone.f) keep.f = gone.f;
+    if (keep.h && !gone.h) delete keep.h;   // one of the two had already been sorted
+    touchMonth(keep.d.slice(0, 7)); toTrash(gone);
+    if (gone.z) { core.smsSkip.push(gone.z); core.smsSkip = core.smsSkip.slice(-400); touchCore(); }
+  });
+  return gone ? {keep, was, gone} : null;
+}
+function dupUndo(r){ batch(() => { undoTrash(r.gone); const f = findSpend(r.keep.id); if (f) { months[f.k].items[f.i] = r.was; touchMonth(f.k); } }); }
+const SRC_FROM = {s:'From a bank SMS', a:'From a bank’s app or email', n:'From a payment app'};
+function dupSheet(mk){
+  const ps = dupMonth(mk), p2 = mk.split('-').map(Number);
+  // the day and the time are separate pieces, so the day is put into the language of the screens by itself
+  const line = x => { const w = whenOf(x.t), cut = w.lastIndexOf(', '); return '<span class="row-meta"><span>' + w.slice(0, cut) + '</span>, <span data-keep>' + w.slice(cut + 2) + '</span> <span>' + SRC_FROM[srcOf(x)] + '</span></span>'; };
+  openSheet('Possible duplicates', '<p id="dup-say" style="margin:0 0 4px">' + (ps.length ? 'Each pair is the same amount, read from two places within three hours. If a pair was one payment, keep one.' : 'Nothing in ' + MONL[p2[1] - 1] + ' looks logged twice.') + '</p>' +
+    '<div id="dup-list">' + ps.map(p => '<div class="dup" data-id="' + esc(p.id) + '"><span class="row-title"><span>' + rs(p.a.a) + '</span>' + (p.a.w || p.b.w ? ' <span data-keep>' + esc(p.a.w || p.b.w) + '</span>' : '') + '</span>' + line(p.a) + line(p.b) +
+      '<div class="two"><button class="btn small" data-sact="one" data-id="' + esc(p.id) + '">Keep one</button><button class="btn small quiet" data-sact="two" data-id="' + esc(p.id) + '">They are two</button></div></div>').join('') + '</div>' +
+    '<button class="btn quiet" data-close style="margin-top:16px">Done</button>', {
+    noFocus:true,
+    one(el){
+      const p = dupMonth(mk).find(x => x.id === el.dataset.id), r = p ? dupKeep(p) : null;
+      render(); dupSheet(mk);
+      if (r) toast('Kept one of the two.', () => { dupUndo(r); render(); if (!sheet.hidden && $('#dup-list')) dupSheet(mk); });
+    },
+    two(el){ core.seen.push(el.dataset.id); core.seen = core.seen.slice(-80); touchCore(); render(); dupSheet(mk); }
+  });
+}
 function alertsHtml(){
   const out = [], gone = new Set(core.seen), now = Date.now(), young = (x, days) => now - x.ts < days * 86400000;
-  dupPairs().forEach(p => out.push(acall(rs(p.a.a) + (p.a.w || p.b.w ? ' to ' + esc(p.a.w || p.b.w) : '') + ' may be logged twice',
-    'The same amount was read twice within three hours, from two places. If that was one payment, keep one.', 'Keep one', 'dupone', p.id, 'They are two', 'seenit')));
+  const dps = dupPairs(), dall = dps.length && dupMonth(iso(today()).slice(0, 7)).length > dps.length;
+  dps.forEach(p => out.push(acall(rs(p.a.a) + (p.a.w || p.b.w ? ' to ' + esc(p.a.w || p.b.w) : '') + ' may be logged twice',
+    'The same amount was read twice within three hours, from two places. If that was one payment, keep one.', 'Keep one', 'dupone', p.id, 'They are two', 'seenit', dall ? 'See all' : '', 'dups')));
   const acn = i => i && core.accts[i] ? acctName(i) : i ? 'The account ending ' + i : 'Your account', acm = i => i && core.accts[i] ? acctName(i) : i ? 'the account ending ' + i : 'your account';
   core.al.filter(x => x.t === 'bounce' && young(x, 14)).slice(-2).forEach(x => out.push(acall(rs(x.a) + (x.n ? ' to ' + esc(x.n) : '') + ' did not go through',
     esc(acn(x.i)) + ' did not have enough, or the bank turned it down, on ' + fmtDay(new Date(x.ts)) + '. It may be tried again, and the bank may charge for it.', 'OK', 'aldrop', x.id, 'See what’s due', 'algobills')));
@@ -5983,7 +6099,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, (NV && NV.shareFile ? 'A backup can now go straight to Google Drive, and Ask answers more questions in Hindi and Tamil.' : 'Ask answers more questions in Hindi and Tamil.'), 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, NV ? 'Home is tidier, and one card shows what still needs connecting.' : 'Home is tidier, and the wide buttons show what they are for.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -6408,11 +6524,17 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    (NV ? li('Is everything connected, on Home', 'A card on Home lists what the phone must allow, with a tick beside each one that is on. A new install opens the same list after the first screen.') : '') +
+    li('Basics or Everything, in one line', 'The switch now sits beside your streak and takes no room of its own. Its word says which layout you are in.') +
+    (NV ? li('Possible duplicates for the month', 'Under Spends, a list of entries that may be one payment logged twice, each with Keep one or They are two.') : '') +
+    li('Buttons that look like buttons', 'The wide buttons in Settings now carry a picture and an arrow, and small buttons take a tap a little outside their edge.') +
+    li('Text size on the first screen', 'Normal, Large or Larger can be chosen before anything else. It is in Settings, under General, too.') + '</ul>' +
+    (seen >= verNum('1.38') ? '' : '<h3 class="wn-h">Also new in 1.38</h3><ul class="checklist" id="wn-38" style="margin-bottom:16px">' +
     (NV && NV.shareFile ? li('Back up to Google Drive', 'In Settings, and in the monthly reminder: the backup file is handed to the Drive app, which uploads it. Uruppika still has no internet access.') : '') +
     (LANG_LIST.length > 2 ? li('More answers in Hindi and Tamil', 'Ask now answers nearly every kind of question in Hindi and Tamil: balances, cards, biggest spends, averages and more.') : '') +
     (LANG_ML ? li('Its own letters for each language', 'Malayalam, Hindi and Tamil are now drawn in the app’s own typeface, loaded only when that language is on the screen.') : '') +
     (NV && NV.pickStatement && core.cur === 'INR' ? li('The statement, from the notice', 'When Home says money left with no message, Check the statement opens the file picker for it.') : '') +
-    (NV ? li('One payment, counted once', 'A payment told by both an SMS and an app alert is matched over a longer time, and when the app is unsure Home asks whether two entries are one.') : '') + '</ul>' +
+    (NV ? li('One payment, counted once', 'A payment told by both an SMS and an app alert is matched over a longer time, and when the app is unsure Home asks whether two entries are one.') : '') + '</ul>') +
     (seen >= verNum('1.37') ? '' : '<h3 class="wn-h">Also new in 1.37</h3><ul class="checklist" id="wn-37" style="margin-bottom:16px">' +
     li('Opens faster', LANG_ML ? 'The app opens quicker, and screens in Malayalam, Hindi and Tamil draw faster.' : 'The app opens quicker.') +
     (NV && NV.pickStatement && core.cur === 'INR' ? li('A statement check each month', 'In the first days of a month, Home offers to check last month against your bank statement, for payments that sent no message.') : '') +
@@ -6828,7 +6950,7 @@ function normX(x){
     inv, pledges, veh, cb, mand, score, sal, wish, ch, rev, rent, lost, biz, wishOff:pos(o.wishOff), demo:o.demo ? 1 : 0, upi, paying:pg, docs, fam, me:txt(o.me, 30), kinds, home, subs, rep, owe, sh, nw, ef, ren, roll:o.roll ? 1 : 0, simple:o.simple ? 1 : 0, calc, pb, don, kseb, shop,
     pins:Array.isArray(o.pins) ? o.pins.filter((a, i, all) => typeof a === 'string' && /^[a-z]{2,14}(:[a-z]{2,10})?$/.test(a) && all.indexOf(a) === i).slice(0, 8) : null, nomade:o.nomade ? 1 : 0,
     smsAt:pos(o.smsAt), nogap:o.nogap ? 1 : 0, gapFrom:pos(o.gapFrom), battSeen:pos(o.battSeen), qrp,
-    stmtFor:/^\d{4}-\d{2}$/.test(String(o.stmtFor || '')) ? String(o.stmtFor) : '', bkOut:pos(o.bkOut), bkAsk:pos(o.bkAsk) || Date.now()};
+    stmtFor:/^\d{4}-\d{2}$/.test(String(o.stmtFor || '')) ? String(o.stmtFor) : '', bkOut:pos(o.bkOut), bkAsk:pos(o.bkAsk) || Date.now(), linkAt:pos(o.linkAt), linkNo:Math.min(9, Math.floor(pos(o.linkNo)))};
 }
 const monYear = d => MON[d.getMonth()] + ' ' + d.getFullYear();
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
@@ -9339,7 +9461,7 @@ function smsSheet(){
   openSheet('Log spends from SMS', '<p id="sms-why" style="margin-bottom:16px">' + SMS_WHY + '</p><div class="two"><button class="btn quiet" data-sact="no">Not now</button><button class="btn" data-sact="yes">Agree and allow</button></div>', {
     noFocus: true,
     yes(){ closeSheet(); try { NV.askSms(); } catch (e) {} },
-    no(){ core.auto.on = 0; touchCore(); closeSheet(); render(); }
+    no(){ core.auto.on = 0; touchCore(); closeSheet(); render(); linkReturn(); }
   });
 }
 /* The privacy policy, in short, inside the app. The full text is a page on the website, opened in the browser. */
@@ -9401,10 +9523,11 @@ function simpleSet(on, quiet){
   core.x.simple = on ? 1 : 0; touchCore();
   if (on && (prevTab === 'cards' || prevTab === 'plan')) prevTab = 'home';   // Back from Settings must not lead straight out of the basics
   if (on && (cur === 'cards' || cur === 'plan')) go('home'); else render();
-  if (!quiet) toast(on ? 'Showing the basics: Home, Spends and Bills.' : 'Showing everything now.');
+  if (!quiet) toast(on ? 'Showing the basics: Home, Spends and Bills.' : 'Showing everything: cards, accounts, planning and tools too.');
 }
 /* 1.35: the same choice as a switch at the top of Home, there in both layouts, so nobody has to find it in Settings. */
-const simpleHome = () => '<label class="switch home-all" id="home-all"><span>Show everything<small>' + (simpleOn() ? 'Only Home, Spends and Bills are shown.' : 'Cards, accounts, planning and tools are shown too.') + '</small></span><input type="checkbox" data-homeall="1"' + (simpleOn() ? '' : ' checked') + '></label>';
+/* 1.39: one word and the switch, in the streak's line. The word is the layout in use; flipping it says in a toast what changed. */
+const simpleHome = () => '<label class="switch home-all" id="home-all"><span>' + (simpleOn() ? 'Basics' : 'Everything') + '</span><input type="checkbox" role="switch" data-homeall="1" aria-label="Show everything"' + (simpleOn() ? '' : ' checked') + '></label>';
 
 /* A month on one picture, with shares and counts and no amounts, for a status or a story. Drawn on a canvas so it can go out as an image. */
 const cardTr = s => { try { return (LANG && mlText(s)) || s; } catch (e) { return s; } };
@@ -10204,26 +10327,44 @@ function linkRows(){
   const info = nvInfo(), seen = String(info.seen || '').split('|').map(v => +v || 0), rows = [];
   const last = ts => ts > 0 ? ' Last one read ' + whenOf(ts) + '.' : '';
   const smsOn = !!(core.auto.on && info.sms), nfOn = !!(core.nf.on && info.nl), mailOn = nfOn && !!core.nf.chat;
-  rows.push({k:'sms', t:'Bank SMS', ok:smsOn, s:smsOn ? 'On.' + last(core.x.smsAt || 0) : core.auto.on ? 'Switched on, but Android has not given SMS access.' : 'Off. Nothing is logged from bank SMS.', b:smsOn ? '' : 'Turn on', a:'lksms'});
+  rows.push({k:'sms', t:'Bank SMS', ok:smsOn, s:smsOn ? 'On.' + last(core.x.smsAt || 0) : core.auto.on && core.auto.asked ? 'Switched on, but Android has not given SMS access.' : 'Off. Nothing is logged from bank SMS.', b:smsOn ? '' : 'Turn on', a:'lksms'});
   rows.push({k:'nf', t:'Bank and payment app alerts', ok:nfOn, s:nfOn ? 'On.' + last(Math.max(seen[0] || 0, seen[1] || 0)) : core.nf.on ? 'Switched on, but Android has not allowed it yet.' : 'Off. A payment that sends no SMS is not logged.', b:nfOn ? '' : core.nf.on ? 'Open the list' : 'Set it up', a:'lknf'});
-  rows.push({k:'mail', t:'Bank emails and chats', ok:mailOn, s:mailOn ? 'On.' + last(seen[2] || 0) + ' Your bank needs your email address, and the mail app’s notifications must be on.' : nfOn ? 'Off. A bank’s email or WhatsApp alert is not read.' : 'Needs app alerts first.', b:mailOn || !nfOn ? '' : 'Turn on', a:'lkmail', dep:!nfOn});
+  rows.push({k:'mail', t:'Bank emails and chats', ok:mailOn, s:mailOn ? 'On.' + last(seen[2] || 0) + ' Your bank needs your email address, and the mail app’s notifications must be on.' : nfOn ? 'Off. A bank’s email or WhatsApp alert is not read.' : 'Needs app alerts first.', b:mailOn || !nfOn ? '' : 'Turn on', a:'lkmail', dep:!nfOn, opt:true});
   if (nfOn && info.batt !== undefined) rows.push({k:'batt', t:'Battery', ok:!!info.batt, s:info.batt ? 'Android lets Uruppika keep reading alerts in the background.' : 'Android may stop Uruppika to save battery, and alerts are then missed. In the app’s settings, set battery use to Unrestricted, and allow Autostart if your phone has it.', b:info.batt ? '' : 'Open app settings', a:'lkbatt'});
   rows.push({k:'rem', t:'Reminders', ok:!!info.notif, s:info.notif ? 'Uruppika can remind you of bills and tell you when a spend is logged.' : 'Android’s notifications are off for Uruppika, so no reminder can show.', b:info.notif ? '' : 'Allow', a:'lkrem'});
   return rows;
 }
-const linkBad = () => linkRows().filter(r => !r.ok && !r.dep).length;   // a row that only waits on another is not counted twice
+const linkBad = () => linkRows().filter(r => !r.ok && !r.dep && !r.opt).length;   // a row that only waits on another is not counted twice, and bank emails are a choice
+/* 1.39: the same list is where a new user starts. It opens after the welcome screen, and Home keeps a card for it until each thing is on
+   or the card has been put off three times. Something started from the list comes back to the list when Android has answered. */
+let linkBack = 0, linkFirst = false;
+const linkFrom = () => { linkBack = Date.now(); };
+function linkReturn(){ const ok = !!NV && Date.now() - linkBack < 240000; linkBack = 0; if (ok) linkSheet(); return ok; }
+const LINK_WAIT = 3 * 86400000;
+function linkCard(){
+  if (!NV || core.x.demo) return '';
+  const rows = linkRows().filter(r => !r.opt && !r.dep);
+  if (rows.every(r => r.ok) || (core.x.linkNo || 0) >= 3 || Date.now() - (core.x.linkAt || 0) < LINK_WAIT) return '';
+  return '<div class="callout setup" id="setup"><strong>Is everything connected?</strong><p>Turn these on and Uruppika logs your spends by itself.</p>' +
+    '<ul class="setup-l">' + rows.map(r => '<li data-k="' + r.k + '" data-ok="' + (r.ok ? 1 : 0) + '">' + tk(r.ok) + '<span>' + r.t + '</span></li>').join('') + '</ul>' +
+    '<button class="btn small" data-act="linkcheck">' + (rows.some(r => r.ok) ? 'Finish connecting' : 'Connect now') + '</button><button class="link" data-act="linklater">Later</button></div>';
+}
 const linkLine = () => { const n = NV ? linkBad() : 0; return !NV ? 'Works in the app on your phone.' : n === 0 ? 'Everything is connected.' : n === 1 ? 'One thing needs a look.' : n + ' things need a look.'; };
 function linkSheet(){
   if (!NV) return toast('This works in the app on your phone.');
-  const rows = linkRows();
-  openSheet('Is everything connected?', '<p id="lk-sum" style="margin:0 0 6px">' + linkLine() + '</p>' +
-    '<ul class="list" id="lk-list">' + rows.map(r => '<li><div class="row lk" data-k="' + r.k + '" data-ok="' + (r.ok ? 1 : 0) + '"><span class="lk-dot' + (r.ok ? ' ok' : '') + '" aria-hidden="true"></span>' +
+  const rows = linkRows(), need = rows.filter(r => !r.opt && !r.dep), left = need.filter(r => !r.ok).length;
+  openSheet('Is everything connected?', (linkFirst ? '<p id="lk-first" style="margin:0 0 12px">Turn these on and Uruppika logs your spends by itself. You can leave any of them for later and log by hand.</p>' : '') +
+    '<div class="lk-bar" aria-hidden="true">' + need.map(r => '<span' + (r.ok ? ' class="ok"' : '') + '></span>').join('') + '</div>' +
+    (linkFirst ? '' : '<p id="lk-sum" style="margin:0 0 6px">' + linkLine() + '</p>') +
+    '<ul class="list" id="lk-list">' + rows.map(r => '<li><div class="row lk" data-k="' + r.k + '" data-ok="' + (r.ok ? 1 : 0) + '">' + tk(r.ok, r.opt || r.dep ? 'opt' : '') +
       '<span class="row-main"><span class="row-title">' + r.t + '</span><span class="row-meta">' + r.s + '</span>' + (r.b ? '<button class="btn small" data-sact="' + r.a + '">' + r.b + '</button>' : '') + '</span>' +
       (r.ok ? '<span class="lk-ok">OK</span>' : '') + '</div></li>').join('') + '</ul>' +
-    '<p class="hint" style="margin:14px 0 16px">All of this is read on the phone. Nothing is sent anywhere.</p><button class="btn quiet" data-close>Done</button>', {
+    '<p class="hint" style="margin:14px 0 16px">All of this is read on the phone. Nothing is sent anywhere.</p><button class="btn quiet" data-close id="lk-done">' + (linkFirst && left ? 'I’ll do the rest later' : 'Done') + '</button>', {
     noFocus:true,
-    lksms(){ closeSheet(); A.autoask(); },
-    lknf(){ if (core.nf.on) A.nlopen(); else nfSheet(); },
+    closed(){ if (!linkFirst) return; linkFirst = false; toast('You’re set: ' + rs(core.daily) + ' a day. Log your first spend here.'); },
+    // SMS: what will be read is said first, and Android is asked only after Agree
+    lksms(){ linkFrom(); if (!nvInfo().sms) { core.auto.on = 1; touchCore(); return smsSheet(); } A.autoask(); if (!sheet.hidden && $('#lk-list')) linkSheet(); },
+    lknf(){ linkFrom(); if (core.nf.on) A.nlopen(); else nfSheet(); },
     lkmail(){ core.nf.chat = 1; touchCore(); render(); linkSheet(); toast('Bank emails and chats are read now.'); },
     lkbatt(){ core.x.battSeen = Date.now(); touchCore(); try { NV.openSettings(); } catch (e) {} },
     lkrem(){ try { NV.askNotif(); } catch (e) {} }
@@ -10893,21 +11034,12 @@ const A = {
   },
   seenit(el){ core.seen.push(el.dataset.id); core.seen = core.seen.slice(-80); touchCore(); render(); },
   dupone(el){
-    // the earlier entry stays and takes what the later one knew; the later goes to the bin, and its messages are not read in again
     const p = dupPairs().find(x => x.id === el.dataset.id); if (!p) return render();
-    const keep = p.a, was = clone(keep); let gone = null;
-    batch(() => {
-      gone = removeSpend(p.b.id); if (!gone) return;
-      if (!keep.w && gone.w) { keep.w = gone.w; if (!keep.n) keep.n = gone.w; if (keep.c === 'other') keep.c = guessCat(gone.w); }
-      if (!keep.i && gone.i) keep.i = gone.i;
-      if (!keep.f && gone.f) keep.f = gone.f;
-      if (keep.h && !gone.h) delete keep.h;   // one of the two had already been sorted
-      touchMonth(keep.d.slice(0, 7)); toTrash(gone);
-      if (gone.z) { core.smsSkip.push(gone.z); core.smsSkip = core.smsSkip.slice(-400); touchCore(); }
-    });
+    const r = dupKeep(p);
     render();
-    if (gone) toast('Kept one of the two.', () => { batch(() => { undoTrash(gone); const f = findSpend(keep.id); if (f) { months[f.k].items[f.i] = was; touchMonth(f.k); } }); render(); });
+    if (r) toast('Kept one of the two.', () => { dupUndo(r); render(); });
   },
+  dups(){ dupSheet(cur === 'spends' ? viewMonth : iso(today()).slice(0, 7)); },
   newcat(){ catSheet(null, nid => { if (nid) { draft.cat = nid; draft.manual = true; } render(); }); },
   cash(){ cashSheet(); }, acct(el){ acctSheet(el.dataset.id); }, owed(){ owedSheet(); },
   gobills(){ go('bills'); },
@@ -11028,6 +11160,7 @@ Object.assign(A, {
     if (save) SH.save = function(){ save.apply(this, arguments); if (sheet.hidden) { alertDrop(x.id); render(); } };
   },
   linkcheck(){ linkSheet(); },
+  linklater(){ core.x.linkAt = Date.now(); core.x.linkNo = (core.x.linkNo || 0) + 1; core.auto.asked = 1; core.nf.asked = 1; touchCore(); render(); toast('It is in Settings, under Bank and payment apps.'); },
   battlater(){ core.x.battSeen = Date.now(); touchCore(); render(); },
   scanpay(){ scanSheet(); },
   qryes(){ qrSettle(true); }, qrno(){ qrSettle(false); },
@@ -11136,14 +11269,15 @@ window.addEventListener('resize', () => {
 /* ---------- start ---------- */
 if (NV) {
   window.TP = {
-    onResume(){ render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); if (nfWait) { nfWait = false; if (core.nf.on && nvInfo().nl) toast('Reading bank and payment app alerts is on.'); } autoScan(false); takeAction(); },
+    onResume(){ const waited = nfWait; render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); if (nfWait) { nfWait = false; if (core.nf.on && nvInfo().nl) toast('Reading bank and payment app alerts is on.'); } autoScan(false); takeAction(); if (waited && sheet.hidden) linkReturn(); },
     onAction(){ takeAction(); },
     onBackup(ok, msg){ render(); if (ok) toast(msg ? 'Backup saved.' : 'The backup is up to date.'); else if (msg) toast(msg); },
     onBack(){ if (!sheet.hidden) { if (leaveOpen()) leaveHide(); else leaveAsk(); return true; } if (deep()) { goUp(); return true; } if (cur === 'settings') { go(prevTab); return true; } if (cur !== 'home') { go('home'); return true; } return false; },
     onPerm(kind, ok, rationale){
       if (kind !== 'sms') { render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); return; }
       core.auto.asked = 1; touchCore();
-      if (ok) { render(); autoScan(true); } else { render(); if (!rationale) permBlockedSheet(); else toast('SMS access wasn’t allowed. You can turn it on in Settings.'); }
+      if (ok) { render(); if (core.smsTs) linkReturn(); autoScan(true); }   // a first reading asks how far back, and leads back to the list itself
+      else { render(); if (!rationale) { linkBack = 0; permBlockedSheet(); } else if (!linkReturn()) toast('SMS access wasn’t allowed. You can turn it on in Settings.'); }
     },
     onTheme(t){ document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light'; },
     onExport(ok, picked){
