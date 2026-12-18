@@ -478,6 +478,13 @@ html[lang="ml"] .again::before{content:"വീണ്ടും"}
 .switch{font-size:16px}
 .switch small{font-size:13.5px;line-height:1.35;margin-top:1px}
 .home-all{padding:2px 0 12px;margin:0 0 14px}
+.lk{align-items:flex-start}
+.lk .row-meta{display:block;margin-top:2px}
+.lk .btn.small{align-self:flex-start;margin-top:10px}
+.lk-dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:5px;background:var(--note);box-shadow:0 0 0 3px color-mix(in srgb, var(--note) 25%, transparent)}
+.lk-dot.ok{background:var(--save);box-shadow:0 0 0 3px color-mix(in srgb, var(--save) 22%, transparent)}
+.lk-ok{flex:none;font-size:14px;font-weight:600;color:var(--save);padding-top:2px}
+.go-row.three{grid-template-columns:1fr 54px 54px}
 .tabs a{gap:2px;padding:7px 0 6px;font-size:11.5px}
 .tabs a[aria-current="page"]{box-shadow:none}
 .ti{width:54px;height:28px;border-radius:14px;display:grid;place-items:center}
@@ -834,7 +841,7 @@ function normCore(c){
   o.updatedAt = +o.updatedAt || 0;
   const isoOk = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
   o.up = (Array.isArray(o.up) ? o.up : []).filter(u => u && u.id && +u.a > 0 && +u.ts > 0).map(u => ({id:String(u.id), a:+u.a, d:isoOk(u.d) ? u.d : '', n:String(u.n || '').slice(0, 40), i:String(u.i || '').slice(0, 8), ts:+u.ts})).slice(-12);
-  o.al = (Array.isArray(o.al) ? o.al : []).filter(x => x && x.id && x.t && +x.ts > 0).map(x => ({id:String(x.id), t:String(x.t), a:+x.a || 0, n:String(x.n || '').slice(0, 40), i:String(x.i || '').slice(0, 8), ts:+x.ts})).slice(-12);
+  o.al = (Array.isArray(o.al) ? o.al : []).filter(x => x && x.id && x.t && +x.ts > 0).map(x => { const r = {id:String(x.id), t:String(x.t), a:+x.a || 0, n:String(x.n || '').slice(0, 40), i:String(x.i || '').slice(0, 8), ts:+x.ts}; if (+x.t0 > 0) r.t0 = +x.t0; return r; }).slice(-12);
   o.fxq = (Array.isArray(o.fxq) ? o.fxq : []).filter(q => q && q.k && +q.fa > 0 && isObj(q.m)).map(q => ({k:String(q.k), fx:String(q.fx || '').slice(0, 4), fa:+q.fa, who:String(q.who || '').slice(0, 40), ts:+q.ts || 0, m:q.m})).slice(-8);
   const fxr = {}; if (isObj(o.fxr)) Object.keys(o.fxr).slice(0, 30).forEach(k => { if (/^[A-Z]{3}$/.test(k) && +o.fxr[k] > 0) fxr[k] = +o.fxr[k]; });
   o.fxr = fxr;
@@ -1660,6 +1667,7 @@ function vToday(){
   if (core.x.demo) h += callout('You are looking at made-up data', 'None of this is yours. Tap around to see how the app works. When you have seen enough, start with your own.', 'Start with my own', 'demoend');
   if (NV && core.auto.on && !core.auto.asked && !nvInfo().sms && !core.x.demo) h += callout('Log spends automatically', SMS_WHY, 'Agree and turn on', 'autoask', 'Not now', 'autolater');
   h += nfCallout();
+  h += qrCallout() + linkCallout();
   h += simpleHome();
   let need = alertsHtml() + heldHtml() + creditsHtml();
   if (NV && inrWaits() && ((core.auto.on && nvInfo().sms) || core.nf.on) && !core.x.demo) need += callout('Rupee bank messages are waiting for a rate', 'Bank messages are read in rupees. Say what a rupee comes to in your currency, and each rupee payment is logged at that rate.', 'Give the rate', 'inrrate');
@@ -1689,6 +1697,8 @@ function vToday(){
     '<div class="note-face" id="note-face" data-cut="' + cut + '" style="--cut:' + cut + '%"><span class="note-denom' + (nf.format(limit).length > 4 ? ' long' : '') + '"><small>' + curSign() + '</small>' + (HIDE ? DOTS : nf.format(limit)) + '<span>a day</span></span><span class="note-seal' + (curSign().length > 1 ? ' code' : '') + '">' + curSign() + '</span></div></div>';
   h += '<p class="sub"><span>' + rs(day.total) + ' spent of ' + rs(limit) + '</span><button class="link" data-act="limit">Change limit</button></p>';
 
+  const goMore = (NV && NV.voice ? '<button type="button" class="mic" data-act="voice" aria-label="Say it"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>' : '') +
+    (qrCan() ? '<button type="button" class="mic" data-act="scanpay" id="q-qr" aria-label="Scan a code to pay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 19.5v.5M19.5 14h.5"/></svg></button>' : '');
   h += '<div class="quick"><div class="quick-row">' +
     '<label class="' + moneyCls() + '"><span aria-hidden="true">' + curSign() + '</span><input id="q-amt" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="' + (core.cur === 'INR' ? 'Amount in rupees' : 'Amount') + '" value="' + esc(draft.amt) + '">' + calcBtn + '</label>' +
     '<input id="q-note" autocomplete="off" maxlength="80" placeholder="What for, or “chai 20 cash”" aria-label="What was it for. You can also type the amount here, or ask a question" value="' + esc(draft.note) + '"></div>' +
@@ -1696,8 +1706,7 @@ function vToday(){
     '<div class="chips" id="q-chips" role="group" aria-label="Category">' + chipsHtml(draft.cat, 'data-act="cat"') + '</div>' +
     '<div class="pay" id="q-pay">' + payHtml(draft.m, draft.k, 'data-act="mode"', 'data-act="pick"', false) + '</div>' +
     '<p class="hint" id="q-hint" style="margin-top:0"' + (hintHtml() ? '' : ' hidden') + '>' + hintHtml() + '</p>' +
-    (NV && NV.voice ? '<div class="go-row"><button class="btn" data-act="log" id="q-go">Log spend</button><button type="button" class="mic" data-act="voice" aria-label="Say it"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button></div>'
-      : '<button class="btn" data-act="log" id="q-go">Log spend</button>') + againHtml() + '</div>';
+    (goMore ? '<div class="go-row' + (NV && NV.voice && qrCan() ? ' three' : '') + '"><button class="btn" data-act="log" id="q-go">Log spend</button>' + goMore + '</div>' : '<button class="btn" data-act="log" id="q-go">Log spend</button>') + againHtml() + '</div>';
   if (need) h += '<div class="need">' + need + '</div>';
   h += shortHome();
 
@@ -1992,7 +2001,7 @@ const sigHtml = cls => '<span class="sig' + (cls ? ' ' + cls : '') + '">Made by 
 const SET_SECS = ['gen', 'auto', 'notif', 'apps', 'lock', 'backup', 'data', 'all'];
 function setParts(){
   const P = {gen:'', auto:'', notif:'', apps:'', lock:'', backup:'', data:'', upd:'', foot:''};
-  if (LANG_ML) P.gen += '<h2 id="set-h-gen" data-keep>Language · ഭാഷ' + (LANG_LIST.length > 2 ? ' · भाषा · மொழி' : '') + '</h2>' + langSeg('data-act="lang"') + '<p class="hint" id="lang-hint" style="margin-top:-6px">' + (core.lang === 'hi' || core.lang === 'ta' ? 'This covers the screens, the forms and the notifications. Ask answers in English for now. What has no wording yet shows in English.' : 'Malayalam covers the screens, the forms, the notifications and most answers in Ask. What has no Malayalam wording yet shows in English.') + '</p>';
+  if (LANG_ML) P.gen += '<h2 id="set-h-gen" data-keep>Language · ഭാഷ' + (LANG_LIST.length > 2 ? ' · भाषा · மொழி' : '') + '</h2>' + langSeg('data-act="lang"') + '<p class="hint" id="lang-hint" style="margin-top:-6px">' + (core.lang === 'hi' || core.lang === 'ta' ? 'This covers the screens, the forms and the notifications. Ask answers the commonest questions in this language, and the rest in English. What has no wording yet shows in English.' : 'Malayalam covers the screens, the forms, the notifications and most answers in Ask. What has no Malayalam wording yet shows in English.') + '</p>';
   P.gen += '<h2' + (LANG_ML ? '' : ' id="set-h-gen"') + '>Currency</h2><p class="muted" id="set-cur"><b data-keep>' + esc(curSign() === core.cur ? core.cur : curSign() + ' ' + core.cur) + ' · ' + esc(CUR().n) + '</b>' + (NV && core.cur !== 'INR' ? '<br>Bank messages are read in rupees for now. A rupee payment is logged at the rate you gave for INR, and nothing else is taken from them.' : '') + '</p><div class="stack"><button class="btn quiet" data-act="currency">Currency and rates</button></div>';
   P.gen += '<h2>Solo, couple or family</h2><p class="muted" id="set-sh">' + (core.x.sh.mode === 'couple' ? 'Set for the two of you' + (core.x.sh.mem.length ? ', with ' + esc(core.x.sh.mem[0].n) + '.' : '.') : core.x.sh.mode === 'family' ? 'Set for the family' + (core.x.sh.mem.length ? ', with ' + plural(core.x.sh.mem.length, 'other', 'others') + '.' : '.') : 'Just you. A partner or family can each keep their own Uruppika and share some spends.') + '</p><div class="stack"><button class="btn quiet" data-act="shsetup">Change who this is for</button></div>';
   P.gen += '<h2>How much to show</h2><div class="seg3" id="set-simple" role="group" aria-label="How much to show" style="margin-bottom:6px"><button data-act="simple" data-v="1" aria-pressed="' + simpleOn() + '">The basics</button><button data-act="simple" data-v="0" aria-pressed="' + !simpleOn() + '">Everything</button></div><p class="muted">' + (simpleOn() ? 'Home, Spends and Bills. Cards, accounts, salary planning and the tools are put away, with everything in them kept.' : 'Every part of the app is shown.') + '</p>';
@@ -2063,6 +2072,8 @@ function pAuto(){
     if (core.nf.chat) h += '<p class="hint" id="nf-mailhint" style="margin-top:8px">For alerts by email, your bank needs your email address, and the mail app’s notifications must be on.</p>';
     if (NV.apps) h += '<div class="stack" style="margin-top:14px"><button class="btn quiet tall" data-act="pickapps">Choose the apps to read<small id="nf-apps">' + (extra || less ? [extra ? extra + (extra === 1 ? ' app' : ' apps') + ' added by you' : '', less ? less + ' switched off' : ''].filter(Boolean).join(', ') : 'Banks’ and payment apps are read already') + '</small></button></div>';
   }
+  if (core.cur === 'INR') h += '<label class="switch" style="margin-top:14px"><span>Tell me when money leaves with no message<small>' + (core.x.nogap ? 'Off.' : 'On. When a bank states a balance lower than the payments Uruppika saw can explain, Home asks what the rest was.') + '</small></span><input type="checkbox" data-gap="1"' + (core.x.nogap ? '' : ' checked') + '></label>';
+  h += '<div class="stack" style="margin-top:22px"><button class="btn quiet tall" data-act="linkcheck" id="set-link">Is everything connected?<small>' + linkLine() + '</small></button></div>';
   h += '<h2 id="set-h-lock">Privacy</h2><label class="switch"><span>Lock the app<small>' + (info.secure ? 'Asks for your fingerprint or screen lock when you open it, and keeps it out of screenshots.' : 'Set a screen lock on the phone first.') + '</small></span><input type="checkbox" data-lock="1"' + (info.lock ? ' checked' : '') + (info.secure || info.lock ? '' : ' disabled') + '></label>';
   const bk = info.bk || {};
   h += '<h2 id="set-h-backup">Backup and export</h2><p class="muted" style="margin-bottom:6px">Everything is stored only on this phone. Keep a backup, and save one before you uninstall or change phones.</p>';
@@ -3364,16 +3375,18 @@ function ingest(msgs){
   const skip = new Set(core.smsSkip), seen = index().sms, done = {}, fresh = {}, old = new Set(core.smsDone);
   const mark = k => { core.smsDone.push(k); core.smsDone = core.smsDone.slice(-600); coreDirty = true; };
   let coreDirty = false;
+  if (!core.x.gapFrom) { core.x.gapFrom = Date.now(); coreDirty = true; }   // the check for money that left with no message starts with messages from here on
   msgs.slice().sort((a, b) => a.ts - b.ts).forEach(m => {
     if (m && core.cur !== 'INR' && !m.fx) {
       if (m.type !== 'spend' || !(+m.a > 0)) return;
       m = Object.assign({}, m, {fx:'INR', fa:+m.a, a:0, bal:null, ik:'', id:''});
     }
+    if (m && !m.ap && m.type && m.type !== 'skip' && m.ts > (core.x.smsAt || 0) && m.ts <= Date.now() + 60000) { core.x.smsAt = m.ts; coreDirty = true; }
     if (m && m.ik === 'acct' && /^\d{3,6}$/.test(String(m.id || '')) && m.ts > Date.now() - 45 * 86400000) {
       const ac = core.accts[m.id], bk = m.bk ? String(m.bk).slice(0, 24) : ac ? ac.bk || '' : '';
       if (m.bal != null && +m.bal >= 0) {
         // the balance the bank states after this message: the new starting point, with only what moved later still added to it
-        if (!ac || ac.u || m.ts > ac.x) { core.accts[m.id] = acctSet({b:0, t:0, n:ac ? ac.n : '', p:m.ap ? 1 : 0, bk, u:0, e:0, h:0, x:m.ts, b0:+m.bal, d:ac && !ac.u ? ac.d.filter(e => e[0] > m.ts) : []}); coreDirty = true; }
+        if (!ac || ac.u || m.ts > ac.x) { if (gapCheck(ac, m)) coreDirty = true; core.accts[m.id] = acctSet({b:0, t:0, n:ac ? ac.n : '', p:m.ap ? 1 : 0, bk, u:0, e:0, h:0, x:m.ts, b0:+m.bal, d:ac && !ac.u ? ac.d.filter(e => e[0] > m.ts) : []}); coreDirty = true; }
         else if (!ac.bk && bk) { ac.bk = bk; coreDirty = true; }
       } else if (!ac) {
         // an account the bank's messages name but give no balance for: listed all the same, for the balance to be entered by hand
@@ -3429,6 +3442,7 @@ function ingest(msgs){
       core.twins = core.twins.slice(-120); coreDirty = true;
     }
     if (m.type === 'spend' || m.type === 'atm') {
+      if (gapExplained(m, a)) coreDirty = true;
       const d = iso(new Date(m.ts)), same = itemsOn(d).filter(i => Math.abs(i.a - a) < 0.005);
       const viaApp = m.type === 'atm' ? null : nearItem(a, m.ts, i => i.nt && !i.q);
       if (viaApp) {
@@ -3444,6 +3458,7 @@ function ingest(msgs){
       const atm = m.type === 'atm', man = atm ? null : same.find(i => !i.s && i.m !== 'cash' && i.x !== 'lent');
       if (man) {
         man.s = m.k; if (m.body) man.r = String(m.body).slice(0, 400); if (m.id) man.i = String(m.id); if (m.who) man.w = String(m.who);
+        if (core.x.qrp && core.x.qrp.id === man.id) { core.x.qrp = null; coreDirty = true; }   // the bank's word for a payment started from a scanned code: it went through
         if (acctMove(m, -a)) coreDirty = true;
         touchMonth(d.slice(0, 7)); res.linked++; return;
       }
@@ -3677,7 +3692,7 @@ function ingestNotifs(arr){
     const bank = nearItem(a, ts, i => i.s && !i.nt && !i.q && i.x !== 'refundin');
     if (bank) { bank.q = k; if (!bank.w && who) { bank.w = who; if (!bank.n) bank.n = who; } touchMonth(bank.d.slice(0, 7)); res.paired++; return; }
     const man = itemsOn(d).find(i => !i.s && i.m !== 'cash' && i.x !== 'lent' && Math.abs(i.a - a) < 0.005);
-    if (man) { man.s = k; man.nt = 1; if (who) man.w = who; if (raw) man.r = raw; touchMonth(d.slice(0, 7)); res.paired++; return; }
+    if (man) { man.s = k; man.nt = 1; if (who) man.w = who; if (raw) man.r = raw; if (core.x.qrp && core.x.qrp.id === man.id) { core.x.qrp = null; coreDirty = true; } touchMonth(d.slice(0, 7)); res.paired++; return; }
     const it = {d, t:ts, a, c:guessCat(who), n:who || (n.app ? 'Paid with ' + n.app : ''), m:'upi', k:'', s:k, nt:1, r:raw, w:who};
     if (inr) { it.fx = 'INR ' + a0; it.fq = 1; }
     const L = who ? core.learn[whoKey(who)] : null;
@@ -4926,14 +4941,16 @@ const CM = Object.assign(Object.create(C), {
   },
   help(){ return 'ഒരു ചെലവ് പറഞ്ഞാൽ ചേർക്കാം: “chai 20 cash”, “petrol 150”, “lunch 120 card”.\n\nചോദിക്കാവുന്നത്: ഇന്ന് എത്ര ബാക്കി, ഈ മാസം എത്ര ചെലവായി, പണം എവിടെ പോയി, ശമ്പളദിവസം വരെ തികയുമോ, എന്തൊക്കെ അടയ്ക്കാനുണ്ട്, വാടക അടച്ചോ, ശമ്പളം വന്നോ, ആകെ എത്ര പണമുണ്ട്, ഞാൻ എത്ര കൊടുക്കാനുണ്ട്, അവസാനത്തെ 5 ചെലവുകൾ, കഴിഞ്ഞ മാസവുമായി താരതമ്യം.\n\nപറയാവുന്നത്: “received 500 from Rahul”, “rent paid”, “set daily limit to 300”, “no spend today”. തെറ്റിയാൽ “undo”.\n\nമലയാളത്തിലോ ഇംഗ്ലീഷിലോ മംഗ്ലീഷിലോ ചോദിക്കാം. തുകയും പേരും ഇംഗ്ലീഷ് അക്ഷരത്തിൽ എഴുതുന്നതാണ് ഉറപ്പ്.'; }
 });
-function coachLog(text, ml){
+function coachLog(text, al){
+  const ml = al === 'ml' || al === true, K = ml ? CM : al === 'hi' || al === 'ta' ? askSet(al) : C;
   const sp = parseSpends(text);
-  if (!sp.length) return (ml ? CM : C).help();
+  if (!sp.length) return K.help();
   if (sp.some(x => x.need)) return 'There is no rate yet for ' + sp.find(x => x.need).fx.split(' ')[0] + '. Add this spend from Home, or give the rate in Settings, Currency, and say it again.';
   lastCoachLog = sp.map(x => addSpend(x).id); lastCoachUndo = null;
   const ti = iso(today()), b = index().byDay[ti], left = limitFor(ti) - (b ? b.total : 0);
   if (ml) return 'ചേർത്തു: ' + sp.map(x => rs(x.a) + (x.n ? ' · ' + x.n : '') + ' (' + mT(catOf(x.c).name) + ')').join(', ') + (sp[0].d !== ti ? ', ഇന്നലത്തെ തീയതിയിൽ' : '') + '. ' + (sp[0].m === 'cash' ? 'ക്യാഷ്' : mT(payLabel(sp[0]))) + (sp[0].dflt ? ' ആയി കണക്കാക്കി' : ' വഴി') + '.\n' +
     (left >= 0 ? 'ഇന്ന് ' + rs(left) + ' ബാക്കി.' : 'ഇന്നത്തെ പരിധി ' + rs(-left) + ' കടന്നു.') + ' തെറ്റിയെങ്കിൽ “undo” എന്ന് പറയൂ.';
+  if (K._w) { const W = K._w; return W.logged(sp.map(x => rs(x.a) + (x.n ? ' · ' + x.n : '') + ' (' + K._t(catOf(x.c).name) + ')').join(', '), sp[0].d !== ti, sp[0].m === 'cash' ? W.cash : K._t(payLabel(sp[0])), !!sp[0].dflt, left >= 0 ? W.logLeft(rs(left)) : W.logOver(rs(-left))); }
   return 'Logged ' + sp.map(x => rs(x.a) + (x.n ? ' for ' + x.n.toLowerCase() : '') + ' (' + catOf(x.c).name + ')').join(', ') + (sp[0].d !== ti ? ', dated yesterday' : '') + '. ' + (sp[0].dflt ? 'Counted as ' : 'Paid with ') + (sp[0].m === 'cash' ? 'cash' : payLabel(sp[0])) + '.\n' +
     (left >= 0 ? rs(left) + ' left today.' : 'You’re ' + rs(-left) + ' over today’s limit.') + ' Say “undo” if that’s wrong.';
 }
@@ -4959,7 +4976,11 @@ function askNorm(q){
   const asks = /[\u0D00-\u0D7F]\u0D4B[\s?.!]/.test(s);
   if (/[\u0D00-\u0D7F]/.test(s)) ASK_ML.forEach(p => { if (s.indexOf(p[0]) > -1) s = s.split(p[0]).join(' ' + p[1] + ' '); });
   s = s.replace(/[\u0D00-\u0D7F\u200C\u200D]+/g, ' ') + (asks ? ' ?' : '');
+  // Hindi asks with "kya" or a question word; Tamil with a word that ends in the long "aa"
+  if (HI_CH.test(s)) { const q = /क्या|कितन|कहा[ँं]|कब|कौन/.test(s); ASK_HI.forEach(p => { if (s.indexOf(p[0]) > -1) s = s.split(p[0]).join(' ' + p[1] + ' '); }); s = s.replace(/[\u0900-\u097F]+/g, ' ') + (q ? ' ?' : ''); }
+  if (TA_CH.test(s)) { const q = /[\u0B80-\u0BFF]\u0BBE[\s?.!]/.test(s); ASK_TA.forEach(p => { if (s.indexOf(p[0]) > -1) s = s.split(p[0]).join(' ' + p[1] + ' '); }); s = s.replace(/[\u0B80-\u0BFF]+/g, ' ') + (q ? ' ?' : ''); }
   ASK_MANGLISH.forEach(p => { if (s.indexOf(p[0]) > -1) s = s.replace(new RegExp('\\b' + p[0] + '\\b', 'g'), ' ' + p[1] + ' '); });
+  ASK_HINGLISH.concat(ASK_TANGLISH).forEach(p => { if (s.indexOf(p[0]) > -1) s = s.replace(new RegExp('\\b' + p[0] + '\\b', 'g'), ' ' + p[1] + ' '); });
   ASK_FIX.forEach(p => { s = s.replace(p[0], p[1]); });
   return s.replace(/\s+/g, ' ').trim();
 }
@@ -4984,9 +5005,18 @@ function nameIn(s, list, nameOf, drop){
   return best ? {x:best, sc:bs, n:bn} : null;
 }
 const BILL_DROP = ['bill','bills','emi','emis','loan','loans','the','and','for','fee','fees','payment','card','monthly'], GOAL_DROP = ['goal','goals','savings','saving','the','and','for','fund'], PLACE_DROP = ['bank','account','wallet','the','and','savings','balance'];
+/* The reply in the language of the question or of the screens. Hindi and Tamil have their own wording for the commonest answers (askSet);
+   the rest is taken a line at a time through the screens' wording, and a line that has none stays as it is. */
 function answer(q){
-  // the language of the reply: Malayalam when the app is in Malayalam or the question was written in it
-  const ML = askMl(q), K = ML ? CM : C, L = (en, ml) => ML ? ml : en;
+  const a = answerIn(q), al = askLang(q);
+  if (al !== 'hi' && al !== 'ta') return a;
+  const P = langPack(al);
+  return String(a).split('\n').map(line => { const k = line.trim(); if (!k || !/[A-Za-z]{2}/.test(k)) return line; const t = mlText(k, P); return t != null ? t : line; }).join('\n');
+}
+function answerIn(q){
+  // the language of the reply: the one the question was written in, or the one the app is in
+  const AL = askLang(q), ML = AL === 'ml', PK = AL === 'hi' || AL === 'ta' ? langPack(AL) : null, K = ML ? CM : PK ? askSet(AL) : C;
+  const L = (en, ml) => { if (ML) return ml; if (!PK) return en; const k = en.trim(), t = k ? PK.t[k] : null; return t != null ? en.replace(k, t) : en; };
   const s = askNorm(q), nums = amountsIn(s.replace(ASK_NOT_AMOUNT, ' ')), per = periodOf(s);
   const isQ = /\?/.test(s) || /^(how|what|whats|what’s|where|when|why|which|who|whom|can|could|will|would|should|do|does|did|am|is|are|was|were|have|has|show|tell|give|any|list|compare|count|average)\b/.test(s);
   const spendy = /\b(spen[dt]|spending|spends|bought|purchases?)\b/.test(s);
@@ -5065,7 +5095,7 @@ function answer(q){
     const g = core.goals.find(x => s.indexOf(x.name.toLowerCase()) > -1) || (core.goals.length === 1 || /\b(goal|fund|savings?)\b/.test(s) ? core.goals[0] : null);
     if (g) { const a = nums[0].n; g.saved += a; g.adds.push({d:iso(today()), a}); touchCore(); return L('Added ' + rs(a) + ' to ' + g.name + '. It’s at ' + rs(g.saved) + ' of ' + rs(g.target) + ' (' + pct(g.saved, g.target) + ').', g.name + ': ' + rs(a) + ' ചേർത്തു. ഇപ്പോൾ ' + rs(g.target) + '-ൽ ' + rs(g.saved) + ' (' + pct(g.saved, g.target) + ').'); }
   }
-  if (nums.length && !isQ && !/\b(goal|limit|budget|salary)\b/.test(s)) return coachLog(q, ML);
+  if (nums.length && !isQ && !/\b(goal|limit|budget|salary)\b/.test(s)) return coachLog(q, AL);
   const fq = nums.length ? null : K.faq(s); if (fq) return fq;
   if (/\b(interest[- ]free|time to pay|longest)\b|\bwhich card (today|now)\b/.test(s)) return K.free();
   // the calendar: today's date, payday, the salary
@@ -5155,7 +5185,7 @@ function answer(q){
   if (/\b(budget|limit)\b/.test(s)) return K.left();
   if (cat) return K.spent(per, cat);
   if (per && !nums.length) return K.spent(per, null);
-  if (nums.length) return coachLog(q, ML);
+  if (nums.length) return coachLog(q, AL);
   const py = K.payee(s, per); if (py) return py;
   if (core.inc.some(x => { const first = x.n.toLowerCase().replace(/^salary from /, '').replace(/[^a-z ]/g, '').split(' ')[0]; return first.length >= 3 && first !== 'money' && new RegExp('\\b' + first + '\\b').test(s); })) return K.income(per, s);
   return L('I didn’t catch that. Try “how much is left today”, “what’s due”, “food this month” or “my last 5 spends”, or type a spend like “chai 20”. Say “help” to see everything I can answer.',
@@ -5176,9 +5206,246 @@ function sendCoach(q){
   if (p) p.scrollTop = p.scrollHeight;
 }
 
+/* ---------- 1.36: Ask, answered in Hindi and Tamil ----------
+   The questions asked most (what is left, where it went, what is due, payday, whether something can be afforded, a spend told in words) are
+   worded afresh in each language, as they are for Malayalam. Any other answer is taken through the screens' wording a line at a time, and
+   stays in English where that has none. The figures are the ones the English answers give. */
+const HI_CH = /[\u0900-\u097F]/, TA_CH = /[\u0B80-\u0BFF]/;
+const askLang = q => {
+  const s = String(q || '');
+  if (LANG_ML && ML_CH.test(s)) return 'ml';
+  if (HI_CH.test(s) && langPack('hi')) return 'hi';
+  if (TA_CH.test(s) && langPack('ta')) return 'ta';
+  return (core.lang === 'ml' || core.lang === 'hi' || core.lang === 'ta') && langPack(core.lang) ? core.lang : '';
+};
+const ASK_W = {
+  hi:{
+    days:n => n + ' दिन', spends:n => n + ' खर्च', cash:'नकद', card:'कार्ड', tomorrow:'कल', nothing:'कुछ दर्ज नहीं है।',
+    per:{'today':'आज', 'yesterday':'कल', 'this week':'इस हफ़्ते', 'last week':'पिछले हफ़्ते', 'this month':'इस महीने', 'last month':'पिछले महीने', 'since payday':'सैलरी के दिन से', 'this year':'इस साल'},
+    lastN:(n, u) => 'पिछले ' + n + ' ' + (u === 'day' ? 'दिन' : u === 'week' ? 'हफ़्ते' : 'महीने'),
+    leftOk:(left, lim) => 'आज ' + left + ' बचे हैं (सीमा ' + lim + ')।', leftOver:(lim, by) => 'आज की ' + lim + ' की सीमा ' + by + ' से पार हो गई।',
+    cycOk:(days, ml) => ' सैलरी के दिन तक ' + days + ': रोज़ के खर्च के लिए ' + ml + ' बाकी।', cycOver:x => ' इस चक्र में रोज़ के खर्च की रकम से ' + x + ' ज़्यादा खर्च हुआ।',
+    fcNoPlan:(days, avg, lim, plan) => 'सैलरी के दिन में अभी ' + days + ' बाकी हैं। ' + (avg ? 'पिछले दो हफ़्तों में रोज़ औसतन ' + avg + ' खर्च हुआ (सीमा ' + lim + ')। ' : '') + 'टूल में ‘' + plan + '’ से सैलरी बाँट लें, तो बता सकूँगा कि पैसे चलेंगे या नहीं।',
+    fcGone:days => 'इस चक्र के रोज़ के खर्च की रकम खत्म हो गई है; सैलरी के दिन में अभी ' + days + ' बाकी हैं। अब जो भी खर्च होगा, वह बचत या बिल की रकम से जाएगा।',
+    fcNone:(days, left, per) => 'इस चक्र में अभी तक कोई खर्च नहीं। ' + days + ' के लिए ' + left + ': रोज़ ' + per + '।',
+    fcYes:(avg, days, left, spare) => 'हाँ, चल जाएगा। रोज़ औसतन ' + avg + ' खर्च हो रहा है; बाकी ' + days + ' के लिए ' + left + ' बचे हैं। इसी तरह चले तो सैलरी के दिन लगभग ' + spare + ' बचेंगे।',
+    fcNo:(avg, date, before, per) => 'इस रफ़्तार से नहीं चलेगा। रोज़ ' + avg + ' के हिसाब से पैसे ' + date + ' तक खत्म हो जाएँगे, सैलरी के दिन से ' + before + ' पहले। रोज़ ' + per + ' रखें तो चल जाएगा।',
+    spentP:(per, w, amt, n) => per + ': ' + w + amt + ' खर्च हुए (' + n + ')।', spentNone:(per, w) => per + ': ' + w + 'कुछ दर्ज नहीं है।', spentAll:(w, list) => w + 'खर्च: ' + list + '।',
+    whereNone:per => per + ': कुछ दर्ज नहीं है।', whereTop:(per, tot) => per + ' ' + tot + ' खर्च हुए।', whereBig:(amt, name, date) => 'सबसे बड़ा खर्च: ' + amt + ' · ' + name + ', ' + date + '।',
+    billsNone:tab => 'कोई बिल नहीं जोड़ा गया है। ‘' + tab + '’ टैब में जोड़ें, तो भरने के दिन याद दिला दूँगा।', billsPaid:n => 'इस महीने के सभी ' + n + ' बिल भर दिए गए हैं।',
+    cardBill:name => name + ' कार्ड बिल', billsLeft:amt => 'इस महीने अभी भरना बाकी: ' + amt + '।', end:'।',
+    emisNone:tab => 'कोई EMI नहीं जोड़ी गई है। ‘' + tab + '’ टैब में जोड़ सकते हैं।', emiLine:(name, amt, text) => name + ', महीने के ' + amt + ': ' + text + '।', emiTot:(tot, share) => 'EMI पर हर महीने ' + tot + (share ? ', सैलरी का ' + share : '') + '।',
+    goalsNone:tool => 'कोई बचत लक्ष्य नहीं है। टूल में ‘' + tool + '’ से एक जोड़ सकते हैं।', goalLine:(name, target, saved, pc, rem, k) => name + ': ' + target + ' में से ' + saved + ' (' + pc + ')' + (rem <= 0 ? ', पूरा हुआ।' : k ? ', लगभग ' + k + ' सैलरी और।' : '।'),
+    affAsk:'कितने रुपये? “can I afford 800” लिखकर पूछें।', affOk:left => 'हाँ, ले सकते हैं। आज की सीमा में आ जाएगा; आज ' + left + ' बचेंगे।', affNo:x => 'नहीं। यह सैलरी के दिन तक के रोज़ के खर्च की रकम से ' + x + ' ज़्यादा है।',
+    affTomorrow:(over, ml) => 'आज की सीमा ' + over + ' से पार होगी; पर सैलरी का दिन कल है, और रोज़ के खर्च की रकम में ' + ml + ' बचेंगे।', affStretch:(over, per) => 'आज की सीमा ' + over + ' से पार होगी। ले लें तो कल से रोज़ ' + per + ' रखकर सैलरी के दिन तक पहुँच सकते हैं।',
+    affCut:(over, cut) => 'आज की सीमा ' + over + ' से पार होगी। अगले तीन दिन ' + cut + ' कम खर्च करें तो बराबर हो जाएगा।',
+    stNone:best => 'अभी कोई स्ट्रीक नहीं है। आज एक खर्च जोड़ें या दिन को बिना खर्च का चिह्नित करें, तो शुरू हो जाएगी।' + (best ? ' अब तक की सबसे लंबी ' + best + ' की थी।' : ''),
+    stHave:(days, need, best, top) => 'आपकी स्ट्रीक ' + days + ' की है।' + (need ? ' इसे बनाए रखने के लिए आज कुछ जोड़ें।' : '') + (top ? ' यही अब तक की सबसे लंबी है।' : ' सबसे लंबी ' + best + ' की थी।'),
+    pdWhen:(days, date, tom) => (tom ? 'कल' : days + ' बाद') + ', ' + date, pdLast:(amt, date) => ' पिछली दर्ज सैलरी: ' + amt + ', ' + date + '।',
+    pdSalary:(amt, day, when) => 'सैलरी ' + amt + ' दर्ज है, हर महीने की ' + day + ' तारीख को। अगला सैलरी का दिन ' + when + '।', pdPlain:(when, day, amt) => 'सैलरी का दिन ' + when + '। हर महीने की ' + day + ' तारीख दर्ज है' + (amt ? '; सैलरी ' + amt : '') + '।',
+    limit:(lim, left) => 'रोज़ की सीमा ' + lim + '। ' + left + '\nबदलने के लिए “set daily limit to 300” लिखें।',
+    help:'कोई खर्च बताएँ तो जोड़ दूँगा: “chai 20 cash”, “petrol 150”, “lunch 120 card”.\n\nपूछ सकते हैं: आज कितना बचा है, इस महीने कितना खर्च हुआ, पैसा कहाँ गया, सैलरी के दिन तक चलेगा या नहीं, क्या-क्या भरना बाकी है, सैलरी का दिन कब है।\n\nकह सकते हैं: “received 500 from Rahul”, “rent paid”, “set daily limit to 300”, “no spend today”. गलती हो तो “undo”.\n\nहिंदी, अंग्रेज़ी या हिंग्लिश में पूछ सकते हैं। रकम और नाम अंग्रेज़ी अक्षरों में लिखना ज़्यादा पक्का है। कुछ जवाब अभी अंग्रेज़ी में आते हैं।',
+    haveNone:(tab, owed) => 'अभी कोई बैलेंस नहीं है। बैंक बैलेंस मैसेज से अपने आप आते हैं; वॉलेट और दूसरे खाते ‘' + tab + '’ टैब में जोड़ें।' + (owed ? ' कार्ड पर ' + owed + ' देना बाकी है।' : ''),
+    haveTot:tot => 'कुल ' + tot + ' हैं।', cashRow:amt => 'हाथ में नकद: ' + amt, haveOwed:(owed, net) => 'कार्ड पर ' + owed + ' देना बाकी है' + (net ? '; उसके बाद ' + net + '।' : '।'),
+    cmpDay:['आज अब तक', 'कल'], cmpWeek:['इस हफ़्ते अब तक', 'पिछले हफ़्ते इन्हीं दिनों में'], cmpMonth:'इस महीने अब तक', cmpFirst:(mon, days) => mon + ' के पहले ' + days,
+    cmpNone:'दोनों में कुछ दर्ज नहीं है; तुलना के लिए कुछ नहीं।', cmpThen:'तब कुछ दर्ज नहीं था।', cmpMore:(amt, pc) => amt + ' ज़्यादा (' + pc + ')।', cmpLess:(amt, pc) => amt + ' कम (' + pc + ')।', cmpSame:'बराबर रकम।',
+    cmpTop:(cat, amt, up) => 'सबसे ज़्यादा बदलाव ' + cat + ' में: ' + amt + (up ? ' बढ़ा।' : ' घटा।'),
+    mNone:'महीना अभी शुरू हुआ है। कुछ दिनों का खर्च जुड़ने के बाद पूछें।',
+    mLine:(pace, mon, total, spent, days, over, limit) => 'रोज़ ' + pace + ' के हिसाब से ' + mon + ' लगभग ' + total + ' पर खत्म होगा। अब तक ' + spent + ' खर्च हुए; ' + days + ' बाकी हैं। ' + (over ? 'यह रोज़ की सीमा से ' + over + ' ज़्यादा है।' : 'रोज़ की सीमा ' + limit + ' तक देती है; आप उसके अंदर हैं।'),
+    incNone:(when, who, sal) => when + ': ' + (who ? who + ' से कुछ नहीं आया।' : sal ? 'सैलरी नहीं आई।' : 'कुछ नहीं आया।'), incYes:'हाँ, आया। ',
+    incTop:(when, tot, who, n, st) => when + ' ' + tot + ' आए' + (who ? ', ' + who + ' से' : '') + ' (' + n + ' एंट्री' + (st ? ', जिसमें ' + st + ' सैलरी' : '') + ')।', incMore:(n, tab) => 'और ' + n + ' बाकी हैं। पूरी सूची ‘' + tab + '’ टैब में है।', salary:'सैलरी', moneyIn:'आया पैसा',
+    logged:(items, yday, pay, dflt, leftLine) => 'जोड़ दिया: ' + items + (yday ? ', कल की तारीख़ में' : '') + '। ' + pay + (dflt ? ' माना गया' : ' से') + '।\n' + leftLine + ' गलत हो तो “undo” लिखें।',
+    logLeft:left => 'आज ' + left + ' बचे हैं।', logOver:x => 'आज की सीमा ' + x + ' से पार हो गई।'
+  },
+  ta:{
+    days:n => n + (n === 1 ? ' நாள்' : ' நாட்கள்'), spends:n => n + (n === 1 ? ' செலவு' : ' செலவுகள்'), cash:'ரொக்கம்', card:'கார்டு', tomorrow:'நாளை', nothing:'எதுவும் பதிவாகவில்லை.',
+    per:{'today':'இன்று', 'yesterday':'நேற்று', 'this week':'இந்த வாரம்', 'last week':'கடந்த வாரம்', 'this month':'இந்த மாதம்', 'last month':'கடந்த மாதம்', 'since payday':'சம்பள நாள் முதல்', 'this year':'இந்த ஆண்டு'},
+    lastN:(n, u) => 'கடந்த ' + n + ' ' + (u === 'day' ? 'நாட்கள்' : u === 'week' ? 'வாரங்கள்' : 'மாதங்கள்'),
+    leftOk:(left, lim) => 'இன்று ' + left + ' மீதம் உள்ளது (வரம்பு ' + lim + ').', leftOver:(lim, by) => 'இன்றைய ' + lim + ' வரம்பை ' + by + ' தாண்டிவிட்டீர்கள்.',
+    cycOk:(days, ml) => ' சம்பள நாள் வரை ' + days + ': தினசரிச் செலவுக்கு ' + ml + ' மீதம்.', cycOver:x => ' இந்தச் சுழற்சியில் தினசரிச் செலவுத் தொகையை விட ' + x + ' அதிகம் செலவாகியுள்ளது.',
+    fcNoPlan:(days, avg, lim, plan) => 'சம்பள நாளுக்கு இன்னும் ' + days + ' உள்ளது. ' + (avg ? 'கடந்த இரண்டு வாரங்களில் நாளுக்குச் சராசரி ' + avg + ' செலவு (வரம்பு ' + lim + '). ' : '') + 'கருவிகளில் ‘' + plan + '’ மூலம் சம்பளத்தைப் பங்கிட்டால், பணம் போதுமா என்று சொல்ல முடியும்.',
+    fcGone:days => 'இந்தச் சுழற்சியின் தினசரிச் செலவுத் தொகை தீர்ந்துவிட்டது; சம்பள நாளுக்கு இன்னும் ' + days + ' உள்ளது. இனி செலவாவது சேமிப்பிலிருந்தோ பில் தொகையிலிருந்தோ போகும்.',
+    fcNone:(days, left, per) => 'இந்தச் சுழற்சியில் இதுவரை செலவு இல்லை. ' + days + ', ' + left + ': நாளுக்கு ' + per + '.',
+    fcYes:(avg, days, left, spare) => 'போதும். நாளுக்குச் சராசரி ' + avg + ' செலவாகிறது; மீதமுள்ள ' + days + ' கடக்க ' + left + ' உள்ளது. இப்படியே போனால் சம்பள நாளில் சுமார் ' + spare + ' மிஞ்சும்.',
+    fcNo:(avg, date, before, per) => 'இந்த வேகத்தில் போதாது. நாளுக்கு ' + avg + ' என்றால் ' + date + ' வாக்கில் தீர்ந்துவிடும், சம்பள நாளுக்கு ' + before + ' முன்பே. நாளுக்கு ' + per + ' என்று வைத்தால் போதும்.',
+    spentP:(per, w, amt, n) => per + ': ' + w + amt + ' செலவு (' + n + ').', spentNone:(per, w) => per + ': ' + w + 'எதுவும் பதிவாகவில்லை.', spentAll:(w, list) => w + 'செலவு: ' + list + '.',
+    whereNone:per => per + ': எதுவும் பதிவாகவில்லை.', whereTop:(per, tot) => per + ' ' + tot + ' செலவாகியுள்ளது.', whereBig:(amt, name, date) => 'மிகப் பெரிய செலவு: ' + amt + ' · ' + name + ', ' + date + '.',
+    billsNone:tab => 'பில்கள் எதுவும் சேர்க்கப்படவில்லை. ‘' + tab + '’ தாவலில் சேர்த்தால், செலுத்த வேண்டிய நாளை நினைவூட்டுவேன்.', billsPaid:n => 'இந்த மாதத்தின் ' + n + ' பில்களும் செலுத்தப்பட்டுவிட்டன.',
+    cardBill:name => name + ' கார்டு பில்', billsLeft:amt => 'இந்த மாதம் இன்னும் செலுத்த வேண்டியது: ' + amt + '.', end:'.',
+    emisNone:tab => 'EMI எதுவும் சேர்க்கப்படவில்லை. ‘' + tab + '’ தாவலில் சேர்க்கலாம்.', emiLine:(name, amt, text) => name + ', மாதம் ' + amt + ': ' + text + '.', emiTot:(tot, share) => 'EMI-களுக்கு மாதம் ' + tot + (share ? ', சம்பளத்தில் ' + share : '') + '.',
+    goalsNone:tool => 'சேமிப்பு இலக்குகள் இல்லை. கருவிகளில் ‘' + tool + '’ பகுதியில் ஒன்றைச் சேர்க்கலாம்.', goalLine:(name, target, saved, pc, rem, k) => name + ': ' + target + '-இல் ' + saved + ' (' + pc + ')' + (rem <= 0 ? ', எட்டிவிட்டது.' : k ? ', இன்னும் சுமார் ' + k + ' சம்பளங்கள்.' : '.'),
+    affAsk:'எவ்வளவு ரூபாய்? “can I afford 800” என்று கேளுங்கள்.', affOk:left => 'வாங்கலாம். இன்றைய வரம்புக்குள் அடங்கும்; இன்று ' + left + ' மீதம் இருக்கும்.', affNo:x => 'வேண்டாம். இது சம்பள நாள் வரையிலான தினசரிச் செலவுத் தொகையை விட ' + x + ' அதிகம்.',
+    affTomorrow:(over, ml) => 'இன்றைய வரம்பை ' + over + ' தாண்டும்; ஆனால் சம்பள நாள் நாளை, தினசரிச் செலவுத் தொகையில் ' + ml + ' மீதம் இருக்கும்.', affStretch:(over, per) => 'இன்றைய வரம்பை ' + over + ' தாண்டும். வாங்கினால், நாளை முதல் நாளுக்கு ' + per + ' என்று வைத்தால் சம்பள நாள் வரை போதும்.',
+    affCut:(over, cut) => 'இன்றைய வரம்பை ' + over + ' தாண்டும். அடுத்த மூன்று நாட்கள் தலா ' + cut + ' குறைத்தால் சரியாகிவிடும்.',
+    stNone:best => 'இப்போது தொடர் இல்லை. இன்று ஒரு செலவைச் சேர்த்தாலோ, செலவில்லாத நாள் என்று குறித்தாலோ தொடங்கும்.' + (best ? ' இதுவரை மிக நீண்டது ' + best + '.' : ''),
+    stHave:(days, need, best, top) => 'உங்கள் தொடர் ' + days + '.' + (need ? ' அதைத் தக்கவைக்க இன்று ஏதாவது சேர்க்கவும்.' : '') + (top ? ' இதுவே இதுவரை மிக நீண்டது.' : ' மிக நீண்டது ' + best + '.'),
+    pdWhen:(days, date, tom) => (tom ? 'நாளை' : days + ' கழித்து') + ', ' + date, pdLast:(amt, date) => ' கடைசியாகப் பதிவான சம்பளம்: ' + amt + ', ' + date + '.',
+    pdSalary:(amt, day, when) => 'சம்பளம் ' + amt + ' என்று பதிவாகியுள்ளது, ஒவ்வொரு மாதமும் ' + day + '-ஆம் தேதி. அடுத்த சம்பள நாள் ' + when + '.', pdPlain:(when, day, amt) => 'சம்பள நாள் ' + when + '. ஒவ்வொரு மாதமும் ' + day + '-ஆம் தேதி என்று பதிவாகியுள்ளது' + (amt ? '; சம்பளம் ' + amt : '') + '.',
+    limit:(lim, left) => 'தினசரி வரம்பு ' + lim + '. ' + left + '\nமாற்ற “set daily limit to 300” என்று சொல்லுங்கள்.',
+    help:'ஒரு செலவைச் சொன்னால் சேர்த்துவிடுவேன்: “chai 20 cash”, “petrol 150”, “lunch 120 card”.\n\nகேட்கலாம்: இன்று எவ்வளவு மீதம், இந்த மாதம் எவ்வளவு செலவு, பணம் எங்கே போனது, சம்பள நாள் வரை போதுமா, என்னென்ன செலுத்த வேண்டும், சம்பள நாள் எப்போது.\n\nசொல்லலாம்: “received 500 from Rahul”, “rent paid”, “set daily limit to 300”, “no spend today”. தவறானால் “undo”.\n\nதமிழிலோ ஆங்கிலத்திலோ தங்கிலீஷிலோ கேட்கலாம். தொகையையும் பெயரையும் ஆங்கில எழுத்தில் எழுதுவது உறுதியானது. சில பதில்கள் இப்போதைக்கு ஆங்கிலத்தில் வரும்.',
+    haveNone:(tab, owed) => 'இருப்புகள் எதுவும் இல்லை. வங்கி இருப்பு செய்திகளிலிருந்து தானாக வரும்; வாலட்களையும் பிற கணக்குகளையும் ‘' + tab + '’ தாவலில் சேர்க்கலாம்.' + (owed ? ' கார்டுகளில் ' + owed + ' செலுத்த வேண்டியுள்ளது.' : ''),
+    haveTot:tot => 'மொத்தம் ' + tot + ' உள்ளது.', cashRow:amt => 'கையில் உள்ள ரொக்கம்: ' + amt, haveOwed:(owed, net) => 'கார்டுகளில் ' + owed + ' செலுத்த வேண்டியுள்ளது' + (net ? '; அதன் பிறகு ' + net + '.' : '.'),
+    cmpDay:['இன்று இதுவரை', 'நேற்று'], cmpWeek:['இந்த வாரம் இதுவரை', 'கடந்த வாரம் இதே நாட்களில்'], cmpMonth:'இந்த மாதம் இதுவரை', cmpFirst:(mon, days) => mon + ' முதல் ' + days,
+    cmpNone:'இரண்டிலும் எதுவும் பதிவாகவில்லை; ஒப்பிட எதுவும் இல்லை.', cmpThen:'அப்போது எதுவும் பதிவாகவில்லை.', cmpMore:(amt, pc) => amt + ' அதிகம் (' + pc + ').', cmpLess:(amt, pc) => amt + ' குறைவு (' + pc + ').', cmpSame:'ஒரே தொகை.',
+    cmpTop:(cat, amt, up) => 'அதிகம் மாறியது ' + cat + ': ' + amt + (up ? ' கூடியது.' : ' குறைந்தது.'),
+    mNone:'மாதம் இப்போதுதான் தொடங்கியுள்ளது. இன்னும் சில நாட்களின் செலவைச் சேர்த்த பிறகு கேளுங்கள்.',
+    mLine:(pace, mon, total, spent, days, over, limit) => 'நாளுக்கு ' + pace + ' என்ற வேகத்தில் ' + mon + ' சுமார் ' + total + '-இல் முடியும். இதுவரை ' + spent + ' செலவு; இன்னும் ' + days + '. ' + (over ? 'இது தினசரி வரம்பு அனுமதிப்பதை விட ' + over + ' அதிகம்.' : 'தினசரி வரம்பு ' + limit + ' வரை அனுமதிக்கிறது; அதற்குள் இருக்கிறீர்கள்.'),
+    incNone:(when, who, sal) => when + ': ' + (who ? who + '-இடமிருந்து எதுவும் வரவில்லை.' : sal ? 'சம்பளம் வரவில்லை.' : 'எதுவும் வரவில்லை.'), incYes:'வந்தது. ',
+    incTop:(when, tot, who, n, st) => when + ' ' + tot + ' வந்தது' + (who ? ', ' + who + '-இடமிருந்து' : '') + ' (' + n + ' பதிவுகள்' + (st ? ', அதில் ' + st + ' சம்பளம்' : '') + ').', incMore:(n, tab) => 'மேலும் ' + n + ' உள்ளன. முழுப் பட்டியல் ‘' + tab + '’ தாவலில்.', salary:'சம்பளம்', moneyIn:'வந்த பணம்',
+    logged:(items, yday, pay, dflt, leftLine) => 'சேர்க்கப்பட்டது: ' + items + (yday ? ', நேற்றைய தேதியில்' : '') + '. ' + pay + (dflt ? ' என்று கணக்கிடப்பட்டது' : ' மூலம்') + '.\n' + leftLine + ' தவறானால் “undo” என்று சொல்லுங்கள்.',
+    logLeft:left => 'இன்று ' + left + ' மீதம்.', logOver:x => 'இன்றைய வரம்பை ' + x + ' தாண்டிவிட்டீர்கள்.'
+  }
+};
+const ASK_SETS = {};
+function askSet(code){
+  if (ASK_SETS[code]) return ASK_SETS[code];
+  const P = langPack(code), W = ASK_W[code];
+  const tT = s => { const t = P && P.t[s]; return t != null ? t : s; };
+  const tX = s => { if (!P || !s) return s; const t = mlText(s, P); return t != null ? t : mlDates(s, code); };
+  const tD = d => mlDates(fmtDay(d), code);
+  const per = label => { if (W.per[label]) return W.per[label]; const m = /^in the last (\d+) (day|week|month)s?$/.exec(label); return m ? W.lastN(m[1], m[2]) : mlDates(label.replace(/^(on|in) /, ''), code); };
+  const nm = i => i.n || (i.pp ? i.pp : tT(catOf(i.c).name));
+  return ASK_SETS[code] = Object.assign(Object.create(C), {
+    _w:W, _t:tT,
+    left(){
+      const ti = iso(today()), b = index().byDay[ti], lim = limitFor(ti), left = lim - (b ? b.total : 0), ci = cycle();
+      let s = left >= 0 ? W.leftOk(rs(left), rs(lim)) : W.leftOver(rs(lim), rs(-left));
+      if (ci.money != null) { const ml = ci.money - ci.spent; s += ml >= 0 ? W.cycOk(W.days(ci.daysLeft), rs(ml)) : W.cycOver(rs(-ml)); }
+      return s;
+    },
+    forecast(){
+      const ci = cycle(), t = today();
+      if (ci.money == null) { const avg = avgDaily(14); return W.fcNoPlan(W.days(ci.daysLeft), avg == null ? '' : r0(avg), rs(limitFor(iso(t))), tT('Salary plan')); }
+      const left = ci.money - ci.spent;
+      if (left <= 0) return W.fcGone(W.days(ci.daysLeft));
+      if (!ci.spent) return W.fcNone(W.days(ci.daysLeft), rs(left), r0(Math.floor(left / ci.daysLeft)));
+      const avg = ci.spent / ci.elapsed, lasts = Math.floor(left / avg);
+      if (lasts >= ci.daysLeft) return W.fcYes(r0(avg), W.days(ci.daysLeft), rs(left), r0(left - avg * ci.daysLeft));
+      return W.fcNo(r0(avg), tD(addDays(t, lasts)), W.days(ci.daysLeft - lasts), r0(Math.floor(left / ci.daysLeft)));
+    },
+    spent(p, cat, mode){
+      const how = !mode ? '' : mode === 'cash' ? W.cash : mode === 'upi' ? 'UPI' : mode === 'card' ? W.card : ((cardById(mode.slice(2)) || {}).name || W.card);
+      const keep = i => (!cat || i.c === cat.id) && (!mode || (mode === 'card' ? i.m === 'card' : mode.indexOf('k:') === 0 ? i.k === mode.slice(2) : i.m === mode));
+      const line = pp => { const r = rangeOf(pp), it = itemsIn(r[0], r[1]).filter(keep); return [per(r[2]), sum(it.map(i => i.a)), it.length]; };
+      const what = [cat ? tT(cat.name) : '', how].filter(Boolean).join(', '), w = what ? what + ' · ' : '';
+      if (p) { const x = line(p); return x[2] ? W.spentP(x[0], w, rs(x[1]), W.spends(x[2])) : W.spentNone(x[0], w); }
+      return W.spentAll(w, ['today', 'week', 'month'].map(line).map(x => x[0] + ' ' + rs(x[1])).join(', '));
+    },
+    where(p){
+      const r = rangeOf(p || 'month'), items = itemsIn(r[0], r[1]);
+      if (!items.length) return W.whereNone(per(r[2]));
+      const tot = sum(items.map(i => i.a)), br = breakdown(items).slice(0, 4), big = items.slice().sort((a, b) => b.a - a.a)[0];
+      return W.whereTop(per(r[2]), rs(tot)) + '\n' + br.map(x => tT(x.cat.name) + ': ' + rs(x.total) + ' (' + pct(x.total, tot) + ')').join('\n') + '\n' + W.whereBig(rs(big.a), nm(big), tD(fromIso(big.d)));
+    },
+    bills(){
+      const far = n => n == null ? 99 : n, live = core.bills.filter(b => !b.done);
+      const cards = core.cards.filter(c => c.kind === 'credit').map(c => ({c, cy:cardCycle(c)})).filter(x => x.cy.known && !x.cy.paid);
+      if (!live.length && !cards.length) return W.billsNone(tT('Bills'));
+      const open = live.map(b => ({b, du:billDue(b)})).filter(x => !x.du.paid).sort((a, b) => far(a.du.inDays) - far(b.du.inDays));
+      if (!open.length && !cards.length) return W.billsPaid(live.length);
+      return open.map(x => x.b.name + ', ' + rs(billAmt(x.b)) + ': ' + tX(dueText(x.du)) + W.end)
+        .concat(cards.map(x => W.cardBill(x.c.name) + ', ' + rs(x.cy.billed) + (x.cy.dueDate ? ': ' + tX(dueLabel(x.cy.inDays, x.cy.dueDate)) : '') + W.end)).join('\n') +
+        '\n' + W.billsLeft(rs(sum(open.map(x => billAmt(x.b))) + sum(cards.map(x => x.cy.billed))));
+    },
+    emis(){
+      const e = core.bills.filter(b => b.emi && !b.done);
+      if (!e.length) return W.emisNone(tT('Bills'));
+      const tot = sum(e.map(billAmt));
+      return e.map(b => W.emiLine(b.name, rs(billAmt(b)), tX(emiText(b)))).join('\n') + '\n' + W.emiTot(rs(tot), core.salary ? pct(tot, core.salary) : '');
+    },
+    goals(){
+      if (!core.goals.length) return W.goalsNone(tT('Savings goals'));
+      return core.goals.map(g => { const rem = Math.max(0, g.target - g.saved); return W.goalLine(g.name, rs(g.target), rs(g.saved), pct(g.saved, g.target), rem, rem > 0 && g.monthly > 0 ? Math.ceil(rem / g.monthly) : 0); }).join('\n');
+    },
+    afford(n){
+      if (!n) return W.affAsk;
+      const ti = iso(today()), b = index().byDay[ti], lim = limitFor(ti), left = lim - (b ? b.total : 0), ci = cycle();
+      if (n <= left) return W.affOk(rs(left - n));
+      const overBy = n - Math.max(0, left);
+      if (ci.money != null) {
+        const ml = ci.money - ci.spent - n;
+        if (ml < 0) return W.affNo(rs(-ml));
+        if (ci.daysLeft <= 1) return W.affTomorrow(rs(overBy), rs(ml));
+        return W.affStretch(rs(overBy), r0(Math.floor(ml / Math.max(1, ci.daysLeft - 1))));
+      }
+      return W.affCut(rs(overBy), r0(Math.ceil(overBy / 3)));
+    },
+    streak(){
+      const n = streakNow(), best = bestStreak();
+      if (!n) return W.stNone(best ? W.days(best) : '');
+      return W.stHave(W.days(n), !checked(iso(today())), W.days(best), !(best > n));
+    },
+    payday(s){
+      const ci = cycle(), when = W.pdWhen(W.days(ci.daysLeft), tD(ci.end), ci.daysLeft === 1);
+      const last = core.sal ? W.pdLast(rs(core.sal.a), tD(fromIso(core.sal.d))) : '';
+      if (/\bsalary\b/.test(s || '') && core.salary) return W.pdSalary(rs(core.salary), core.payday, when) + last;
+      return W.pdPlain(when, core.payday, core.salary ? rs(core.salary) : '') + last;
+    },
+    have(){
+      const hv = haveNow();
+      if (!hv.places) return W.haveNone(tT('Money'), hv.owed > 0 ? rs(hv.owed) : '');
+      const rows = Object.keys(core.accts).filter(k => !core.accts[k].u).map(k => tX(acctName(k)) + ': ' + rs(core.accts[k].b)).concat(core.wallets.map(w => w.name + ': ' + walletShow(w))).concat(hv.cashSet ? [W.cashRow(rs(hv.cash))] : []);
+      return W.haveTot(rs(hv.have)) + '\n' + rows.join('\n') + (hv.owed > 0 ? '\n' + W.haveOwed(rs(hv.owed), hv.have >= hv.owed ? rs(hv.have - hv.owed) : '') : '');
+    },
+    compare(unit){
+      const t = today(), monl = LANG_WORDS[code].monl; let a, b, la, lb;
+      if (unit === 'day') { a = [t, t]; b = [addDays(t, -1), addDays(t, -1)]; la = W.cmpDay[0]; lb = W.cmpDay[1]; }
+      else if (unit === 'week') { const mon = addDays(t, -((t.getDay() + 6) % 7)), n = diffDays(mon, t); a = [mon, t]; b = [addDays(mon, -7), addDays(mon, n - 7)]; la = W.cmpWeek[0]; lb = W.cmpWeek[1]; }
+      else { const n = t.getDate(), ps = new Date(t.getFullYear(), t.getMonth() - 1, 1); a = [new Date(t.getFullYear(), t.getMonth(), 1), t]; b = [ps, new Date(ps.getFullYear(), ps.getMonth(), Math.min(n, daysIn(ps.getFullYear(), ps.getMonth())))]; la = W.cmpMonth; lb = W.cmpFirst(monl[MONL[ps.getMonth()]], W.days(n)); }
+      const A = itemsIn(a[0], a[1]), B = itemsIn(b[0], b[1]), ta = sum(A.map(i => i.a)), tb = sum(B.map(i => i.a));
+      if (!A.length && !B.length) return W.cmpNone;
+      let out = la + ': ' + rs(ta) + W.end + ' ' + lb + ': ' + rs(tb) + W.end + ' ' + (!tb ? W.cmpThen : ta > tb ? W.cmpMore(rs(ta - tb), pct(ta - tb, tb)) : ta < tb ? W.cmpLess(rs(tb - ta), pct(tb - ta, tb)) : W.cmpSame);
+      const ba = {}, bb = {}; breakdown(A).forEach(x => { ba[x.cat.id] = x.total; }); breakdown(B).forEach(x => { bb[x.cat.id] = x.total; });
+      let top = null; Object.keys(Object.assign({}, ba, bb)).forEach(k => { const d = (ba[k] || 0) - (bb[k] || 0); if (!top || Math.abs(d) > Math.abs(top.d)) top = {k, d}; });
+      if (tb && top && Math.abs(top.d) >= 1) out += '\n' + W.cmpTop(tT(catOf(top.k).name), rs(Math.abs(top.d)), top.d > 0);
+      return out;
+    },
+    month(){
+      const f = monthForecast(), t = today();
+      if (!f) return W.mNone;
+      return W.mLine(r0(f.pace), LANG_WORDS[code].monl[MONL[t.getMonth()]], r0(f.total), rs(f.spent), W.days(f.left), f.total > f.limit ? r0(f.total - f.limit) : '', r0(f.limit));
+    },
+    income(p, s){
+      const r = rangeOf(p || 'month'), from = iso(r[0]), to = iso(r[1]), when = per(r[2]);
+      let list = core.inc.filter(x => x.d >= from && x.d <= to);
+      const names = {}; list.forEach(x => { names[x.n] = 1; });
+      const who = Object.keys(names).find(n => { const first = n.toLowerCase().replace(/^salary from /, '').replace(/[^a-z ]/g, '').split(' ')[0]; return first.length >= 3 && first !== 'money' && new RegExp('\\b' + first + '\\b').test(s || ''); });
+      if (who) list = list.filter(x => x.n === who);
+      const sal = /\bsalary\b/.test(s || '');
+      if (sal && !who) list = list.filter(x => x.s);
+      if (!list.length) return W.incNone(when, who || '', sal);
+      const tot = sum(list.map(x => x.a)), st = sum(list.filter(x => x.s).map(x => x.a)), show = list.slice().sort((x, y) => x.d < y.d ? 1 : x.d > y.d ? -1 : (y.ts || 0) - (x.ts || 0)).slice(0, 8);
+      const inName = x => x.s ? (x.n === 'Salary' ? W.salary : x.n.replace(/^Salary from /, W.salary + ' · ')) : x.n === 'Money in' ? W.moneyIn : x.n;
+      return (/^(did|has|have|is|was|any)\b/.test(s || '') || /\?/.test(s || '') ? W.incYes : '') + W.incTop(when, rs(tot), who || '', list.length, st > 0 && st < tot ? rs(st) : '') + '\n' +
+        show.map(x => tD(fromIso(x.d)) + ': ' + rs(x.a) + ' · ' + inName(x)).join('\n') + (list.length > show.length ? '\n' + W.incMore(list.length - show.length, tT('Spends')) : '');
+    },
+    limit(){ return W.limit(rs(limitFor(iso(today()))), this.left()); },
+    help(){ return W.help; }
+  });
+}
+/* Hindi and Tamil, in their own letters or in English letters, swapped for the English words the rules look for. Longest first. */
+const longFirst = a => a.sort((x, y) => y[0].length - x[0].length);
+const ASK_HI = longFirst([['पिछले महीने','last month'],['पिछला महीना','last month'],['इस महीने','this month'],['इस माह','this month'],['पिछले हफ़्ते','last week'],['पिछले हफ्ते','last week'],['इस हफ़्ते','this week'],['इस हफ्ते','this week'],['पिछले साल','last year'],['इस साल','this year'],
+  ['सैलरी का दिन','payday'],['वेतन का दिन','payday'],['सैलरी कब','when is payday'],['तनख्वाह','salary'],['तनख़्वाह','salary'],['सैलरी','salary'],['वेतन','salary'],['कितना','how much'],['कितने','how much'],['कितनी','how much'],['कहाँ','where'],['कहां','where'],['कब','when'],['कौन','who'],
+  ['खर्चा','spent'],['खर्च','spent'],['ख़र्च','spent'],['बचा','left'],['बचे','left'],['बाकी','left'],['बाक़ी','left'],['आमदनी','income'],['कमाई','income'],['बिल','bill'],['किराया','rent'],['कर्ज़','debt'],['कर्ज','debt'],['उधार','debt'],['बैलेंस','balance'],['खाता','account'],['खाते','account'],['कार्ड','card'],['बचत','savings'],['लक्ष्य','goal'],
+  ['पैसा','money'],['पैसे','money'],['रुपये','money'],['रुपए','money'],['नकद','cash'],['कैश','cash'],['खाना','food'],['चाय','tea'],['पेट्रोल','petrol'],['भर दिया','paid'],['चुकाया','paid'],['भरना','due'],['चुकाना','due'],['देना है','due'],['आई','came in'],['आया','came in'],['मिला','received'],['मिले','received'],
+  ['मदद','help'],['धन्यवाद','thanks'],['शुक्रिया','thanks'],['नमस्ते','hello'],['नमस्कार','hello'],['सीमा','limit'],['औसत','average'],['सबसे बड़ा','biggest'],['सबसे ज़्यादा','most'],['सबसे ज्यादा','most'],['तुलना','compare'],['महीना','month'],['महीने','month'],['हफ़्ता','week'],['हफ्ता','week'],['साल','year'],
+  ['चलेगा','enough'],['चलेंगे','enough'],['काफ़ी','enough'],['कुल','total'],['आख़िरी','last'],['आखिरी','last'],['आज','today'],['कल','yesterday']]);
+const ASK_HINGLISH = longFirst([['pichhle mahine','last month'],['pichle mahine','last month'],['is mahine','this month'],['iss mahine','this month'],['pichhle hafte','last week'],['pichle hafte','last week'],['is hafte','this week'],['iss hafte','this week'],
+  ['aaj','today'],['kitna','how much'],['kitne','how much'],['kitni','how much'],['kahan','where'],['kahaan','where'],['kaun','who'],['kharch','spent'],['bacha','left'],['bache','left'],['baki','left'],['aamdani','income'],['kamai','income'],['tankhwah','salary'],['tankha','salary'],
+  ['kiraya','rent'],['karz','debt'],['udhaar','debt'],['udhar','debt'],['paise','money'],['madad','help'],['shukriya','thanks'],['dhanyavad','thanks'],['mahina','month'],['mahine','month'],['hafta','week'],['hafte','week'],['saal','year'],['bhara','paid'],['bharna','due']]);
+const ASK_TA = longFirst([['கடந்த மாதம்','last month'],['போன மாதம்','last month'],['இந்த மாதம்','this month'],['கடந்த வாரம்','last week'],['போன வாரம்','last week'],['இந்த வாரம்','this week'],['கடந்த ஆண்டு','last year'],['இந்த ஆண்டு','this year'],['இந்த வருடம்','this year'],
+  ['சம்பள நாள்','payday'],['சம்பளம்','salary'],['சம்பள','salary'],['எவ்வளவு','how much'],['எங்கே','where'],['எங்க','where'],['எப்போது','when'],['எப்போ','when'],['எப்ப','when'],['யார்','who'],['செலவு','spent'],['செலவ','spent'],['மீதம்','left'],['மீதி','left'],['பாக்கி','left'],
+  ['வருமானம்','income'],['வருமான','income'],['பில்','bill'],['வாடகை','rent'],['கடன்','debt'],['இருப்பு','balance'],['கணக்கு','account'],['கார்டு','card'],['சேமிப்பு','savings'],['இலக்கு','goal'],['பணம்','money'],['பண','money'],['காசு','money'],['ரொக்கம்','cash'],
+  ['சாப்பாடு','food'],['உணவு','food'],['டீ','tea'],['பெட்ரோல்','petrol'],['செலுத்தி','paid'],['கட்டி','paid'],['செலுத்த','due'],['கட்ட','due'],['வந்த','came in'],['கிடைத்த','received'],['உதவி','help'],['நன்றி','thanks'],['வணக்கம்','hello'],['வரம்பு','limit'],['சராசரி','average'],
+  ['மிகப் பெரிய','biggest'],['அதிகம்','most'],['ஒப்பிடு','compare'],['மாதம்','month'],['மாத','month'],['வாரம்','week'],['வார','week'],['ஆண்டு','year'],['வருடம்','year'],['போதும','enough'],['மொத்தம்','total'],['கடைசி','last'],['நேற்று','yesterday'],['இன்று','today'],['இன்னைக்கு','today']]);
+const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last month'],['indha maasam','this month'],['intha maasam','this month'],['indha masam','this month'],['intha masam','this month'],['pona vaaram','last week'],['indha vaaram','this week'],['intha vaaram','this week'],
+  ['netru','yesterday'],['nethu','yesterday'],['innaiku','today'],['inniku','today'],['indru','today'],['evvalavu','how much'],['evlo','how much'],['evalo','how much'],['enge','where'],['yaar','who'],['selavu','spent'],['meedham','left'],['meedhi','left'],
+  ['vaadagai','rent'],['vadagai','rent'],['kadan','debt'],['kaasu','money'],['udhavi','help'],['nandri','thanks'],['vanakkam','hello'],['vaaram','week'],['varusham','year']]);
+
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.35';
+const VER = '1.36';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -5293,6 +5560,8 @@ function alertsHtml(){
   });
   core.al.filter(x => x.t === 'low' && young(x, 5) && core.accts[x.i] && core.accts[x.i].t <= x.ts + 1000).slice(-1).forEach(x => out.push(acall(esc(acn(x.i)) + ' is down to ' + rs(x.a),
     'The bank says that is under the balance it asks you to keep. A charge may follow if it stays there.', 'OK', 'aldrop', x.id)));
+  if (!core.x.nogap) core.al.filter(x => x.t === 'gap' && young(x, 7) && now - x.ts >= GAP_WAIT).slice(-2).forEach(x => out.push(acall(rs(x.a) + ' left ' + esc(acm(x.i)) + ' with no message',
+    (x.t0 > 0 ? 'Between ' + whenOf(x.t0) + ' and ' + whenOf(x.ts) : 'By ' + whenOf(x.ts)) + ' the balance fell by ' + rs(x.a) + ' more than the payments Uruppika saw. If you paid someone, log it.', 'Log it', 'algap', x.id, 'Not a spend', 'aldrop')));
   Object.keys(core.accts).forEach(k => {
     const ac = core.accts[k], id = 'min-' + k + '-' + ac.t;
     if (ac.u || !(ac.m > 0) || ac.b + 0.005 >= ac.m || gone.has(id)) return;
@@ -5319,7 +5588,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, 'Forms now ask before closing unsaved, and Home can turn on bank and payment app alerts.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, (qrCan() ? 'Scan a UPI code to pay and log in one go, and Home now says when money left your account with no message.' : 'Forms now ask before closing unsaved, and one screen in Settings shows what is connected.'), 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -5744,13 +6013,18 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    (qrCan() ? li('Scan to pay', 'The new button beside Log spend takes a picture of a UPI code. Uruppika logs the spend, then opens your UPI app to pay.') : '') +
+    (NV && core.cur === 'INR' ? li('Money that left with no message', 'When your bank states a balance lower than the payments Uruppika saw can explain, Home asks what the rest was.') : '') +
+    (NV ? li('Is everything connected?', 'One screen, in Settings, shows whether bank SMS, app alerts, bank emails and reminders are reaching Uruppika, and how to fix what is not.') : '') +
+    (LANG_LIST.length > 2 ? li('Ask in Hindi and Tamil', 'Ask now answers the commonest questions in Hindi and Tamil, as it does in Malayalam. Type in the language, or in English letters.') : '') + '</ul>' +
+    (seen >= verNum('1.35') ? '' : '<h3 class="wn-h">Also new in 1.35</h3><ul class="checklist" id="wn-35" style="margin-bottom:16px">' +
     li('It asks before closing', 'Close a form you changed with the cross, and the app asks whether to save or discard.') +
     (NV && NV.openNotifAccess ? li('App alerts, from Home', 'Home now offers to read the alerts of your bank’s app and payment apps, for payments that send no SMS.') +
       (core.cur === 'INR' ? li('Ready for fewer bank SMS', 'From 1 January 2027 banks may stop the SMS for payments of ₹500 or less. With app alerts and bank emails read, those are still logged.') : '') : '') +
     li('Everything from the start', 'A new install now shows Money and Tools too. “How much to show” in Settings still switches to the basics.') +
     li('Basics or everything, on Home', 'A switch at the top of Home shows every part of the app, or only Home, Spends and Bills.') +
     li('The code is public', 'Anyone can read how the app works. The link is in About and support.') +
-    (NV && seen > 0 && seen < verNum('1.35') ? li('Set up once more', 'If you use the home-screen widget, the quick tile or app alerts, add them again after this update.') : '') + '</ul>' +
+    (NV && seen > 0 && seen < verNum('1.35') ? li('Set up once more', 'If you use the home-screen widget, the quick tile or app alerts, add them again after this update.') : '') + '</ul>') +
     (seen >= verNum('1.34') ? '' : '<h3 class="wn-h">Also new in 1.34</h3><ul class="checklist" id="wn-34" style="margin-bottom:16px">' +
     li('Privacy policy', 'In About and support: what Uruppika reads, what it keeps, and what never leaves the phone.') +
     li('A clearer question before SMS access', 'Before Android asks, the app says what it will read and why. You agree or say not now.') + '</ul>') +
@@ -6108,6 +6382,7 @@ function normX(x){
   const bz = isObj(o.biz) ? o.biz : {}, biz = {name:txt(bz.name, 30), e:arr(bz.e).filter(e => e && e.id && +e.a > 0 && isoOk(e.d)).map(e => ({id:String(e.id), d:e.d, a:+e.a, k:e.k === 'i' ? 'i' : 'o', n:txt(e.n, 60)})).slice(-1500)};
   /* 1.17 */
   const upi = {}; if (isObj(o.upi)) Object.keys(o.upi).slice(0, 80).forEach(k => { const v = txt(o.upi[k], 120); if (/^[A-Za-z0-9._-]{2,80}@[A-Za-z0-9.-]{2,40}$/.test(v)) upi[String(k).slice(0, 20)] = v; });
+  const qrp = isObj(o.qrp) && o.qrp.id && +o.qrp.a > 0 && +o.qrp.ts > Date.now() - 86400000 ? {id:String(o.qrp.id).slice(0, 24), a:+o.qrp.a, w:txt(o.qrp.w, 40), ts:+o.qrp.ts} : null;
   const pg = isObj(o.paying) && o.paying.b && +o.paying.a > 0 && +o.paying.ts > Date.now() - 86400000 ? {b:String(o.paying.b), a:+o.paying.a, ts:+o.paying.ts} : null;
   const docs = arr(o.docs).filter(d => d && /^[a-z0-9]{1,40}$/.test(String(d.id || '')) && txt(d.n, 40) && isoOk(d.d)).map(d => ({id:String(d.id), n:txt(d.n, 40), d:d.d, a:pos(d.a), w:day(d.w), p:d.p ? 1 : 0, it:txt(d.it, 20)})).slice(-200);
   const sb = isObj(o.subs) ? o.subs : {}, subs = {own:arr(sb.own).filter(s => s && s.id && s.c && txt(s.n, 24)).map(s => ({id:String(s.id).slice(0, 24), c:String(s.c).slice(0, 24), n:txt(s.n, 24)})).slice(0, 60), hide:arr(sb.hide).map(String).filter(s => /^[a-z]+\.[a-z]+$/.test(s)).slice(0, 60)};
@@ -6146,7 +6421,8 @@ function normX(x){
     cats:arr(f.cats).filter(c => Array.isArray(c) && txt(c[0], 30) && +c[1] > 0).map(c => [txt(c[0], 30), +c[1]]).slice(0, 12), at:+f.at || 0})).slice(-120);
   return {tags, gifts, tax, gold:{p:pos(gd.p), t:+gd.t || 0}, salAc:/^\d{3,6}$/.test(String(o.salAc || '')) ? String(o.salAc) : '',
     inv, pledges, veh, cb, mand, score, sal, wish, ch, rev, rent, lost, biz, wishOff:pos(o.wishOff), demo:o.demo ? 1 : 0, upi, paying:pg, docs, fam, me:txt(o.me, 30), kinds, home, subs, rep, owe, sh, nw, ef, ren, roll:o.roll ? 1 : 0, simple:o.simple ? 1 : 0, calc, pb, don, kseb, shop,
-    pins:Array.isArray(o.pins) ? o.pins.filter((a, i, all) => typeof a === 'string' && /^[a-z]{2,14}(:[a-z]{2,10})?$/.test(a) && all.indexOf(a) === i).slice(0, 8) : null, nomade:o.nomade ? 1 : 0};
+    pins:Array.isArray(o.pins) ? o.pins.filter((a, i, all) => typeof a === 'string' && /^[a-z]{2,14}(:[a-z]{2,10})?$/.test(a) && all.indexOf(a) === i).slice(0, 8) : null, nomade:o.nomade ? 1 : 0,
+    smsAt:pos(o.smsAt), nogap:o.nogap ? 1 : 0, gapFrom:pos(o.gapFrom), battSeen:pos(o.battSeen), qrp};
 }
 const monYear = d => MON[d.getMonth()] + ' ' + d.getFullYear();
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
@@ -8668,6 +8944,8 @@ function privacySheet(){
     '<ul class="checklist" id="pv-list" style="margin-bottom:16px">' +
     li('With your permission it reads the SMS on this phone to find the messages from your bank and cards, and logs your spends, money coming in and card bills from them. It does not keep other messages.') +
     li('If you turn that on, it also reads the alerts of payment apps, bank apps and apps you choose, for the same purpose.') +
+    li('With that on, it can also read a bank’s alerts that arrive in Messages, WhatsApp or email: only those a bank sent, and only a debit or credit that names your account or card.') +
+    li('For Scan to pay, your phone’s camera app takes a picture of the code. It is read on this phone and not kept.') +
     li('It has no ads, no accounts and no tracking. Nothing is sent to the developer or to anyone else.') +
     li('A backup, a report or a picture leaves the app only when you save or send it yourself.') +
     li('To delete everything, use Erase all data in Settings, or uninstall the app.') + '</ul>' +
@@ -8688,6 +8966,7 @@ function supportSheet(){
     '<p style="margin:0 0 10px">I am a systems engineer from Kollam, Kerala. I built Uruppika to keep track of my own salary, and now share it with anyone who finds it useful.</p>' +
     '<p class="muted" style="margin:0 0 6px">It is free, with no ads and no login. Nothing leaves your phone unless you send it yourself.</p>' +
     '<p style="margin:0 0 12px"><button class="link" id="sp-privacy" data-sact="privacy">Privacy policy</button><button class="link" id="sp-source" data-sact="source" style="margin-left:18px">Source code</button></p>' +
+    '<p class="hint" id="sp-lic" style="margin:0 0 12px">The QR reader: <span data-keep>jsQR, Apache License 2.0</span></p>' +
     (DEV.upi ? '<div class="chai-card" id="sp-chai"><strong>Buy me a chai</strong><p>Uruppika stays free whether you do or not. If it has helped you, this is a way to say so.</p><button class="btn small" data-sact="chai">Buy me a chai</button></div>' : '') +
     (links.length ? '<h2>Find me</h2><ul class="list" id="sp-links">' + links.map(l => '<li><button class="row" data-sact="link" data-u="' + esc(l[3]) + '"><span class="row-main"><span class="row-title">' + l[1] + '</span><span class="row-meta" data-keep>' + esc(l[2]) + '</span></span></button></li>').join('') + '</ul>' : '') +
     (DEV.mail ? '<h2>Write to me</h2><div class="field"><label id="sp-tl">What is it about</label><div class="chips wrap" id="sp-topic" role="group" aria-labelledby="sp-tl"></div></div>' +
@@ -9507,6 +9786,203 @@ function jumpTo(id){
   window.scrollTo(0, Math.max(0, t.getBoundingClientRect().top + window.scrollY - off));
 }
 
+/* ---------- 1.36: is everything connected, money that left with no message, and a code scanned to pay ---------- */
+const clockOf = ts => { const d = new Date(ts), h = d.getHours(); return (h % 12 || 12) + ':' + pad(d.getMinutes()) + (h < 12 ? ' am' : ' pm'); };
+/* "today, 2:40 pm". The day's word is put in the language of the screens here, since it sits inside a longer sentence that is worded as a whole. */
+const dayTr = w => (LANG && LANG.t[w]) || w;
+const whenOf = ts => { const d = new Date(ts), di = iso(d); return (di === iso(today()) ? dayTr('today') : di === iso(addDays(today(), -1)) ? dayTr('yesterday') : fmtDay(d)) + ', ' + clockOf(ts); };
+
+/* What the app reads, and whether each is reaching it. One row each, with the way to put it right. */
+function linkRows(){
+  const info = nvInfo(), seen = String(info.seen || '').split('|').map(v => +v || 0), rows = [];
+  const last = ts => ts > 0 ? ' Last one read ' + whenOf(ts) + '.' : '';
+  const smsOn = !!(core.auto.on && info.sms), nfOn = !!(core.nf.on && info.nl), mailOn = nfOn && !!core.nf.chat;
+  rows.push({k:'sms', t:'Bank SMS', ok:smsOn, s:smsOn ? 'On.' + last(core.x.smsAt || 0) : core.auto.on ? 'Switched on, but Android has not given SMS access.' : 'Off. Nothing is logged from bank SMS.', b:smsOn ? '' : 'Turn on', a:'lksms'});
+  rows.push({k:'nf', t:'Bank and payment app alerts', ok:nfOn, s:nfOn ? 'On.' + last(Math.max(seen[0] || 0, seen[1] || 0)) : core.nf.on ? 'Switched on, but Android has not allowed it yet.' : 'Off. A payment that sends no SMS is not logged.', b:nfOn ? '' : core.nf.on ? 'Open the list' : 'Set it up', a:'lknf'});
+  rows.push({k:'mail', t:'Bank emails and chats', ok:mailOn, s:mailOn ? 'On.' + last(seen[2] || 0) + ' Your bank needs your email address, and the mail app’s notifications must be on.' : nfOn ? 'Off. A bank’s email or WhatsApp alert is not read.' : 'Needs app alerts first.', b:mailOn || !nfOn ? '' : 'Turn on', a:'lkmail', dep:!nfOn});
+  if (nfOn && info.batt !== undefined) rows.push({k:'batt', t:'Battery', ok:!!info.batt, s:info.batt ? 'Android lets Uruppika keep reading alerts in the background.' : 'Android may stop Uruppika to save battery, and alerts are then missed. In the app’s settings, set battery use to Unrestricted, and allow Autostart if your phone has it.', b:info.batt ? '' : 'Open app settings', a:'lkbatt'});
+  rows.push({k:'rem', t:'Reminders', ok:!!info.notif, s:info.notif ? 'Uruppika can remind you of bills and tell you when a spend is logged.' : 'Android’s notifications are off for Uruppika, so no reminder can show.', b:info.notif ? '' : 'Allow', a:'lkrem'});
+  return rows;
+}
+const linkBad = () => linkRows().filter(r => !r.ok && !r.dep).length;   // a row that only waits on another is not counted twice
+const linkLine = () => { const n = NV ? linkBad() : 0; return !NV ? 'Works in the app on your phone.' : n === 0 ? 'Everything is connected.' : n === 1 ? 'One thing needs a look.' : n + ' things need a look.'; };
+function linkSheet(){
+  if (!NV) return toast('This works in the app on your phone.');
+  const rows = linkRows();
+  openSheet('Is everything connected?', '<p id="lk-sum" style="margin:0 0 6px">' + linkLine() + '</p>' +
+    '<ul class="list" id="lk-list">' + rows.map(r => '<li><div class="row lk" data-k="' + r.k + '" data-ok="' + (r.ok ? 1 : 0) + '"><span class="lk-dot' + (r.ok ? ' ok' : '') + '" aria-hidden="true"></span>' +
+      '<span class="row-main"><span class="row-title">' + r.t + '</span><span class="row-meta">' + r.s + '</span>' + (r.b ? '<button class="btn small" data-sact="' + r.a + '">' + r.b + '</button>' : '') + '</span>' +
+      (r.ok ? '<span class="lk-ok">OK</span>' : '') + '</div></li>').join('') + '</ul>' +
+    '<p class="hint" style="margin:14px 0 16px">All of this is read on the phone. Nothing is sent anywhere.</p><button class="btn quiet" data-close>Done</button>', {
+    noFocus:true,
+    lksms(){ closeSheet(); A.autoask(); },
+    lknf(){ if (core.nf.on) A.nlopen(); else nfSheet(); },
+    lkmail(){ core.nf.chat = 1; touchCore(); render(); linkSheet(); toast('Bank emails and chats are read now.'); },
+    lkbatt(){ core.x.battSeen = Date.now(); touchCore(); try { NV.openSettings(); } catch (e) {} },
+    lkrem(){ try { NV.askNotif(); } catch (e) {} }
+  });
+}
+/* Home says so once when alerts are read but the phone may stop the app to save battery: the commonest reason an alert is missed. */
+function linkCallout(){
+  if (!NV || core.x.demo) return '';
+  const info = nvInfo();
+  if (!(core.nf.on && info.nl && info.batt === false) || Date.now() - (core.x.battSeen || 0) < 30 * 86400000) return '';
+  return callout('Keep the alerts coming', 'Android may stop Uruppika in the background to save battery, and a payment’s alert is then missed.', 'Check', 'linkcheck', 'Not now', 'battlater');
+}
+
+/* Money that left an account with no message. A bank's message states the balance after it. When that is lower than the balance it last
+   stated, less every payment read since, the rest went out unseen: a small UPI payment the bank sends no SMS for, most often. The notice
+   waits a quarter of an hour, since a late message for the same amount explains it, and counts only messages newer than the day the check began. */
+const GAP_MAX = 5000, GAP_WAIT = 15 * 60000;
+function gapCheck(ac, m){
+  if (!ac || ac.u || !(ac.x > 0) || core.cur !== 'INR' || core.x.nogap || !(m.ts > (core.x.gapFrom || Infinity)) || m.ts - ac.x > 7 * 86400000) return false;
+  const a = +m.a || 0, own = m.type === 'spend' || m.type === 'atm' || m.type === 'cardpay' ? -a : m.type === 'credit' || m.type === 'refund' ? a : m.type === 'bal' ? 0 : null;
+  if (own === null) return false;
+  const gap = r2(ac.b0 + sum(ac.d.filter(e => e[0] <= m.ts).map(e => e[1])) + own - +m.bal);
+  if (!(gap >= 1) || gap > GAP_MAX) return false;
+  core.al = core.al.filter(x => !(x.t === 'gap' && x.i === String(m.id) && x.ts === m.ts));
+  alertAdd({t:'gap', a:gap, i:String(m.id), ts:m.ts, t0:ac.x});
+  return true;
+}
+/* A message that arrives late for the very amount that was missing: the notice is taken back. */
+function gapExplained(m, a){
+  if (!m || m.ik !== 'acct') return false;
+  const n = core.al.length;
+  core.al = core.al.filter(x => !(x.t === 'gap' && x.i === String(m.id || '') && Math.abs(x.a - a) < 0.005 && Math.abs(x.ts - m.ts) < 7200000));
+  return core.al.length !== n;
+}
+
+/* A UPI code read from a picture. The phone's own camera app takes the picture, so the app asks for no camera permission; the code is read
+   here on the phone by jsQR (qr.js, Apache 2.0), loaded the first time it is needed. */
+const qrCan = () => !!(NV && NV.upiOpen && NV.photoTake && core.cur === 'INR');
+let qrLib = null;
+function qrLoad(){
+  if (window.jsQR) return Promise.resolve(true);
+  if (!qrLib) qrLib = new Promise(res => { const sc = document.createElement('script'); sc.src = 'qr.js'; sc.onload = () => res(!!window.jsQR); sc.onerror = () => { qrLib = null; res(false); }; document.head.appendChild(sc); });
+  return qrLib;
+}
+/* The text of the QR code in a picture, or '' when none can be read. Tried at three sizes: a photo from close up often reads better made smaller. */
+function qrRead(url){
+  return new Promise(res => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        for (const max of [900, 1400, 520]) {
+          const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+          const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+          const cx = cv.getContext('2d', {willReadFrequently:true}); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(im, 0, 0, w, h);
+          const r = window.jsQR(cx.getImageData(0, 0, w, h).data, w, h, {inversionAttempts:'attemptBoth'});
+          if (r && r.data) return res(String(r.data));
+          if (k === 1 && max === 900) break;   // already at its own size: other sizes would be the same picture
+        }
+      } catch (e) {}
+      res('');
+    };
+    im.onerror = () => res('');
+    im.src = url;
+  });
+}
+/* What a scanned code asks for: who is paid, and the amount when the code fixes one. Reads a UPI link, and the longer code on a shop's stand
+   (Bharat QR) when it carries a UPI address. null for any other code. */
+function upiParse(text){
+  const s = String(text || '').trim();
+  if (/^upi:\/\/pay\?/i.test(s)) {
+    const q = s.slice(s.indexOf('?') + 1), p = {};
+    q.split('&').forEach(kv => { const i = kv.indexOf('='); if (i < 1) return; const k = kv.slice(0, i).toLowerCase(); let v = kv.slice(i + 1); try { v = decodeURIComponent(v.replace(/\+/g, ' ')); } catch (e) {} if (p[k] === undefined) p[k] = v; });
+    const pa = String(p.pa || '').trim(); if (!VPA_RE.test(pa)) return null;
+    const am = +p.am > 0 && isFinite(+p.am) ? r2(+p.am) : 0;
+    return {pa, pn:String(p.pn || '').replace(/\s+/g, ' ').trim().slice(0, 40), am, fixed:am > 0, signed:!!p.sign, uri:'upi://pay?' + q, cu:String(p.cu || 'INR').toUpperCase()};
+  }
+  if (/^\d{6}/.test(s) && s.length > 40) {
+    // tag, two-digit length, value. Tags 26 to 51 hold an account each; the UPI one carries the id A000000524 and the address under 01
+    const tlv = str => { const o = {}; let i = 0; while (i + 4 <= str.length) { const t = str.slice(i, i + 2), n = +str.slice(i + 2, i + 4); if (!/^\d\d$/.test(t) || !(n >= 0)) break; o[t] = str.slice(i + 4, i + 4 + n); i += 4 + n; } return o; };
+    const top = tlv(s); let pa = '';
+    for (let t = 26; t <= 51 && !pa; t++) { const v = top[String(t)]; if (!v) continue; const sub = tlv(v); if (/^A000000524/i.test(sub['00'] || '') && VPA_RE.test(sub['01'] || '')) pa = sub['01']; }
+    if (!pa) return null;
+    const am = +top['54'] > 0 ? r2(+top['54']) : 0, pn = String(top['59'] || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    return {pa, pn, am, fixed:am > 0, signed:false, cu:'INR', uri:'upi://pay?pa=' + encodeURIComponent(pa).replace(/%40/g, '@') + '&pn=' + encodeURIComponent(pn) + (/^\d{4}$/.test(top['52'] || '') && top['52'] !== '0000' ? '&mc=' + top['52'] : '') + (am > 0 ? '&am=' + am.toFixed(2) : '') + '&cu=INR'};
+  }
+  return null;
+}
+/* The link handed to the UPI app: the code as it was read. The amount is added only when the code names none and is not signed, since a
+   signed code that is changed no longer matches its signature. */
+function upiLink(u, a){
+  if (u.fixed || u.signed) return u.uri;
+  return u.uri.replace(/&am=[^&]*/i, '') + '&am=' + a.toFixed(2) + (/[?&]cu=/i.test(u.uri) ? '' : '&cu=INR');
+}
+function scanSheet(){
+  if (!qrCan()) return toast('This works in the app on your phone.');
+  openSheet('Scan to pay', '<p style="margin:0 0 14px">Take a picture of the shop’s or the person’s UPI code. Uruppika logs the spend, then opens your UPI app to pay.</p>' +
+    '<div class="two" style="margin:0 0 12px"><button class="btn" data-sact="cam">Take a photo</button><button class="btn quiet" data-sact="pick">Choose a picture</button></div>' +
+    '<p class="hint" id="qr-busy" hidden>Reading the code…</p><p class="err" id="s-err" role="alert"></p>' +
+    '<p class="hint" style="margin:10px 0 0">The picture is read on the phone and is not kept. Your phone’s camera app takes it, so Uruppika needs no camera permission.</p>', {
+    noFocus:true,
+    cam(){ fail(''); try { NV.photoTake('qr'); } catch (e) { fail('Couldn’t open the camera.'); } },
+    pick(){ fail(''); try { NV.photoPick('qr'); } catch (e) { fail('Couldn’t open the picker.'); } }
+  });
+}
+function qrPhoto(ok, noApp){
+  let url = ''; try { url = ok ? String(NV.load('ph-qr') || '') : ''; NV.remove('ph-qr'); } catch (e) {}
+  if (sheet.hidden || !$('#qr-busy')) { if (!url) return; scanSheet(); }
+  if (!url) return fail(noApp ? 'No app on this phone could do that.' : 'No picture came back. Try again.');
+  $('#qr-busy').hidden = false; fail('');
+  return qrLoad().then(have => have ? qrRead(url) : null).then(text => {
+    if (sheet.hidden || !$('#qr-busy')) return;
+    $('#qr-busy').hidden = true;
+    if (text === null) return fail('The code reader could not be opened.');
+    if (!text) return fail('No QR code could be read in that picture. Fill the frame with the code, hold steady, and try again.');
+    const u = upiParse(text);
+    if (!u) return fail('That is not a UPI payment code.');
+    if (u.cu !== 'INR') return fail('That code asks for another currency.');
+    paySheet(u);
+  });
+}
+function paySheet(u){
+  let cat = guessCat(u.pn); if (cat === 'other') cat = null;
+  openSheet('Pay by UPI', '<p id="qp-to" style="margin:0 0 14px"><b data-keep>' + esc(u.pn || u.pa) + '</b>' + (u.pn ? '<br><span class="muted" data-keep>' + esc(u.pa) + '</span>' : '') + '</p>' +
+    moneyField('Amount', 'qp-amt', u.am || '', u.fixed ? 'The code sets the amount.' : '') +
+    textField('What for', 'qp-note', '', 'Tea, groceries, auto') +
+    '<div class="field"><label id="qp-cl">Category</label><div class="chips wrap" id="qp-chips" role="group" aria-labelledby="qp-cl">' + chipsHtml(cat, 'data-sact="cat"').replace(/<button type="button" class="chip add"[^>]*>[^<]*<\/button>$/, '') + '</div></div>' +
+    (u.signed && !u.fixed ? '<p class="hint" id="qp-signed" style="margin:0 0 14px">This code is signed by the shop’s bank, so the amount can’t be filled in for you. Type the same amount in your UPI app.</p>' : '') +
+    '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save" id="qp-go">Log and pay</button><button class="btn quiet" data-close style="margin-top:10px">Cancel</button>', {
+    focus:u.fixed ? '#qp-note' : '#qp-amt',
+    init(){ if (u.fixed) $('#qp-amt').readOnly = true; },
+    cat(el){ cat = el.dataset.cat; $$('#qp-chips .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.cat === cat)); },
+    dirty(){ return !!$('#qp-note').value.trim() || (!u.fixed && !!$('#qp-amt').value.trim()); },
+    save(){
+      const a = u.fixed ? u.am : num($('#qp-amt').value);
+      if (!(a > 0)) return fail('Enter the amount.');
+      const note = $('#qp-note').value.replace(/\s+/g, ' ').trim().slice(0, 60), who = (u.pn || u.pa.split('@')[0]).slice(0, 40);
+      let ok = false; try { ok = NV.upiOpen(upiLink(u, a)); } catch (e) {}
+      if (!ok) return fail('No UPI app on this phone could open this code.');
+      const g = guessCat(note || u.pn), it = addSpend({a:r2(a), n:note || who, c:cat || (g === 'other' ? 'other' : g), m:'upi', k:'', w:u.pn ? who : '', d:iso(today())});
+      core.x.qrp = {id:it.id, a:r2(a), w:who, ts:Date.now()}; touchCore();
+      closeSheet(); render();
+    }
+  });
+}
+/* Back from the UPI app. It says how the payment went when it can; when it says nothing, the app asks, since a spend that never left must not stay in the log. */
+function upiDone(status){
+  const p = core.x.qrp; if (!p) return;
+  if (status === 'success') { core.x.qrp = null; touchCore(); render(); toast('Paid ' + rs(p.a) + ' to ' + p.w + ', and logged.'); return; }
+  if (status === 'failure' || status === 'noapp') { removeSpend(p.id); core.x.qrp = null; touchCore(); render(); toast(status === 'noapp' ? 'No UPI app could open that code. Nothing was logged.' : 'The payment did not go through. Nothing was logged.'); return; }
+  render();
+  openSheet('Did the payment go through?', '<p style="margin:0 0 16px">' + rs(p.a) + ' to ' + esc(p.w) + ' is in today’s log. Keep it only if the money left your account.</p>' +
+    '<button class="btn" data-sact="yes">Yes, it was paid</button><button class="btn quiet" data-sact="no" style="margin-top:10px">No, remove it</button>', {
+    noFocus:true, yes(){ closeSheet(); qrSettle(true); }, no(){ closeSheet(); qrSettle(false); }
+  });
+}
+function qrSettle(paid){
+  const p = core.x.qrp; if (!p) return;
+  if (!paid) removeSpend(p.id);
+  core.x.qrp = null; touchCore(); render(); toast(paid ? 'Kept in the log.' : 'Removed from the log.');
+}
+/* Until it is answered, or the bank's own message for the payment arrives, Home keeps asking. */
+function qrCallout(){
+  const p = core.x.qrp; if (!p || !findSpend(p.id)) return '';
+  return callout('Did the payment go through?', rs(p.a) + ' to ' + esc(p.w) + ' is in today’s log. Keep it only if the money left your account.', 'Yes, it was paid', 'qryes', 'No, remove it', 'qrno');
+}
+
 /* ---------- the lock screen, the pull-down tile, and a viewer for a computer ---------- */
 function tileDone(r){
   if (r === 2) return toast('The tile is in your pull-down panel.');
@@ -10122,6 +10598,16 @@ const A = {
 };
 Object.assign(A, {
   aldrop(el){ alertDrop(el.dataset.id); render(); },
+  algap(el){
+    const x = core.al.find(a => a.id === el.dataset.id); if (!x) return;
+    spendSheet(null, {a:x.a, d:iso(new Date(x.ts)), m:'upi', k:''});
+    const save = SH && SH.save;   // the notice goes once the spend is saved, and stays if the form is closed without saving
+    if (save) SH.save = function(){ save.apply(this, arguments); if (sheet.hidden) { alertDrop(x.id); render(); } };
+  },
+  linkcheck(){ linkSheet(); },
+  battlater(){ core.x.battSeen = Date.now(); touchCore(); render(); },
+  scanpay(){ scanSheet(); },
+  qryes(){ qrSettle(true); }, qrno(){ qrSettle(false); },
   algobills(el){ alertDrop(el.dataset.id); go('bills'); },
   fxask(el){ fxSheet(el.dataset.id); },
   fxdrop(el){ core.fxq = core.fxq.filter(q => q.k !== el.dataset.id); touchCore(); render(); toast('Left out.'); },
@@ -10179,6 +10665,8 @@ view.addEventListener('input', e => {
     core.nf.chat = e.target.checked ? 1 : 0; touchCore(); render();
   } else if (e.target.dataset.homeall) {
     simpleSet(!e.target.checked);
+  } else if (e.target.dataset.gap) {
+    core.x.nogap = e.target.checked ? 0 : 1; if (core.x.nogap) core.al = core.al.filter(x => x.t !== 'gap'); touchCore(); render();
   } else if (e.target.dataset.bk) {
     try {
       if (e.target.checked) NV.pickBackupFolder();
@@ -10225,12 +10713,12 @@ window.addEventListener('resize', () => {
 /* ---------- start ---------- */
 if (NV) {
   window.TP = {
-    onResume(){ render(); if (nfWait) { nfWait = false; if (core.nf.on && nvInfo().nl) toast('Reading bank and payment app alerts is on.'); } autoScan(false); takeAction(); },
+    onResume(){ render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); if (nfWait) { nfWait = false; if (core.nf.on && nvInfo().nl) toast('Reading bank and payment app alerts is on.'); } autoScan(false); takeAction(); },
     onAction(){ takeAction(); },
     onBackup(ok, msg){ render(); if (ok) toast(msg ? 'Backup saved.' : 'The backup is up to date.'); else if (msg) toast(msg); },
     onBack(){ if (!sheet.hidden) { if (leaveOpen()) leaveHide(); else leaveAsk(); return true; } if (deep()) { goUp(); return true; } if (cur === 'settings') { go(prevTab); return true; } if (cur !== 'home') { go('home'); return true; } return false; },
     onPerm(kind, ok, rationale){
-      if (kind !== 'sms') { render(); return; }
+      if (kind !== 'sms') { render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); return; }
       core.auto.asked = 1; touchCore();
       if (ok) { render(); autoScan(true); } else { render(); if (!rationale) permBlockedSheet(); else toast('SMS access wasn’t allowed. You can turn it on in Settings.'); }
     },
@@ -10242,7 +10730,8 @@ if (NV) {
     onVoice(text, ok){ heard(text, ok); },
     onTile(r){ tileDone(r); },
     onStatement(){ stmtTake(); },
-    onPhoto(id, ok, noApp){ photoDone(id, ok, noApp); }
+    onPhoto(id, ok, noApp){ if (id === 'qr') qrPhoto(ok, noApp); else photoDone(id, ok, noApp); },
+    onUpi(status){ upiDone(String(status || 'none')); }
   };
 }
 /* The widget's cash button opens the app ready to take a cash spend. */

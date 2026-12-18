@@ -24,4 +24,8 @@ viewer = open(os.path.join(HERE, 'web', 'viewer.html'), encoding='utf-8').read()
 html = html.replace("/*VIEWER*/''", json.dumps(viewer, ensure_ascii=False).replace('</', '<\\/').replace('<script', '<\\u0073cript').replace('<!--', '<\\u0021--').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029'))
 os.makedirs(os.path.join(HERE, 'assets'), exist_ok=True)
 open(os.path.join(HERE, 'assets', 'index.html'), 'w', encoding='utf-8').write(html)
+# the reader for QR codes (jsQR), loaded by the page only when a code is scanned, and its licence
+import shutil
+for name in ('qr.js', 'qr-licence.txt'):
+    shutil.copy(os.path.join(HERE, 'web', name), os.path.join(HERE, 'assets', name))
 print('assets/index.html %.0f KB' % (len(html.encode()) / 1024))

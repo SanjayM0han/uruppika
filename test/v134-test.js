@@ -63,7 +63,7 @@ const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringif
     ok(await txt(page, '#sp-privacy') === 'Privacy policy' && await page.isVisible('#sp-privacy'), name + ': About and support has a Privacy policy link');
     await page.click('#sp-privacy'); await tick(250);
     const body = await txt(page, '#sheet-body');
-    ok(await txt(page, '#sheet-title') === 'Privacy policy' && (await page.$$('#pv-list li')).length === 5, name + ': it opens the policy, in five points', body.slice(0, 120));
+    ok(await txt(page, '#sheet-title') === 'Privacy policy' && (await page.$$('#pv-list li')).length === 7 && /a bank’s alerts that arrive in Messages, WhatsApp or email/.test(body) && /your phone’s camera app takes a picture of the code\. It is read on this phone and not kept\./.test(body), name + ': it opens the policy, in seven points, with bank emails and scanned codes among them', body.slice(0, 120));
     ok(/has no internet access\. What you enter and what it reads stay on this phone\./.test(body) && /With your permission it reads the SMS on this phone/.test(body) && /It does not keep other messages\./.test(body)
       && /alerts of payment apps, bank apps and apps you choose/.test(body) && /no ads, no accounts and no tracking/.test(body) && /only when you save or send it yourself/.test(body) && /Erase all data in Settings, or uninstall/.test(body),
       name + ': it says what is read, what stays, what is sent and how to delete', body);
@@ -139,11 +139,11 @@ const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringif
 
   console.log('D. what is new in 1.34');
   s = await open(browser, { data: withData(d => { d.core.ver = '1.33'; }) }); page = s.page; tick = s.tick;
-  ok(/New in 1\.35\s*Forms now ask before closing unsaved, and Home can turn on bank and payment app alerts\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 120));
+  ok(/New in 1\.36\s*Scan a UPI code to pay and log in one go, and Home now says when money left your account with no message\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 120));
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.35' && (await page.$$eval('#wn-list li .row-title', e => e.map(x => x.textContent))).join('|') === 'It asks before closing|App alerts, from Home|Ready for fewer bank SMS|Everything from the start|Basics or everything, on Home|The code is public|Set up once more' && (await page.$$eval('#wn-34 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Privacy policy|A clearer question before SMS access' && await page.$('#wn-33') === null, 'coming from 1.33, the two things 1.34 brought are listed under what is newest, and nothing older', await txt(page, '#wn-list'));
+  ok(await txt(page, '#sheet-title') === 'New in 1.36' && (await page.$$eval('#wn-list li .row-title', e => e.map(x => x.textContent))).join('|') === 'Scan to pay|Money that left with no message|Is everything connected?|Ask in Hindi and Tamil' && (await page.$$eval('#wn-35 li .row-title', e => e.map(x => x.textContent))).join('|') === 'It asks before closing|App alerts, from Home|Ready for fewer bank SMS|Everything from the start|Basics or everything, on Home|The code is public|Set up once more' && (await page.$$eval('#wn-34 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Privacy policy|A clearer question before SMS access' && await page.$('#wn-33') === null, 'coming from 1.33, the two things 1.34 brought are listed under what is newest, and nothing older', await txt(page, '#wn-list'));
   await page.click('#sheet [data-sact=ok]'); await tick(150);
-  ok((await core(page)).ver === '1.35', 'and it is not shown again');
+  ok((await core(page)).ver === '1.36', 'and it is not shown again');
   await s.ctx.close();
   s = await open(browser, { data: withData(d => { d.core.ver = '1.32'; }) }); page = s.page; tick = s.tick;
   await page.click('[data-act=whatsnew]'); await tick(250);
@@ -155,7 +155,7 @@ const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringif
   for (const lang of ['ml', 'hi', 'ta']) {
     s = await open(browser, { mock: PLAY, data: withData(d => { d.core.ver = '1.32'; d.core.lang = lang; d.core.auto = Object.assign(d.core.auto || {}, { on: 1, asked: 0 }); }) }); page = s.page; tick = s.tick;
     const need = await txt(page, '.need');
-    ok(!/Forms now ask|bank and payment/i.test(need) && /1\.35/.test(need), lang + ': the Home notice is translated', need.slice(0, 120));
+    ok(!/Forms now ask|bank and payment/i.test(need) && /1\.36/.test(need), lang + ': the Home notice is translated', need.slice(0, 120));
     const co = await page.$eval('[data-act=autoask]', e => e.closest('.callout').textContent);
     ok(!ENG.test(co) && /SMS/.test(co), lang + ': the question before SMS access is translated', co.slice(0, 160));
     await page.click('[data-act=whatsnew]'); await tick(250);

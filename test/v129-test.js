@@ -101,8 +101,8 @@ async function walk(s, lang) {
   return { left, wide, tools: acts.length };
 }
 const LANGS = [
-  { c: 'hi', home: 'होम', spends: 'खर्च', bills: 'बिल', settings: 'सेटिंग्स', day: /2 दिसं/, script: /[ऀ-ॿ]/, hint: /‘पूछें’ अभी अंग्रेज़ी में जवाब देता है/, wn: /हिंदी और तमिल/, also: /1\.28 में यह भी नया/, news: /फ़ॉर्म अब बिना सेव किए बंद करने से पहले पूछते हैं/, read: / पढ़ा गया।$/, many: /^2 खर्च पढ़े गए: chai ₹20, samosa ₹15।$/, yest: /कल/, remind: 'share:com.whatsapp:नमस्ते Rahul, 2 दिसं, बुध को Dinner के लिए मैंने ₹200 चुकाए थे, बस याद दिलाना था। धन्यवाद!' },
-  { c: 'ta', home: 'முகப்பு', spends: 'செலவுகள்', bills: 'பில்கள்', settings: 'அமைப்புகள்', day: /2 டிச/, script: /[஀-௿]/, hint: /‘கேளுங்கள்’ இப்போதைக்கு ஆங்கிலத்தில் பதில் சொல்லும்/, wn: /இந்தியும் தமிழும்/, also: /1\.28-இல் புதியவையும்/, news: /சேமிக்காமல் மூடும் முன் படிவங்கள் இனி கேட்கும்/, read: / என்று படிக்கப்பட்டது\.$/, many: /^2 செலவுகளாகப் படிக்கப்பட்டது: chai ₹20, samosa ₹15\.$/, yest: /நேற்று/, remind: 'share:com.whatsapp:வணக்கம் Rahul, 2 டிச, புதன் அன்று Dinner-க்காக நான் செலுத்திய ₹200 பற்றி ஒரு நினைவூட்டல். நன்றி!' }];
+  { c: 'hi', home: 'होम', spends: 'खर्च', bills: 'बिल', settings: 'सेटिंग्स', day: /2 दिसं/, script: /[ऀ-ॿ]/, hint: /‘पूछें’ आम सवालों के जवाब इसी भाषा में देता है/, wn: /हिंदी और तमिल/, also: /1\.28 में यह भी नया/, news: /UPI कोड स्कैन करके एक ही बार में भुगतान और दर्ज करें/, read: / पढ़ा गया।$/, many: /^2 खर्च पढ़े गए: chai ₹20, samosa ₹15।$/, yest: /कल/, remind: 'share:com.whatsapp:नमस्ते Rahul, 2 दिसं, बुध को Dinner के लिए मैंने ₹200 चुकाए थे, बस याद दिलाना था। धन्यवाद!' },
+  { c: 'ta', home: 'முகப்பு', spends: 'செலவுகள்', bills: 'பில்கள்', settings: 'அமைப்புகள்', day: /2 டிச/, script: /[஀-௿]/, hint: /‘கேளுங்கள்’ பொதுவான கேள்விகளுக்கு இந்த மொழியில் பதில் சொல்லும்/, wn: /இந்தியும் தமிழும்/, also: /1\.28-இல் புதியவையும்/, news: /UPI குறியீட்டை ஸ்கேன் செய்து ஒரே முறையில் செலுத்திப் பதிவு செய்யலாம்/, read: / என்று படிக்கப்பட்டது\.$/, many: /^2 செலவுகளாகப் படிக்கப்பட்டது: chai ₹20, samosa ₹15\.$/, yest: /நேற்று/, remind: 'share:com.whatsapp:வணக்கம் Rahul, 2 டிச, புதன் அன்று Dinner-க்காக நான் செலுத்திய ₹200 பற்றி ஒரு நினைவூட்டல். நன்றி!' }];
 const words = a => a.map(x => x.replace(/[^A-Za-z' ]/g, '').trim()).sort().join(' | ');
 
 (async () => {
@@ -142,10 +142,10 @@ const words = a => a.map(x => x.replace(/[^A-Za-z' ]/g, '').trim()).sort().join(
     ok(await page.evaluate(() => document.documentElement.lang) === L.c && (await page.$$eval('.tabs a:not([hidden])', a => a.map(x => x.textContent.trim()))).indexOf(L.home) > -1, 'it opens in the language it was left in', await page.$$eval('.tabs a', a => a.map(x => x.textContent.trim())));
     ok(L.news.test(await txt(page, '.need')), 'Home says what is new, in the language', (await txt(page, '.need')).slice(0, 200));
     await page.click('[data-act=whatsnew]'); await tick(300);
-    ok(L.wn.test(await txt(page, '#wn-29')) && L.also.test(await txt(page, '#sheet-body')) && (await page.$$('#wn-list li')).length === 6 && (await page.$$('#wn-34 li')).length === 2 && (await page.$$('#wn-33 li')).length === 1 && (await page.$$('#wn-31 li')).length === 3 && (await page.$$('#wn-30 li')).length === 3 && (await page.$$('#wn-28 li')).length === 1 && !(await leftIn(page, '#sheet')).length, 'and the list of what is new is in it too', await leftIn(page, '#sheet'));
+    ok(L.wn.test(await txt(page, '#wn-29')) && L.also.test(await txt(page, '#sheet-body')) && (await page.$$('#wn-list li')).length === 4 && (await page.$$('#wn-35 li')).length === 6 && (await page.$$('#wn-34 li')).length === 2 && (await page.$$('#wn-33 li')).length === 1 && (await page.$$('#wn-31 li')).length === 3 && (await page.$$('#wn-30 li')).length === 3 && (await page.$$('#wn-28 li')).length === 1 && !(await leftIn(page, '#sheet')).length, 'and the list of what is new is in it too', await leftIn(page, '#sheet'));
     await still(page); await page.screenshot({ path: path.join(SHOTS, '129-whatsnew-' + L.c + '.png') });
     await page.click('#sheet [data-sact=ok]'); await tick(200);
-    ok((await core(page)).ver === '1.35', 'seeing it is remembered');
+    ok((await core(page)).ver === '1.36', 'seeing it is remembered');
     const tabs = await page.$$eval('.tabs a:not([hidden])', a => a.map(x => x.textContent.trim()));
     ok(tabs.indexOf(L.spends) > -1 && tabs.indexOf(L.bills) > -1, 'the bar at the bottom', tabs);
     await page.fill('#q-note', 'chai 20 cash'); await tick(80);
@@ -161,7 +161,7 @@ const words = a => a.map(x => x.replace(/[^A-Za-z' ]/g, '').trim()).sort().join(
     await nav(page, 'log'); await tick(200);
     ok(L.day.test(await txt(page, '#view')), 'a date reads the way the language writes it', (await txt(page, '#view')).slice(0, 200));
     await nav(page, 'settings'); await tick(200);
-    ok(await txt(page, '#bar-title') === L.settings && L.hint.test(await txt(page, '#lang-hint')) && await page.getAttribute('.langsw [data-l=' + L.c + ']', 'aria-pressed') === 'true', 'Settings says Ask still answers in English', await txt(page, '#lang-hint'));
+    ok(await txt(page, '#bar-title') === L.settings && L.hint.test(await txt(page, '#lang-hint')) && await page.getAttribute('.langsw [data-l=' + L.c + ']', 'aria-pressed') === 'true', 'Settings says which questions Ask answers in the language', await txt(page, '#lang-hint'));
     ok(new RegExp('(^|\\n)lang=' + L.c + '(\\n|$)').test(await page.evaluate(() => window.__st.status)), 'the notifications and the widget are told the language');
     // a reminder to a friend is written in the language
     await nav(page, 'home'); await tick(100);

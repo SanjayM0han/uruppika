@@ -468,4 +468,24 @@ public final class Logic {
         if (c > 0) sb.append('.').append(c < 10 ? "0" : "").append(c);
         return (neg ? "−" : "") + "₹" + sb;
     }
+
+    /**
+     * How a payment handed to a UPI app went, from what the app gives back: a line such as txnId=..&responseCode=00&Status=SUCCESS&txnRef=..,
+     * or the status by itself. "success", "failure", "submitted", or "none" when it says nothing that can be read.
+     */
+    public static String upiStatus(String response, String status) {
+        try {
+            if (status == null && response != null) {
+                for (String part : response.split("&")) {
+                    int eq = part.indexOf('=');
+                    if (eq > 0 && part.substring(0, eq).trim().equalsIgnoreCase("status")) status = part.substring(eq + 1).trim();
+                }
+            }
+            if (status == null) return "none";
+            String s = status.toLowerCase(java.util.Locale.ROOT);
+            return s.startsWith("success") ? "success" : s.startsWith("fail") ? "failure" : s.startsWith("submit") || s.startsWith("pend") ? "submitted" : "none";
+        } catch (Throwable e) {
+            return "none";
+        }
+    }
 }

@@ -2,6 +2,38 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.36
+
+- **Scan to pay** (`scanSheet()`, `qrPhoto()`, `paySheet()`, `upiDone()`): a button beside Log spend takes a picture of a UPI
+  code with the phone's own camera app, or picks one from the phone, so the app still asks for no camera permission. The code
+  is read on the phone by jsQR (`web/qr.js`, Apache 2.0, loaded only when a code is scanned; its licence is `web/qr-licence.txt`
+  and travels in the app). `upiParse()` reads a UPI link and the longer Bharat QR on a shop's stand. The spend is logged first,
+  then `NV.upiOpen()` hands the code to a UPI app as it was read; the amount is added only when the code has none and is not
+  signed. The UPI app's answer comes back through `TP.onUpi()`: success keeps the spend, failure removes it, and no answer
+  asks "Did the payment go through?", on a sheet and then on Home until it is settled. The bank's SMS or a payment app's alert
+  for the same amount joins the same entry and settles the question (`core.x.qrp`).
+- **Money that left with no message** (`gapCheck()`, `gapExplained()`): when a bank's message states a balance lower than the
+  one it last stated less every payment read since, the rest went out unseen. Home says how much and between which two times,
+  with Log it and Not a spend. It waits a quarter of an hour, takes the notice back if a late message for that amount arrives,
+  ignores gaps over Rs 5,000 and messages from before the check began (`core.x.gapFrom`), and can be switched off in Settings
+  (`core.x.nogap`). Rupee accounts only.
+- **Is everything connected?** (`linkSheet()`, `linkRows()`): one sheet, from Settings, Bank and payment apps, with a row
+  each for bank SMS, app alerts, bank emails and chats, battery and reminders: whether it is reaching the app, when something
+  was last read, and a button that puts it right. Home says "Keep the alerts coming" once when alerts are read but Android may
+  stop the app to save battery. `info()` now reports `batt`, `nlc` and `seen`; `NotifListener` notes when an alert of each
+  kind was last taken in (`nlseen.txt`, times only), and `MainActivity.onResume()` asks Android to bind the listener again
+  when it was stopped.
+- **Ask in Hindi and Tamil** (`askSet()`, `ASK_W`, `askLang()`): sixteen kinds of answer (what is left, the forecast, spending,
+  where it went, bills, EMIs, goals, afford, streak, payday, the limit, balances, a comparison, the month's end, income, help)
+  and the reply to a spend told in words are worded afresh in each, as they are for Malayalam. A question typed in Hindi or
+  Tamil letters, or in English letters (`ASK_HINGLISH`, `ASK_TANGLISH`), is understood. Any other answer is taken through the
+  screens' wording a line at a time and stays in English where that has none.
+- **More of the app in Malayalam, Hindi and Tamil**: the leftover-from-last-cycle notice and its sheet, the payday notice, the
+  tips at the top of Ask, and everything new in this version. `node test/lang-crawl.js ml` walks every tab, every Settings
+  page, every tool and the main sheets, and lists what is still in English.
+- A notice now keeps its first time across restarts (`o.al` in `normCore`).
+- Tests: `test/v136-test.js`, with pictures of QR codes in `test/files/qr/` made by `tools/make_test_qr.py`.
+
 ## New in 1.35
 
 - **It asks before closing** (`leaveAsk()`, `sheetDirty()`): closing a changed form with the cross, a tap outside it, Back or

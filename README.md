@@ -43,6 +43,12 @@ The interface is one page, `web/index.html`, shown in a WebView with a little Ja
 | `test/` | Sample bank messages, a pretend inbox, invented starting data (`sample-data.json`), and browser tests that drive the page with a stand-in phone. |
 | `build.py` | Builds and signs the APK without Gradle. |
 
+## Code from others
+
+One file was not written for this app: `web/qr.js` is [jsQR](https://github.com/cozmo/jsQR) 1.4.0, made smaller and otherwise
+unchanged. It reads the QR code in a picture for Scan to pay, and is used under the Apache License 2.0, kept beside it as
+`web/qr-licence.txt` and carried in the app. Everything else, and the app as a whole, is under the MIT licence.
+
 ## Build
 
 Needs Java 17+, Python 3 with `cryptography`, and three tools in `../android-tools` (or point `TP_TOOLS` at them):

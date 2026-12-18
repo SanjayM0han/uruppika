@@ -242,6 +242,13 @@ public class ExtraTest {
         eq("a bank's mail that names no account is not kept", PayNotif.alertRead("com.google.android.gm", "Federal Bank (Gmail)", "Rs 75.00 debited via UPI on 17-12-2026 10:15:22 to VPA ramutea@okaxis.Ref No 635112345678.", now, true).type, "skip");
         // the same wordings in an SMS keep their payee
         eq("an SMS with a UPI reference keeps its payee", SmsParser.parse("AX-AXISBK", "INR 120.00 debited A/c no. XX1234 17-12-26, 10:15:22 UPI/P2M/635112345678/RAMU TEA Not you? SMS BLOCKUPI Cust ID to 919951860002 Axis Bank", now).who, "Ramu Tea");
+
+        // ---- 1.36: what a UPI app says of a payment handed to it from a scanned code
+        eq("a UPI app's answer: paid", Logic.upiStatus("txnId=AXI7f3a&responseCode=00&Status=SUCCESS&txnRef=abc123", null), "success");
+        eq("a UPI app's answer: failed", Logic.upiStatus("txnId=&responseCode=ZD&Status=FAILURE&txnRef=abc123", null), "failure");
+        eq("a UPI app's answer: still going through", Logic.upiStatus("Status=SUBMITTED&txnRef=abc123", null), "submitted");
+        eq("the status by itself, in any case", Logic.upiStatus(null, "Success") + "," + Logic.upiStatus("status=failed", null) + "," + Logic.upiStatus(null, "PENDING"), "success,failure,submitted");
+        eq("nothing said, or nothing that can be read", Logic.upiStatus(null, null) + "," + Logic.upiStatus("txnId=1&txnRef=2", null) + "," + Logic.upiStatus("", null) + "," + Logic.upiStatus(null, "cancelled"), "none,none,none,none");
         eq("a chat about money that is no alert", PayNotif.alertRead("com.whatsapp", "Axis Rahul (WhatsApp)", "send me Rs 500 when you can", now, true).type, "skip");
         PayNotif.Hit pk = PayNotif.parseAs("Tribe", "com.tribe.pay", "Payment successful", "₹250 paid to Swiggy", now);
         eq("an app picked by hand, worded like a payment app", pk.pay + " " + pk.amount + " " + pk.who + " " + pk.app + " " + pk.key.startsWith("n"), "true 250.0 Swiggy Tribe true");

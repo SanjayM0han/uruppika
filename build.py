@@ -257,6 +257,8 @@ def main(flavor='general'):
     shutil.rmtree(assets, ignore_errors=True)
     os.makedirs(assets)
     shutil.copy(os.path.join(HERE, 'assets', 'index.html'), assets)
+    for name in ('qr.js', 'qr-licence.txt'):   # the QR reader the page loads when a code is scanned, and its licence
+        shutil.copy(os.path.join(HERE, 'assets', name), assets)
     if flavor == 'personal':
         seed = os.path.join(HERE, 'personal', 'seed.json')
         if not os.path.exists(seed):

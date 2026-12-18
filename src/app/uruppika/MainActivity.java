@@ -54,7 +54,7 @@ import java.util.ArrayList;
  */
 public final class MainActivity extends Activity {
     private static final int REQ_SMS = 1, REQ_NOTIF = 2, REQ_EXPORT = 10, REQ_IMPORT = 11, REQ_TREE = 12, REQ_UNLOCK = 20, REQ_LOCK_TEST = 21,
-        REQ_VOICE = 30, REQ_STMT = 31, REQ_PHOTO_PICK = 32, REQ_PHOTO_CAM = 33;
+        REQ_VOICE = 30, REQ_STMT = 31, REQ_PHOTO_PICK = 32, REQ_PHOTO_CAM = 33, REQ_UPI = 34;
     private static final long RELOCK_AFTER_MS = 30000;
     private static final String PAGE = "file:///android_asset/index.html";
 
@@ -243,8 +243,23 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         Notif.clear(this);
+        // a listener the phone stopped to save battery is asked for again, so alerts are read without the user switching it off and on
+        try {
+            if (listenerOn() && !NotifListener.connected) android.service.notification.NotificationListenerService.requestRebind(new ComponentName(this, NotifListener.class));
+        } catch (Throwable e) { /* Android binds it again by itself in time */ }
         if (ready) js("window.TP&&TP.onResume()");
     }
+
+    /** Whether Android leaves the app alone in the background: when it does not, a phone's battery saver may stop the alerts being read. */
+    private boolean battOk() {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+            return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
 
     @Override
     protected void onDestroy() {
@@ -351,6 +366,12 @@ public final class MainActivity extends Activity {
                 if (heard != null && !heard.isEmpty() && heard.get(0) != null) said = heard.get(0);
             }
             js("window.TP&&TP.onVoice&&TP.onVoice(" + SmsParser.q(said) + ",true)");
+            return;
+        }
+        if (code == REQ_UPI) {
+            String st = "none";
+            try { st = Logic.upiStatus(data == null ? null : data.getStringExtra("response"), data == null ? null : data.getStringExtra("Status")); } catch (Throwable e) { st = "none"; }
+            js("window.TP&&TP.onUpi&&TP.onUpi('" + st + "')");
             return;
         }
         if (code == REQ_PHOTO_CAM || code == REQ_PHOTO_PICK) {
@@ -542,7 +563,8 @@ public final class MainActivity extends Activity {
             String bk = "{\"on\":" + !Backup.dirUri(store).isEmpty() + ",\"dir\":" + SmsParser.q(Backup.dirName(store)) + ",\"at\":" + bkAt
                 + ",\"ok\":" + (last.length >= 2 && last[1].equals("1")) + ",\"msg\":" + SmsParser.q(last.length > 2 ? last[2] : "") + "}";
             return "{\"v\":\"" + BuildInfo.VERSION + "\",\"bd\":\"" + BuildInfo.BUILT + "\",\"sdk\":" + Build.VERSION.SDK_INT + ",\"sms\":" + SmsReader.granted(MainActivity.this) + ",\"notif\":" + notif
-                + ",\"lock\":" + lockOn + ",\"secure\":" + deviceSecure() + ",\"nl\":" + listenerOn() + ",\"bk\":" + bk
+                + ",\"lock\":" + lockOn + ",\"secure\":" + deviceSecure() + ",\"nl\":" + listenerOn() + ",\"nlc\":" + NotifListener.connected + ",\"batt\":" + battOk()
+                + ",\"seen\":" + SmsParser.q(store.read("nlseen.txt").trim()) + ",\"bk\":" + bk
                 + ",\"bkpw\":" + !store.read("bkpw.txt").trim().isEmpty() + ",\"ll\":" + "1".equals(store.read("lockleft.txt").trim()) + ",\"tileAsk\":" + (Build.VERSION.SDK_INT >= 33) + ",\"store\":\"" + (BuildInfo.play(MainActivity.this) ? "play" : "web") + "\",\"pkg\":\"" + getPackageName() + "\"}";
         }
 
@@ -872,6 +894,31 @@ public final class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        /**
+         * Hands a UPI code that was read from a QR to the phone's UPI apps, as it was written. What the UPI app says of the payment
+         * comes back to the page as TP.onUpi("success" | "failure" | "submitted" | "none").
+         */
+        @JavascriptInterface
+        public boolean upiOpen(String uri) {
+            try {
+                if (uri == null || uri.length() > 1500 || !uri.regionMatches(true, 0, "upi://pay?", 0, 10)) return false;
+                Uri u = Uri.parse(uri);
+                String pa = u.getQueryParameter("pa");
+                if (pa == null || !pa.matches("[A-Za-z0-9._-]{2,80}@[A-Za-z0-9.-]{2,40}")) return false;
+                final Intent i = new Intent(Intent.ACTION_VIEW, u);
+                if (i.resolveActivity(getPackageManager()) == null) return false;
+                ui(new Runnable() {
+                    @Override
+                    public void run() {
+                        try { startActivityForResult(Intent.createChooser(i, null), REQ_UPI); } catch (Throwable e) { js("window.TP&&TP.onUpi&&TP.onUpi('noapp')"); }
+                    }
+                });
+                return true;
+            } catch (Throwable e) {
+                return false;
+            }
         }
 
         /** Opens a UPI app with the payee and the amount filled in. False when the phone has no UPI app. The payment itself happens there, not here. */

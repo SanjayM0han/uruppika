@@ -13,6 +13,24 @@ import android.service.notification.StatusBarNotification;
  * Nothing is sent anywhere: the app has no internet permission.
  */
 public final class NotifListener extends NotificationListenerService {
+    /** Whether Android has this listener bound right now. A phone's battery saver can stop it; MainActivity asks for it back when the app opens. */
+    static volatile boolean connected;
+
+    @Override
+    public void onListenerConnected() { connected = true; }
+
+    @Override
+    public void onListenerDisconnected() { connected = false; }
+
+    /** When an alert of each kind was last taken in: p a payment app's, b a bank app's, w a bank's chat or mail. Only the times, for the page's connection check. */
+    private static void seen(Store store, char kind, long now) {
+        try {
+            String[] p = (store.read("nlseen.txt").trim() + "|||").split("\\|", -1);
+            String t = String.valueOf(now);
+            store.write("nlseen.txt", (kind == 'p' ? t : p[0]) + "|" + (kind == 'b' ? t : p[1]) + "|" + (kind == 'w' ? t : p[2]));
+        } catch (Throwable e) { /* only a time */ }
+    }
+
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         try {
@@ -62,6 +80,7 @@ public final class NotifListener extends NotificationListenerService {
             }
             if (Logic.seenNotif(store.read("notif.txt"), now, h.amount, who)) return;
             store.append("notif.txt", now + "|" + SmsParser.num(h.amount) + "|" + who + "|" + h.app + "|" + h.key + "|" + raw);
+            seen(store, 'p', now);
             log(store, now, now + "|" + h.app + "|1|" + SmsParser.num(h.amount) + "|" + who + "|" + raw);
             if (!s.cur.equals("INR")) return;   // kept for the app to work out at your rate: a rupee amount is not counted against a limit in another currency
             String pending = store.read("pending.txt");
@@ -106,6 +125,7 @@ public final class NotifListener extends NotificationListenerService {
         String who = atm ? "" : flat(t.who, 60);
         String line = now + "|" + pkg + "|" + name + "|" + t.type + "|" + amount + "|" + body;
         store.append("bank.txt", line);
+        seen(store, source.equals("w") ? 'w' : 'b', now);
         store.dropUpTo("bank.txt", now - 45L * 86400000L);   // nothing older is of use if the app has not been opened in that long
         store.append("bseen.txt", line);
         store.dropUpTo("bseen.txt", now - 3600000L);
