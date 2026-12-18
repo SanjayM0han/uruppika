@@ -1,5 +1,5 @@
 // Uruppika - Copyright (c) 2026 Sanjay Mohan - sanjaymohan.pages.dev - MIT licence.
-// 1.37: the wording in other languages read from its own files and only when used, a quicker way through the patterns,
+// 1.38: the wording in other languages read from its own files and only when used, a quicker way through the patterns,
 // a few more words about the developer, the support address in the Play build, and two reminders on Home once a month.
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), path = require('path');
@@ -38,7 +38,7 @@ const calloutOf = (page, title) => page.evaluate(t => { const c = [...document.q
 const tap = (page, title, label) => page.evaluate(([t, l]) => { const c = [...document.querySelectorAll('.callout')].find(x => x.querySelector('strong').textContent.trim() === t); [...c.querySelectorAll('button')].find(b => b.textContent.trim() === l).click(); }, [title, label]);
 const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringify(d); };
 // a phone that has answered every question, with nothing waiting on Home
-const DONE = f => withData(d => { d.core.ver = '1.37'; d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.nf = { on: 0, asked: 1 }; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW }); if (f) f(d); });
+const DONE = f => withData(d => { d.core.ver = '1.38'; d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.nf = { on: 0, asked: 1 }; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW }); if (f) f(d); });
 // the same phone with a dozen spends in the log, and bank messages that have been read since the tenth of December
 const USED = f => DONE(d => {
   for (let i = 0; i < 12; i++) d.months['2026-12'].items.push({ id: 'u' + i, d: '2026-12-1' + (i % 8), t: Date.parse('2026-12-1' + (i % 8) + 'T12:00:00+05:30') + i * 1000, a: 20 + i, c: 'food', n: 'Tea ' + i, m: 'upi', k: '' });
@@ -230,17 +230,17 @@ const english = t => (t.replace(NAMES, ' ').match(/[A-Za-z]{3,}/g) || []);
 
   s = await open(browser, { data: USED(d => { d.core.x.bkAsk = NOW - 31 * DAY; }) }); ({ page, tick } = s);
   ok((await callouts(page)).indexOf(BK) >= 0, 'thirty-one days on, with a dozen spends in the log, Home asks for a backup off the phone', await callouts(page));
-  ok(await calloutOf(page, BK) === BK + 'Everything in Uruppika is stored only on this phone. Save a backup file to Google Drive or another place outside the phone, so a lost phone does not take it all.Save a backupNot now', 'it says why', await calloutOf(page, BK));
+  ok(await calloutOf(page, BK) === BK + 'Everything in Uruppika is stored only on this phone. Save a backup file to Google Drive or another place outside the phone, so a lost phone does not take it all.Back up to Google DriveNot now', 'it says why', await calloutOf(page, BK));
   await page.screenshot({ path: path.join(SHOTS, '137-backup.png') });
   await tap(page, BK, 'Not now'); await tick(200);
   ok((await callouts(page)).indexOf(BK) < 0 && Math.abs((await core(page)).x.bkAsk - NOW) < 60000, 'Not now puts it away for another month', (await core(page)).x.bkAsk);
   await s.ctx.close();
 
   s = await open(browser, { data: USED(d => { d.core.x.bkAsk = NOW - 31 * DAY; }) }); ({ page, tick } = s);
-  await tap(page, BK, 'Save a backup'); await tick(300);
-  const ex = await page.evaluate(() => window.__nv.exported);
-  ok(ex && ex.n === 'uruppika-backup-2026-12-18.json' && /^\{"app":"till-payday"/.test(ex.t), 'Save a backup writes the backup file, for you to put where you choose', ex && ex.n);
-  ok((await callouts(page)).indexOf(BK) < 0 && Math.abs((await core(page)).x.bkOut - NOW) < 60000 && /File saved/.test(await txt(page, '#toast')), 'once the file is saved the reminder goes, and the month starts again', [(await core(page)).x.bkOut, await callouts(page)]);
+  await tap(page, BK, 'Back up to Google Drive'); await tick(300);
+  const ex = await page.evaluate(() => window.__nv.shared);
+  ok(ex && ex.name === 'uruppika-backup-2026-12-18.json' && /^\{"app":"till-payday"/.test(ex.text) && ex.pkg === 'com.google.android.apps.docs', 'the button hands the backup file to the Drive app (1.38)', ex && [ex.name, ex.pkg]);
+  ok((await callouts(page)).indexOf(BK) < 0 && Math.abs((await core(page)).x.bkOut - NOW) < 60000 && /Finish in Drive/.test(await txt(page, '#toast')), 'once it is handed over the reminder goes, and the month starts again', [(await core(page)).x.bkOut, await callouts(page)]);
   await s.ctx.close();
 
   s = await open(browser, { data: USED(d => { d.core.x.bkAsk = NOW - 31 * DAY; }) }); ({ page, tick } = s);
@@ -289,26 +289,24 @@ const english = t => (t.replace(NAMES, ' ').match(/[A-Za-z]{3,}/g) || []);
     await s.ctx.close();
   }
 
-  console.log('G. what is new');
+  console.log('G. what is new: the three things of 1.37, now listed under the version after it');
   s = await open(browser, { data: withData(d => { d.core.ver = '1.36'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; }) }); ({ page, tick } = s);
-  ok((await page.$$eval('.acall, .callout', e => e.map(x => x.textContent).join(' '))).indexOf('The app opens faster, and once a month Home reminds you to check your bank statement and to save a backup off the phone.') >= 0, 'someone coming from 1.36 is told what 1.37 brings', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.37' && (await page.$$eval('#wn-list li .row-title', e => e.map(x => x.textContent))).join('|') === 'Opens faster|A statement check each month|A backup off the phone', 'What’s new lists the three things', await page.$$eval('#wn-list li .row-title', e => e.map(x => x.textContent)));
+  ok(await txt(page, '.wn-h') === 'Also new in 1.37' && (await page.$$eval('#wn-37 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Opens faster|A statement check each month|A backup off the phone', 'someone coming from 1.36 is shown what 1.37 brought', await page.$$eval('#wn-37 li .row-title', e => e.map(x => x.textContent)));
   ok(await page.$('#wn-36') === null && await page.$('#wn-35') === null, 'and nothing older, for someone who has seen 1.36');
   await s.ctx.close();
   s = await open(browser, { data: withData(d => { d.core.ver = '1.34'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; }) }); ({ page, tick } = s);
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok((await page.$$eval('#wn-36 .row-title', e => e.map(x => x.textContent))).join('|') === 'Scan to pay|Money that left with no message|Is everything connected?|Ask in Hindi and Tamil' && (await page.$$('#wn-35 li')).length >= 5 && await txt(page, '.wn-h') === 'Also new in 1.36',
+  ok((await page.$$eval('#wn-36 .row-title', e => e.map(x => x.textContent))).join('|') === 'Scan to pay|Money that left with no message|Is everything connected?|Ask in Hindi and Tamil' && (await page.$$('#wn-37 li')).length === 3 && (await page.$$('#wn-35 li')).length >= 5,
     'someone coming from 1.34 also sees what 1.36 and 1.35 brought', await page.$$eval('.wn-h', e => e.map(x => x.textContent)));
   await page.screenshot({ path: path.join(SHOTS, '137-whatsnew.png') });
   ok(s.errs.length === 0, 'no script errors', s.errs);
   await s.ctx.close();
   for (const l of ['ml', 'hi', 'ta']) {
-    s = await open(browser, { data: withData(d => { d.core.ver = '1.35'; d.core.lang = l; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; }) }); ({ page, tick } = s);
-    const note = await page.$$eval('.acall, .callout', e => e.map(x => x.textContent).join(' '));
+    s = await open(browser, { data: withData(d => { d.core.ver = '1.36'; d.core.lang = l; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; }) }); ({ page, tick } = s);
     await page.click('[data-act=whatsnew]'); await tick(250);
-    const body = await txt(page, '#sheet-title') + ' ' + await txt(page, '#wn-list') + ' ' + (await page.$$eval('.wn-h', e => e.map(x => x.textContent).join(' ')));
-    ok(english(body).length === 0 && english(note).length === 0, l + ': the note and the list are in the language of the screens', english(body + ' ' + note));
+    const body = await txt(page, '#wn-37') + ' ' + (await page.$$eval('.wn-h', e => e.map(x => x.textContent).join(' ')));
+    ok(english(body).length === 0 && body.length > 60, l + ': that list is in the language of the screens', english(body));
     await s.ctx.close();
   }
 

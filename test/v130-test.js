@@ -58,7 +58,7 @@ const TODAY = '2026-12-02';
 const dayItems = async (page, d) => (await month(page, d.slice(0, 7))).items.filter(i => i.d === d);
 const still = async page => { await page.clock.runFor(700); await page.waitForTimeout(600); };
 // Words that stay in Latin letters on purpose: names of things, units and abbreviations people know by those letters.
-const KEEP = ['Uruppika', 'SMS', 'EMI', 'EMIs', 'UPI', 'PDF', 'Excel', 'CSV', 'WhatsApp', 'Android', 'PF', 'EPF', 'PPF', 'NPS', 'ELSS', 'HRA', 'SIP', 'KSEB', 'PAN', 'PIN', 'SIM', 'UAE', 'INR', 'AED', 'USD', 'PUC', 'NACH', 'Lite', 'Autopay', 'Mandates', 'PhonePe', 'Google', 'Pay', 'GPay', 'Paytm', 'BHIM', 'English', 'Sanjay', 'Mohan', 'CIBIL', 'KSFE', 'chai', 'cash', 'lunch', 'aed', 'name', 'bank', 'Arun', 'Rahul', 'Amazon', 'LinkedIn', 'Instagram', 'GitHub', 'Visa', 'RuPay', 'Mastercard', 'Dinner', 'kotakbank', 'sanjaymohan', 'gmail', 'com', 'https', 'www', 'pages', 'dev'];
+const KEEP = ['Uruppika', 'Drive', 'SMS', 'EMI', 'EMIs', 'UPI', 'PDF', 'Excel', 'CSV', 'WhatsApp', 'Android', 'PF', 'EPF', 'PPF', 'NPS', 'ELSS', 'HRA', 'SIP', 'KSEB', 'PAN', 'PIN', 'SIM', 'UAE', 'INR', 'AED', 'USD', 'PUC', 'NACH', 'Lite', 'Autopay', 'Mandates', 'PhonePe', 'Google', 'Pay', 'GPay', 'Paytm', 'BHIM', 'English', 'Sanjay', 'Mohan', 'CIBIL', 'KSFE', 'chai', 'cash', 'lunch', 'aed', 'name', 'bank', 'Arun', 'Rahul', 'Amazon', 'LinkedIn', 'Instagram', 'GitHub', 'Visa', 'RuPay', 'Mastercard', 'Dinner', 'kotakbank', 'sanjaymohan', 'gmail', 'com', 'https', 'www', 'pages', 'dev'];
 // What is on show in Latin letters that is neither one of those nor a name out of the person's own data.
 const leftIn = (page, sel) => page.evaluate(a => {
   const own = {};
@@ -120,7 +120,7 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   ok(await txt(page, '#sheet-title') === 'About and support' && (await box(page, '#sp-chai')).top < 500, 'About and support opens the page about him, with the chai in its first screen', await box(page, '#sp-chai'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await page.click('#set-new'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.37' && (await page.$$('#wn-list li')).length === 3 && await page.$('#wn-36') === null && await page.$('#wn-35') === null && await page.$('#wn-34') === null && await page.$('#wn-33') === null && await page.$('#wn-32') === null && await page.$('#wn-31') === null && await page.$('#wn-30') === null, 'What’s new can be opened again from the foot of Settings', await txt(page, '#sheet-title'));
+  ok(await txt(page, '#sheet-title') === 'New in 1.38' && (await page.$$('#wn-list li')).length === 5 && await page.$('#wn-37') === null && await page.$('#wn-36') === null && await page.$('#wn-35') === null && await page.$('#wn-34') === null && await page.$('#wn-33') === null && await page.$('#wn-32') === null && await page.$('#wn-31') === null && await page.$('#wn-30') === null, 'What’s new can be opened again from the foot of Settings', await txt(page, '#sheet-title'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await still(page); await page.screenshot({ path: path.join(SHOTS, '130-settings.png') });
   ok(!s.errs.length, 'no page errors', s.errs);

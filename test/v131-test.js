@@ -58,7 +58,7 @@ const TODAY = '2026-12-02';
 const dayItems = async (page, d) => (await month(page, d.slice(0, 7))).items.filter(i => i.d === d);
 const still = async page => { await page.clock.runFor(700); await page.waitForTimeout(600); };
 // Words that stay in Latin letters on purpose: names of things, units and abbreviations people know by those letters.
-const KEEP = ['Uruppika', 'SMS', 'EMI', 'EMIs', 'UPI', 'PDF', 'Excel', 'CSV', 'WhatsApp', 'Android', 'PF', 'EPF', 'PPF', 'NPS', 'ELSS', 'HRA', 'SIP', 'KSEB', 'PAN', 'PIN', 'SIM', 'UAE', 'INR', 'AED', 'USD', 'PUC', 'NACH', 'Lite', 'Autopay', 'Mandates', 'PhonePe', 'Google', 'Pay', 'GPay', 'Paytm', 'BHIM', 'English', 'Sanjay', 'Mohan', 'CIBIL', 'KSFE', 'chai', 'cash', 'lunch', 'aed', 'name', 'bank', 'Arun', 'Rahul', 'Amazon', 'LinkedIn', 'Instagram', 'GitHub', 'Visa', 'RuPay', 'Mastercard', 'Dinner', 'kotakbank', 'sanjaymohan', 'gmail', 'com', 'https', 'www', 'pages', 'dev'];
+const KEEP = ['Uruppika', 'Drive', 'SMS', 'EMI', 'EMIs', 'UPI', 'PDF', 'Excel', 'CSV', 'WhatsApp', 'Android', 'PF', 'EPF', 'PPF', 'NPS', 'ELSS', 'HRA', 'SIP', 'KSEB', 'PAN', 'PIN', 'SIM', 'UAE', 'INR', 'AED', 'USD', 'PUC', 'NACH', 'Lite', 'Autopay', 'Mandates', 'PhonePe', 'Google', 'Pay', 'GPay', 'Paytm', 'BHIM', 'English', 'Sanjay', 'Mohan', 'CIBIL', 'KSFE', 'chai', 'cash', 'lunch', 'aed', 'name', 'bank', 'Arun', 'Rahul', 'Amazon', 'LinkedIn', 'Instagram', 'GitHub', 'Visa', 'RuPay', 'Mastercard', 'Dinner', 'kotakbank', 'sanjaymohan', 'gmail', 'com', 'https', 'www', 'pages', 'dev'];
 // What is on show in Latin letters that is neither one of those nor a name out of the person's own data.
 const leftIn = (page, sel) => page.evaluate(a => {
   const own = {};
@@ -173,13 +173,13 @@ const secOf = page => page.getAttribute('#view', 'data-sec');
   ok(await txt(page, '#bar-title') === 'Settings' && await secOf(page) === 'list' && await page.isVisible('#bar-back') && await page.isHidden('#bar-set'), 'the gear opens the list');
   ok((await rows(page, '#set-list')).join(' / ') === 'General: English · INR · Just you · Everything / Auto-log from SMS: SMS access is off / Notifications: Reminders for bills, the day’s log and the week / Bank and payment apps: Off / Privacy: No lock on the app / Backup and export: No weekly backup / Your data: Saved on this phone only. Nothing is sent anywhere.', 'one row for each part, saying how it is set', await rows(page, '#set-list'));
   ok(/^Made by Sanjay Mohan/.test(await txt(page, '#set-made')) && (await box(page, '#set-made')).top < 80, 'who made the app is still at the top');
-  ok(await txt(page, '#set-upd .upd-top') === 'Uruppika 1.37What’s new' && await txt(page, '#set-age') === 'This version is from Fri 20 Nov 2026.' && await txt(page, '#set-upd .btn') === 'Get the latest version' && (await box(page, '#set-upd')).bottom < 340 && !(await page.$eval('#set-upd', e => e.classList.contains('old'))), 'the version, the day it was made and the way to a newer one come next', await txt(page, '#set-upd'));
+  ok(await txt(page, '#set-upd .upd-top') === 'Uruppika 1.38What’s new' && await txt(page, '#set-age') === 'This version is from Fri 20 Nov 2026.' && await txt(page, '#set-upd .btn') === 'Get the latest version' && (await box(page, '#set-upd')).bottom < 340 && !(await page.$eval('#set-upd', e => e.classList.contains('old'))), 'the version, the day it was made and the way to a newer one come next', await txt(page, '#set-upd'));
   ok((await box(page, '#set-list li:last-child')).bottom <= (await box(page, '.tabs')).top + 1 && await page.evaluate(() => document.documentElement.scrollHeight) < 1000, 'the whole list fits on the first screen', [await box(page, '#set-list li:last-child'), await page.evaluate(() => document.documentElement.scrollHeight)]);
   const m0 = (await page.evaluate(() => window.__nv.calls)).filter(c => c === 'openSite').length;
   await page.click('#set-upd [data-act=getnew]'); await tick(100);
   ok((await page.evaluate(() => window.__nv.calls)).filter(c => c === 'openSite').length === m0 + 1, 'the button opens the download page');
   await page.click('#set-upd [data-act=whatsnew]'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.37' && (await page.$$('#wn-list li')).length === 3, 'What’s new is beside the version', await txt(page, '#sheet-title'));
+  ok(await txt(page, '#sheet-title') === 'New in 1.38' && (await page.$$('#wn-list li')).length === 5, 'What’s new is beside the version', await txt(page, '#sheet-title'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await still(page); await page.screenshot({ path: path.join(SHOTS, '131-settings.png') });
   // each part on a page of its own
@@ -273,11 +273,11 @@ const secOf = page => page.getAttribute('#view', 'data-sec');
   console.log('C. what is new, and an update from 1.30');
   const old = JSON.parse(SAMPLE); old.core.ver = '1.30';
   s = await open(browser, { data: JSON.stringify(old) }); page = s.page; tick = s.tick;
-  ok(/New in 1\.37\s*The app opens faster, and once a month Home reminds you to check your bank statement and to save a backup off the phone\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 160));
+  ok(/New in 1\.38\s*A backup can now go straight to Google Drive, and Ask answers more questions in Hindi and Tamil\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 160));
   await page.click('[data-act=whatsnew]'); await tick(250);
   ok((await page.$$eval('#wn-31 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Tools has its own place|Settings, as a short list|Get the latest version' && await page.$('#wn-30') === null, 'the list has the three changes of 1.31 under the newest, and nothing older for someone coming from 1.30', await txt(page, '#wn-31'));
   await page.click('#sheet [data-sact=ok]'); await tick(150);
-  ok((await core(page)).ver === '1.37' && !s.errs.length, 'and is not shown again');
+  ok((await core(page)).ver === '1.38' && !s.errs.length, 'and is not shown again');
   await s.ctx.close();
 
   console.log('D. in Malayalam, Hindi and Tamil, dark, on a narrow phone');

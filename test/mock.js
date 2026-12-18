@@ -23,7 +23,7 @@ const MOCK = (args) => {
     theme: () => args.theme || 'light',
     seed: () => seedText,
     langPack: n => { window.__nv.lang.push(n); return (args.lang !== false && typeof __LANG === 'object' && __LANG[n]) || ''; },   // which lists were asked for is kept, to see that only the language in use is read
-    info: () => JSON.stringify({ v: '1.37', nlc: !!st.nl, batt: st.batt === undefined ? args.batt !== false : !!st.batt, seen: args.seen || '', store: args.store || 'web', pkg: args.pkg || (args.store === 'play' ? 'app.uruppika' : 'app.tillpayday'), bd: args.bd === undefined ? '2026-12-01' : args.bd, ll: !!st.ll, tileAsk: true, sdk: 34, sms: st.sms, notif: st.notif, lock: !!st.lock, secure: args.secure !== false, nl: !!st.nl, bk: st.bk || { on: false, dir: '', at: 0, ok: false, msg: '' }, bkpw: !!st.bkpw }),
+    info: () => JSON.stringify({ v: '1.38', nlc: !!st.nl, batt: st.batt === undefined ? args.batt !== false : !!st.batt, seen: args.seen || '', store: args.store || 'web', pkg: args.pkg || (args.store === 'play' ? 'app.uruppika' : 'app.tillpayday'), bd: args.bd === undefined ? '2026-12-01' : args.bd, ll: !!st.ll, tileAsk: true, sdk: 34, sms: st.sms, notif: st.notif, lock: !!st.lock, secure: args.secure !== false, nl: !!st.nl, bk: st.bk || { on: false, dir: '', at: 0, ok: false, msg: '' }, bkpw: !!st.bkpw }),
     notifs: () => JSON.stringify(st.nl ? st.notifs : []),
     notifsDone: upTo => { window.__nv.calls.push('notifsDone:' + upTo); st.notifs = st.notifs.filter(n => n.ts > +upTo); persist(); },
     notifLog: () => JSON.stringify(st.nlog),

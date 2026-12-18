@@ -1787,10 +1787,51 @@ _T37 = {
 "A backup off the phone":"ഫോണിന് പുറത്ത് ഒരു ബാക്കപ്പ്",
 "Once a month Home reminds you to save a backup file somewhere outside this phone.":"ഈ ഫോണിന് പുറത്ത് എവിടെയെങ്കിലും ഒരു ബാക്കപ്പ് ഫയൽ സേവ് ചെയ്യാൻ മാസത്തിലൊരിക്കൽ ഹോം ഓർമ്മിപ്പിക്കും.",
 "Also new in 1.36":"1.36-ൽ വന്നവയും",
-"The app opens faster, and once a month Home reminds you to check your bank statement and to save a backup off the phone.":"ആപ്പ് വേഗത്തിൽ തുറക്കും; ബാങ്ക് സ്റ്റേറ്റ്മെന്റ് ഒത്തുനോക്കാനും ഫോണിന് പുറത്ത് ബാക്കപ്പ് സേവ് ചെയ്യാനും മാസത്തിലൊരിക്കൽ ഹോം ഓർമ്മിപ്പിക്കും.",
-"The app opens faster.":"ആപ്പ് വേഗത്തിൽ തുറക്കും.",
 }
 for _k, _v in _T37.items(): T.setdefault(_k, _v)
+
+# 1.38: a backup handed to Google Drive or another app, the statement from the missing-money notice, and what is new
+_T38 = {
+"Back up to Google Drive":"Google Drive-ലേക്ക് ബാക്കപ്പ് ചെയ്യുക",
+"Hands a backup file to the Drive app, which uploads it.":"ഒരു ബാക്കപ്പ് ഫയൽ Drive ആപ്പിന് കൈമാറും; അപ്‌ലോഡ് ചെയ്യുന്നത് ആ ആപ്പാണ്.",
+"Uruppika itself still cannot go online.":"ഉറുപ്പികയ്ക്ക് ഇപ്പോഴും ഇന്റർനെറ്റിൽ പോകാനാവില്ല.",
+"To get it back, tap Restore from a backup and pick the file from Drive.":"തിരികെ കൊണ്ടുവരാൻ ‘ബാക്കപ്പിൽ നിന്ന് തിരികെ കൊണ്ടുവരിക’ ടാപ്പ് ചെയ്ത് Drive-ൽ നിന്ന് ഫയൽ തിരഞ്ഞെടുക്കുക.",
+"Send a backup to another app":"മറ്റൊരു ആപ്പിലേക്ക് ബാക്കപ്പ് അയയ്ക്കുക",
+"To your own email, or to any app that takes a file.":"നിങ്ങളുടെ സ്വന്തം ഇമെയിലിലേക്കോ, ഫയൽ സ്വീകരിക്കുന്ന ഏത് ആപ്പിലേക്കോ.",
+"Couldn’t hand the backup to another app.":"ബാക്കപ്പ് മറ്റൊരു ആപ്പിന് കൈമാറാനായില്ല.",
+"Finish in Drive: choose the account and folder, then save.":"ബാക്കി Drive-ൽ: അക്കൗണ്ടും ഫോൾഡറും തിരഞ്ഞെടുത്ത് സേവ് ചെയ്യുക.",
+"Choose the app to send the backup with.":"ബാക്കപ്പ് അയയ്ക്കാനുള്ള ആപ്പ് തിരഞ്ഞെടുക്കുക.",
+"Check the statement":"സ്റ്റേറ്റ്മെന്റ് നോക്കുക",
+"In Settings, and in the monthly reminder: the backup file is handed to the Drive app, which uploads it.":"സെറ്റിംഗ്സിലും മാസത്തിലെ ഓർമ്മപ്പെടുത്തലിലും: ബാക്കപ്പ് ഫയൽ Drive ആപ്പിന് കൈമാറും; അപ്‌ലോഡ് ചെയ്യുന്നത് ആ ആപ്പാണ്.",
+"Uruppika still has no internet access.":"ഉറുപ്പികയ്ക്ക് ഇപ്പോഴും ഇന്റർനെറ്റ് അനുമതിയില്ല.",
+"More answers in Hindi and Tamil":"ഹിന്ദിയിലും തമിഴിലും കൂടുതൽ ഉത്തരങ്ങൾ",
+"Ask now answers nearly every kind of question in Hindi and Tamil: balances, cards, biggest spends, averages and more.":"ബാലൻസ്, കാർഡുകൾ, ഏറ്റവും വലിയ ചെലവുകൾ, ശരാശരി തുടങ്ങി മിക്ക ചോദ്യങ്ങൾക്കും ‘ചോദിക്കൂ’ ഇനി ഹിന്ദിയിലും തമിഴിലും ഉത്തരം നൽകും.",
+"Its own letters for each language":"ഓരോ ഭാഷയ്ക്കും സ്വന്തം അക്ഷരങ്ങൾ",
+"Malayalam, Hindi and Tamil are now drawn in the app’s own typeface, loaded only when that language is on the screen.":"മലയാളവും ഹിന്ദിയും തമിഴും ഇനി ആപ്പിന്റെ സ്വന്തം അക്ഷരരൂപത്തിലാണ്; ആ ഭാഷ സ്ക്രീനിൽ ഉള്ളപ്പോൾ മാത്രമേ അത് തുറക്കൂ.",
+"The statement, from the notice":"അറിയിപ്പിൽ നിന്നുതന്നെ സ്റ്റേറ്റ്മെന്റ്",
+"When Home says money left with no message, Check the statement opens the file picker for it.":"മെസേജ് ഇല്ലാതെ പണം പോയെന്ന് ഹോം പറയുമ്പോൾ, ‘സ്റ്റേറ്റ്മെന്റ് നോക്കുക’ അതിനുള്ള ഫയൽ പിക്കർ തുറക്കും.",
+"Also new in 1.37":"1.37-ൽ വന്നവയും",
+"A backup can now go straight to Google Drive, and Ask answers more questions in Hindi and Tamil.":"ബാക്കപ്പ് ഇനി നേരിട്ട് Google Drive-ലേക്ക് അയയ്ക്കാം; ‘ചോദിക്കൂ’ ഹിന്ദിയിലും തമിഴിലും കൂടുതൽ ചോദ്യങ്ങൾക്ക് ഉത്തരം നൽകും.",
+"Ask answers more questions in Hindi and Tamil.":"‘ചോദിക്കൂ’ ഹിന്ദിയിലും തമിഴിലും കൂടുതൽ ചോദ്യങ്ങൾക്ക് ഉത്തരം നൽകും.",
+}
+for _k, _v in _T38.items(): T.setdefault(_k, _v)
+
+# 1.38, later: two entries that may be one payment
+_T38b = {
+"The same amount was read twice within three hours, from two places.":"ഒരേ തുക മൂന്ന് മണിക്കൂറിനുള്ളിൽ രണ്ടിടത്തുനിന്ന് രണ്ടുതവണ വായിച്ചു.",
+"If that was one payment, keep one.":"അത് ഒരേ പേയ്മെന്റാണെങ്കിൽ ഒന്ന് മാത്രം വയ്ക്കുക.",
+"Keep one":"ഒന്ന് മതി",
+"They are two":"രണ്ടും വേറെ",
+"Kept one of the two.":"രണ്ടിൽ ഒന്ന് വച്ചു.",
+"One payment, counted once":"ഒരു പേയ്മെന്റ്, ഒരിക്കൽ മാത്രം",
+"A payment told by both an SMS and an app alert is matched over a longer time, and when the app is unsure Home asks whether two entries are one.":"SMS-ലും ആപ്പ് അലർട്ടിലും വന്ന ഒരേ പേയ്മെന്റ് ഇനി കൂടുതൽ സമയപരിധിയിൽ ഒന്നായി ചേർക്കും; ഉറപ്പില്ലാത്തപ്പോൾ രണ്ട് എൻട്രികൾ ഒന്നാണോ എന്ന് ഹോം ചോദിക്കും.",
+}
+for _k, _v in _T38b.items(): T.setdefault(_k, _v)
+P38 = [
+ (r"^{A} to (.+) may be logged twice$", "$2-ന് $1 രണ്ടുതവണ ചേർത്തിരിക്കാം"),
+ (r"^{A} may be logged twice$", "$1 രണ്ടുതവണ ചേർത്തിരിക്കാം"),
+]
+P += [(_fill(src), out) for src, out in P38]
 
 _same = [k for k, v in T.items() if k.split(':', 1)[-1] == v]
 if _same: print('MAPS TO ITSELF', _same)

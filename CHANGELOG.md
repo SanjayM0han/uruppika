@@ -2,6 +2,45 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.38
+
+- **Back up to Google Drive** (`backupSend()`, `DRIVE_PKG`): a button in Settings, Backup and export, and the first button of
+  the monthly reminder. The backup file is handed to the Drive app with `NV.shareFile()`, which opens Drive's own upload
+  screen; if Drive is not on the phone, Android's list of apps opens instead. The app still asks for no internet permission:
+  it is Drive that uploads. **Send a backup to another app** does the same through Android's share screen, for email or any
+  app that takes a file. With a backup password set the file goes out locked. Whether the other app finished is not something
+  this one is told, so the month's reminder counts from the handing over. Restoring is unchanged: Restore from a backup opens
+  Android's file picker, where Drive is one of the places.
+- **The fonts for Malayalam, Hindi and Tamil are files of their own, and are now really used.** They were carried inside the
+  page as text (0.5 MB of it) and stated their width as "normal", while the Latin face states a range. A browser groups the
+  faces of a family by weight, width and slant before it looks at which letters each covers, so the three were left out and
+  never loaded: Malayalam, Hindi and Tamil were being drawn in the phone's own font. `tools/assemble.py` now writes them as
+  `font-ml.woff2`, `font-hi.woff2` and `font-ta.woff2` beside the page, with the same width range as the Latin face. A browser
+  fetches one only when letters of that script are on the screen; a phone kept in English fetches none. The page is 1.27 MB
+  (it was 2.85 MB in 1.36), and with the CPU slowed six times it opens in English about a tenth faster again.
+  If a phone cannot load a font file, the text falls back to the phone's own font, as before.
+- **Ask in Hindi and Tamil: 28 more kinds of answer** (`ASK_W`, `askSet()`): cash in hand, balances and each account or
+  wallet, card dues and one card, what is owed to you and what you owe, subscriptions, monthly limits, one bill, one goal,
+  the average, the count, the biggest and the latest spends, days over the limit, money in against money out, cash
+  withdrawals, refunds, how you paid, what is waiting, moved between your accounts, credit used, the longest wait on a card,
+  what is spare before payday, payments to one person, and the date. Each is worked out exactly as its English one is.
+  How-to answers, tips, a payee looked up by name and the best card for a shop still answer in English.
+- **The statement from the notice**: the notice about money that left with no message has a third button, Check the
+  statement, which opens the file picker (`acall()` takes a second link).
+- **One payment told twice is counted once, more often** (`twinOf()`, `nearItem()`): a bank tells of a payment by SMS and in its
+  own app, and a payment app tells of it too. The tellings were joined when they came within ten minutes of each other. A later
+  one, such as an SMS held up by the network or an email, made a second entry. Now a telling up to an hour later is still joined
+  when the account is the same and either the payee or the balance afterwards is the same; an account named by four digits in one
+  place and six in another is the same account (`sameEnd()`); a refund told as plain money in is the same thing; and a payment
+  app's alert and the bank's message are joined for up to an hour when they name the same payee.
+- **When it cannot be sure, it asks** (`dupPairs()`, action `dupone`): two entries of the same amount within three hours, read
+  from two different places, which the rules above did not join, raise a notice on Home: "₹523 to Ramu Stores may be logged
+  twice". Keep one leaves the earlier entry, gives it what the later one knew, and puts the later in the bin so that reading the
+  messages again does not bring it back; Undo is on the toast. They are two keeps both and does not ask again. An entry read
+  from a bank's app or mail is marked (`sr`), so that two SMS, or two alerts from the same kind of place, are never asked about.
+- What's new lists 1.38, then 1.37 for anyone who has not seen it (`#wn-37`).
+- Tests: `test/v138-test.js` (53 checks).
+
 ## New in 1.37
 
 - **Each language in a file of its own, read only when it is used.** The Malayalam, Hindi and Tamil wording used to sit inside

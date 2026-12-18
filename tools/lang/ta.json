@@ -2310,8 +2310,34 @@
 "A backup off the phone": "ஃபோனுக்கு வெளியே ஒரு காப்புப்பிரதி",
 "Once a month Home reminds you to save a backup file somewhere outside this phone.": "இந்த ஃபோனுக்கு வெளியே எங்காவது ஒரு காப்புப்பிரதிக் கோப்பைச் சேமிக்க, மாதம் ஒருமுறை முகப்பு நினைவூட்டும்.",
 "Also new in 1.36": "1.36-இல் புதியவையும்",
-"The app opens faster, and once a month Home reminds you to check your bank statement and to save a backup off the phone.": "செயலி வேகமாகத் திறக்கும்; வங்கி ஸ்டேட்மெண்டைச் சரிபார்க்கவும் ஃபோனுக்கு வெளியே காப்புப்பிரதி சேமிக்கவும் மாதம் ஒருமுறை முகப்பு நினைவூட்டும்.",
-"The app opens faster.": "செயலி வேகமாகத் திறக்கும்."
+"Back up to Google Drive": "Google Drive-இல் காப்புப்பிரதி எடு",
+"Hands a backup file to the Drive app, which uploads it.": "ஒரு காப்புப்பிரதிக் கோப்பை Drive செயலியிடம் ஒப்படைக்கும்; பதிவேற்றுவது அந்தச் செயலிதான்.",
+"Uruppika itself still cannot go online.": "Uruppika தானாக இப்போதும் இணையத்துக்குச் செல்ல முடியாது.",
+"To get it back, tap Restore from a backup and pick the file from Drive.": "மீட்டெடுக்க ‘காப்புப்பிரதியிலிருந்து மீட்டெடு’ என்பதைத் தட்டி, Drive-இலிருந்து கோப்பைத் தேர்ந்தெடுக்கவும்.",
+"Send a backup to another app": "காப்புப்பிரதியை வேறொரு செயலிக்கு அனுப்பு",
+"To your own email, or to any app that takes a file.": "உங்கள் சொந்த மின்னஞ்சலுக்கு, அல்லது கோப்பை ஏற்கும் எந்தச் செயலிக்கும்.",
+"Couldn’t hand the backup to another app.": "காப்புப்பிரதியை வேறொரு செயலியிடம் ஒப்படைக்க முடியவில்லை.",
+"Finish in Drive: choose the account and folder, then save.": "மீதியை Drive-இல் முடிக்கவும்: கணக்கையும் கோப்புறையையும் தேர்ந்தெடுத்துச் சேமிக்கவும்.",
+"Choose the app to send the backup with.": "காப்புப்பிரதியை அனுப்ப ஒரு செயலியைத் தேர்ந்தெடுக்கவும்.",
+"Check the statement": "ஸ்டேட்மெண்டைப் பார்",
+"In Settings, and in the monthly reminder: the backup file is handed to the Drive app, which uploads it.": "அமைப்புகளிலும் மாதாந்திர நினைவூட்டலிலும்: காப்புப்பிரதிக் கோப்பு Drive செயலியிடம் ஒப்படைக்கப்படும்; பதிவேற்றுவது அந்தச் செயலிதான்.",
+"Uruppika still has no internet access.": "Uruppika-வுக்கு இப்போதும் இணைய அணுகல் இல்லை.",
+"More answers in Hindi and Tamil": "இந்தியிலும் தமிழிலும் மேலும் பதில்கள்",
+"Ask now answers nearly every kind of question in Hindi and Tamil: balances, cards, biggest spends, averages and more.": "‘கேளுங்கள்’ இப்போது இந்தியிலும் தமிழிலும் ஏறக்குறைய எல்லா வகைக் கேள்விகளுக்கும் பதில் சொல்லும்: இருப்புகள், கார்டுகள், பெரிய செலவுகள், சராசரி மற்றும் பல.",
+"Its own letters for each language": "ஒவ்வொரு மொழிக்கும் அதன் சொந்த எழுத்துரு",
+"Malayalam, Hindi and Tamil are now drawn in the app’s own typeface, loaded only when that language is on the screen.": "மலையாளம், இந்தி, தமிழ் இப்போது செயலியின் சொந்த எழுத்துருவில் காட்டப்படும்; அந்த மொழி திரையில் இருக்கும்போது மட்டுமே அது ஏற்றப்படும்.",
+"The statement, from the notice": "அறிவிப்பிலிருந்தே ஸ்டேட்மெண்ட்",
+"When Home says money left with no message, Check the statement opens the file picker for it.": "செய்தி இல்லாமல் பணம் சென்றதாக முகப்பு சொல்லும்போது, ‘ஸ்டேட்மெண்டைப் பார்’ அதற்கான கோப்புத் தேர்வைத் திறக்கும்.",
+"Also new in 1.37": "1.37-இல் புதியவையும்",
+"A backup can now go straight to Google Drive, and Ask answers more questions in Hindi and Tamil.": "காப்புப்பிரதி இப்போது நேரடியாக Google Drive-க்குச் செல்லும்; ‘கேளுங்கள்’ இந்தியிலும் தமிழிலும் மேலும் கேள்விகளுக்குப் பதில் சொல்லும்.",
+"Ask answers more questions in Hindi and Tamil.": "‘கேளுங்கள்’ இந்தியிலும் தமிழிலும் மேலும் கேள்விகளுக்குப் பதில் சொல்லும்.",
+"The same amount was read twice within three hours, from two places.": "ஒரே தொகை மூன்று மணி நேரத்திற்குள் இரண்டு இடங்களிலிருந்து இருமுறை படிக்கப்பட்டது.",
+"If that was one payment, keep one.": "அது ஒரே பணம் செலுத்தல் என்றால், ஒன்றை மட்டும் வைத்திருங்கள்.",
+"Keep one": "ஒன்றை வை",
+"They are two": "இரண்டும் வேறு",
+"Kept one of the two.": "இரண்டில் ஒன்று வைக்கப்பட்டது.",
+"One payment, counted once": "ஒரு பணம் செலுத்தல், ஒருமுறை மட்டும்",
+"A payment told by both an SMS and an app alert is matched over a longer time, and when the app is unsure Home asks whether two entries are one.": "SMS-இலும் செயலி அறிவிப்பிலும் வந்த ஒரே பணம் செலுத்தல் இனி நீண்ட நேர இடைவெளியிலும் ஒன்றாகச் சேர்க்கப்படும்; உறுதியில்லாதபோது இரண்டு பதிவுகள் ஒன்றா என்று முகப்பு கேட்கும்."
 },
 "p": {
 "^Added (\\d+) things\\.$": "$1 பொருட்கள் சேர்க்கப்பட்டன.",
@@ -3127,6 +3153,8 @@
 "^Fun is where most of it went this month: ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••)), (\\d+)% of ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••))\\.$": "இந்த மாதம் அதிகம் போனது பொழுதுபோக்கு: $1, $3-இல் $2%.",
 "^Bank charges is where most of it went this month: ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••)), (\\d+)% of ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••))\\.$": "இந்த மாதம் அதிகம் போனது வங்கிக் கட்டணங்கள்: $1, $3-இல் $2%.",
 "^Other is where most of it went this month: ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••)), (\\d+)% of ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••))\\.$": "இந்த மாதம் அதிகம் போனது மற்றவை: $1, $3-இல் $2%.",
-"^(.+) is where most of it went this month: ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••)), (\\d+)% of ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••))\\.$": "இந்த மாதம் அதிகம் போனது $1: $2, $4-இல் $3%."
+"^(.+) is where most of it went this month: ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••)), (\\d+)% of ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••))\\.$": "இந்த மாதம் அதிகம் போனது $1: $2, $4-இல் $3%.",
+"^([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••)) to (.+) may be logged twice$": "$2-க்கு $1 இருமுறை பதிவாகியிருக்கலாம்",
+"^([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••)) may be logged twice$": "$1 இருமுறை பதிவாகியிருக்கலாம்"
 }
 }

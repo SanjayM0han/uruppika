@@ -2310,8 +2310,34 @@
 "A backup off the phone": "फ़ोन से बाहर एक बैकअप",
 "Once a month Home reminds you to save a backup file somewhere outside this phone.": "महीने में एक बार होम याद दिलाता है कि एक बैकअप फ़ाइल इस फ़ोन से बाहर कहीं सेव कर लें।",
 "Also new in 1.36": "1.36 में यह भी नया",
-"The app opens faster, and once a month Home reminds you to check your bank statement and to save a backup off the phone.": "ऐप अब तेज़ी से खुलता है, और महीने में एक बार होम बैंक स्टेटमेंट मिलाने और फ़ोन से बाहर बैकअप सेव करने की याद दिलाता है।",
-"The app opens faster.": "ऐप अब तेज़ी से खुलता है।"
+"Back up to Google Drive": "Google Drive में बैकअप लें",
+"Hands a backup file to the Drive app, which uploads it.": "एक बैकअप फ़ाइल Drive ऐप को सौंपता है, और वही उसे अपलोड करता है।",
+"Uruppika itself still cannot go online.": "Uruppika खुद अब भी ऑनलाइन नहीं जा सकता।",
+"To get it back, tap Restore from a backup and pick the file from Drive.": "वापस लाने के लिए ‘बैकअप से वापस लाएँ’ दबाएँ और Drive से फ़ाइल चुनें।",
+"Send a backup to another app": "बैकअप किसी और ऐप को भेजें",
+"To your own email, or to any app that takes a file.": "अपने ही ईमेल पर, या किसी भी ऐसे ऐप को जो फ़ाइल लेता हो।",
+"Couldn’t hand the backup to another app.": "बैकअप किसी और ऐप को सौंपा नहीं जा सका।",
+"Finish in Drive: choose the account and folder, then save.": "बाकी Drive में पूरा करें: खाता और फ़ोल्डर चुनें, फिर सेव करें।",
+"Choose the app to send the backup with.": "बैकअप भेजने के लिए ऐप चुनें।",
+"Check the statement": "स्टेटमेंट देखें",
+"In Settings, and in the monthly reminder: the backup file is handed to the Drive app, which uploads it.": "सेटिंग्स में, और महीने की याद में: बैकअप फ़ाइल Drive ऐप को सौंपी जाती है, और वही उसे अपलोड करता है।",
+"Uruppika still has no internet access.": "Uruppika के पास अब भी इंटरनेट की पहुँच नहीं है।",
+"More answers in Hindi and Tamil": "हिंदी और तमिल में और जवाब",
+"Ask now answers nearly every kind of question in Hindi and Tamil: balances, cards, biggest spends, averages and more.": "‘पूछें’ अब हिंदी और तमिल में लगभग हर तरह के सवाल का जवाब देता है: बैलेंस, कार्ड, सबसे बड़े खर्च, औसत और भी बहुत कुछ।",
+"Its own letters for each language": "हर भाषा के अपने अक्षर",
+"Malayalam, Hindi and Tamil are now drawn in the app’s own typeface, loaded only when that language is on the screen.": "मलयालम, हिंदी और तमिल अब ऐप के अपने फ़ॉन्ट में दिखते हैं, जो तभी खुलता है जब वह भाषा स्क्रीन पर हो।",
+"The statement, from the notice": "नोटिस से ही स्टेटमेंट",
+"When Home says money left with no message, Check the statement opens the file picker for it.": "जब होम बताए कि बिना मैसेज के पैसा गया, तो ‘स्टेटमेंट देखें’ उसके लिए फ़ाइल चुनने की स्क्रीन खोलता है।",
+"Also new in 1.37": "1.37 में यह भी नया",
+"A backup can now go straight to Google Drive, and Ask answers more questions in Hindi and Tamil.": "बैकअप अब सीधे Google Drive में जा सकता है, और ‘पूछें’ हिंदी और तमिल में और सवालों के जवाब देता है।",
+"Ask answers more questions in Hindi and Tamil.": "‘पूछें’ हिंदी और तमिल में और सवालों के जवाब देता है।",
+"The same amount was read twice within three hours, from two places.": "एक ही रकम तीन घंटे के अंदर दो जगह से दो बार पढ़ी गई।",
+"If that was one payment, keep one.": "अगर वह एक ही भुगतान था, तो एक ही रखें।",
+"Keep one": "एक रखें",
+"They are two": "दोनों अलग हैं",
+"Kept one of the two.": "दोनों में से एक रखी गई।",
+"One payment, counted once": "एक भुगतान, एक ही बार गिना",
+"A payment told by both an SMS and an app alert is matched over a longer time, and when the app is unsure Home asks whether two entries are one.": "SMS और ऐप अलर्ट दोनों से आया एक ही भुगतान अब ज़्यादा समय तक मिलाया जाता है, और जब ऐप को पक्का न हो तो होम पूछता है कि दो एंट्री एक ही हैं या नहीं।"
 },
 "p": {
 "^Added (\\d+) things\\.$": "$1 चीज़ें जोड़ी गईं।",
@@ -3127,6 +3153,8 @@
 "^Fun is where most of it went this month: ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••)), (\\d+)% of ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••))\\.$": "इस महीने सबसे ज़्यादा खर्च मनोरंजन पर हुआ: $1, $3 का $2%।",
 "^Bank charges is where most of it went this month: ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••)), (\\d+)% of ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••))\\.$": "इस महीने सबसे ज़्यादा खर्च बैंक शुल्क पर हुआ: $1, $3 का $2%।",
 "^Other is where most of it went this month: ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••)), (\\d+)% of ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••))\\.$": "इस महीने सबसे ज़्यादा खर्च अन्य पर हुआ: $1, $3 का $2%।",
-"^(.+) is where most of it went this month: ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••)), (\\d+)% of ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••))\\.$": "इस महीने सबसे ज़्यादा खर्च $1 पर हुआ: $2, $4 का $3%।"
+"^(.+) is where most of it went this month: ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••)), (\\d+)% of ([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••))\\.$": "इस महीने सबसे ज़्यादा खर्च $1 पर हुआ: $2, $4 का $3%।",
+"^([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••)) to (.+) may be logged twice$": "$2 को $1 शायद दो बार दर्ज हुआ है",
+"^([−+-]?(?:[₹$€£]|[A-Z]{3}[\\u00a0 ])(?:[\\d,]+(?:\\.\\d+)?|•••)) may be logged twice$": "$1 शायद दो बार दर्ज हुआ है"
 }
 }
