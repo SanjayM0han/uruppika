@@ -20,6 +20,8 @@ public final class CatReceiver extends BroadcastReceiver {
             store.dropUpTo("cat.txt", System.currentTimeMillis() - 30L * 86400000L);
             store.append("cat.txt", ts + "|" + a.replace('|', ' ').replace('\n', ' ') + "|" + cat);
             Notif.filed(ctx, name == null ? "" : name);
+            // filed under a category with a monthly limit: say so if this took it past 80% or past the limit
+            CapAlert.after(ctx, store, Logic.Status.parse(store.read("status.txt")), cat, Logic.d(a), System.currentTimeMillis());
         } catch (Throwable e) {
             Crash.note(ctx, e);
         }

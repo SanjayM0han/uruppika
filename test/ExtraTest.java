@@ -322,7 +322,7 @@ public class ExtraTest {
         Logic.Status hiS = Logic.Status.parse("lang=hi\ndaily=250\n"), taS = Logic.Status.parse("lang=ta\ndaily=250\n");
         eq("Hindi and Tamil are languages of the status", hiS.lang + "," + taS.lang, "hi,ta");
         int[] txn = app.uruppika.Tx.counts();
-        eq("each language has wording for every notification", txn[0] + "," + txn[1] + "," + txn[2], "69,69,69");
+        eq("each language has wording for every notification", txn[0] + "," + txn[1] + "," + txn[2], "94,94,94");
         String[] every = {
             "₹220 left today",
             "₹1,229.50 over today",
@@ -393,9 +393,35 @@ public class ExtraTest {
             "over today · 2 to sort",
             "Open the app",
             "to set a daily limit",
+            // 1.40
+            "Food is at 85% of its monthly limit",
+            "Food is over its monthly limit",
+            "Food has used up its monthly limit",
+            "₹2,550 of ₹3,000 spent this month. ₹450 left.",
+            "₹3,240 of ₹3,000 spent this month, ₹240 over.",
+            "₹3,000 of ₹3,001 spent this month. Nothing left.",
+            "Open Uruppika to see the figures.",
+            "Amma: birthday today",
+            "Amma: birthday tomorrow",
+            "Amma: anniversary today",
+            "Amma: anniversary tomorrow",
+            "Amma: special day today",
+            "Amma: special day tomorrow",
+            "Special days today and tomorrow",
+            "Special days today",
+            "Special days tomorrow",
+            "Gift budget ₹1,500.",
+            "Tap to see your special days.",
+            "To do today: Pay school fees",
+            "Still to do: Pay school fees",
+            "₹4,500. Tick it off in Money to-dos.",
+            "Tick it off in Money to-dos.",
+            "3 to-dos for today",
+            "1 habit left to tick today",
+            "2 habits left to tick today",
         };
         // names and words that are kept as they are: what the person or the bank called something, and the app's own name
-        String keepRe = "Sree Tea Stall|Landlord|Vishnu P|YONO SBI|Personal loan|Rent|Netflix|Food|Travel|Bajaj Finance|Lulu Hypermarket|AED|Uruppika";
+        String keepRe = "Sree Tea Stall|Landlord|Vishnu P|YONO SBI|Personal loan|Rent|Netflix|Food|Travel|Bajaj Finance|Lulu Hypermarket|AED|Uruppika|Amma|Pay school fees";
         int left = 0, lost = 0, same = 0; String firstBad = "";
         for (int li = 0; li < 2; li++) {
             Logic.Status lst = li == 0 ? hiS : taS;
@@ -411,7 +437,7 @@ public class ExtraTest {
                 if (!outs.add(o)) { same++; if (firstBad.isEmpty()) firstBad = o; }
             }
         }
-        eq("all 69, in both: nothing left in English, no figure lost, no two alike", left + "," + lost + "," + same + " " + firstBad, "0,0,0 ");
+        eq("all 94, in both: nothing left in English, no figure lost, no two alike", left + "," + lost + "," + same + " " + firstBad, "0,0,0 ");
         eq("hi left today", app.uruppika.Tx.say(hiS, "₹220 left today"), "₹220 आज बाकी");
         eq("ta left today", app.uruppika.Tx.say(taS, "₹220 left today"), "இன்று ₹220 மீதம்");
         eq("hi in dirhams", app.uruppika.Tx.say(hiS, "AED\u00a037.50 left today"), "AED\u00a037.50 आज बाकी");

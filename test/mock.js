@@ -2,7 +2,7 @@
 const MOCK = (args) => {
   let st; try { st = JSON.parse(window.name); } catch (e) { st = null; }
   const had = !!(st && st.files);
-  if (!had) st = { files: {}, sms: false, notif: false, inbox: null, status: '', nl: false, bk: null, notifs: (args.notifs || []).slice(), nlog: (args.nlog || []).slice(), action: args.action || '' };
+  if (!had) st = { files: {}, sms: false, notif: false, inbox: null, status: '', quick: args.quick || '', nl: false, bk: null, notifs: (args.notifs || []).slice(), nlog: (args.nlog || []).slice(), action: args.action || '' };
   if (!had && args.data) { const d = JSON.parse(args.data); st.files['core.json'] = JSON.stringify(d.core); for (const k in d.months || {}) st.files['m-' + k + '.json'] = JSON.stringify(d.months[k]); }
   const persist = () => { window.name = JSON.stringify(st); };
   // Tests written before 1.35 close a changed sheet with the cross and expect it gone. Unless a test asks to see the
@@ -23,7 +23,7 @@ const MOCK = (args) => {
     theme: () => args.theme || 'light',
     seed: () => seedText,
     langPack: n => { window.__nv.lang.push(n); return (args.lang !== false && typeof __LANG === 'object' && __LANG[n]) || ''; },   // which lists were asked for is kept, to see that only the language in use is read
-    info: () => JSON.stringify({ v: '1.39', nlc: !!st.nl, batt: st.batt === undefined ? args.batt !== false : !!st.batt, seen: args.seen || '', store: args.store || 'web', pkg: args.pkg || (args.store === 'play' ? 'app.uruppika' : 'app.tillpayday'), bd: args.bd === undefined ? '2026-12-01' : args.bd, ll: !!st.ll, tileAsk: true, sdk: 34, sms: st.sms, notif: st.notif, lock: !!st.lock, secure: args.secure !== false, nl: !!st.nl, bk: st.bk || { on: false, dir: '', at: 0, ok: false, msg: '' }, bkpw: !!st.bkpw }),
+    info: () => JSON.stringify({ v: '1.40', nlc: !!st.nl, batt: st.batt === undefined ? args.batt !== false : !!st.batt, seen: args.seen || '', store: args.store || 'web', pkg: args.pkg || (args.store === 'play' ? 'app.uruppika' : 'app.tillpayday'), bd: args.bd === undefined ? '2026-12-01' : args.bd, ll: !!st.ll, tileAsk: true, sdk: 34, sms: st.sms, notif: st.notif, lock: !!st.lock, secure: args.secure !== false, nl: !!st.nl, bk: st.bk || { on: false, dir: '', at: 0, ok: false, msg: '' }, bkpw: !!st.bkpw }),
     notifs: () => JSON.stringify(st.nl ? st.notifs : []),
     notifsDone: upTo => { window.__nv.calls.push('notifsDone:' + upTo); st.notifs = st.notifs.filter(n => n.ts > +upTo); persist(); },
     notifLog: () => JSON.stringify(st.nlog),
@@ -49,7 +49,7 @@ const MOCK = (args) => {
       const max = Math.max(+since === Infinity ? 0 : +since, ...src.debug.map(m => m.ts));
       return JSON.stringify({ granted: st.sms, msgs: st.sms ? arr : [], max: st.sms ? max : +since, seen: src.debug.length, err: '' });
     },
-    status: t => { st.status = t; persist(); },
+    status: t => { st.status = t; persist(); }, quickTake: () => { const t = st.quick || ''; st.quick = ''; return t; },
     crash: () => args.crash || '',
     clearCrash: () => { window.__nv.calls.push('clearCrash'); },
     copy: t => { window.__nv.copied = t; },

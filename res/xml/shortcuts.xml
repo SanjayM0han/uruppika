@@ -26,4 +26,30 @@
             <extra android:name="go" android:value="ask" />
         </intent>
     </shortcut>
+    <shortcut
+        android:shortcutId="scan"
+        android:enabled="true"
+        android:icon="@drawable/ic_sc_scan"
+        android:shortcutShortLabel="@string/sc_scan"
+        android:shortcutLongLabel="@string/sc_scan_long">
+        <intent
+            android:action="app.uruppika.SCAN"
+            android:targetPackage="app.uruppika"
+            android:targetClass="app.uruppika.MainActivity">
+            <extra android:name="go" android:value="scan" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="bills"
+        android:enabled="true"
+        android:icon="@drawable/ic_sc_bills"
+        android:shortcutShortLabel="@string/sc_bills"
+        android:shortcutLongLabel="@string/sc_bills_long">
+        <intent
+            android:action="app.uruppika.BILLS"
+            android:targetPackage="app.uruppika"
+            android:targetClass="app.uruppika.MainActivity">
+            <extra android:name="go" android:value="bills" />
+        </intent>
+    </shortcut>
 </shortcuts>

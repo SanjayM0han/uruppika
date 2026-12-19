@@ -2,6 +2,69 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.40
+
+Most of this lives in one object, `core.x.more` (`normMore()`, read with `MO()`), and in one block of the page between the
+"1.40" markers. All of it is off or empty until used, and stays on the phone; only what is ticked to be shared goes into a
+couple or family update.
+
+- **Days and habits, a new group under Tools** (`toolsMore()`), with a jump chip and a place in Find a tool:
+  - **Special days** (`daysSheet()`, `sdOne()`): birthdays, anniversaries and other days, with the year if known (for the age it
+    brings) and a gift budget. Home shows a card from a week before, with Note a gift (the existing gift planner) or Not today.
+  - **Money to-dos** (`todoSheet()`): fees to pay, forms to send, each with a date and an amount if it has one. Home shows what is
+    due today or late.
+  - **Money habits** (`habSheet()`, `habRun()`): one small thing a day, ticked, each with its own streak.
+  - **A challenge each month** (`MCH`, `mChall()`, `badges()`, `milestones()`, `yearSheet()`): twelve set challenges worked out from
+    what is already logged. A month with nothing logged is not won, and months before the first data are shown greyed rather than missed.
+  - **Mood and money** (`moodSheet()`): one tap a day and a line about whether spending follows mood. Never part of an update, and
+    **left out of the Play build** (`PLAY`), since Play may count it as health data.
+  - **Memories** (`memSheet()`, `memPhoto()`): a line and a photo from a day, the photo taken through the phone's camera app as for receipts.
+  - **Truth or dare** and **Toss** (`todSheet()`, `tossSheet()`), and **a thought for the day** at the foot of Home (`thoughtHtml()`), with Hide.
+  - **Planner** (`planItems()`, `plannerSheet()`): a calendar of the month (this one and the next two) with bills, savings dates, card
+    bills, debits the bank told of, special days, to-dos and trips, and those the family shared, each with their name. A tap on a day
+    shows only that day.
+- **Home** (`homeMore()`): limits nearly used or used up this month (`capHot()`), a special day coming up and to-dos for today, all
+  inside the existing notices group below the figure for today and the box to log a spend. Under today's figure, one line says how
+  the month is going (`homeHealth()`), the same word as the Month view, and opens it.
+- **The Month and Year views** (`monthHealth()`, `monthMore()`, `yearMore()`): whether the month is on track, needs a watch or is over,
+  the share of what came in that was saved, and each category's change against last month (`catDelta()`, `catDeltaNote()`).
+- **For two and for the family** (`shMore()`, `shTakeMore()`, `famStreak()`, `boardSheet()`): an update can carry a note, the to-dos and
+  days ticked to be shared (without a year of birth), trips whose dates are ticked to be shared (`tags[].sh`), and the dates logged,
+  for a streak kept together. No amounts go with the dates.
+  The Family board shows the streak and the notes that came; the others' to-dos and days show in Money to-dos and the Planner with their
+  name. What came from someone no longer in the family is let go when the next update is added.
+- **The phone side**:
+  - A **second widget**, Coming up (`DueWidget`, `res/layout/widget_due.xml`): the next bills due (`Logic.dueLines()`) and two
+    spends logged often as buttons. A tap on one (`QuickReceiver`, `Logic.quickLine()`) writes it to `quick.txt` for the page to log
+    the next time it opens (`quickTake()`), and counts it against today at once in `pending.txt` (source `q`). The page's
+    `NV.quickTake()` hands the taps over and takes them out of `pending.txt` (`Logic.dropQuick()`), so nothing is counted twice.
+    The widget checks the spend it was drawn with (`sig`) before logging, so a list that changed since is redrawn instead.
+  - **A morning brief** (`Logic.briefNote()`, the `nBrief` switch in Notifications): today's limit and what is coming up, every
+    morning, in place of the bills-only one.
+  - **Two more shortcuts** on a long press of the icon: Scan to pay and Bills (`takeAction()`).
+  - **A note when a monthly limit is 80% used, and when it is used up** (`CapAlert`, `Logic.capNote()`), the moment a bank SMS, a
+    payment app's notification, a bank app's alert, a category button on a spend's notification or a widget spend takes it there.
+    The page gives each limit and what it had counted under it (`lim=`, `limm=`), and writes `capmap.txt`: the steps of
+    `guessCat()` as text (payees sorted before, learned words, your categories' names, the built-in words), so the phone side can
+    put a payee's spend under the same category the app will (`Logic.CatMap`). Spends that came in since the app was last opened
+    are added by category. Each limit is said once a month at each level (`capnote.txt`). With amounts hidden, no figures.
+  - **Notes of their own for special days** (the day before and on the day) **and money to-dos** (on their day), at 9 in the
+    morning (`Logic.dayNote()`, `Logic.todoNote()`), and **for money habits not ticked**, at 9 at night (`Logic.habNote()`, `hab=`).
+    With the morning brief on, the brief names special days and to-dos instead. Each of the four has a switch in Notifications
+    (`ncap=`, `nday=`, `ntodo=`, `nhab=`), on until switched off.
+  - The page tells the phone side the special days and to-dos to mention (`evt=date|kind|name|gift budget or amount`), the limits
+    nearly used (`caps=`), the brief switch (`nbrief=`), the two quick spends (`quick=`) and the rest above, in `statusMore()`,
+    `statusQuick()` and `statusCaps()`. The notification texts are in `Tx` for Malayalam, Hindi and Tamil (94 of them now).
+- The new wording is in Malayalam, Hindi and Tamil (`tools/gen_ml.py`, `tools/lang/`). Phrases with a number in them are one
+  piece of text each, so they translate as a whole.
+- **Put right while reviewing**: the date beside the name at the top is hidden when it does not fit, rather than cut to "F…"; the two
+  report buttons under Month go one under the other on a narrow phone or with large text, instead of breaking a word; the days of the
+  week over the three calendars (Month, Bills, Planner) are in the app's language (`wkHead()`); the Month view's forecast line and
+  its calendar's spoken labels had no Malayalam, Hindi or Tamil, and now have.
+- Tests: `test/v140-test.js` (97 checks) and `test/v140-lang.js` (every new screen in the three languages, listing any English left
+  and any date in English). `LogicTest` covers the brief, the widget's lines, a quick tap, `dropQuick()`, the category of a payee,
+  the limit notes and the three reminders (103 checks).
+
 ## New in 1.39
 
 - **Basics or Everything, in one line** (`simpleHome()`): the switch at the top of Home is now one word and a switch at the right end of the

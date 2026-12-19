@@ -29,6 +29,30 @@ input[type=month],input[type=date]{min-width:0}
 .go-row{display:grid;grid-template-columns:1fr 54px;gap:10px}
 .mic{min-height:50px;border-radius:10px;border:1.5px solid var(--line-2);background:transparent;color:var(--ink);display:grid;place-items:center;padding:0}
 .mic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.thought{margin:22px 0 0;padding:12px 14px;border-left:4px solid var(--note);background:var(--surface);border-radius:0 12px 12px 0;color:var(--ink-2);font-size:15px}
+.health{margin:10px 0 0;font-size:15px;color:var(--ink-2)}
+.health b{display:inline-block;padding:1px 10px;border-radius:999px;margin-right:6px;font-weight:700;color:var(--on-ink);background:var(--save)}
+.health.watch b{background:var(--note);color:var(--note-ink)}
+.health.over b{background:var(--over)}
+.pc.dl.up{color:var(--over)}
+.pc.dl.dn{color:var(--save)}
+.callout .mini{margin:6px 0 10px;padding:0;list-style:none;font-size:15px}
+.callout .mini li{padding:2px 0}
+.amt.soon{font-size:14px;font-weight:600;color:var(--ink-2)}
+.tod-k{margin:4px 0 0;min-height:1.4em;font-size:14px;font-weight:700;color:var(--ink-2)}
+.tod-q{margin:4px 0 18px;min-height:3.9em;font-size:22px;font-weight:700;line-height:1.3}
+.badge{flex:none;display:grid;place-items:center;width:34px;height:34px;margin-right:12px;border-radius:50%;border:2px dashed var(--line-2);color:var(--note-ink);font-size:17px}
+.yc-won .badge{border:0;background:var(--note)}
+.yc-missed{opacity:.6}
+.yc-before{opacity:.45}
+.yc-ahead .row-title{color:var(--ink-2)}
+.mh-line{margin:6px 0 0}
+.mhome{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.mhome b{font-weight:700}
+.mh-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--save)}
+.mhome.watch .mh-dot{background:var(--note)}
+.mhome.over .mh-dot{background:var(--over)}
+.mh-go{color:var(--ink-2);font-size:18px;line-height:1}
 .docph{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
 .st-sum{margin:0 0 14px;padding-left:20px;font-size:15px}
 .st-sum li{padding:2px 0}
@@ -547,13 +571,14 @@ html[lang="ml"] .again::before{content:"വീണ്ടും"}
 .made.end{margin-top:30px}
 .h2row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .h2row .link{font-size:14px;flex:none}
-.chips.short{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.chips.short{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px;margin-top:8px}
 .chip.sc{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface);border-color:transparent;min-width:0;min-height:46px;border-radius:12px;text-align:left;line-height:1.2}
 .chip.sc svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--ink-2)}
 .chip.sc span{min-width:0;overflow-wrap:anywhere}
 .bar .brand{flex:1 1 auto}
 .bar .brand.fix{flex-shrink:0}
 #top-date{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 100 auto;margin-left:8px}
+#top-date.cut{visibility:hidden}
 .chai-n{font-size:46px;font-weight:800;font-stretch:80%;line-height:1;text-align:center;margin:18px 0 14px}
 .chai-card{background:var(--surface);border-left:4px solid var(--note);border-radius:6px 14px 14px 6px;padding:14px 16px;margin:14px 0 4px}
 .chai-card strong{display:block;font-size:17px;font-stretch:85%;font-weight:700}
@@ -1001,6 +1026,7 @@ function pushStatus(){
     L.push('cur=' + core.cur, 'hide=' + (core.hide ? 1 : 0), 'cats=' + topCats().map(c => c.id + '|' + clean(LANG ? mlText(c.name) || c.name : c.name).replace(/;/g, ' ')).join(';'));
     const usual = core.salary > 0 ? core.salary : core.sal ? core.sal.a : 0;
     if (usual > 0) { const sw = salaryWait(); L.push('salwait=' + iso(sw ? sw.date : cycle().end) + '|' + usual); }
+    statusMore(L);
     NV.status(L.join('\n'));
     // how the user said some messages are to be read, for the phone side to follow as they arrive
     const fx = core.fix.map(r => r.t + '|' + r.f + '|' + r.ix + '|' + r.w.join(' ')).join('\n');
@@ -1785,6 +1811,7 @@ function vToday(){
     (left < 0 ? '<span class="stamp">Over by ' + rs(-left) + '</span>' : (cut >= 100 ? '<span class="stamp">Limit reached</span>' : '')) +
     '<div class="note-face" id="note-face" data-cut="' + cut + '" style="--cut:' + cut + '%"><span class="note-denom' + (nf.format(limit).length > 4 ? ' long' : '') + '"><small>' + curSign() + '</small>' + (HIDE ? DOTS : nf.format(limit)) + '<span>a day</span></span><span class="note-seal' + (curSign().length > 1 ? ' code' : '') + '">' + curSign() + '</span></div></div>';
   h += '<p class="sub"><span>' + rs(day.total) + ' spent of ' + rs(limit) + '</span><button class="link" data-act="limit">Change limit</button></p>';
+  h += homeHealth();
 
   const goMore = (NV && NV.voice ? '<button type="button" class="mic" data-act="voice" aria-label="Say it"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg><small>Speak</small></button>' : '') +
     (qrCan() ? '<button type="button" class="mic" data-act="scanpay" id="q-qr" aria-label="Scan a code to pay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 19.5v.5M19.5 14h.5"/></svg><small>Scan</small></button>' : '');
@@ -1796,7 +1823,8 @@ function vToday(){
     '<div class="pay" id="q-pay">' + payHtml(draft.m, draft.k, 'data-act="mode"', 'data-act="pick"', false) + '</div>' +
     '<p class="hint" id="q-hint" style="margin-top:0"' + (hintHtml() ? '' : ' hidden') + '>' + hintHtml() + '</p>' +
     (goMore ? '<div class="go-row' + (NV && NV.voice && qrCan() ? ' three' : '') + '"><button class="btn" data-act="log" id="q-go">Log spend</button>' + goMore + '</div>' : '<button class="btn" data-act="log" id="q-go">Log spend</button>') + againHtml() + '</div>';
-  if (need) h += '<div class="need">' + need + '</div>';
+  const hm = homeMore();   // with the other notices, below the figure for today and the box to log a spend
+  if (need || hm) h += '<div class="need">' + need + hm + '</div>';
   h += shortHome();
 
   const nt = noticed();
@@ -1820,7 +1848,7 @@ function vToday(){
     h += '<li><div class="row"><span class="row-main"><span class="row-title">Daily money left</span><span class="row-meta">' + (ml >= 0 ? r0(Math.floor(ml / ci.daysLeft)) + ' a day until payday' : 'overspent for this cycle') + '</span></span><span class="amt">' + rs(ml) + '</span></div></li>';
   }
   h += '</ul>';
-  return h + madeHome();
+  return h + thoughtHtml() + madeHome();
 }
 
 function vLog(){
@@ -1891,6 +1919,7 @@ function vMonth(){
   let h = '<div class="month-nav"><button class="nav-b" data-act="prevmonth" aria-label="Previous month">‹</button><h1>' + MONL[m] + ' ' + y + '</h1><button class="nav-b" data-act="nextmonth" aria-label="Next month"' + (viewMonth >= curKey ? ' disabled' : '') + '>›</button></div>';
   h += '<div class="totals three"><div><span class="t-num">' + r0(total) + '</span><span class="t-lab">spent</span></div><div><span class="t-num">' + r0(saved) + '</span><span class="t-lab">saved</span></div><div><span class="t-num">' + r0(sum(paidBills.map(b => b.amount + (b.emi ? b.extra || 0 : 0)))) + '</span><span class="t-lab">bills paid</span><span class="t-sub">' + paidBills.length + ' of ' + liveBills.length + '</span></div></div>';
 
+  h += monthMore(viewMonth, total, saved);
   const fc = viewMonth === curKey ? monthForecast() : null;
   if (fc && fc.left > 0) h += '<p class="hint" id="forecast">On course for about ' + r0(fc.total) + ' by ' + n + ' ' + MON[m] + ', at ' + r0(fc.pace) + ' a day. ' + (fc.total > fc.limit ? 'That is ' + r0(fc.total - fc.limit) + ' more than your daily limit allows.' : 'Your daily limit allows ' + r0(fc.limit) + '.') + '</p>';
   if (outSum > 0) h += '<p class="hint">' + rs(outSum) + ' more went out on bills, card payments and transfers, outside the daily limit.</p>';
@@ -1903,7 +1932,7 @@ function vMonth(){
     (dupN ? '<button type="button" class="chip sc" data-act="dups" id="mo-dups"><svg viewBox="0 0 24 24">' + ICON.dup + '</svg><span>Possible duplicates</span><b data-keep>' + dupN + '</b></button>' : '') + '</div>';
   if (total > 0) h += '<h2>Day by day</h2>' + colChart(dayCols, {label:'What was spent on each day of ' + MONL[m], line:limitFor(viewMonth === curKey ? iso(t) : viewMonth + '-' + pad(n))}) + '<p class="hint">The dashed line is your daily limit. Days over it are in red.</p>';
   h += '<h2>Daily check</h2><p class="muted">' + (logged ? within + ' of ' + logged + ' logged days stayed within the limit.' : 'No days logged this month.') + '</p>';
-  h += '<div class="cal">' + ['M','T','W','T','F','S','S'].map(x => '<span class="cal-h" aria-hidden="true">' + x + '</span>').join('') +
+  h += '<div class="cal">' + wkHead() +
     new Array((new Date(y, m, 1).getDay() + 6) % 7 + 1).join('<span></span>') + cal + '</div>';
   h += '<div class="legend"><span><i class="dot ok"></i>Within limit</span><span><i class="dot over"></i>Over limit</span><span><i class="dot none"></i>Not logged</span></div><p class="hint">Tap a day to see what was spent on it.</p>';
 
@@ -1914,11 +1943,12 @@ function vMonth(){
   h += '<div class="stack"><button class="btn quiet" data-act="caps">' + (cr.length ? 'Change limits and categories' : 'Set limits and categories') + '</button></div>';
 
   h += '<h2>Where it went</h2>';
+  if (items.length) h += catDeltaNote();
   if (!items.length) h += '<p class="empty">Nothing logged this month. Once you log spends, this shows which categories took the money.</p>';
   else {
     const br = breakdown(items), max = br[0].total;
     h += donut(br, sum(br.map(x => x.total)));
-    h += '<ul class="bars" id="cat-bars">' + br.map((x, i) => '<li><button class="barbtn" data-act="catmonth" data-c="' + esc(x.cat.id) + '"><span class="bar-top"><span><i class="dn-dot dn-' + Math.min(i, 5) + '"></i>' + esc(x.cat.name) + '<span class="pc">' + pct(x.total, total) + '</span></span><span class="amt">' + rs(x.total) + '</span></span><span class="track"><span class="fill" style="width:' + (x.total / max * 100).toFixed(1) + '%"></span></span></button></li>').join('') + '</ul><p class="hint">Tap a category for its sub-categories and each spend.</p>';
+    h += '<ul class="bars" id="cat-bars">' + br.map((x, i) => '<li><button class="barbtn" data-act="catmonth" data-c="' + esc(x.cat.id) + '"><span class="bar-top"><span><i class="dn-dot dn-' + Math.min(i, 5) + '"></i>' + esc(x.cat.name) + catDelta(x.cat.id, x.total) + '<span class="pc">' + pct(x.total, total) + '</span></span><span class="amt">' + rs(x.total) + '</span></span><span class="track"><span class="fill" style="width:' + (x.total / max * 100).toFixed(1) + '%"></span></span></button></li>').join('') + '</ul><p class="hint">Tap a category for its sub-categories and each spend.</p>';
     const wmax = Math.max.apply(null, weeks.map(w => w.total)) || 1;
     h += '<h2>Week by week</h2><ul class="bars" id="weeks">' + weeks.filter(w => new Date(y, m, w.from) <= t).map(w => '<li><div class="bar-top"><span>' + w.from + (w.to !== w.from ? '–' + w.to : '') + ' ' + MON[m] + '</span><span class="amt">' + rs(w.total) + '</span></div><div class="track"><div class="fill" style="width:' + (w.total / wmax * 100).toFixed(1) + '%"></div></div></li>').join('') + '</ul>';
     const pay = {}; let anyMode = false;
@@ -2200,7 +2230,7 @@ function pAuto(){
   h += '<div class="field" style="margin-top:14px"><label for="au-hold">Ask me about payments of this much or more</label><span class="' + moneyCls() + '"><span aria-hidden="true">' + curSign() + '</span><input id="au-hold" inputmode="decimal" autocomplete="off" value="' + esc(au.hold) + '"></span><p class="hint">Rent, EMIs and transfers are usually big. They wait for one tap instead of counting as daily spending. Payments equal to a bill wait too.</p></div>';
   h += '<h2 id="set-h-notif">Notifications</h2>';
   if (info.sdk >= 33 && !info.notif) h += '<p class="hint" style="margin-bottom:8px">Notifications are off for this app. <button class="link" data-act="asknotif">Allow them</button></p>';
-  h += sw('nSpend', 'What’s left after each spend', 'A quiet note when a payment is logged.') + sw('nDue', 'Bills due, at 9 in the morning', 'Only on days something is due or overdue.') +
+  h += sw('nSpend', 'What’s left after each spend', 'A quiet note when a payment is logged.') + sw('nDue', 'Bills due, at 9 in the morning', 'Only on days something is due or overdue.') + swMore('brief', 'A morning brief every day', 'Today’s limit and what is coming up, also on days when nothing is due. It names special days and to-dos, so they get no note of their own.') + swMore('capN', 'Monthly limits', 'When a category’s limit is 80% used, and when it is used up.') + swMore('dayN', 'Special days', 'The day before and on the day, at 9 in the morning.') + swMore('todoN', 'Money to-dos', 'On the day each one is due, at 9 in the morning.') + swMore('habN', 'Money habits', 'At 9 at night, if one is not ticked yet.') +
     sw('nBal', 'Low balance before bills', 'When the account that pays your bills holds less than what’s due in the next 5 days.') +
     sw('nNudge', 'A nudge at 9 at night', 'Only when nothing is logged that day.') + sw('nWeek', 'The week, on Sunday evening', 'The total, the top three places and how it compares with last week.');
   if (NV.setLeftNote) h += '<label class="switch"><span>Keep “left today” on the lock screen<small>' + (info.ll ? 'On. One quiet line that stays in place and can be read without unlocking. With amounts hidden, it shows no figure.' : 'One quiet line that stays in place and can be read without unlocking.') + '</small></span><input type="checkbox" data-ll="1"' + (info.ll ? ' checked' : '') + '></label>';
@@ -2288,7 +2318,7 @@ function pCal(){
       'You have ' + r0(fr.have) + '. ' + (fr.due > 0 ? r0(fr.due) + ' is due before payday on ' + fmtDay(fr.end) : 'Nothing with a date is due before payday on ' + fmtDay(fr.end)) + (fr.daily > 0 ? ', and your daily money needs ' + r0(fr.daily) + ' more' : '') + '.', null, fr.free < 0)
     : pcard('bl-free', 'Due before payday', r0(fr.due), 'Up to ' + fmtDay(fr.end) + '. Add your balances under Money to see what that leaves free.', null, false);
   if (fr.undated) h += '<p class="hint">' + fr.undated + (fr.undated === 1 ? ' bill has' : ' bills have') + ' no due date, so ' + (fr.undated === 1 ? 'it is' : 'they are') + ' not counted or shown here. <button class="link" data-act="bseg" data-bseg="list">Set dates</button></p>';
-  h += '<h2>' + MONL[m] + ' ' + y + '</h2><div class="dcal" id="dcal">' + ['M','T','W','T','F','S','S'].map(x => '<span class="cal-h" aria-hidden="true">' + x + '</span>').join('');
+  h += '<h2>' + MONL[m] + ' ' + y + '</h2><div class="dcal" id="dcal">' + wkHead();
   for (let i = (new Date(y, m, 1).getDay() + 6) % 7; i > 0; i--) h += '<span></span>';
   for (let d = 1; d <= n; d++) {
     const di = y + '-' + pad(m + 1) + '-' + pad(d), xs = by[di] || [], open = xs.filter(x => !x.paid), tot = sum((open.length ? open : xs).map(x => x.amt));
@@ -2578,6 +2608,7 @@ function render(){
   $('#bar-title').textContent = cur === 'plan' && plSeg !== 'tools' ? 'Plan' : TITLE[cur];
   $('#bar-title').classList.toggle('fix', cur === 'home');   // on Home the date gives way, never the name
   $('#top-date').textContent = cur === 'home' ? fmtDay(t) : '';
+  { const td = $('#top-date'); td.classList.remove('cut'); if (td.textContent && td.scrollWidth > td.clientWidth + 1) td.classList.add('cut'); }
   $('#bar-back').hidden = cur !== 'settings' && !deep();
   $('#bar-set').hidden = cur === 'settings';
   const hb = $('#bar-hide'); if (hb) { hb.setAttribute('aria-pressed', String(HIDE)); hb.setAttribute('aria-label', HIDE ? 'Show amounts' : 'Hide amounts'); }
@@ -5892,7 +5923,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.39';
+const VER = '1.40';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -6099,7 +6130,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, NV ? 'Home is tidier, and one card shows what still needs connecting.' : 'Home is tidier, and the wide buttons show what they are for.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, NV ? 'Days and habits are new under Tools, and a second widget shows what is coming up.' : 'Days and habits are new under Tools, and the Month view says how the month is going.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -6455,7 +6486,8 @@ function vYear(){
   const spentMs = d.ms.filter(x => x.spent > 0), top = spentMs.slice().sort((a, b) => b.spent - a.spent)[0];
   h += '<p class="hint" id="yr-say">' + (spentMs.length ? 'About ' + r0(d.spent / spentMs.length) + ' a month over ' + spentMs.length + (spentMs.length === 1 ? ' month' : ' months') + (spentMs.length > 1 ? ', the most in ' + MONL[+top.k.slice(5) - 1] + ' at ' + r0(top.spent) : '') + '.' : 'No spends logged, only money in.') +
     (d.inn > 0 && d.spent > 0 ? ' ' + (d.inn >= d.spent ? r0(d.inn - d.spent) + ' more came in than went on daily spending.' : r0(d.spent - d.inn) + ' more went on daily spending than came in.') : '') + '</p>';
-  h += '<h2>Month by month</h2>' + colChart(d.ms.map(x => ({l:core.lang === 'en' ? mShort(x.k).slice(0, 1) : core.lang === 'ml' ? mShort(x.k).slice(0, 4) : mShort(x.k), v:[x.spent, x.inn], t:monthName(x.k) + ': ' + rs(x.spent) + ' spent, ' + rs(x.inn) + ' came in', now:x.k === curKey})), {label:'Spent and money in for each month of ' + y}) + chartKey(['Spent', 'Came in']);
+  h += yearMore(d);
+  h += '<h2>Month by month</h2>' + colChart(d.ms.map(x => ({l:core.lang === 'en' ? mShort(x.k).slice(0, 1) : core.lang === 'ml' ? (+x.k.slice(5) % 2 ? mShort(x.k).slice(0, 4) : '') : mShort(x.k), v:[x.spent, x.inn], t:monthName(x.k) + ': ' + rs(x.spent) + ' spent, ' + rs(x.inn) + ' came in', now:x.k === curKey})), {label:'Spent and money in for each month of ' + y}) + chartKey(['Spent', 'Came in']);
   h += '<ul class="list" id="yr-months">' + d.ms.filter(x => x.spent > 0 || x.inn > 0).reverse().map(x => '<li><button class="row" data-act="yrmonth" data-m="' + x.k + '"><span class="row-main"><span class="row-title">' + MONL[+x.k.slice(5) - 1] + '</span><span class="row-meta">' + (x.inn > 0 ? rs(x.inn) + ' came in' : 'Nothing noted as coming in') + '</span></span><span class="amt">' + rs(x.spent) + '</span></button></li>').join('') + '</ul>';
   if (d.all.length) {
     const br = breakdown(d.all), max = br[0].total;
@@ -6524,11 +6556,19 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li('Days and habits, under Tools', 'Special days with a gift budget, money to-dos, habits with a streak, and a planner calendar that puts them beside your bills.') +
+    li('A challenge each month', 'One small challenge for every month, a badge for each one you win, and your milestones.') +
+    li('How the month is going', 'Home and the Month view say whether you are on track. The Month view also gives the share you saved, and each category against last month.') +
+    li('Limits to watch', NV ? 'A note and a card on Home when a monthly limit is 80% used, and when it is used up.' : 'Home tells you when a monthly limit is nearly used or used up.') +
+    (NV ? li('Notes, a morning brief and a second widget', 'Notes for special days, to-dos and habits, and a brief every morning if you want one. The new widget shows the bills that are due, and logs two of your usual spends with one tap.') : '') +
+    li('For two, and for the family', 'A note, to-dos, special days and trips, and a streak together can go with your update. Only what you tick is sent.') +
+    li('Small things', PLAY ? 'Memories with a photo, truth or dare, a toss, and a thought for the day.' : 'Mood and money, memories with a photo, truth or dare, a toss, and a thought for the day.') + '</ul>' +
+    (seen >= verNum('1.39') ? '' : '<h3 class="wn-h">Also new in 1.39</h3><ul class="checklist" id="wn-39" style="margin-bottom:16px">' +
     (NV ? li('Is everything connected, on Home', 'A card on Home lists what the phone must allow, with a tick beside each one that is on. A new install opens the same list after the first screen.') : '') +
     li('Basics or Everything, in one line', 'The switch now sits beside your streak and takes no room of its own. Its word says which layout you are in.') +
     (NV ? li('Possible duplicates for the month', 'Under Spends, a list of entries that may be one payment logged twice, each with Keep one or They are two.') : '') +
     li('Buttons that look like buttons', 'The wide buttons in Settings now carry a picture and an arrow, and small buttons take a tap a little outside their edge.') +
-    li('Text size on the first screen', 'Normal, Large or Larger can be chosen before anything else. It is in Settings, under General, too.') + '</ul>' +
+    li('Text size on the first screen', 'Normal, Large or Larger can be chosen before anything else. It is in Settings, under General, too.') + '</ul>') +
     (seen >= verNum('1.38') ? '' : '<h3 class="wn-h">Also new in 1.38</h3><ul class="checklist" id="wn-38" style="margin-bottom:16px">' +
     (NV && NV.shareFile ? li('Back up to Google Drive', 'In Settings, and in the monthly reminder: the backup file is handed to the Drive app, which uploads it. Uruppika still has no internet access.') : '') +
     (LANG_LIST.length > 2 ? li('More answers in Hindi and Tamil', 'Ask now answers nearly every kind of question in Hindi and Tamil: balances, cards, biggest spends, averages and more.') : '') +
@@ -6882,7 +6922,7 @@ function normX(x){
   const arr = v => Array.isArray(v) ? v : [], pos = v => Math.max(0, +v || 0), day = d => isoOk(d) ? d : '';
   const tripG = g => { if (!isObj(g)) return null; const p = arr(g.p).map(n => txt(n, 30)).filter(Boolean).slice(0, 11); if (!p.length) return null;
     return {p, e:arr(g.e).filter(e => e && e.id && +e.a > 0 && isoOk(e.d) && p.some(n => n.toLowerCase() === txt(e.w, 30).toLowerCase())).map(e => { const r = {id:String(e.id).slice(0, 24), w:txt(e.w, 30), a:+e.a, n:txt(e.n, 40), d:e.d}; if (e.src) r.src = String(e.src).slice(0, 24); return r; }).slice(-400), x:arr(g.x).map(s => String(s).slice(0, 24)).slice(-400)}; };
-  const tags = arr(o.tags).filter(t => t && t.id && txt(t.n, 30)).map(t => { const r = {id:String(t.id).slice(0, 20), n:txt(t.n, 30), f:day(t.f), t:day(t.t), on:t.on ? 1 : 0}, g = tripG(t.g); if (g) r.g = g; return r; }).slice(-60);
+  const tags = arr(o.tags).filter(t => t && t.id && txt(t.n, 30)).map(t => { const r = {id:String(t.id).slice(0, 20), n:txt(t.n, 30), f:day(t.f), t:day(t.t), on:t.on ? 1 : 0, sh:t.sh ? 1 : 0}, g = tripG(t.g); if (g) r.g = g; return r; }).slice(-60);
   const gifts = arr(o.gifts).filter(g => g && g.id && +g.a > 0 && isoOk(g.d) && txt(g.w, 40)).map(g => ({id:String(g.id), d:g.d, w:txt(g.w, 40), o:txt(g.o, 30), a:+g.a, k:g.k === 'r' ? 'r' : 'g'})).slice(-600);
   const tx = isObj(o.tax) ? o.tax : {}, lim = isObj(tx.lim) ? tx.lim : {}, pick = m => { const out = {}; if (isObj(m)) Object.keys(m).slice(0, 80).forEach(k => { if (m[k] === 'c' || m[k] === 'd') out[String(k)] = m[k]; }); return out; };
   const tax = {lim:{c:+lim.c > 0 ? +lim.c : 150000, d:+lim.d > 0 ? +lim.d : 25000}, b:pick(tx.b), g:pick(tx.g),
@@ -6950,7 +6990,7 @@ function normX(x){
     inv, pledges, veh, cb, mand, score, sal, wish, ch, rev, rent, lost, biz, wishOff:pos(o.wishOff), demo:o.demo ? 1 : 0, upi, paying:pg, docs, fam, me:txt(o.me, 30), kinds, home, subs, rep, owe, sh, nw, ef, ren, roll:o.roll ? 1 : 0, simple:o.simple ? 1 : 0, calc, pb, don, kseb, shop,
     pins:Array.isArray(o.pins) ? o.pins.filter((a, i, all) => typeof a === 'string' && /^[a-z]{2,14}(:[a-z]{2,10})?$/.test(a) && all.indexOf(a) === i).slice(0, 8) : null, nomade:o.nomade ? 1 : 0,
     smsAt:pos(o.smsAt), nogap:o.nogap ? 1 : 0, gapFrom:pos(o.gapFrom), battSeen:pos(o.battSeen), qrp,
-    stmtFor:/^\d{4}-\d{2}$/.test(String(o.stmtFor || '')) ? String(o.stmtFor) : '', bkOut:pos(o.bkOut), bkAsk:pos(o.bkAsk) || Date.now(), linkAt:pos(o.linkAt), linkNo:Math.min(9, Math.floor(pos(o.linkNo)))};
+    stmtFor:/^\d{4}-\d{2}$/.test(String(o.stmtFor || '')) ? String(o.stmtFor) : '', bkOut:pos(o.bkOut), bkAsk:pos(o.bkAsk) || Date.now(), linkAt:pos(o.linkAt), linkNo:Math.min(9, Math.floor(pos(o.linkNo))), more:normMore(o.more)};
 }
 const monYear = d => MON[d.getMonth()] + ' ' + d.getFullYear();
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
@@ -7178,6 +7218,7 @@ function tagSheet(id){
     '<div class="two"><div class="field"><label for="tg-f">Starts on</label><input id="tg-f" type="date" value="' + (t ? t.f : di) + '"></div><div class="field"><label for="tg-t">Ends on</label><input id="tg-t" type="date" value="' + (t ? t.t : '') + '"></div></div>' +
     '<label class="check"><input type="checkbox" id="tg-on"' + (on ? ' checked' : '') + '>Put new spends on these dates under it</label>' +
     '<p class="hint" style="margin:-4px 0 14px">With no end date it stays on until you switch it off. Any spend can also be put under it, or taken out, from the spend itself.</p>' +
+    (shOn() ? '<label class="check"><input type="checkbox" id="tg-sh"' + (t && t.sh ? ' checked' : '') + '>Share its dates in my update</label>' : '') +
     '<p class="err" id="s-err" role="alert"></p><div class="' + (t ? 'two' : '') + '">' + (t ? '<button class="btn danger" data-sact="del">Delete</button>' : '') + '<button class="btn" data-sact="save">' + (t ? 'Save changes' : 'Add') + '</button></div>' +
     (t ? '<div class="stack"><button class="btn quiet" data-sact="tripsplit" id="tg-split">' + (tripOn(t) ? 'The split with friends' : 'Split it with friends') + '</button></div>' : '') +
     (t && t.f ? '<div class="stack"><button class="btn quiet" data-sact="sweep">Bring in the spends of these dates</button></div>' : ''), {
@@ -7189,7 +7230,7 @@ function tagSheet(id){
       if (!n) return fail('Give it a name.');
       if (f && to && to < f) return fail('The end date is before the start.');
       if (core.x.tags.some(x => x.id !== id && x.n.toLowerCase() === n.toLowerCase())) return fail('There is already one with that name.');
-      return {n, f, t:to, on:$('#tg-on').checked ? 1 : 0};
+      return {n, f, t:to, on:$('#tg-on').checked ? 1 : 0, sh:$('#tg-sh') ? ($('#tg-sh').checked ? 1 : 0) : (t ? t.sh || 0 : 0)};
     },
     save(){
       const v = this.read(); if (!v) return;
@@ -8990,6 +9031,7 @@ function docEditSheet(id, pre){
   });
 }
 function photoDone(id, ok, noApp){
+  if (MO().mem.some(v => v.id === id)) return memPhoto(id, ok, noApp);
   const x = core.x.docs.find(v => v.id === id);
   if (!ok || !x) return toast(noApp ? 'No app on this phone could do that.' : ok ? '' : 'No photo was saved.');
   x.p = 1; touchCore();
@@ -9073,9 +9115,9 @@ function shUpdate(){
   return {app:'uruppika-shared', v:1, id:S.id, who:core.x.me, at:Date.now(), from, cu:core.cur, pct:S.split === 'ratio' ? S.pct : 50,
     items:shMineItems('').filter(i => i.d.slice(0, 7) >= from).map(i => ({i:i.id, d:i.d, a:shAmt(i), n:(i.n || catOf(i.c).name).slice(0, 40), c:catOf(i.c).name})),
     sett:S.sett.filter(s => s.mk >= from).map(s => ({i:s.id, d:s.d, a:s.a, to:s.to, mk:s.mk})),
-    goals:S.goals.map(g => ({n:g.n, a:g.a, p:shPut(g)})), list:shopOpen().map(i => i.n).slice(0, 60)};
+    goals:S.goals.map(g => ({n:g.n, a:g.a, p:shPut(g)})), list:shopOpen().map(i => i.n).slice(0, 60), more:shMore()};
 }
-const shSigOf = u => { const s = [u.items.map(i => i.i + i.d + i.a + i.n).join('|'), u.sett.map(s => s.i + s.a).join('|'), u.goals.map(g => g.n + g.a + '/' + g.p).join('|'), u.who, u.pct, (u.list || []).join('|')].join('~'); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); };
+const shSigOf = u => { const s = [u.items.map(i => i.i + i.d + i.a + i.n).join('|'), u.sett.map(s => s.i + s.a).join('|'), u.goals.map(g => g.n + g.a + '/' + g.p).join('|'), u.who, u.pct, (u.list || []).join('|'), JSON.stringify(u.more || {})].join('~'); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); };
 const shSig = () => shSigOf(shUpdate());
 const shUnsent = () => { const u = shUpdate(); return (u.items.length || u.sett.length || u.goals.some(g => g.p > 0) || u.list.length || !!core.x.sh.sent) && shSigOf(u) !== core.x.sh.sig; };
 function shTake(o){
@@ -9094,6 +9136,7 @@ function shTake(o){
   m.goals = Array.isArray(o.goals) ? o.goals : [];
   m.list = Array.isArray(o.list) ? o.list : [];
   if (!had) S.mem.push(m);
+  shTakeMore(o, id, who);
   core.x = normX(core.x); touchCore(); render(); shMk = ''; togetherSheet();
   toast('Added ' + who + '’s update: ' + plural(o.items.length, 'shared spend', 'shared spends') + '.');
 }
@@ -10723,7 +10766,7 @@ function pTools(){
   const ws = wishOpen(), iv = invSum(), pl = core.x.pledges, vs = core.x.veh, v1 = vs.map(v => ({v, i:vehInfo(v)})).filter(x => x.i.kmpl)[0], cbY = cbRows(yr), mn = core.x.mand.filter(m => !m.hide && m.st === 'on'), idle = mn.filter(mandIdle);
   const sc = core.x.score[core.x.score.length - 1], bz = core.x.biz, bm = bz.name ? bizSum(bz.e.filter(e => e.d.slice(0, 7) === di.slice(0, 7))) : null, lm = lastMonth(), sal = salRows(), chl = chLive(), won = chWon(), lost = core.x.lost, ln = Object.keys(lost.c).length + Object.keys(lost.a).length + lost.x.filter(x => x.no).length;
   let h = '<div class="field" style="margin:0 0 14px"><input id="tl-q" type="search" enterkeyhint="search" autocomplete="off" maxlength="30" placeholder="Find a tool" aria-label="Find a tool" value="' + esc(toolQ) + '"></div>' +
-    '<div class="jump mid" id="tl-jump" role="group" aria-label="Jump to">' + [['yours', 'Your plan'], ['plan', 'Plan ahead'], ['track', 'Keep track'], ['calc', 'Work it out'], ['back', 'Look back'], ['papers', 'Papers'], ['app', 'The app']].map(x => '<button type="button" class="chip" data-act="jump" data-to="tools-h-' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
+    '<div class="jump mid" id="tl-jump" role="group" aria-label="Jump to">' + [['yours', 'Your plan'], ['plan', 'Plan ahead'], ['track', 'Keep track'], ['life', 'Days and habits'], ['calc', 'Work it out'], ['back', 'Look back'], ['papers', 'Papers'], ['app', 'The app']].map(x => '<button type="button" class="chip" data-act="jump" data-to="tools-h-' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
     '<p class="empty" id="tl-none" hidden>No tool has that word in it.</p>' +
     '<h2 class="first" id="tools-h-yours">Your plan</h2><ul class="list" id="tools-yours">' +
     planRow('salary', 'wallet', 'Salary plan', 'This salary split into bills, savings and a daily limit') +
@@ -10756,6 +10799,7 @@ function pTools(){
     toolRow('together', 'lent', 'Together', core.x.sh.mode === 'couple' ? 'The two of you: who paid what, and who owes whom' : core.x.sh.mode === 'family' ? 'The family: what is spent together, a budget and pocket money' : 'Share some spends with your partner or family') +
     (core.x.fam.length ? toolRow('family', 'lent', 'Family', core.x.fam.length ? plural(new Set(core.x.fam.map(f => f.who.toLowerCase())).size, 'person', 'people') + ' sent their month' : 'The household’s month, from files you send each other') : '') +
     toolRow('biz', 'wallet', bz.name ? '<span data-keep>' + esc(bz.name) + '</span>' : 'A second book', bm ? (bm.n ? (bm.net < 0 ? 'A loss of ' : 'A profit of ') + rs(Math.abs(bm.net)) + ' this month' : 'Nothing noted this month') : 'Income and costs of a side business') + '</ul>';
+  h += toolsMore();
   h += '<h2 id="tools-h-calc">Work it out</h2><ul class="list" id="tools-calc">' +
     (core.cur === 'INR' ? toolRow('regime', 'own', 'Old or new tax regime', 'Which is cheaper for your salary this year') : '') +
     toolRow('calcs', 'bank', 'Calculators', 'EMI, SIP, fixed and recurring deposits') +
@@ -11334,12 +11378,489 @@ Object.assign(A, {
   viewer(){ viewerSave(); }
 });
 
+/* ===================== 1.40: days, to-dos, habits, a challenge each month, and small things =====================
+   All of it is kept in core.x.more. What goes into a couple or family update is only what is ticked to be shared. */
+function normMore(m){
+  const o = isObj(m) ? m : {}, arr = v => Array.isArray(v) ? v : [], txt = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  const isoOk = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')), mdOk = d => /^\d{2}-\d{2}$/.test(String(d || '')), id = v => String(v).replace(/[^a-z0-9]/gi, '').toLowerCase().slice(0, 24);
+  const kd = k => k === 'a' ? 'a' : k === 'o' ? 'o' : 'b';
+  const days = arr(o.days).filter(x => x && id(x.id) && txt(x.n, 40) && mdOk(x.d)).map(x => ({id:id(x.id), n:txt(x.n, 40), d:String(x.d), y:+x.y > 1900 && +x.y < 2200 ? Math.floor(+x.y) : 0, k:kd(x.k), g:Math.max(0, +x.g || 0), sh:x.sh ? 1 : 0})).slice(0, 200);
+  const todo = arr(o.todo).filter(x => x && id(x.id) && txt(x.n, 60)).map(x => ({id:id(x.id), n:txt(x.n, 60), d:isoOk(x.d) ? x.d : '', a:Math.max(0, +x.a || 0), done:Math.max(0, +x.done || 0), sh:x.sh ? 1 : 0})).slice(-300);
+  const hab = arr(o.hab).filter(x => x && id(x.id) && txt(x.n, 40)).map(x => { const on = {}; if (isObj(x.on)) Object.keys(x.on).filter(isoOk).sort().slice(-400).forEach(k => { on[k] = 1; }); return {id:id(x.id), n:txt(x.n, 40), on}; }).slice(0, 30);
+  const mood = arr(o.mood).filter(x => x && isoOk(x.d) && +x.v >= 1 && +x.v <= 5).map(x => ({d:x.d, v:Math.round(+x.v), n:txt(x.n, 80)})).slice(-400);
+  const mem = arr(o.mem).filter(x => x && id(x.id) && isoOk(x.d) && txt(x.n, 80)).map(x => ({id:id(x.id), d:x.d, n:txt(x.n, 80), p:x.p ? 1 : 0})).slice(-300);
+  const seen = {}; if (isObj(o.seen)) Object.keys(o.seen).slice(-80).forEach(k => { seen[String(k).slice(0, 48)] = 1; });
+  const fam = {}; if (isObj(o.fam)) Object.keys(o.fam).slice(0, 6).forEach(k => { const f = o.fam[k]; if (!isObj(f)) return;
+    fam[String(k).slice(0, 24)] = {n:txt(f.n, 30), at:Math.max(0, +f.at || 0), note:txt(f.note, 140),
+      todo:arr(f.todo).filter(x => x && txt(x.n, 60)).map(x => ({n:txt(x.n, 60), d:isoOk(x.d) ? x.d : '', a:Math.max(0, +x.a || 0)})).slice(0, 40),
+      days:arr(f.days).filter(x => x && txt(x.n, 40) && mdOk(x.d)).map(x => ({n:txt(x.n, 40), d:String(x.d), k:kd(x.k)})).slice(0, 40),
+      trips:arr(f.trips).filter(x => x && txt(x.n, 30) && isoOk(x.f)).map(x => ({n:txt(x.n, 30), f:x.f, t:isoOk(x.t) ? x.t : ''})).slice(0, 20),
+      log:arr(f.log).filter(isoOk).slice(0, 70)}; });
+  const on = v => v === 0 ? 0 : 1;   // the notes for limits, special days, to-dos and habits are on until switched off
+  return {days, todo, hab, mood, mem, seen, fam, brief:o.brief ? 1 : 0, thought:o.thought === 0 ? 0 : 1, shLog:o.shLog ? 1 : 0, note:txt(o.note, 140),
+    capN:on(o.capN), dayN:on(o.dayN), todoN:on(o.todoN), habN:on(o.habN)};
+}
+const MO = () => core.x.more;
+const moSeen = k => !!MO().seen[k];
+const moSee = k => { MO().seen[k] = 1; };
+const one = s => String(s).replace(/\s+/g, ' ').trim();
+const cnt = (n, a, b) => '<span data-keep>' + n + '</span> <span>' + (n === 1 ? a : b) + '</span>';
+const tx = s => LANG ? mlText(s) || s : s;
+
+/* ---------- special days: birthdays and anniversaries, with the days to go and a gift budget ---------- */
+const DAYK = {b:'Birthday', a:'Anniversary', o:'Special day'};
+function dayNext(x){ const t = today(), mo = +x.d.slice(0, 2) - 1, da = +x.d.slice(3); let d = new Date(t.getFullYear(), mo, da); if (d < t) d = new Date(t.getFullYear() + 1, mo, da); return d; }
+const dayGap = d => Math.round((d - today()) / 864e5);
+const dayWhen = g => g === 0 ? 'Today' : g === 1 ? 'Tomorrow' : 'In ' + g + ' days';
+function daysList(){ return MO().days.map(x => { const nx = dayNext(x); return {x, nx, gap:dayGap(nx), yrs:x.y ? nx.getFullYear() - x.y : 0}; }).sort((a, b) => a.gap - b.gap); }
+function daysSheet(){
+  const L = daysList();
+  openSheet('Special days', '<p class="lede" style="margin-top:0">' + (L.length ? 'Birthdays and anniversaries, the nearest first.' : 'Note a birthday or an anniversary. Uruppika counts the days and tells you a week ahead, so the gift is not a last-minute spend.') + '</p>' +
+    (L.length ? '<ul class="list" id="sd-list">' + L.map(r => '<li><button class="row" data-sact="open" data-id="' + esc(r.x.id) + '">' + ico(r.x.k === 'a' ? 'lent' : 'fun') + '<span class="row-main"><span class="row-title" data-keep>' + esc(r.x.n) + '</span><span class="row-meta"><span>' + DAYK[r.x.k] + '</span>, <span>' + fmtDay(r.nx) + (r.yrs > 0 ? ' · ' + r.yrs : '') + '</span></span>' +
+      (r.x.g > 0 ? '<span class="row-meta"><span>Gift budget</span> <span data-keep>' + rs(r.x.g) + '</span></span>' : '') + '</span><span class="amt soon">' + dayWhen(r.gap) + '</span></button></li>').join('') + '</ul>' : '') +
+    '<div class="stack"><button class="btn" data-sact="add">Add a day</button></div>', { noFocus:true, open(el){ sdOne(el.dataset.id); }, add(){ sdOne(''); } });
+}
+function sdOne(id){
+  const x = id ? MO().days.find(v => v.id === id) : null; let k = x ? x.k : 'b';
+  const draw = () => { $('#sd-k').innerHTML = Object.keys(DAYK).map(v => '<button type="button" data-sact="kind" data-v="' + v + '" aria-pressed="' + (k === v) + '">' + DAYK[v] + '</button>').join(''); };
+  const t = today(), dv = x ? (x.y || t.getFullYear()) + '-' + x.d : iso(t);
+  openSheet(x ? 'Edit the day' : 'Add a day',
+    '<div class="seg3" id="sd-k" role="group" aria-label="Kind of day" style="margin-bottom:14px"></div>' +
+    textField('Whose day, or what it is', 'sd-n', x ? x.n : '', 'Amma', '') +
+    '<div class="field"><label for="sd-d">Date</label><input id="sd-d" type="date" value="' + dv + '"></div>' +
+    '<label class="check"><input type="checkbox" id="sd-y"' + (x && x.y ? ' checked' : '') + '>That is the real year, so count the years</label>' +
+    moneyField('Gift budget', 'sd-g', x && x.g ? x.g : '', 'Leave it empty if you plan no gift.') +
+    (shOn() ? '<label class="check"><input type="checkbox" id="sd-sh"' + (x && x.sh ? ' checked' : '') + '>Share this day in my update</label>' : '') +
+    '<p class="err" id="s-err" role="alert"></p><div class="' + (x ? 'two' : '') + '">' + (x ? '<button class="btn danger" data-sact="del">Delete</button>' : '') + '<button class="btn" data-sact="save">' + (x ? 'Save changes' : 'Add it') + '</button></div>', {
+    init:draw, noFocus:!!x,
+    kind(el){ k = DAYK[el.dataset.v] ? el.dataset.v : 'b'; draw(); },
+    save(){
+      const n = one($('#sd-n').value).slice(0, 40), d = $('#sd-d').value, g = num($('#sd-g').value);
+      if (!n) return fail('Say whose day it is.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return fail('Pick the date.');
+      const y = $('#sd-y').checked ? +d.slice(0, 4) : 0;
+      if (y && d > iso(today())) return fail('The real year cannot be in the future.');
+      const v = {n, d:d.slice(5), y, k, g, sh:$('#sd-sh') && $('#sd-sh').checked ? 1 : 0};
+      if (x) Object.assign(x, v); else MO().days.push(Object.assign({id:newId()}, v));
+      touchCore(); render(); daysSheet(); toast(x ? 'Saved changes.' : 'Added.');
+    },
+    del(){ MO().days = MO().days.filter(v => v.id !== id); touchCore(); render(); daysSheet(); toast('Deleted.', () => { MO().days.push(x); touchCore(); render(); daysSheet(); }); }
+  });
+}
+
+/* ---------- money to-dos: things to pay or send, with a date ---------- */
+const todoOpen = () => MO().todo.filter(x => !x.done);
+const todoDue = () => { const ti = iso(today()); return todoOpen().filter(x => x.d && x.d <= ti).sort((a, b) => a.d < b.d ? -1 : 1); };
+const todoWhen = x => { if (!x.d) return ''; const g = dayGap(fromIso(x.d)); return g < 0 ? 'Late' : dayWhen(g); };
+function todoSheet(){
+  const open = todoOpen().sort((a, b) => (a.d || '9') < (b.d || '9') ? -1 : 1), done = MO().todo.filter(x => x.done).sort((a, b) => b.done - a.done).slice(0, 8);
+  const row = x => '<li><button class="row" data-sact="tick" data-id="' + esc(x.id) + '" aria-pressed="' + !!x.done + '"><span class="tick" aria-hidden="true"></span><span class="row-main"><span class="row-title" data-keep>' + esc(x.n) + '</span>' +
+    (x.d && !x.done ? '<span class="row-meta' + (dayGap(fromIso(x.d)) < 0 ? ' late' : '') + '"><span>' + todoWhen(x) + '</span>, <span>' + fmtDay(fromIso(x.d)) + '</span></span>' : '') + '</span>' + (x.a > 0 ? '<span class="amt">' + rs(x.a) + '</span>' : '') + '</button></li>';
+  const theirs = shOn() ? core.x.sh.mem.map(p => MO().fam[p.id]).filter(f => f && f.todo.length) : [];
+  openSheet('Money to-dos', '<div class="field"><label for="td-n">Something to do</label><input id="td-n" autocomplete="off" maxlength="60" placeholder="Pay the school fees" data-enter="add"></div>' +
+    '<div class="field"><label for="td-d">By when, if it has a date</label><input id="td-d" type="date" min="' + iso(today()) + '"></div>' + moneyField('Amount, if it has one', 'td-a', '') +
+    (shOn() ? '<label class="check"><input type="checkbox" id="td-sh">Share it in my update</label>' : '') +
+    '<p class="err" id="s-err" role="alert"></p><div class="stack"><button class="btn" data-sact="add">Add to the list</button></div>' +
+    (open.length ? '<h2>To do</h2><ul class="list" id="td-open">' + open.map(row).join('') + '</ul>' : '<p class="lede" id="td-none">' + (done.length ? 'Everything is done.' : 'Fees to pay, a form to send, a deposit to renew. Tick each one when it is done.') + '</p>') +
+    theirs.map(f => '<h2><span>From the list of</span> <span data-keep>' + esc(f.n) + '</span></h2><ul class="list td-their">' + f.todo.map(x => '<li class="flat"><span class="row-main"><span class="row-title" data-keep>' + esc(x.n) + '</span>' + (x.d ? '<span class="row-meta">' + fmtDay(fromIso(x.d)) + '</span>' : '') + '</span>' + (x.a > 0 ? '<span class="amt">' + rs(x.a) + '</span>' : '') + '</li>').join('') + '</ul>').join('') +
+    (done.length ? '<h2>Done</h2><ul class="list" id="td-done">' + done.map(row).join('') + '</ul><div class="stack"><button class="btn quiet" data-sact="clear">Clear what is done</button></div>' : ''), {
+    noFocus:true,
+    input(){ if ($('#s-err').textContent) fail(''); },
+    add(){
+      const n = one($('#td-n').value).slice(0, 60), d = $('#td-d').value, a = num($('#td-a').value);
+      if (!n) return fail('Say what there is to do.');
+      MO().todo.push({id:newId(), n, d:/^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '', a, done:0, sh:$('#td-sh') && $('#td-sh').checked ? 1 : 0});
+      touchCore(); render(); todoSheet(); toast('Added.');
+    },
+    tick(el){ const x = MO().todo.find(v => v.id === el.dataset.id); if (!x) return; x.done = x.done ? 0 : Date.now(); touchCore(); render(); todoSheet(); },
+    clear(){ const was = MO().todo.slice(); MO().todo = MO().todo.filter(x => !x.done); touchCore(); render(); todoSheet(); toast('Cleared.', () => { MO().todo = was; touchCore(); render(); todoSheet(); }); }
+  });
+}
+
+/* ---------- money habits: small things done daily, each with its own streak ---------- */
+const HAB_IDEAS = ['Carry lunch', 'Tea at home', 'No online orders', 'Log every spend', 'Walk the short trips'];
+function habRun(h){ let d = today(), n = 0; if (!h.on[iso(d)]) d = addDays(d, -1); while (h.on[iso(d)]) { n++; d = addDays(d, -1); } return n; }
+const habLeft = () => { const ti = iso(today()); return MO().hab.filter(h => !h.on[ti]); };
+function habSheet(edit){
+  const m = MO(), ti = iso(today()), ideas = HAB_IDEAS.filter(n => !m.hab.some(h => h.n.toLowerCase() === n.toLowerCase()));
+  const row = h => { const n = habRun(h); return '<li><button class="row" data-sact="tick" data-id="' + esc(h.id) + '" aria-pressed="' + !!h.on[ti] + '"><span class="tick" aria-hidden="true"></span><span class="row-main"><span class="row-title"' + (HAB_IDEAS.indexOf(h.n) < 0 ? ' data-keep' : '') + '>' + esc(h.n) + '</span><span class="row-meta">' + (n ? (n === 1 ? '1 day in a row' : n + ' days in a row') : 'Not started yet') + '</span></span></button></li>'; };
+  openSheet('Money habits', (m.hab.length ? '<p class="lede" style="margin-top:0">Tick each one on the days you keep it.</p><ul class="list" id="hb-list">' + m.hab.map(row).join('') + '</ul>' : '<p class="lede" style="margin-top:0">A habit is one small thing you mean to do every day. Tick it each day and watch the days add up.</p>') +
+    (m.hab.length < 30 ? '<div class="field" style="margin-top:14px"><label for="hb-add">A new habit</label><div class="inline"><input id="hb-add" autocomplete="off" maxlength="40" placeholder="Carry lunch" data-enter="add"><button type="button" class="btn quiet" data-sact="add">Add</button></div></div>' +
+      (ideas.length ? '<div class="chips wrap" id="hb-ideas" role="group" aria-label="Ideas">' + ideas.map(n => '<button type="button" class="chip" data-sact="idea" data-n="' + esc(n) + '">' + n + '</button>').join('') + '</div>' : '') : '') +
+    '<p class="err" id="s-err" role="alert"></p>' +
+    (m.hab.length ? (edit ? '<h2>Remove a habit</h2><div class="chips wrap" id="hb-rm" role="group" aria-label="Remove a habit">' + m.hab.map(h => '<button type="button" class="chip" data-sact="rm" data-id="' + esc(h.id) + '" data-keep>' + esc(h.n) + '</button>').join('') + '</div>' : '<p class="sub more"><span></span><button class="link" data-sact="edit">Remove a habit</button></p>') : ''), {
+    noFocus:true,
+    put(n){ n = one(n).slice(0, 40); if (!n) return fail('Give the habit a name.'); if (m.hab.some(h => h.n.toLowerCase() === n.toLowerCase())) return fail('That one is already on the list.'); m.hab.push({id:newId(), n, on:{}}); touchCore(); render(); habSheet(); },
+    add(){ this.put($('#hb-add').value); }, idea(el){ this.put(el.dataset.n); }, edit(){ habSheet(true); },
+    tick(el){ const h = m.hab.find(v => v.id === el.dataset.id); if (!h) return; if (h.on[ti]) delete h.on[ti]; else h.on[ti] = 1; touchCore(); render(); habSheet(); },
+    rm(el){ const h = m.hab.find(v => v.id === el.dataset.id); if (!h) return; const at = m.hab.indexOf(h); m.hab.splice(at, 1); touchCore(); render(); habSheet(true); toast('Removed.', () => { m.hab.splice(at, 0, h); touchCore(); render(); habSheet(); }); }
+  });
+}
+
+/* ---------- a challenge for each month of the year, a badge for each one won, and milestones ---------- */
+function mStats(mk){
+  const p = mk.split('-').map(Number), n = daysIn(p[0], p[1] - 1), t = today(), ix = index(); let logged = 0, within = 0, ns = 0, run = 0, best = 0, wk = 0, saved = 0;
+  for (let d = 1; d <= n; d++) {
+    const date = new Date(p[0], p[1] - 1, d); if (date > t) break;
+    const di = mk + '-' + pad(d), b = ix.byDay[di], tot = b ? b.total : 0, ck = checked(di), zero = !!core.checkins[di] && tot === 0;
+    if (ck) logged++;
+    if (ck && tot <= limitFor(di)) { within++; run++; best = Math.max(best, run); } else run = 0;
+    if (zero) ns++;
+    if (zero && date.getDay() === 0 && d > 1) { const sa = mk + '-' + pad(d - 1), bs = ix.byDay[sa]; if (core.checkins[sa] && !(bs && bs.total)) wk++; }
+  }
+  core.goals.forEach(g => g.adds.forEach(a => { if (a.d && a.d.slice(0, 7) === mk) saved += +a.a || 0; }));
+  const ms = monthSums(mk), cr = capRows(mk), live = core.bills.filter(b => !b.done && (b.day || b.nd));
+  return {logged, within, ns, best, wk, saved, spent:ms.spent, inn:ms.inn, prev:monthSums(keyBack(mk, 1)).spent, caps:cr.length, capsOk:cr.filter(r => r.spent <= r.cap).length,
+    bills:live.length, billsPaid:live.filter(b => b.paid && b.paid[mk]).length, rev:!!core.x.rev[keyBack(mk, 1)], over:mk < iso(t).slice(0, 7), ahead:mk > iso(t).slice(0, 7)};
+}
+/* [what to do, how far (done, of), true when it can only be judged once the month is over] */
+const MCH = [
+  ['Log on 25 days', s => [s.logged, 25]], ['Four no-spend days', s => [s.ns, 4]], ['Stay within the daily limit on 20 days', s => [s.within, 20]],
+  ['Put money into a savings goal', s => [s.saved > 0 ? 1 : 0, 1]], ['Keep every monthly limit', s => [s.caps ? s.capsOk : 0, Math.max(1, s.caps)], 1], ['A no-spend weekend', s => [Math.min(1, s.wk), 1]],
+  ['Spend less than last month', s => [s.prev > 0 && s.spent < s.prev ? 1 : 0, 1], 1], ['Mark every bill paid', s => [s.bills ? s.billsPaid : 0, Math.max(1, s.bills)]], ['Look at last month’s review', s => [s.rev ? 1 : 0, 1]],
+  ['Save a tenth of what came in', s => [s.inn > 0 && s.saved >= s.inn / 10 ? 1 : 0, 1]], ['Seven days in a row within the limit', s => [Math.min(7, s.best), 7]], ['Six no-spend days', s => [s.ns, 6]]];
+function mChall(mk){
+  const c = MCH[+mk.slice(5) - 1], s = mStats(mk), v = c[1](s), full = v[0] >= v[1];
+  return {mk, title:c[0], n:Math.min(v[0], v[1]), of:v[1], st:s.ahead ? 'ahead' : full && s.logged > 0 && (!c[2] || s.over) ? 'won' : s.over ? 'missed' : 'on', wait:!!c[2] && !s.over};
+}
+const firstMonth = () => Object.keys(months).filter(k => months[k].items.length).sort()[0] || '';
+function badges(){ const f = firstMonth(), now = iso(today()).slice(0, 7), out = []; if (!f) return out; for (let k = now, i = 0; k >= f && i < 60; k = keyBack(k, 1), i++) { const c = mChall(k); if (c.st === 'won') out.push(c); } return out; }
+function milestones(){
+  const out = [], f = firstMonth(); if (!f) return out;
+  let first = ''; months[f].items.forEach(i => { if (!first || i.d < first) first = i.d; });
+  out.push({d:first, n:'First spend logged'});
+  const t = today(), got = {}; let d = fromIso(first), run = 0;
+  while (d <= t) { if (checked(iso(d))) { run++; [7, 30, 100, 365].forEach(q => { if (run === q && !got[q]) { got[q] = 1; out.push({d:iso(d), n:'days logged in a row', q}); } }); } else run = 0; d = addDays(d, 1); }
+  const adds = []; core.goals.forEach(g => g.adds.forEach(a => { if (a.d && +a.a > 0) adds.push(a); })); adds.sort((a, b) => a.d < b.d ? -1 : 1);
+  const steps = core.cur === 'INR' ? [10000, 50000, 100000, 500000] : [1000, 5000, 10000, 50000]; let tot = 0, si = 0;
+  adds.forEach(a => { tot += +a.a; while (si < steps.length && tot >= steps[si]) { out.push({d:a.d, n:'saved in your goals', amt:steps[si]}); si++; } });
+  const yr = iso(addDays(fromIso(first), 365)); if (yr <= iso(t)) out.push({d:yr, n:'One year with Uruppika'});
+  const bd = badges(); if (bd.length) out.push({d:bd[bd.length - 1].mk + '-28', n:'First monthly challenge won'});
+  return out.sort((a, b) => a.d < b.d ? 1 : -1);
+}
+function yearSheet(){
+  const y = today().getFullYear(), now = iso(today()).slice(0, 7), f0 = firstMonth(), rows = []; for (let m = 1; m <= 12; m++) { const r = mChall(y + '-' + pad(m)); if (r.st === 'missed' && (!f0 || r.mk < f0)) r.st = 'before'; rows.push(r); }   // before the first month with anything in it, there was nothing to miss
+  const won = rows.filter(r => r.st === 'won').length, cur = rows.find(r => r.mk === now), ms = milestones();
+  const say = r => r.st === 'won' ? 'Won' : r.st === 'missed' ? 'Missed' : r.st === 'ahead' ? 'Ahead' : r.wait ? 'Judged when the month ends' : '';
+  openSheet('A challenge each month', '<p class="lede" style="margin-top:0">One small challenge for every month, and a badge for each one you win. Nothing to switch on: the app reads it from your own log.</p>' +
+    (cur ? pcard('yc-now', '<span>' + MONL[+now.slice(5) - 1] + '</span>: <span>' + cur.title + '</span>', cur.of > 1 ? cur.n + '/' + cur.of : cur.st === 'won' ? '★' : '–', cur.st === 'won' ? 'This month’s badge is yours.' : cur.wait ? 'It is judged when the month ends.' : 'Keep going: the month is not over.', null, false) : '') +
+    '<h2><span data-keep>' + y + '</span>: <span data-keep>' + won + '</span> <span>' + (won === 1 ? 'badge' : 'badges') + '</span></h2><ul class="list" id="yc-list">' + rows.map(r => '<li class="flat yc-' + r.st + '"><span class="badge" aria-hidden="true">' + (r.st === 'won' ? '★' : '') + '</span><span class="row-main"><span class="row-title">' + r.title + '</span><span class="row-meta"><span>' + MONL[+r.mk.slice(5) - 1] + '</span>' + (say(r) ? ', <span>' + say(r) + '</span>' : '') + '</span></span>' +
+      (r.st === 'on' && r.of > 1 ? '<span class="amt" data-keep>' + r.n + '/' + r.of + '</span>' : '') + '</li>').join('') + '</ul>' +
+    (ms.length ? '<h2>Milestones</h2><ul class="list" id="yc-ms">' + ms.map(x => '<li class="flat"><span class="row-main"><span class="row-title">' + (x.q ? x.q + ' ' : x.amt ? rs(x.amt) + ' ' : '') + x.n + '</span><span class="row-meta">' + dayYear(fromIso(x.d)) + '</span></span></li>').join('') + '</ul>' : ''), { noFocus:true });
+}
+
+/* ---------- mood and money: one tap a day, kept on the phone, never part of an update ---------- */
+const MOODS = [[5, 'Great'], [4, 'Good'], [3, 'Okay'], [2, 'Low'], [1, 'Bad']];
+function moodSheet(){
+  const m = MO(), ti = iso(today()), cur = m.mood.find(x => x.d === ti), ix = index(), tot = d => { const b = ix.byDay[d]; return b ? b.total : 0; }; let v = cur ? cur.v : 0;
+  const good = m.mood.filter(x => x.v >= 4).map(x => tot(x.d)), low = m.mood.filter(x => x.v <= 2).map(x => tot(x.d));
+  const draw = () => { $('#md-v').innerHTML = MOODS.map(x => '<button type="button" class="chip" data-sact="pick" data-v="' + x[0] + '" aria-pressed="' + (v === x[0]) + '">' + x[1] + '</button>').join(''); };
+  openSheet('Mood and money', '<p class="lede" style="margin-top:0">How was today? One tap a day. It stays on this phone and is never part of an update.</p><div class="chips wrap" id="md-v" role="group" aria-label="How was today" style="margin-bottom:16px"></div>' +
+    textField('A word about it, if you like', 'md-n', cur ? cur.n : '', 'A long day at work', '') +
+    '<p class="muted" id="md-say">' + (good.length >= 3 && low.length >= 3 ? 'On good days you spent about ' + r0(sum(good) / good.length) + ', and on low days about ' + r0(sum(low) / low.length) + '.' : 'After a few good days and a few low ones, this shows whether your spending follows your mood.') + '</p>' +
+    (m.mood.length ? '<h2>Lately</h2><ul class="list" id="md-list">' + m.mood.slice(-14).reverse().map(x => '<li class="flat"><span class="row-main"><span class="row-title">' + MOODS.find(q => q[0] === x.v)[1] + '</span><span class="row-meta"><span>' + fmtDay(fromIso(x.d)) + '</span>' + (x.n ? ' · <span data-keep>' + esc(x.n) + '</span>' : '') + '</span></span><span class="amt">' + rs(tot(x.d)) + '</span></li>').join('') + '</ul>' : '') +
+    '<p class="err" id="s-err" role="alert"></p><div class="stack"><button class="btn" data-sact="save">Save today</button></div>', {
+    init:draw, noFocus:true, pick(el){ v = +el.dataset.v; draw(); fail(''); },
+    save(){ if (!v) return fail('Tap how today was.'); const n = one($('#md-n').value).slice(0, 80); m.mood = m.mood.filter(x => x.d !== ti).concat([{d:ti, v, n}]); touchCore(); render(); moodSheet(); toast('Saved.'); }
+  });
+}
+
+/* ---------- memories: a line and a photo from a day worth keeping ---------- */
+function memSheet(){
+  const L = MO().mem.slice().sort((a, b) => a.d < b.d ? 1 : -1);
+  openSheet('Memories', '<p class="lede" style="margin-top:0">' + (L.length ? 'Days worth keeping, the newest first.' : 'Keep a line and a photo from a trip, a first salary or a day out. They stay on this phone.') + '</p>' +
+    (L.length ? '<ul class="list" id="mm-list">' + L.map(x => '<li><button class="row" data-sact="open" data-id="' + esc(x.id) + '">' + ico('fun') + '<span class="row-main"><span class="row-title" data-keep>' + esc(x.n) + '</span><span class="row-meta"><span>' + dayYear(fromIso(x.d)) + '</span>' + (x.p ? ', <span>with a photo</span>' : '') + '</span></span></button></li>').join('') + '</ul>' : '') +
+    '<div class="stack"><button class="btn" data-sact="add">Add a memory</button></div>', { noFocus:true, open(el){ memOne(el.dataset.id); }, add(){ memOne(''); } });
+}
+function memOne(id){
+  const x = id ? MO().mem.find(v => v.id === id) : null, ph = x && x.p ? docPhoto(x.id) : '', can = !!(NV && NV.photoTake);
+  openSheet(x ? 'A memory' : 'Add a memory',
+    (ph ? '<img class="docph" src="' + ph + '" alt="The photo kept with this memory" style="margin-bottom:14px">' : '') +
+    textField('What happened', 'mm-n', x ? x.n : '', 'First salary, dinner for everyone', '') +
+    '<div class="field"><label for="mm-d">Date</label><input id="mm-d" type="date" max="' + iso(today()) + '" value="' + (x ? x.d : iso(today())) + '"></div>' +
+    (x && can ? '<div class="two" style="margin:0 0 16px"><button class="btn quiet" data-sact="cam">' + (ph ? 'Take it again' : 'Take a photo') + '</button><button class="btn quiet" data-sact="pick">Choose a photo</button></div>' : !x && can ? '<p class="hint">Save it first, then add a photo.</p>' : '') +
+    '<p class="err" id="s-err" role="alert"></p><div class="' + (x ? 'two' : '') + '">' + (x ? '<button class="btn danger" data-sact="del">Delete</button>' : '') + '<button class="btn" data-sact="save">' + (x ? 'Save changes' : 'Save') + '</button></div>', {
+    noFocus:!!x,
+    save(){
+      const n = one($('#mm-n').value).slice(0, 80), d = $('#mm-d').value;
+      if (!n) return fail('Say what happened.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > iso(today())) return fail('Pick today or an earlier date.');
+      let nid = id; if (x) Object.assign(x, {n, d}); else { nid = newId(); MO().mem.push({id:nid, d, n, p:0}); }
+      touchCore(); render(); if (x) memSheet(); else memOne(nid); toast(x ? 'Saved changes.' : 'Saved. Add a photo if you have one.');
+    },
+    cam(){ try { NV.photoTake(x.id); } catch (e) { toast('Couldn’t open the camera.'); } },
+    pick(){ try { NV.photoPick(x.id); } catch (e) { toast('Couldn’t open the picker.'); } },
+    del(){ MO().mem = MO().mem.filter(v => v.id !== id); try { if (NV && NV.remove) NV.remove('ph-' + id); } catch (e) {} touchCore(); render(); memSheet(); toast('Deleted.'); }
+  });
+}
+function memPhoto(id, ok, noApp){
+  const x = MO().mem.find(v => v.id === id);
+  if (!ok || !x) return toast(noApp ? 'No app on this phone could do that.' : ok ? '' : 'No photo was saved.');
+  x.p = 1; touchCore(); if (!sheet.hidden && $('#mm-n')) memOne(id); toast('The photo is kept with this memory.');
+}
+
+/* ---------- two small games ---------- */
+const TRUTHS = ['What was the last thing you bought and told nobody about?', 'What did you buy and never use?', 'What would you do with one extra month of salary?', 'Which bill do you dislike paying the most?', 'What is the most you have paid for one meal?',
+  'What did you want as a child that cost too much?', 'Who taught you the most about money?', 'Which spend this month would you undo?', 'What are you quietly saving for?', 'What is the best gift you ever got?', 'Which is harder for you: saving, or not spending?', 'Which price always makes you say “too much”?'];
+const DARES = ['Go one whole day without spending, and report back.', 'Cook dinner at home tonight instead of ordering.', 'Put a little into a savings goal right now.', 'Pause one subscription you barely use.', 'Tell the others your three biggest spends this week.', 'Make tea for everyone here.',
+  'Find one thing at home to sell or give away.', 'Guess this month’s total so far, then check it in the app.', 'Walk to the shop next time instead of riding.', 'Plan an outing for this weekend that costs nothing.', 'Carry lunch from home tomorrow.', 'Let someone else choose your no-spend day this week.'];
+function todSheet(){
+  let last = '';
+  const show = k => { const a = k === 't' ? TRUTHS : DARES; let s = last; while (s === last) s = a[Math.floor(Math.random() * a.length)]; last = s; $('#tod-k').textContent = tx(k === 't' ? 'Truth' : 'Dare'); $('#tod-q').textContent = tx(s); };
+  openSheet('Truth or dare', '<p class="lede" style="margin-top:0">A money game for two, or for the whole family. Pass the phone and take turns.</p><p class="tod-k" id="tod-k" data-keep></p><p class="tod-q" id="tod-q" aria-live="polite" data-keep>' + tx('Tap Truth or Dare to begin.') + '</p><div class="two"><button class="btn" data-sact="t">Truth</button><button class="btn quiet" data-sact="d">Dare</button></div>', { noFocus:true, t(){ show('t'); }, d(){ show('d'); } });
+}
+function tossSheet(){
+  openSheet('Toss', '<p class="lede" style="margin-top:0">Cannot decide? Type the two choices, or leave them empty for heads or tails.</p>' + textField('One choice', 'ts-a', '', 'Biryani', '') + textField('The other', 'ts-b', '', 'Dosa', '') +
+    '<p class="tod-q" id="ts-out" aria-live="polite" data-keep></p><div class="stack"><button class="btn" data-sact="go">Toss</button></div>', { noFocus:true,
+    go(){ const a = one($('#ts-a').value), b = one($('#ts-b').value), o = $('#ts-out'), w = Math.random() < 0.5 ? (a || tx('Heads')) : (b || tx('Tails')); o.textContent = ''; setTimeout(() => { if (o.isConnected) o.textContent = w; }, 220); } });
+}
+
+/* ---------- a thought for the day, at the foot of Home ---------- */
+const THOUGHTS = ['A small spend, logged, is a spend understood.', 'Pay your savings first, like a bill.', 'What gets counted gets controlled.', 'A day under your limit is a small raise you gave yourself.', 'Before a big buy, sleep on it once.',
+  'An EMI is tomorrow’s salary, spent today.', 'Ten rupees a day is 3,650 a year.', 'Know the due date before the bill knows you.', 'A budget is a plan for your money, not a punishment.', 'Look at the price per kilo, not the price per pack.',
+  'The best day to start an emergency fund was last year. The next best is this payday.', 'Cash you can see is easier to respect.', 'A no-spend day costs nothing and teaches a lot.', 'Borrowing from a friend costs more than interest.', 'When your salary rises, raise your savings first.',
+  'A subscription you forgot is a leak, not a service.', 'Compare this month with your last, not with your neighbour’s.', 'Carry lunch twice a week and count the difference.', 'Insurance is bought before it is needed.', 'A wishlist is cheaper than a shopping cart.',
+  'Money sent home is care with a receipt.', 'Pay the costliest debt first.', 'A festival comes every year. Save for it every month.', 'Tea outside every day is a bill nobody sends.', 'Write down a price today to know a bargain tomorrow.',
+  'What you do on payday decides the last week of the month.', 'Small leaks sink big salaries.', 'Free delivery is not free if you bought more to get it.', 'Your future self is the one person you always pay late.', 'Look at the month, not only the day.', 'The cheapest loan is the one you did not take.'];
+function thoughtHtml(){
+  if (!MO().thought || core.x.demo || !firstMonth()) return '';
+  const t = today(), n = Math.floor((t - new Date(t.getFullYear(), 0, 0)) / 864e5), s = THOUGHTS[n % THOUGHTS.length];
+  if (LANG && !mlText(s)) return '';   // a language that has no wording for the thoughts yet shows none
+  return '<p class="thought" id="thought"><span>' + s + '</span> <button class="link" data-act="thoughtoff">Hide these</button></p>';
+}
+
+/* ---------- Home: what needs a look today ---------- */
+const capHot = mk => capRows(mk).filter(r => r.cap > 0 && r.spent / r.cap >= 0.8).map(r => ({r, full:r.spent >= r.cap, key:mk + ':' + r.id + ':' + (r.spent >= r.cap ? 100 : 80)}));
+function homeMore(){
+  if (core.x.demo) return '';
+  const m = MO(), ti = iso(today()), mk = ti.slice(0, 7); let h = '';
+  const hot = capHot(mk).filter(v => !moSeen(v.key));
+  if (hot.length) h += '<div class="callout" id="cap-hot"><strong>' + (hot.some(v => v.full) ? 'A monthly limit is used up' : 'A monthly limit is nearly used') + '</strong><ul class="mini">' + hot.map(v => '<li><span>' + esc(v.r.name) + '</span> <span data-keep>' + rs(v.r.spent) + ' / ' + rs(v.r.cap) + ' · ' + Math.round(v.r.spent / v.r.cap * 100) + '%</span></li>').join('') + '</ul><button class="btn small" data-act="caphotok">OK</button><button class="link" data-act="caphotgo">See the limits</button></div>';
+  const near = daysList().filter(r => r.gap <= 7 && !moSeen('d:' + r.x.id + ':' + ti))[0];
+  if (near) h += '<div class="callout" id="day-near"><strong><span data-keep>' + esc(near.x.n) + '</span>: <span>' + DAYK[near.x.k] + '</span>, <span>' + (near.gap === 0 ? 'today' : near.gap === 1 ? 'tomorrow' : 'in ' + near.gap + ' days') + '</span></strong><p>' + (near.x.g > 0 ? '<span>Gift budget</span> <span data-keep>' + rs(near.x.g) + '</span>.' : 'No gift budget is set for it.') + '</p><button class="btn small" data-act="daygift" data-id="' + esc(near.x.id) + '">Note a gift</button><button class="link" data-act="daylater" data-id="' + esc(near.x.id) + '">Not today</button></div>';
+  const due = todoDue(), hl = habLeft();
+  if ((due.length || (hl.length && m.hab.length)) && !moSeen('t:' + ti)) h += '<div class="callout" id="todo-due"><strong>For today</strong><ul class="mini">' + due.slice(0, 4).map(x => '<li><span data-keep>' + esc(x.n) + '</span>' + (x.a > 0 ? ' <span data-keep>' + rs(x.a) + '</span>' : '') + '</li>').join('') +
+    (hl.length && m.hab.length ? '<li><span>Habits still to tick</span>: <span data-keep>' + hl.length + '</span></li>' : '') + '</ul><button class="btn small" data-act="' + (due.length ? 'todo' : 'habits') + '">' + (due.length ? 'Open the to-dos' : 'Open the habits') + '</button><button class="link" data-act="todaylater">Not today</button></div>';
+  return h;
+}
+
+/* ---------- the Month and Year views: how the month is going, the share saved, and each category against last month ---------- */
+function monthHealth(mk){
+  const s = mStats(mk), cr = capRows(mk), over = cr.filter(r => r.spent > r.cap), hot = cr.filter(r => r.spent <= r.cap && r.spent / r.cap >= 0.8), fc = mk === iso(today()).slice(0, 7) ? monthForecast() : null;
+  if (!s.logged) return null;
+  if (over.length) return {k:'over', why:'<span>' + esc(over[0].name) + '</span> <span>is over its limit.</span>'};
+  if (fc && fc.left > 0 && fc.total > fc.limit) return {k:'watch', why:'At this pace the month ends above your daily limit.'};
+  if (hot.length) return {k:'watch', why:'<span>' + esc(hot[0].name) + '</span> <span>has used most of its limit.</span>'};
+  if (s.logged >= 5 && s.within / s.logged < 0.6) return {k:'watch', why:'Fewer than six days in ten stayed within the limit.'};
+  return {k:'ok', why:'<span data-keep>' + s.within + '/' + s.logged + '</span> <span>logged days stayed within the limit.</span>'};
+}
+function monthMore(mk, total, saved){
+  const hl = monthHealth(mk), inn = monthSums(mk).inn; let h = '';
+  if (hl) h += '<p class="health ' + hl.k + '" id="mo-health"><b>' + (hl.k === 'ok' ? 'On track' : hl.k === 'watch' ? 'Needs a watch' : 'Over') + '</b> <span class="why">' + hl.why + '</span></p>';
+  if (inn > 0 && saved > 0) h += '<p class="hint" id="mo-rate">Saved ' + pct(saved, inn) + ' of what came in.</p>';
+  return h;
+}
+function yearMore(d){ return d.inn > 0 && d.saved > 0 ? '<p class="hint" id="yr-rate">Saved ' + pct(d.saved, d.inn) + ' of what came in.</p>' : ''; }
+/* Against last month, up to the same day of the month while this one is still running. */
+let dlMemo = null;
+function catDelta(catId, total){
+  const pk = keyBack(viewMonth, 1), cur = viewMonth === iso(today()).slice(0, 7), upto = cur ? pad(today().getDate()) : '31';
+  if (!months[pk] || !months[pk].items.length) return '';
+  if (!dlMemo || dlMemo.k !== pk + upto) { const by = {}; months[pk].items.forEach(i => { if (i.o || i.h || i.d.slice(8) > upto) return; const c = catOf(i.c).id; by[c] = (by[c] || 0) + i.a; }); dlMemo = {k:pk + upto, by}; }
+  const was = dlMemo.by[catId] || 0; if (!(was > 0)) return '';
+  const ch = Math.round((total - was) / was * 100); if (!ch || Math.abs(ch) > 999) return '';
+  return '<span class="pc dl ' + (ch > 0 ? 'up' : 'dn') + '" data-keep>' + (ch > 0 ? '+' : '−') + Math.abs(ch) + '%</span>';
+}
+function catDeltaNote(){ const pk = keyBack(viewMonth, 1); return months[pk] && months[pk].items.length ? '<p class="hint" id="dl-note">' + (viewMonth === iso(today()).slice(0, 7) ? 'The small figure beside a category compares it with last month, up to the same day.' : 'The small figure beside a category compares it with the month before.') + '</p>' : ''; }
+
+/* ---------- the planner: a calendar of the month, with bills, special days, to-dos and trips, yours and those shared with you ---------- */
+let plMk = '', plSel = '';
+function planItems(mk){
+  const y = +mk.slice(0, 4), m = +mk.slice(5) - 1, ti = iso(today()), inM = d => !!d && d.slice(0, 7) === mk, out = [];
+  const md = x => { const mo = +x.d.slice(0, 2) - 1, da = +x.d.slice(3); if (mo !== m || da > daysIn(y, m)) return ''; return mk + '-' + pad(da); };
+  core.bills.forEach(b => {
+    if (b.done) return;
+    if (b.nd) { if (inM(b.next)) out.push({d:b.next, n:b.name, k:billKind(b), a:b.amount, paid:false, ic:'bill'}); return; }
+    if (!b.day || !billHits(b, m)) return;
+    out.push({d:iso(dayOn(y, m, b.day)), n:b.name, k:billKind(b), a:b.every > 1 ? b.amount : billNext(b) || b.amount, paid:!!(b.paid && b.paid[mk]), ic:'bill'});
+  });
+  core.goals.forEach(g => { if (g.day && g.monthly > 0 && (g.saved < g.target || (g.paid && g.paid[mk]))) out.push({d:iso(dayOn(y, m, g.day)), n:g.name, k:'Savings', a:g.monthly, paid:!!(g.paid && g.paid[mk]), ic:'save'}); });
+  core.cards.forEach(c => { if (c.kind !== 'credit') return; const cy = cardCycle(c); if (cy.dueDate && inM(iso(cy.dueDate)) && cy.billed > 0) out.push({d:iso(cy.dueDate), n:c.name, k:'Card bill', a:cy.billed, paid:cy.paid, ic:'card'}); });
+  upList().filter(x => !upMatch(x) && inM(iso(x.date))).forEach(x => out.push({d:iso(x.date), n:x.u.n || 'Automatic debit', k:'Told ahead by the bank', a:x.u.a, paid:false, ic:'bill'}));
+  MO().days.forEach(x => { const d = md(x); if (d) out.push({d, n:x.n, k:DAYK[x.k], a:x.g, ic:'fun', keep:1}); });
+  todoOpen().forEach(x => { if (inM(x.d)) out.push({d:x.d, n:x.n, k:'To do', a:x.a, ic:'own', keep:1}); });
+  core.x.tags.forEach(g => { if (inM(g.f)) out.push({d:g.f, n:g.n, k:'Trip or event', a:0, ic:'travel', keep:1}); });
+  if (shOn()) core.x.sh.mem.forEach(p => { const f = MO().fam[p.id]; if (!f) return;
+    f.todo.forEach(x => { if (inM(x.d)) out.push({d:x.d, n:x.n, k:'To do', a:x.a, ic:'own', keep:1, who:f.n}); });
+    f.days.forEach(x => { const d = md(x); if (d) out.push({d, n:x.n, k:DAYK[x.k], a:0, ic:'fun', keep:1, who:f.n}); });
+    (f.trips || []).forEach(x => { if (inM(x.f)) out.push({d:x.f, n:x.n, k:'Trip or event', a:0, ic:'travel', keep:1, who:f.n}); }); });
+  out.forEach(x => { x.late = !x.paid && x.d < ti && x.k !== 'Trip or event' && !DAYK_SET.has(x.k); });
+  return out.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : b.a - a.a);
+}
+const DAYK_SET = new Set(Object.values(DAYK));
+function plannerSheet(){
+  const now = iso(today()).slice(0, 7), last = keyBack(now, -2), ti = iso(today());
+  if (!plMk || plMk < now || plMk > last) plMk = now;
+  if (plSel && plSel.slice(0, 7) !== plMk) plSel = '';
+  const mk = plMk, y = +mk.slice(0, 4), m = +mk.slice(5) - 1, items = planItems(mk), by = {}, payD = core.payday ? iso(dayOn(y, m, core.payday)) : '';
+  items.forEach(x => { (by[x.d] = by[x.d] || []).push(x); });
+  let g = '<div class="month-nav"><button class="nav-b" data-sact="prev" aria-label="Previous month"' + (mk > now ? '' : ' disabled') + '>‹</button><h2 class="first" style="margin:0" id="pl-mon">' + monthName(mk) + '</h2><button class="nav-b" data-sact="next" aria-label="Next month"' + (mk < last ? '' : ' disabled') + '>›</button></div>' +
+    '<div class="dcal" id="pl-cal">' + wkHead();
+  for (let i = (new Date(y, m, 1).getDay() + 6) % 7; i > 0; i--) g += '<span></span>';
+  for (let d = 1; d <= daysIn(y, m); d++) {
+    const di = mk + '-' + pad(d), xs = by[di] || [], open = xs.filter(x => !x.paid), tot = sum(open.map(x => x.a || 0));
+    const cls = (xs.length ? ' has' : '') + (xs.length && !open.length ? ' paid' : '') + (open.some(x => x.late) ? ' late' : '') + (di === payD ? ' pay' : '') + (di === ti ? ' now' : '');
+    g += xs.length ? '<button data-sact="day" data-d="' + di + '" class="' + cls.trim() + '" aria-pressed="' + (plSel === di) + '" aria-label="' + esc(d + ': ' + xs.map(x => x.n).join(', ')) + '" data-keep><b>' + d + '</b><i>' + (tot > 0 ? kfmt(tot) : '•') + '</i></button>'
+      : '<span class="e' + cls + '"><b>' + d + '</b><i></i></span>';
+  }
+  g += '</div>';
+  const days = plSel ? [plSel] : Object.keys(by).sort().filter(d => mk !== now || d >= ti || by[d].some(x => x.late));
+  const row = r => '<li class="flat">' + ico(r.ic) + '<span class="row-main"><span class="row-title"' + (r.keep ? ' data-keep' : '') + '>' + esc(r.n) + '</span><span class="row-meta' + (r.late ? ' late' : '') + '"><span>' + r.k + '</span>' +
+    (r.paid ? ', <span>paid</span>' : r.late ? ', <span>late</span>' : '') + (r.who ? ', <span data-keep>' + esc(r.who) + '</span>' : '') + '</span></span>' + (r.a > 0 ? '<span class="amt' + (r.paid ? ' muted' : '') + '">' + rs(r.a) + '</span>' : '') + '</li>';
+  openSheet('Planner', '<p class="lede" style="margin-top:0">Bills, special days, to-dos and trips by date, yours and those shared with you. Tap a day to see only that day.</p>' + g +
+    (days.length ? days.map(d => '<h2>' + (d === ti ? 'Today' : fmtDay(fromIso(d))) + '</h2><ul class="list pl-day">' + by[d].map(row).join('') + '</ul>').join('')
+      : '<p class="empty" id="pl-none">' + (mk === now ? 'Nothing else with a date this month.' : 'Nothing with a date this month yet.') + '</p>') +
+    (plSel ? '<p class="sub more"><span></span><button class="link" data-sact="all">Show the whole month</button></p>' : '') +
+    '<div class="two" style="margin-top:16px"><button class="btn quiet" data-sact="days">Special days</button><button class="btn quiet" data-sact="todo">To-dos</button></div>', { noFocus:true,
+    prev(){ plMk = keyBack(plMk, 1); plSel = ''; plannerSheet(); }, next(){ plMk = keyBack(plMk, -1); plSel = ''; plannerSheet(); },
+    day(el){ plSel = plSel === el.dataset.d ? '' : el.dataset.d; plannerSheet(); }, all(){ plSel = ''; plannerSheet(); },
+    days(){ daysSheet(); }, todo(){ todoSheet(); } });
+}
+
+/* ---------- the family board: a note, shared to-dos and a streak kept together ---------- */
+function shMore(){
+  const m = MO(), o = {};
+  if (m.note) o.note = m.note;
+  const td = todoOpen().filter(x => x.sh).map(x => ({n:x.n, d:x.d, a:x.a})).slice(0, 40); if (td.length) o.todo = td;
+  const dy = m.days.filter(x => x.sh).map(x => ({n:x.n, d:x.d, k:x.k})).slice(0, 40); if (dy.length) o.days = dy;
+  const tr = core.x.tags.filter(g => g.sh && g.f).map(g => ({n:g.n, f:g.f, t:g.t || ''})).slice(-20); if (tr.length) o.trips = tr;
+  if (m.shLog) { const t = today(), lg = []; for (let i = 0; i < 60; i++) { const di = iso(addDays(t, -i)); if (checked(di)) lg.push(di); } o.log = lg; }
+  return o;
+}
+function shTakeMore(o, id, who){
+  const x = isObj(o.more) ? o.more : {}, fam = MO().fam, keep = core.x.sh.mem.map(m => m.id).concat(id);
+  Object.keys(fam).forEach(k => { if (keep.indexOf(k) < 0) delete fam[k]; });   // what came from someone since removed is not kept
+  fam[id] = {n:who, at:+o.at || Date.now(), note:x.note, todo:x.todo, days:x.days, trips:x.trips, log:x.log};
+}
+function famStreak(){
+  if (!shOn()) return null;
+  const mem = core.x.sh.mem.map(p => MO().fam[p.id]).filter(f => f && f.log.length); if (!mem.length) return null;
+  const upto = mem.map(f => iso(new Date(f.at))).sort()[0], sets = mem.map(f => new Set(f.log)), all = di => checked(di) && sets.every(s => s.has(di));
+  let d = fromIso(upto), n = 0; if (!all(iso(d))) d = addDays(d, -1);
+  while (all(iso(d))) { n++; d = addDays(d, -1); }
+  return {n, upto, who:mem.map(f => f.n)};
+}
+function boardSheet(){
+  const m = MO(), fam = core.x.sh.mem.map(p => m.fam[p.id]).filter(Boolean), fs = famStreak(), notes = fam.filter(f => f.note);
+  openSheet('Family board', '<div class="field"><label for="fb-note">A note to go with your next update</label><input id="fb-note" maxlength="140" autocomplete="off" placeholder="Paid the school fees today" value="' + esc(m.note) + '"><p class="hint">It leaves the phone only when you send your update, locked with the same word.</p></div>' +
+    '<label class="switch"><span>Send the days I logged<small>Only the dates, for a streak you keep together. No amounts.</small></span><input type="checkbox" data-more="shLog"' + (m.shLog ? ' checked' : '') + '></label>' +
+    '<p class="err" id="s-err" role="alert"></p><div class="stack"><button class="btn" data-sact="save">Save the note</button></div>' +
+    (fs ? '<h2>A streak together</h2><p class="muted" id="fb-streak">' + (fs.n === 1 ? '1 day in a row that everyone logged' : fs.n + ' days in a row that everyone logged') + ', up to ' + fmtDay(fromIso(fs.upto)) + '.</p>' : '<p class="hint" style="margin-top:14px">When each of you sends the days you logged, a streak for all of you shows here.</p>') +
+    (notes.length ? '<h2>Notes that came</h2><ul class="list" id="fb-notes">' + notes.map(f => '<li class="flat"><span class="row-main"><span class="row-title" data-keep style="white-space:normal">' + esc(f.note) + '</span><span class="row-meta"><span data-keep>' + esc(f.n) + '</span>, <span>' + fmtDay(new Date(f.at)) + '</span></span></span></li>').join('') + '</ul>' : '') +
+    '<p class="hint" style="margin-top:14px">To-dos and special days that the others share are in Money to-dos and in the Planner.</p>', { noFocus:true,
+    save(){ m.note = one($('#fb-note').value).slice(0, 140); touchCore(); render(); boardSheet(); toast(m.note ? 'Saved. It goes with your next update.' : 'Saved.'); } });
+}
+
+/* ---------- the rows under Tools ---------- */
+function toolsMore(){
+  const m = MO(), dl = daysList(), td = todoOpen(), due = todoDue(), hl = habLeft(), ch = mChall(iso(today()).slice(0, 7)), won = badges().length;
+  return '<h2 id="tools-h-life">Days and habits</h2><ul class="list" id="tools-life">' +
+    toolRow('planner', 'bill', 'Planner', 'A calendar of bills, special days, to-dos and trips') +
+    toolRow('days', 'fun', 'Special days', dl.length ? cnt(dl.length, 'day saved', 'days saved') : 'Birthdays and anniversaries, with a gift budget') +
+    toolRow('todo', 'own', 'Money to-dos', td.length ? cnt(td.length, 'thing to do', 'things to do') + (due.length ? ', <span data-keep>' + due.length + '</span> <span>for today</span>' : '') : 'Fees to pay and forms to send, each with a date') +
+    toolRow('habits', 'tea', 'Money habits', m.hab.length ? (hl.length ? cnt(hl.length, 'habit left today', 'habits left today') : 'All ticked for today') : 'One small thing a day, with its own streak') +
+    toolRow('yearch', 'fun', 'A challenge each month', '<span>' + ch.title + '</span>' + (won ? ', ' + cnt(won, 'badge', 'badges') : '')) +
+    (PLAY ? '' : toolRow('mood', 'own', 'Mood and money', m.mood.length ? cnt(m.mood.length, 'day noted', 'days noted') : 'Whether your spending follows your mood')) +
+    toolRow('memories', 'fun', 'Memories', m.mem.length ? cnt(m.mem.length, 'memory kept', 'memories kept') : 'A line and a photo from a day worth keeping') +
+    (shOn() ? toolRow('board', 'lent', 'Family board', 'A note with your update, and a streak together') : '') +
+    toolRow('tod', 'fun', 'Truth or dare', 'A money game for two, or for the family') +
+    toolRow('toss', 'fun', 'Toss', 'Let a coin choose between two things') +
+    toolRow('thoughtsw', 'tea', 'Thought for the day', m.thought ? 'Shown at the foot of Home' : 'Off') + '</ul>';
+}
+const swMore = (key, label, sub) => '<label class="switch"><span>' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span><input type="checkbox" data-more="' + key + '"' + (MO()[key] ? ' checked' : '') + '></label>';
+document.addEventListener('change', e => { const k = e.target && e.target.dataset && e.target.dataset.more; if (['brief', 'shLog', 'thought', 'capN', 'dayN', 'todoN', 'habN'].indexOf(k) < 0) return; MO()[k] = e.target.checked ? 1 : 0; touchCore(); pushStatus(); });
+
+/* ---------- what the phone side is told: the morning brief, days and to-dos to mention, limits nearly used ---------- */
+function statusMore(L){
+  const m = MO(), mk = iso(today()).slice(0, 7), clean = s => String(s).replace(/[|;\n\r]/g, ' ').slice(0, 40);
+  L.push('nbrief=' + (m.brief ? 1 : 0));
+  daysList().filter(r => r.gap <= 60).forEach(r => L.push('evt=' + iso(r.nx) + '|' + r.x.k + '|' + clean(r.x.n) + '|' + (r.x.g || 0)));
+  todoOpen().filter(x => x.d).forEach(x => L.push('evt=' + x.d + '|t|' + clean(x.n) + '|' + (x.a || 0)));
+  const hot = capHot(mk).map(v => clean(LANG ? mlText(v.r.name) || v.r.name : v.r.name) + '|' + Math.round(v.r.spent / v.r.cap * 100));
+  if (hot.length) L.push('caps=' + hot.join(';'));
+  statusQuick(L);
+  statusCaps(L);
+}
+
+Object.assign(A, {
+  planner(){ plannerSheet(); }, days(){ daysSheet(); }, todo(){ todoSheet(); }, habits(){ habSheet(); }, yearch(){ yearSheet(); }, mood(){ if (!PLAY) moodSheet(); }, memories(){ memSheet(); },
+  board(){ if (shOn()) boardSheet(); }, tod(){ todSheet(); }, toss(){ tossSheet(); },
+  thoughtsw(){ MO().thought = MO().thought ? 0 : 1; touchCore(); render(); toast(MO().thought ? 'A thought shows at the foot of Home each day.' : 'Thoughts are off.'); },
+  thoughtoff(){ MO().thought = 0; touchCore(); render(); toast('Hidden. Tools has “Thought for the day” to bring them back.', () => { MO().thought = 1; touchCore(); render(); }); },
+  caphotok(){ capHot(iso(today()).slice(0, 7)).forEach(v => moSee(v.key)); touchCore(); render(); },
+  caphotgo(){ capHot(iso(today()).slice(0, 7)).forEach(v => moSee(v.key)); touchCore(); A.pseg({dataset:{pseg:'limits'}}); },
+  daygift(el){ const x = MO().days.find(v => v.id === el.dataset.id); if (!x) return; moSee('d:' + x.id + ':' + iso(today())); touchCore(); render(); giftSheet('', x.n); },
+  daylater(el){ moSee('d:' + el.dataset.id + ':' + iso(today())); touchCore(); render(); },
+  todaylater(){ moSee('t:' + iso(today())); touchCore(); render(); }
+});
+/* ===================== end of 1.40 ===================== */
+
+/* ---------- 1.40, with the phone: two spends for the widget to offer, and what was tapped there while the app was shut ---------- */
+function statusQuick(L){ const clean = s => String(s).replace(/[|;\n\r]/g, ' ').slice(0, 30); L.push('quick=' + repeats().slice(0, 2).map(g => clean(g.n) + '|' + g.a + '|' + catOf(g.c).id + '|' + (g.m || 'cash') + '|' + (g.m === 'card' ? g.k || '' : '')).join(';')); }
+function quickTake(){
+  if (!NV || !NV.quickTake) return 0;
+  let t = ''; try { t = String(NV.quickTake() || ''); } catch (e) {}
+  let n = 0, tot = 0;
+  batch(() => { t.split('\n').forEach(line => {
+    const p = line.split('|'); if (p.length < 6) return;
+    const ts = +p[0], a = r2(+p[1]), card = p[3] === 'card' ? cardById(p[4]) : null; if (!(ts > 0) || !(a > 0)) return;
+    addSpend({d:iso(new Date(ts)), t:ts, a, n:p.slice(5).join(' ').slice(0, 60), c:catOf(p[2]).id, m:p[3] === 'card' && !card ? 'upi' : /^[a-z]{2,8}$/.test(p[3]) ? p[3] : 'cash', k:card ? p[4] : ''}); n++; tot += a;
+  }); });
+  if (n) { render(); pushStatus(); toast('Logged from the widget: ' + rs(tot)); }
+  return n;
+}
+/* ---------- 1.40, the gaps filled: what the phone side needs to say when a monthly limit is nearly used, and the month on Home ---------- */
+let lastCapMap = null;
+/* The steps guessCat() takes, as text the phone side can follow (capmap.txt): with it a bank SMS can be counted under its category before the app is opened. Only kept while a limit is set. */
+function capMap(){
+  if (!capRows(iso(today()).slice(0, 7)).length) return '';
+  const ok = id => cats().some(c => c.id === id), word = s => String(s).replace(/[|,\n\r]/g, ' '), L = [];
+  Object.keys(core.learn).forEach(k => { const v = core.learn[k]; if (v && (v.x === 'person' || (v.x === 'spend' && v.c && ok(v.c)))) L.push('who=' + k + '|' + (v.x === 'person' ? 'other' : v.c)); });
+  Object.keys(core.kw).forEach(w => { if (ok(core.kw[w])) L.push('kw=' + w + '|' + core.kw[w]); });
+  core.cats.forEach(c => L.push('own=' + c.id + '|' + word(c.name.toLowerCase())));
+  CATS.forEach(c => { if (c.kw && c.kw.length) L.push('def=' + c.id + '|' + c.kw.map(word).join(',')); });
+  L.push('stop=' + Array.from(STOP).join(','));
+  return L.join('\n');
+}
+function statusCaps(L){
+  const m = MO(), mk = iso(today()).slice(0, 7), rows = capRows(mk), clean = s => String(s).replace(/[|;\n\r]/g, ' ').slice(0, 40);
+  L.push('ncap=' + m.capN, 'nday=' + m.dayN, 'ntodo=' + m.todoN, 'nhab=' + m.habN);
+  if (rows.length) { L.push('limm=' + mk); rows.forEach(r => L.push('lim=' + r.id + '|' + clean(LANG ? mlText(r.name) || r.name : r.name) + '|' + r2(r.cap) + '|' + r2(r.spent))); }
+  m.hab.forEach(h => { const ks = Object.keys(h.on).sort(); L.push('hab=' + clean(h.n) + '|' + (ks.length ? ks[ks.length - 1] : '')); });
+  const cm = capMap();
+  if (cm !== lastCapMap) { lastCapMap = cm; try { NV.save('capmap.txt', cm); } catch (e) {} }
+}
+/* One line under today's figure: how the month is going, the same word as the Month view. */
+function homeHealth(){
+  if (core.x.demo) return '';
+  const hl = monthHealth(iso(today()).slice(0, 7));
+  if (!hl) return '';
+  return '<p class="mh-line"><button class="mhome ' + hl.k + '" data-act="mohealth" id="home-health"><span class="mh-dot" aria-hidden="true"></span><span>This month</span> <b>' + (hl.k === 'ok' ? 'On track' : hl.k === 'watch' ? 'Needs a watch' : 'Over') + '</b><span class="mh-go" aria-hidden="true">›</span></button></p>';
+}
+Object.assign(A, { mohealth(){ spSeg = 'month'; viewMonth = iso(today()).slice(0, 7); go('spends'); render(); window.scrollTo(0, 0); } });
+/* Monday to Sunday over a calendar, in the app's language. */
+const WKH = {en:['M', 'T', 'W', 'T', 'F', 'S', 'S'], ml:['തി', 'ചൊ', 'ബു', 'വ്യാ', 'വെ', 'ശ', 'ഞാ'], hi:['सो', 'मं', 'बु', 'गु', 'शु', 'श', 'र'], ta:['தி', 'செ', 'பு', 'வி', 'வெ', 'ச', 'ஞா']};
+const wkHead = () => (WKH[core.lang] || WKH.en).map(x => '<span class="cal-h" aria-hidden="true" data-keep>' + x + '</span>').join('');
+
 function takeAction(){
+  quickTake();
   if (!NV || !NV.takeAction) return;
   let a = ''; try { a = NV.takeAction(); } catch (e) {}
-  if (a !== 'cash' && a !== 'add' && a !== 'ask') return;
+  if (a !== 'cash' && a !== 'add' && a !== 'ask' && a !== 'scan' && a !== 'bills') return;
   if (!sheet.hidden) closeSheet();
   if (a === 'ask') { askSheet(); return; }
+  if (a === 'bills') { go('bills'); return; }
+  if (a === 'scan') { cur = 'home'; render(); if (qrCan()) scanSheet(); return; }
   if (a === 'cash') draft.m = 'cash';
   cur = 'home'; render(); window.scrollTo(0, 0);
   try { if (location.hash !== '#home') location.hash = 'home'; } catch (e) {}

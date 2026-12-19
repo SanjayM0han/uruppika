@@ -120,7 +120,7 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   ok(await txt(page, '#sheet-title') === 'About and support' && (await box(page, '#sp-chai')).top < 500, 'About and support opens the page about him, with the chai in its first screen', await box(page, '#sp-chai'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await page.click('#set-new'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.39' && (await page.$$('#wn-list li')).length === 5 && await page.$('#wn-37') === null && await page.$('#wn-36') === null && await page.$('#wn-35') === null && await page.$('#wn-34') === null && await page.$('#wn-33') === null && await page.$('#wn-32') === null && await page.$('#wn-31') === null && await page.$('#wn-30') === null, 'What’s new can be opened again from the foot of Settings', await txt(page, '#sheet-title'));
+  ok(await txt(page, '#sheet-title') === 'New in 1.40' && (await page.$$('#wn-list li')).length === 7 && await page.$('#wn-37') === null && await page.$('#wn-36') === null && await page.$('#wn-35') === null && await page.$('#wn-34') === null && await page.$('#wn-33') === null && await page.$('#wn-32') === null && await page.$('#wn-31') === null && await page.$('#wn-30') === null, 'What’s new can be opened again from the foot of Settings', await txt(page, '#sheet-title'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await still(page); await page.screenshot({ path: path.join(SHOTS, '130-settings.png') });
   ok(!s.errs.length, 'no page errors', s.errs);
@@ -261,7 +261,7 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   await page.click('.sheet-head [data-close]'); await tick(200);
   ok(await page.inputValue('#tl-q') === 'gold' && (await toolsShown(page)).join('|') === 'Gold loans', 'and the word is still there on the way back', await toolsShown(page));
   await page.fill('#tl-q', ''); await tick(100);
-  ok((await toolsShown(page)).length === n0 && n0 >= 38 && (await heads(page)).length === 7, 'emptying the box brings all of them back', [(await toolsShown(page)).length, n0]);
+  ok((await toolsShown(page)).length === n0 && n0 >= 38 && (await heads(page)).length === 8, 'emptying the box brings all of them back', [(await toolsShown(page)).length, n0]);
   await page.fill('#tl-q', 'kseb'); await tick(60); await nav(page, 'home'); await tick(100); await page.click('a[data-tab=plan]'); await tick(250);
   ok(await page.inputValue('#tl-q') === '' && (await toolsShown(page)).length === n0, 'coming back to Tools opens the whole list, not the last search');
   await still(page); await page.screenshot({ path: path.join(SHOTS, '130-tools.png') });

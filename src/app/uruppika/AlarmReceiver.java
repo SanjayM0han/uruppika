@@ -21,8 +21,13 @@ public final class AlarmReceiver extends BroadcastReceiver {
                 if (sal != null) Notif.show(ctx, Notif.REMIND, Notif.ID_SAL, sal[0], sal[1]);
                 String[] low = Logic.balNote(s, store.read("bal.txt"), store.read("pending.txt"), today, now);
                 if (low != null) Notif.show(ctx, Notif.REMIND, Notif.ID_BAL, low[0], low[1]);
-                if (!s.nDue) return;
-                String[] note = Logic.dueNote(s, today, Logic.nextDay(now));
+                // special days and money to-dos have notes of their own when the morning brief, which names them, is off
+                String[] days = Logic.dayNote(s, today, Logic.nextDay(now));
+                if (days != null) Notif.show(ctx, Notif.REMIND, Notif.ID_DAY, days[0], days[1]);
+                String[] todo = Logic.todoNote(s, today);
+                if (todo != null) Notif.show(ctx, Notif.REMIND, Notif.ID_TODO, todo[0], todo[1]);
+                if (!s.nDue && !s.nBrief) return;
+                String[] note = s.nBrief ? Logic.briefNote(s, today, Logic.nextDay(now)) : Logic.dueNote(s, today, Logic.nextDay(now));
                 if (note != null) Notif.show(ctx, Notif.REMIND, Notif.ID_DUE, note[0], note[1]);
             } else if (kind == Alarms.MIDNIGHT) {
                 String[] r = Backup.run(ctx, store, false);
@@ -35,6 +40,8 @@ public final class AlarmReceiver extends BroadcastReceiver {
                 store.write("weeksent.txt", today);
                 if (note != null) Notif.show(ctx, Notif.REMIND, Notif.ID_WEEK, note[0], note[1]);
             } else if (kind == Alarms.NUDGE) {
+                String[] hab = Logic.habNote(s, today);
+                if (hab != null) Notif.show(ctx, Notif.REMIND, Notif.ID_HAB, hab[0], hab[1]);
                 if (Logic.nudge(s, store.read("pending.txt"), today))
                     Notif.show(ctx, Notif.REMIND, Notif.ID_NUDGE, "Nothing logged today", "Add any cash spends, or mark it a no-spend day to keep your streak.");
             }

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="app.uruppika"
-    android:versionCode="40"
-    android:versionName="1.39">
+    android:versionCode="41"
+    android:versionName="1.40">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
 
@@ -93,6 +93,17 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_left_info" />
         </receiver>
+
+        <receiver
+            android:name=".DueWidget"
+            android:exported="true"
+            android:label="@string/widget_due_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_due_info" />
+        </receiver>
+        <receiver android:name=".QuickReceiver" android:exported="false" />
 
         <!-- A tile for the pull-down panel: what is left today, and a tap to add a spend. -->
         <service

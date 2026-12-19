@@ -92,6 +92,7 @@ public final class NotifListener extends NotificationListenerService {
             int kind = Logic.kind(s, h.amount, false, who, false);
             store.append("pending.txt", now + "|" + SmsParser.num(h.amount) + "|" + kind + "|" + who + "|n");
             LeftWidget.refresh(this);
+            if (kind == 0) CapAlert.afterPayee(this, store, s, who, h.amount, now);
             if (!s.nSpend) return;
             String[] note = Logic.spendNote(s, store.read("pending.txt"), Logic.day(now), h.amount, who, kind, h.app);
             boolean ask = kind == 1;
@@ -149,6 +150,7 @@ public final class NotifListener extends NotificationListenerService {
         int kind = Logic.kind(s, t.amount, atm, who, t.hint.equals("cardbill"));
         store.append("pending.txt", now + "|" + amount + "|" + kind + "|" + who + "|" + source);
         LeftWidget.refresh(this);
+        if (kind == 0 && !atm) CapAlert.afterPayee(this, store, s, who, t.amount, now);
         if (!s.nSpend) return true;
         String[] note = Logic.spendNote(s, store.read("pending.txt"), Logic.day(now), t.amount, who, kind, name);
         boolean ask = kind == 1;

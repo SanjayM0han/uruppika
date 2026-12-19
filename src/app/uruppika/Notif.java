@@ -11,7 +11,7 @@ import android.os.Build;
 
 final class Notif {
     static final String SPEND = "spend", REMIND = "remind", LEFT = "left";
-    static final int ID_SPEND = 1, ID_HELD = 2, ID_DUE = 3, ID_NUDGE = 4, ID_BILL = 5, ID_BAL = 6, ID_WEEK = 7, ID_BACKUP = 8, ID_ALERT = 9, ID_SAL = 10, ID_LEFT = 11;
+    static final int ID_SPEND = 1, ID_HELD = 2, ID_DUE = 3, ID_NUDGE = 4, ID_BILL = 5, ID_BAL = 6, ID_WEEK = 7, ID_BACKUP = 8, ID_ALERT = 9, ID_SAL = 10, ID_LEFT = 11, ID_CAP = 12, ID_TODO = 13, ID_DAY = 14, ID_HAB = 15;
 
     private Notif() {}
 
@@ -29,7 +29,7 @@ final class Notif {
         a.setShowBadge(false);
         nm.createNotificationChannel(a);
         NotificationChannel b = new NotificationChannel(REMIND, "Bill reminders and nudges", NotificationManager.IMPORTANCE_DEFAULT);
-        b.setDescription("Bills due, a low balance before they fall due, payments that need sorting, the evening nudge and the Sunday summary.");
+        b.setDescription("Bills due, a low balance before they fall due, payments that need sorting, monthly limits, to-dos, special days, habits, the evening nudge and the Sunday summary.");
         nm.createNotificationChannel(b);
     }
 

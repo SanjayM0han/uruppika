@@ -27,7 +27,15 @@ public final class Logic {
         public final List<String[]> cats = new ArrayList<String[]>();   // {id, name}: the categories offered as buttons on a spend's notification
         public String salWait = "";                                       // the payday a salary is still awaited from
         public double salAmt = 0;                                         // and about how much it is
-        public final java.util.Map<String, Double> mins = new java.util.HashMap<String, Double>();   // what an account is meant to keep
+        public final java.util.Map<String, Double> mins = new java.util.HashMap<String, Double>();
+        public boolean nBrief;                                            // a note every morning, also when nothing is due
+        public final List<String[]> evts = new ArrayList<String[]>();   // {date, kind, name}: special days (b, a, o) and to-dos with a date (t)
+        public String caps = "";                                          // monthly limits nearly used: name|percent;name|percent
+        public final List<String[]> quick = new ArrayList<String[]>();  // {name, amount, category, way paid, card}: spends logged often, for the widget
+        public boolean nCap = true, nTodo = true, nDay = true, nHab = true;   // a note when a monthly limit is nearly used or used up; to-dos, special days and habits
+        public String limMonth = "";                                       // the month the limits below were worked out for
+        public final List<String[]> lims = new ArrayList<String[]>();     // {id, name, limit, spent}: monthly limits, with what the app had counted under each
+        public final List<String[]> habs = new ArrayList<String[]>();     // {name, last day it was ticked}
 
         public static Status parse(String text) {
             Status s = new Status();
@@ -73,6 +81,17 @@ public final class Logic {
                     String[] p = v.split("\\|", 3);
                     if (p.length == 3 && p[0].length() == 10) s.dues.add(p);
                 }
+                else if (k.equals("nbrief")) s.nBrief = v.equals("1");
+                else if (k.equals("evt")) { String[] p = v.split("\\|", 4); if (p.length >= 3 && p[0].length() == 10 && p[2].trim().length() > 0) s.evts.add(p.length == 4 ? p : new String[]{p[0], p[1], p[2], ""}); }
+                else if (k.equals("ncap")) s.nCap = !v.equals("0");
+                else if (k.equals("ntodo")) s.nTodo = !v.equals("0");
+                else if (k.equals("nday")) s.nDay = !v.equals("0");
+                else if (k.equals("nhab")) s.nHab = !v.equals("0");
+                else if (k.equals("limm")) s.limMonth = v;
+                else if (k.equals("lim")) { String[] p = v.split("\\|", -1); if (p.length == 4 && p[0].trim().length() > 0 && d(p[2]) > 0) s.lims.add(p); }
+                else if (k.equals("hab")) { String[] p = v.split("\\|", -1); if (p.length == 2 && p[0].trim().length() > 0) s.habs.add(new String[]{p[0].trim(), p[1].trim()}); }
+                else if (k.equals("caps")) s.caps = v;
+                else if (k.equals("quick")) { for (String a : v.split(";")) { String[] p = a.split("\\|", -1); if (p.length == 5 && p[0].trim().length() > 0 && d(p[1]) > 0 && s.quick.size() < 2) s.quick.add(p); } }
             }
             setCur(s.cur);   // every wording made after this is in the app's currency
             return s;
@@ -268,6 +287,197 @@ public final class Logic {
         return new String[]{title, text.toString().trim()};
     }
 
+    /**
+     * {title, text} for the morning. With the brief off it is the reminder of what is due, as before. With it on it comes every morning:
+     * today's limit, what is due, whose day it is today or tomorrow, to-dos that have reached their date, and monthly limits nearly used.
+     */
+    public static String[] briefNote(Status s, String today, String tomorrow) {
+        String[] due = dueNote(s, today, tomorrow);
+        if (!s.nBrief) return due;
+        StringBuilder text = new StringBuilder(due == null ? "" : due[1] + " ");
+        List<String> days = new ArrayList<String>(), todo = new ArrayList<String>(), caps = new ArrayList<String>();
+        for (String[] e : s.evts) {
+            if ("t".equals(e[1])) { if (e[0].compareTo(today) <= 0) todo.add(e[2]); }
+            else if (e[0].equals(today)) days.add(e[2] + " (today)");
+            else if (e[0].equals(tomorrow)) days.add(e[2] + " (tomorrow)");
+        }
+        for (String a : s.caps.split(";")) { String[] p = a.split("\\|", 2); if (p.length == 2 && p[0].trim().length() > 0) caps.add(p[0] + " " + p[1] + "%"); }
+        if (!days.isEmpty()) text.append("Special days: ").append(join(days)).append(". ");
+        if (!todo.isEmpty()) text.append("To do: ").append(join(todo)).append(". ");
+        if (!caps.isEmpty()) text.append("Limits nearly used: ").append(join(caps)).append(". ");
+        if (text.length() == 0) text.append("Nothing is due.");
+        return new String[]{s.daily > 0 ? "Today\u2019s limit " + rs(s.daily) : due != null ? due[0] : "Good morning", text.toString().trim()};
+    }
+
+    /** {title, text} at 9 in the morning for special days today or tomorrow, when the morning brief (which names them) is off. Null when there are none. */
+    public static String[] dayNote(Status s, String today, String tomorrow) {
+        if (!s.nDay || s.nBrief) return null;
+        List<String[]> hit = new ArrayList<String[]>();
+        for (String[] e : s.evts) if (!"t".equals(e[1]) && (e[0].equals(today) || e[0].equals(tomorrow))) hit.add(e);
+        if (hit.isEmpty()) return null;
+        if (hit.size() == 1) {
+            String[] e = hit.get(0);
+            String kind = "a".equals(e[1]) ? "anniversary" : "o".equals(e[1]) ? "special day" : "birthday";
+            double g = e.length > 3 ? d(e[3]) : 0;
+            return new String[]{e[2] + ": " + kind + (e[0].equals(today) ? " today" : " tomorrow"), g > 0 && !s.hide ? "Gift budget " + rs(g) + "." : "Tap to see your special days."};
+        }
+        boolean now = false, next = false;
+        List<String> names = new ArrayList<String>();
+        for (String[] e : hit) { boolean t = e[0].equals(today); if (t) now = true; else next = true; names.add(e[2] + (t ? " (today)" : " (tomorrow)")); }
+        return new String[]{now && next ? "Special days today and tomorrow" : now ? "Special days today" : "Special days tomorrow", join(names)};
+    }
+
+    /** {title, text} at 9 in the morning for money to-dos that have reached their date, when the brief (which lists them) is off. Null when there are none. */
+    public static String[] todoNote(Status s, String today) {
+        if (!s.nTodo || s.nBrief) return null;
+        List<String[]> due = new ArrayList<String[]>();
+        for (String[] e : s.evts) if ("t".equals(e[1]) && e[0].compareTo(today) <= 0) due.add(e);
+        if (due.isEmpty()) return null;
+        if (due.size() == 1) {
+            String[] e = due.get(0);
+            double a = e.length > 3 ? d(e[3]) : 0;
+            return new String[]{(e[0].equals(today) ? "To do today: " : "Still to do: ") + e[2], a > 0 && !s.hide ? rs(a) + ". Tick it off in Money to-dos." : "Tick it off in Money to-dos."};
+        }
+        List<String> names = new ArrayList<String>();
+        for (String[] e : due) names.add(e[2]);
+        return new String[]{due.size() + " to-dos for today", join(names)};
+    }
+
+    /** {title, text} at 9 at night for money habits not ticked today. Null when all are ticked, or there are none. */
+    public static String[] habNote(Status s, String today) {
+        if (!s.nHab || s.habs.isEmpty()) return null;
+        List<String> left = new ArrayList<String>();
+        for (String[] h : s.habs) if (!today.equals(h[1])) left.add(h[0]);
+        if (left.isEmpty()) return null;
+        return new String[]{left.size() == 1 ? "1 habit left to tick today" : left.size() + " habits left to tick today", join(left)};
+    }
+
+    /**
+     * The category a payee's spend will most likely be filed under, worked out the way the app does it: a payee sorted before, then the
+     * words it has learned, the names of your own categories, then the built-in words. capmap.txt is written by the page:
+     * who=payee key|category, kw=word|category, own=category|name, def=category|word,word and stop=word,word.
+     */
+    public static String catGuess(String capmap, String who) { return CatMap.parse(capmap).guess(who); }
+
+    /** capmap.txt read once, for working out the categories of several payees. */
+    static final class CatMap {
+        final java.util.Map<String, String> who = new java.util.HashMap<String, String>(), kw = new java.util.HashMap<String, String>();
+        final java.util.Set<String> stop = new java.util.HashSet<String>();
+        final List<String[]> own = new ArrayList<String[]>(), def = new ArrayList<String[]>();
+        private static final java.util.regex.Pattern WORD = java.util.regex.Pattern.compile("[a-z]+");
+
+        static CatMap parse(String capmap) {
+            CatMap c = new CatMap();
+            for (String l : lines(capmap)) {
+                int eq = l.indexOf('=');
+                if (eq <= 0) continue;
+                String k = l.substring(0, eq), v = l.substring(eq + 1);
+                String[] p = v.split("\\|", 2);
+                if (k.equals("who")) { if (p.length == 2) c.who.put(p[0], p[1]); }
+                else if (k.equals("kw")) { if (p.length == 2) c.kw.put(p[0], p[1]); }
+                else if (k.equals("own")) { if (p.length == 2) c.own.add(p); }
+                else if (k.equals("def")) { if (p.length == 2) c.def.add(p); }
+                else if (k.equals("stop")) { for (String x : v.split(",")) c.stop.add(x); }
+            }
+            return c;
+        }
+
+        String guess(String payee) {
+            String w = payee == null ? "" : payee.toLowerCase(Locale.ROOT);
+            String key = w.replaceAll("[^a-z0-9]+", "");
+            if (key.length() > 30) key = key.substring(0, 30);
+            if (key.length() > 0 && who.containsKey(key)) return who.get(key);
+            java.util.Set<String> words = new java.util.HashSet<String>();
+            List<String> sig = new ArrayList<String>();
+            java.util.regex.Matcher m = WORD.matcher(w);
+            while (m.find()) { String x = m.group(); words.add(x); if (x.length() >= 3 && !stop.contains(x)) sig.add(x); }
+            for (String x : sig) if (kw.containsKey(x)) return kw.get(x);
+            for (String[] o : own) if (o[1].indexOf(' ') > -1 ? w.contains(o[1]) : words.contains(o[1])) return o[0];
+            for (String[] dc : def) for (String x : dc[1].split(",")) if (x.length() > 0 && (x.indexOf(' ') > -1 ? w.contains(x) : words.contains(x))) return dc[0];
+            return "other";
+        }
+    }
+
+    /** The monthly limit a category's spends count against: its own, or the one for everything else. */
+    static String[] limFor(Status s, String cat) {
+        String[] rest = null;
+        for (String[] r : s.lims) { if (r[0].equals(cat)) return r; if (r[0].equals("_rest")) rest = r; }
+        return rest;
+    }
+
+    /**
+     * {title, text, line for capnote.txt} when the spend just counted (it is already in pending.txt) took a monthly limit past 80% or past
+     * the limit itself; null otherwise, or when capnote.txt shows it was said this month. What the app had counted under each limit comes
+     * from the page (lim=); spends that came in since are added by their category: the one picked on a notification (cat.txt), the one a
+     * widget spend has, or the one its payee suggests.
+     */
+    public static String[] capNote(Status s, String capmap, String pending, String catTxt, String noted, String month, String cat, double amount) {
+        if (!s.nCap || amount <= 0 || cat == null) return null;
+        String[] row = limFor(s, cat);
+        if (row == null) return null;
+        double cap = d(row[2]), total = month.equals(s.limMonth) ? d(row[3]) : 0;
+        CatMap map = CatMap.parse(capmap);
+        for (String line : lines(pending)) {
+            String[] p = line.split("\\|", 5);
+            if (p.length < 4 || !p[2].equals("0")) continue;
+            long ts; try { ts = Long.parseLong(p[0]); } catch (Exception e) { continue; }
+            if (!day(ts).startsWith(month)) continue;
+            String[] r = limFor(s, pendingCat(s, map, catTxt, p, ts));
+            if (r != null && r[0].equals(row[0])) total += d(p[1]);
+        }
+        double before = total - amount;
+        int level = total >= cap - 0.005 ? 100 : total >= cap * 0.8 ? 80 : 0, was = before >= cap - 0.005 ? 100 : before >= cap * 0.8 ? 80 : 0;
+        if (level == 0 || level <= was) return null;
+        String tag = month + "|" + row[0] + "|" + level;
+        for (String l : lines(noted)) if (l.equals(tag)) return null;
+        String name = row[1].trim().isEmpty() ? "Spending" : row[1].trim();
+        String title, text;
+        if (level == 80) {
+            title = name + " is at " + (int) Math.floor(total / cap * 100) + "% of its monthly limit";
+            text = rs(total) + " of " + rs(cap) + " spent this month. " + rs(cap - total) + " left.";
+        } else if (total > cap + 0.5) {
+            title = name + " is over its monthly limit";
+            text = rs(total) + " of " + rs(cap) + " spent this month, " + rs(total - cap) + " over.";
+        } else {
+            title = name + " has used up its monthly limit";
+            text = rs(total) + " of " + rs(cap) + " spent this month. Nothing left.";
+        }
+        if (s.hide) text = "Open Uruppika to see the figures.";
+        return new String[]{title, text, tag};
+    }
+
+    /** The category of one counted spend in pending.txt. */
+    static String pendingCat(Status s, CatMap map, String catTxt, String[] p, long ts) {
+        for (String l : lines(catTxt)) { String[] c = l.split("\\|", 3); if (c.length == 3 && c[0].trim().equals(Long.toString(ts)) && Math.abs(d(c[1]) - d(p[1])) < 0.005) return c[2].trim(); }
+        if (p.length >= 5 && p[4].trim().equals("q")) for (String[] q : s.quick) if (q[0].trim().equals(p[3].trim()) && Math.abs(d(q[1]) - d(p[1])) < 0.005) return q[2];
+        return map.guess(p[3]);
+    }
+
+    /** capnote.txt with only this month's lines, and the new one. */
+    public static String capNoted(String noted, String month, String tag) {
+        StringBuilder b = new StringBuilder();
+        for (String l : lines(noted)) if (l.startsWith(month + "|")) b.append(l).append("\n");
+        return b.append(tag).append("\n").toString();
+    }
+
+    /** Up to n lines for the widget of what is coming up: overdue first, then by date. "Rent ₹6,500 · 5 Jan". One line saying so when nothing is due. */
+    public static String[] dueLines(Status s, String today, int n) {
+        List<String[]> all = new ArrayList<String[]>(s.dues);
+        java.util.Collections.sort(all, new java.util.Comparator<String[]>() { public int compare(String[] a, String[] b) { return a[0].compareTo(b[0]); } });
+        List<String> out = new ArrayList<String>();
+        for (String[] p : all) { if (out.size() >= n) break; out.add(p[2] + " " + rs(d(p[1])) + " \u00b7 " + (p[0].compareTo(today) < 0 ? "overdue" : p[0].equals(today) ? "today" : shortDate(p[0]))); }
+        if (out.isEmpty()) out.add("Nothing due soon");
+        return out.toArray(new String[0]);
+    }
+
+    /** The line kept for a spend tapped on the widget (time|amount|category|way paid|card|name), or null when the tap no longer matches what the widget showed. */
+    public static String quickLine(Status s, int i, String sig, long now) {
+        if (i < 0 || i >= s.quick.size()) return null;
+        String[] q = s.quick.get(i);
+        if (sig == null || !sig.equals(q[0] + "|" + q[1])) return null;
+        return now + "|" + q[1] + "|" + q[2] + "|" + q[3] + "|" + q[4] + "|" + q[0];
+    }
+
     /** True when the evening nudge should show: nothing logged today and not marked as a no-spend day. */
     public static boolean nudge(Status s, String pending, String today) {
         if (!s.nNudge) return false;
@@ -423,6 +633,13 @@ public final class Logic {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < a.size(); i++) { if (i > 0) sb.append(", "); sb.append(a.get(i)); }
         return sb.toString();
+    }
+
+    /** pending.txt without the spends tapped on the widget (source q): the page has taken those over. */
+    public static String dropQuick(String pending) {
+        StringBuilder out = new StringBuilder();
+        for (String line : lines(pending)) { String[] p = line.split("\\|", 5); if (p.length >= 5 && p[4].equals("q")) continue; out.append(line).append("\n"); }
+        return out.toString();
     }
 
     private static List<String> lines(String text) {

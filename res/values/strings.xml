@@ -7,5 +7,11 @@
     <string name="sc_add_long">Add a spend</string>
     <string name="sc_ask">Ask</string>
     <string name="sc_ask_long">Ask about your money</string>
+    <string name="sc_scan">Scan to pay</string>
+    <string name="sc_scan_long">Scan a code to pay</string>
+    <string name="sc_bills">Bills</string>
+    <string name="sc_bills_long">Bills and what is due</string>
+    <string name="widget_due_name">Coming up</string>
+    <string name="widget_due_desc">The next bills that are due, and two spends you log often, to add with one tap.</string>
     <string name="tile_name">Uruppika: add a spend</string>
 </resources>

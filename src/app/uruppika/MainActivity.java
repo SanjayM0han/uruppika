@@ -150,8 +150,8 @@ public final class MainActivity extends Activity {
     /** What the widget's cash button asked for, or nothing. */
     private static String actionOf(Intent i) {
         if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return "";
-        String go = i.getStringExtra("go");   // "cash" from the widget; "add" and "ask" from the shortcuts on a long press of the app's icon
-        return "cash".equals(go) || "add".equals(go) || "ask".equals(go) ? go : "";
+        String go = i.getStringExtra("go");   // "cash" and "bills" from the widgets; "add", "ask", "scan" and "bills" from the shortcuts on a long press of the app's icon
+        return "cash".equals(go) || "add".equals(go) || "ask".equals(go) || "scan".equals(go) || "bills".equals(go) ? go : "";
     }
 
     @Override
@@ -782,6 +782,17 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public void backupNow() { backupInBackground(); }
+
+        @JavascriptInterface
+        public String quickTake() {
+            String t = store.read("quick.txt");
+            if (t == null || t.length() == 0) return "";
+            store.delete("quick.txt");
+            // the page logs these now and counts them in what is spent, so they must stop counting as pending
+            String left = Logic.dropQuick(store.read("pending.txt"));
+            if (left.length() == 0) store.delete("pending.txt"); else store.write("pending.txt", left);
+            return t;
+        }
 
         @JavascriptInterface
         public void status(String text) {

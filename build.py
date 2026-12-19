@@ -207,7 +207,11 @@ def website_sources():
     with open(manifest, 'w', encoding='utf-8') as f:
         f.write(text)
     sc = os.path.join(d, 'res', 'xml', 'shortcuts.xml')
-    s = swap(open(sc, encoding='utf-8').read(), 'android:targetPackage="%s"' % pkg, 'android:targetPackage="%s"' % WEBSITE_PACKAGE, 2, 'shortcuts.xml')
+    s = open(sc, encoding='utf-8').read()
+    shortcuts = s.count('android:shortcutId=')   # every shortcut names the package once: four since 1.40
+    if shortcuts < 4:
+        sys.exit('FAILED: the website build found %d shortcuts in shortcuts.xml, expected at least 4' % shortcuts)
+    s = swap(s, 'android:targetPackage="%s"' % pkg, 'android:targetPackage="%s"' % WEBSITE_PACKAGE, shortcuts, 'shortcuts.xml')
     with open(sc, 'w', encoding='utf-8') as f:
         f.write(s)
     return manifest, os.path.join(d, 'res')

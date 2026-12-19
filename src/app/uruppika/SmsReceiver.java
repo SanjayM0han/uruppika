@@ -39,6 +39,7 @@ public final class SmsReceiver extends BroadcastReceiver {
                 int kind = Logic.kind(s, t.amount, atm, who, t.hint.equals("cardbill"));
                 store.append("pending.txt", now + "|" + SmsParser.num(t.amount) + "|" + kind + "|" + who + "|s");
                 LeftWidget.refresh(ctx);
+                if (kind == 0 && !atm) CapAlert.afterPayee(ctx, store, s, who, t.amount, now);
                 if (!s.nSpend) return;
                 String[] note = Logic.spendNote(s, store.read("pending.txt"), Logic.day(now), t.amount, who, kind);
                 boolean ask = kind == 1;

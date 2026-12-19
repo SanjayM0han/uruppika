@@ -75,6 +75,86 @@ public class LogicTest {
         eq("widget new day", w[0] + " " + w[1], "\u20B9250 left today");
         w = Logic.widgetText(Logic.Status.parse(""), "", "2026-12-03");
         eq("widget before setup", w[0], "Open the app");
+        // 1.40: the morning brief, the widget of what is coming up, and a spend tapped on that widget
+        String st40 = "day=2026-12-18\ndaily=500\nndue=1\ndue=2026-12-17|600|Broadband\ndue=2026-12-19|6500|Rent\ndue=2027-01-05|2400|Bike EMI\n"
+            + "evt=2026-12-18|b|Amma\nevt=2026-12-19|a|Our wedding day\nevt=2026-12-18|t|Pay the school fees\nevt=2026-12-30|t|Send the rent receipt\ncaps=Food|85;Travel|100\n"
+            + "quick=Tea|15|tea|cash|;Bus|18|travel|upi|\n";
+        Logic.Status b0 = Logic.Status.parse(st40), b1 = Logic.Status.parse(st40 + "nbrief=1\n");
+        eq("brief off is the due note", Logic.briefNote(b0, "2026-12-18", "2026-12-19")[0], "Broadband ₹600 is overdue");
+        String[] bn = Logic.briefNote(b1, "2026-12-18", "2026-12-19");
+        eq("brief title", bn[0], "Today’s limit ₹500");
+        eq("brief text", bn[1], "Overdue: Broadband ₹600. Due tomorrow: Rent ₹6,500. Special days: Amma (today), Our wedding day (tomorrow). To do: Pay the school fees. Limits nearly used: Food 85%, Travel 100%.");
+        eq("brief on a quiet day", Logic.briefNote(Logic.Status.parse("day=2026-12-18\ndaily=500\nnbrief=1\n"), "2026-12-18", "2026-12-19")[1], "Nothing is due.");
+        eq("no brief, nothing due", Logic.briefNote(Logic.Status.parse("day=2026-12-18\ndaily=500\n"), "2026-12-18", "2026-12-19"), null);
+        eq("brief in Malayalam", app.uruppika.Tx.say(Logic.Status.parse("lang=ml\n"), "Today’s limit ₹500"), "ഇന്നത്തെ പരിധി ₹500");
+        eq("due lines", String.join(" / ", Logic.dueLines(b0, "2026-12-18", 3)), "Broadband ₹600 · overdue / Rent ₹6,500 · 19 Dec / Bike EMI ₹2,400 · 5 Jan");
+        eq("due lines when nothing is due", Logic.dueLines(Logic.Status.parse("day=2026-12-18\n"), "2026-12-18", 3)[0], "Nothing due soon");
+        eq("two quick spends", b0.quick.size() + "," + b0.quick.get(1)[0], "2,Bus");
+        eq("a tap on the widget", Logic.quickLine(b0, 0, "Tea|15", 1000L), "1000|15|tea|cash||Tea");
+        eq("a tap that no longer matches", Logic.quickLine(b0, 0, "Chai|20", 1000L), null);
+        eq("a tap past the list", Logic.quickLine(b0, 5, "Tea|15", 1000L), null);
+        // a tap counts against today at once, and stops counting as pending when the page takes it over
+        Logic.Status q0 = Logic.Status.parse("day=2026-12-18\ndaily=500\nspent=100\n");
+        long qt = 1797568200000L;   // 18 Dec 2026, 14:30 in India
+        eq("the day of the tap", Logic.day(qt), "2026-12-18");
+        eq("a tap on the widget lowers what is left", Logic.widgetText(q0, qt + "|15|0|Tea|q\n", "2026-12-18")[0] + " " + Logic.widgetText(q0, qt + "|15|0|Tea|q\n", "2026-12-18")[1], "\u20B9385 left today");
+        eq("taken over by the page, it leaves the pending list", Logic.dropQuick(qt + "|15|0|Tea|q\n" + qt + "|250|1|Shop|s\n" + qt + "|40|0|Bus\n"), qt + "|250|1|Shop|s\n" + qt + "|40|0|Bus\n");
+        eq("an empty pending list stays empty", Logic.dropQuick(null), "");
+        // 1.40, the gaps filled: a note at 80% of a monthly limit and at the limit, special days, money to-dos and habits
+        String cm = "who=sreeteastall|tea\nkw=lunch|food\nown=u1234567|gym\ndef=food|swiggy,zomato,canteen\ndef=grocery|instamart,swiggy instamart,milk\ndef=travel|uber,auto\nstop=the,and,pvt,ltd\n";
+        eq("a payee sorted before", Logic.catGuess(cm, "Sree Tea-Stall"), "tea");
+        eq("a word the app learned", Logic.catGuess(cm, "Office lunch"), "food");
+        eq("the name of your own category", Logic.catGuess(cm, "Gold's Gym Pvt Ltd"), "u1234567");
+        eq("the built-in words, in the app's order", Logic.catGuess(cm, "SWIGGY INSTAMART"), "food");
+        eq("nothing known", Logic.catGuess(cm, "Mr Rajan") + "," + Logic.catGuess("", "Swiggy") + "," + Logic.catGuess(null, null), "other,other,other");
+        String capSt = "day=2026-12-18\nlimm=2026-12\nlim=food|Food|3000|2200\nlim=_rest|Everything else|10000|4000\nquick=Tea|15|tea|cash|;Bus|18|travel|upi|\n";
+        Logic.Status cs = Logic.Status.parse(capSt);
+        long ct = 1797568200000L;
+        String pend = ct + "|150|0|Swiggy|s\n" + (ct + 1000) + "|100|0|Zomato|n\n" + (ct + 1500) + "|900|1|Zomato|s\n";
+        String[] cn = Logic.capNote(cs, cm, pend, "", "", "2026-12", "food", 100);
+        eq("past 80% of a limit", cn[0] + " / " + cn[1] + " / " + cn[2], "Food is at 81% of its monthly limit / ₹2,450 of ₹3,000 spent this month. ₹550 left. / 2026-12|food|80");
+        eq("said once a month", Logic.capNote(cs, cm, pend, "", "2026-12|food|80\n", "2026-12", "food", 100), null);
+        eq("still under 80%", Logic.capNote(cs, cm, ct + "|150|0|Swiggy|s\n", "", "", "2026-12", "food", 150), null);
+        String pend2 = pend + (ct + 2000) + "|700|0|Canteen|s\n";
+        cn = Logic.capNote(cs, cm, pend2, "", "2026-12|food|80\n", "2026-12", "food", 700);
+        eq("past the limit", cn[0] + " / " + cn[1] + " / " + cn[2], "Food is over its monthly limit / ₹3,150 of ₹3,000 spent this month, ₹150 over. / 2026-12|food|100");
+        eq("from under 80% straight past the limit, said once", Logic.capNote(cs, cm, ct + "|900|0|Canteen|s\n", "", "", "2026-12", "food", 900)[2], "2026-12|food|100");
+        cn = Logic.capNote(cs, cm, ct + "|800|0|Canteen|s\n", "", "", "2026-12", "food", 800);
+        eq("exactly used up", cn[0] + " / " + cn[1], "Food has used up its monthly limit / ₹3,000 of ₹3,000 spent this month. Nothing left.");
+        eq("last month's figure does not count", Logic.capNote(Logic.Status.parse(capSt.replace("limm=2026-12", "limm=2026-11")), cm, pend, "", "", "2026-12", "food", 100), null);
+        cn = Logic.capNote(cs, cm, ct + "|4100|0|Uber|s\n", "", "", "2026-12", "travel", 4100);
+        eq("a category with no limit of its own counts under everything else", cn[0], "Everything else is at 81% of its monthly limit");
+        eq("one filed from a notification counts where it was put", Logic.capNote(cs, cm, ct + "|150|0|Mr Rajan|s\n" + (ct + 9) + "|100|0|Swiggy|s\n", ct + "|150|food\n", "", "2026-12", "food", 100)[0], "Food is at 81% of its monthly limit");
+        eq("and without that, it counts under everything else", Logic.capNote(cs, cm, ct + "|150|0|Mr Rajan|s\n" + (ct + 9) + "|100|0|Swiggy|s\n", "", "", "2026-12", "food", 100), null);
+        eq("a widget spend counts under its own category", Logic.capNote(cs, cm, ct + "|15|0|Tea|q\n", "", "", "2026-12", "tea", 15), null);
+        eq("with amounts hidden, no figures", Logic.capNote(Logic.Status.parse(capSt + "hide=1\n"), cm, pend, "", "", "2026-12", "food", 100)[1], "Open Uruppika to see the figures.");
+        eq("switched off", Logic.capNote(Logic.Status.parse(capSt + "ncap=0\n"), cm, pend, "", "", "2026-12", "food", 100), null);
+        eq("no limits", Logic.capNote(Logic.Status.parse("day=2026-12-18\n"), cm, pend, "", "", "2026-12", "food", 100), null);
+        eq("only this month's notes are kept", Logic.capNoted("2026-11|food|80\n2026-12|tea|80\n", "2026-12", "2026-12|food|100"), "2026-12|tea|80\n2026-12|food|100\n");
+        eq("in Malayalam", app.uruppika.Tx.say(Logic.Status.parse("lang=ml\n"), "Food is at 81% of its monthly limit"), "Food: മാസ പരിധിയുടെ 81% ആയി");
+        String rem = "day=2026-12-18\nevt=2026-12-18|b|Amma|1500\nevt=2026-12-19|a|Our wedding day|0\nevt=2026-12-18|t|Pay school fees|4500\nevt=2026-12-10|t|Send Form 12BB|\nevt=2026-12-30|t|Later|\n"
+            + "hab=Carry lunch|2026-12-18\nhab=Tea at home|2026-12-17\nhab=Walk|\n";
+        Logic.Status r0 = Logic.Status.parse(rem), r1 = Logic.Status.parse("evt=2026-12-18|b|Amma|1500\n");
+        String[] dn = Logic.dayNote(r0, "2026-12-18", "2026-12-19");
+        eq("two special days", dn[0] + " / " + dn[1], "Special days today and tomorrow / Amma (today), Our wedding day (tomorrow)");
+        dn = Logic.dayNote(r1, "2026-12-18", "2026-12-19");
+        eq("one special day, with its gift budget", dn[0] + " / " + dn[1], "Amma: birthday today / Gift budget ₹1,500.");
+        eq("the day before", Logic.dayNote(r1, "2026-12-17", "2026-12-18")[0], "Amma: birthday tomorrow");
+        eq("not before that", Logic.dayNote(r1, "2026-12-16", "2026-12-17"), null);
+        eq("an anniversary with no gift budget", String.join(" / ", Logic.dayNote(Logic.Status.parse("evt=2026-12-19|a|Our wedding day|0\n"), "2026-12-18", "2026-12-19")), "Our wedding day: anniversary tomorrow / Tap to see your special days.");
+        eq("the brief names them instead", Logic.dayNote(Logic.Status.parse("nbrief=1\nevt=2026-12-18|b|Amma|0\n"), "2026-12-18", "2026-12-19") == null && Logic.todoNote(Logic.Status.parse("nbrief=1\n" + rem), "2026-12-18") == null, true);
+        eq("special days switched off", Logic.dayNote(Logic.Status.parse("nday=0\nevt=2026-12-18|b|Amma|0\n"), "2026-12-18", "2026-12-19"), null);
+        String[] tn = Logic.todoNote(r0, "2026-12-18");
+        eq("to-dos for today, and late ones", tn[0] + " / " + tn[1], "2 to-dos for today / Pay school fees, Send Form 12BB");
+        tn = Logic.todoNote(Logic.Status.parse("evt=2026-12-18|t|Pay school fees|4500\n"), "2026-12-18");
+        eq("one to-do, with its amount", tn[0] + " / " + tn[1], "To do today: Pay school fees / ₹4,500. Tick it off in Money to-dos.");
+        eq("a late one", Logic.todoNote(Logic.Status.parse("evt=2026-12-10|t|Send Form 12BB\n"), "2026-12-18")[0], "Still to do: Send Form 12BB");
+        eq("to-dos switched off", Logic.todoNote(Logic.Status.parse("ntodo=0\n" + rem), "2026-12-18"), null);
+        String[] hn = Logic.habNote(r0, "2026-12-18");
+        eq("habits not ticked today", hn[0] + " / " + hn[1], "2 habits left to tick today / Tea at home, Walk");
+        eq("all ticked", Logic.habNote(Logic.Status.parse("hab=Walk|2026-12-18\n"), "2026-12-18"), null);
+        eq("one left", Logic.habNote(Logic.Status.parse("hab=Walk|2026-12-17\n"), "2026-12-18")[0], "1 habit left to tick today");
+        eq("habits switched off", Logic.habNote(Logic.Status.parse("nhab=0\n" + rem), "2026-12-18"), null);
         System.out.println(n + " checks, " + bad + " failed");
         if (bad > 0) System.exit(1);
     }

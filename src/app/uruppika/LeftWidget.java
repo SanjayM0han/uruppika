@@ -19,6 +19,7 @@ public final class LeftWidget extends AppWidgetProvider {
     static void refresh(Context c) {
         // the same figure, where it is kept on the lock screen
         Notif.left(c);
+        DueWidget.refresh(c);
         try {
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             if (m == null) return;

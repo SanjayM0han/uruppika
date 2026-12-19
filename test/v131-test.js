@@ -98,7 +98,7 @@ const secOf = page => page.getAttribute('#view', 'data-sec');
   ok(await tabsOf(page) === 'Home|Spends|Bills|Money|Tools', 'the fifth button is Tools', await tabsOf(page));
   await page.click('a[data-tab=plan]'); await tick(200);
   ok(await txt(page, '#bar-title') === 'Tools' && await page.isHidden('#bar-back') && await page.isVisible('#tl-q') && await page.$('.segnav') === null && await page.getAttribute('a[data-tab=plan]', 'aria-current') === 'page', 'one tap opens the list of tools, with the box to find one', await txt(page, '#bar-title'));
-  ok((await heads(page)).join('|') === 'Your plan|Plan ahead|Keep track|Work it out|Look back|Papers|The app', 'the list is in seven groups', await heads(page));
+  ok((await heads(page)).join('|') === 'Your plan|Plan ahead|Keep track|Days and habits|Work it out|Look back|Papers|The app', 'the list is in eight groups', await heads(page));
   ok((await rows(page, '#tools-yours')).join(' / ') === 'Salary plan: This salary split into bills, savings and a daily limit / Savings goals: What you are putting aside, and how far each goal is / Monthly limits: A cap for each kind of spend, and what is left of it', 'the salary plan, the savings and the limits are its first three rows', await rows(page, '#tools-yours'));
   ok((await rows(page, '#tools-app')).join(' / ') === 'Settings: Language, currency, auto-log, lock and backup / About and support: Who made Uruppika, and how to reach him / Get the latest version: This version is from Tue 1 Dec 2026.', 'and the app itself is its last group', await rows(page, '#tools-app'));
   // the plan pages
@@ -122,7 +122,7 @@ const secOf = page => page.getAttribute('#view', 'data-sec');
   ok((await toolsShown(page)).join('|') === 'Get the latest version' && (await heads(page)).join() === 'The app', 'and the way to a newer version', await toolsShown(page));
   await page.fill('#tl-q', ''); await tick(100);
   // the jumps
-  ok((await page.$$eval('#tl-jump .chip', b => b.map(e => e.textContent))).join('|') === 'Your plan|Plan ahead|Keep track|Work it out|Look back|Papers|The app' && await page.isVisible('#tl-jump'), 'a row of buttons names the groups');
+  ok((await page.$$eval('#tl-jump .chip', b => b.map(e => e.textContent))).join('|') === 'Your plan|Plan ahead|Keep track|Days and habits|Work it out|Look back|Papers|The app' && await page.isVisible('#tl-jump'), 'a row of buttons names the groups');
   await page.click('#tl-jump [data-to=tools-h-back]'); await tick(100);
   let j = await box(page, '#tl-jump'), h = await box(page, '#tools-h-back'), bar = await box(page, '#bar');
   ok(j.top <= bar.bottom + 1 && h.top >= j.bottom && h.top < j.bottom + 40, 'a jump brings that group just under the row, which stays under the title', [bar, j, h]);
@@ -173,13 +173,13 @@ const secOf = page => page.getAttribute('#view', 'data-sec');
   ok(await txt(page, '#bar-title') === 'Settings' && await secOf(page) === 'list' && await page.isVisible('#bar-back') && await page.isHidden('#bar-set'), 'the gear opens the list');
   ok((await rows(page, '#set-list')).join(' / ') === 'General: English · INR · Just you · Everything / Auto-log from SMS: SMS access is off / Notifications: Reminders for bills, the day’s log and the week / Bank and payment apps: Off / Privacy: No lock on the app / Backup and export: No weekly backup / Your data: Saved on this phone only. Nothing is sent anywhere.', 'one row for each part, saying how it is set', await rows(page, '#set-list'));
   ok(/^Made by Sanjay Mohan/.test(await txt(page, '#set-made')) && (await box(page, '#set-made')).top < 80, 'who made the app is still at the top');
-  ok(await txt(page, '#set-upd .upd-top') === 'Uruppika 1.39What’s new' && await txt(page, '#set-age') === 'This version is from Fri 20 Nov 2026.' && await txt(page, '#set-upd .btn') === 'Get the latest version' && (await box(page, '#set-upd')).bottom < 340 && !(await page.$eval('#set-upd', e => e.classList.contains('old'))), 'the version, the day it was made and the way to a newer one come next', await txt(page, '#set-upd'));
+  ok(await txt(page, '#set-upd .upd-top') === 'Uruppika 1.40What’s new' && await txt(page, '#set-age') === 'This version is from Fri 20 Nov 2026.' && await txt(page, '#set-upd .btn') === 'Get the latest version' && (await box(page, '#set-upd')).bottom < 340 && !(await page.$eval('#set-upd', e => e.classList.contains('old'))), 'the version, the day it was made and the way to a newer one come next', await txt(page, '#set-upd'));
   ok((await box(page, '#set-list li:last-child')).bottom <= (await box(page, '.tabs')).top + 1 && await page.evaluate(() => document.documentElement.scrollHeight) < 1000, 'the whole list fits on the first screen', [await box(page, '#set-list li:last-child'), await page.evaluate(() => document.documentElement.scrollHeight)]);
   const m0 = (await page.evaluate(() => window.__nv.calls)).filter(c => c === 'openSite').length;
   await page.click('#set-upd [data-act=getnew]'); await tick(100);
   ok((await page.evaluate(() => window.__nv.calls)).filter(c => c === 'openSite').length === m0 + 1, 'the button opens the download page');
   await page.click('#set-upd [data-act=whatsnew]'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.39' && (await page.$$('#wn-list li')).length === 5, 'What’s new is beside the version', await txt(page, '#sheet-title'));
+  ok(await txt(page, '#sheet-title') === 'New in 1.40' && (await page.$$('#wn-list li')).length === 7, 'What’s new is beside the version', await txt(page, '#sheet-title'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await still(page); await page.screenshot({ path: path.join(SHOTS, '131-settings.png') });
   // each part on a page of its own
@@ -273,11 +273,11 @@ const secOf = page => page.getAttribute('#view', 'data-sec');
   console.log('C. what is new, and an update from 1.30');
   const old = JSON.parse(SAMPLE); old.core.ver = '1.30';
   s = await open(browser, { data: JSON.stringify(old) }); page = s.page; tick = s.tick;
-  ok(/New in 1\.39\s*Home is tidier, and one card shows what still needs connecting\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 160));
+  ok(/New in 1\.40\s*Days and habits are new under Tools, and a second widget shows what is coming up\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 160));
   await page.click('[data-act=whatsnew]'); await tick(250);
   ok((await page.$$eval('#wn-31 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Tools has its own place|Settings, as a short list|Get the latest version' && await page.$('#wn-30') === null, 'the list has the three changes of 1.31 under the newest, and nothing older for someone coming from 1.30', await txt(page, '#wn-31'));
   await page.click('#sheet [data-sact=ok]'); await tick(150);
-  ok((await core(page)).ver === '1.39' && !s.errs.length, 'and is not shown again');
+  ok((await core(page)).ver === '1.40' && !s.errs.length, 'and is not shown again');
   await s.ctx.close();
 
   console.log('D. in Malayalam, Hindi and Tamil, dark, on a narrow phone');

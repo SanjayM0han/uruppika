@@ -38,7 +38,7 @@ The interface is one page, `web/index.html`, shown in a WebView with a little Ja
 | `src/app/uruppika/Tx.java` | The notifications and the widget in Malayalam, Hindi and Tamil. Pure Java, tested on the desktop. |
 | `tools/gen_ml.py`, `tools/lang/` | The wording in each language; the generator writes `web/lang-keys.json` and `web/lang-<code>.json`, which `tools/assemble.py` copies beside the page. |
 | `web/viewer.html` | The backup viewer for a computer. `tools/assemble.py` puts it inside the page, which saves it as a file. |
-| `src/app/uruppika/*.java` | The rest: the screen and app lock, the SMS listener, the home-screen widget, alarms, storage, crash notes. |
+| `src/app/uruppika/*.java` | The rest: the screen and app lock, the SMS listener, the two home-screen widgets, alarms, storage, crash notes. |
 | `signing/` | The key that signs your APK. `build.py` makes one the first time you build. It is not in this repository: see Signing below. |
 | `test/` | Sample bank messages, a pretend inbox, invented starting data (`sample-data.json`), and browser tests that drive the page with a stand-in phone. |
 | `build.py` | Builds and signs the APK without Gradle. |
@@ -112,6 +112,8 @@ node test/v136-test.js                                # is everything connected,
 node test/v137-test.js                                # languages read from their own files, the two monthly reminders, about the developer
 node test/v138-test.js                                # a backup to Google Drive, the fonts as files, more answers from Ask in Hindi and Tamil
 node test/v139-test.js                                # the switch in the streak's line, the card and list for what to connect, a month's likely doubles
+node test/v140-test.js                                # days and habits, the challenge, the Month view's new lines, the widget's quick spends, the family board
+node test/v140-lang.js                                # every new 1.40 screen in Malayalam, Hindi and Tamil: English left over, dates, text that runs over
 ```
 
 ## Adding a bank format
