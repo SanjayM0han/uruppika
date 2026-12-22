@@ -2674,7 +2674,21 @@
 "Also new in 1.40": "1.40 में यह भी नया",
 "Uruppika no longer asks about battery settings, and one answer can cover every payment to the same person.": "Uruppika अब बैटरी सेटिंग के बारे में नहीं पूछता, और एक ही व्यक्ति के सभी पेमेंट के लिए एक जवाब काफ़ी है।",
 "Names are shown in full where payments wait for a tap, and Home is tidier when you are over the limit.": "टैप का इंतज़ार कर रहे पेमेंट में नाम पूरे दिखते हैं, और सीमा पार होने पर होम ज़्यादा साफ़ दिखता है।",
-"Banks need not send an SMS for a payment of ₹500 or less from 1 January 2027, and several large banks have said they will stop.": "1 जनवरी 2027 से ₹500 या उससे कम के पेमेंट पर बैंकों के लिए SMS भेजना ज़रूरी नहीं है, और कई बड़े बैंकों ने कहा है कि वे इसे बंद कर देंगे।"
+"Banks need not send an SMS for a payment of ₹500 or less from 1 January 2027, and several large banks have said they will stop.": "1 जनवरी 2027 से ₹500 या उससे कम के पेमेंट पर बैंकों के लिए SMS भेजना ज़रूरी नहीं है, और कई बड़े बैंकों ने कहा है कि वे इसे बंद कर देंगे।",
+"Swipe sideways to change tabs.": "टैब बदलने के लिए दाएँ या बाएँ स्वाइप करें।",
+"Swipe up on the bottom bar for shortcuts.": "शॉर्टकट के लिए नीचे की पट्टी से ऊपर स्वाइप करें।",
+"Pull a sheet down by its title to close it.": "किसी शीट को बंद करने के लिए उसके शीर्षक को पकड़कर नीचे खींचें।",
+"Ask a question": "सवाल पूछें",
+"The day’s note": "आज का नोट",
+"On Home the money for today is a note that is cut back as you spend. It turns amber when half is gone, and red when a fifth is left.": "होम पर आज का पैसा एक नोट है, जो खर्च करने के साथ छोटा होता जाता है। आधा खत्म होने पर यह नारंगी हो जाता है, और पाँचवाँ हिस्सा बचने पर लाल।",
+"Shortcuts on every screen": "हर स्क्रीन पर शॉर्टकट",
+"The lightning button at the top opens them: log a spend, add income or add a bill from wherever you are.": "ऊपर बिजली के निशान वाला बटन इन्हें खोलता है: आप कहीं से भी खर्च, आमदनी या बिल जोड़ सकते हैं।",
+"Swipe to move": "स्वाइप करके बदलें",
+"Easier to read": "पढ़ना और आसान",
+"The box for logging a spend is larger, with a picture on each category. Settings and Tools are grouped lists.": "खर्च जोड़ने का बॉक्स बड़ा है, और हर श्रेणी के साथ एक चित्र है। सेटिंग्स और टूल अब समूहों में बँटी सूचियाँ हैं।",
+"Settings says who made the app only once. Movement on screen stays off when your phone is set to reduce motion.": "ऐप किसने बनाया, यह सेटिंग्स में अब एक ही जगह लिखा है। फ़ोन में गति कम करने की सेटिंग चालू हो, तो स्क्रीन पर हलचल बंद रहती है।",
+"Home has a new look: the day’s money is a note that shrinks as you spend, and shortcuts open from the top of every screen.": "होम का रूप नया है: आज का पैसा एक नोट है जो खर्च के साथ छोटा होता है, और शॉर्टकट हर स्क्रीन के ऊपर से खुलते हैं।",
+"Also new in 1.41": "1.41 में यह भी नया"
 },
 "p": {
 "^Added (\\d+) things\\.$": "$1 चीज़ें जोड़ी गईं।",

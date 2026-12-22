@@ -115,6 +115,8 @@ node test/v139-test.js                                # the switch in the streak
 node test/v140-test.js                                # days and habits, the challenge, the Month view's new lines, the widget's quick spends, the family board
 node test/v140-lang.js                                # every new 1.40 screen in Malayalam, Hindi and Tamil: English left over, dates, text that runs over
 node test/v141-test.js                                # nothing asked of the battery unless a stop was measured, one answer for the same payee, the January notice, names in full
+node test/v142-test.js                                # the day's note that shrinks and changes colour, the date beside four buttons, tab labels, the shortcuts sheet, Settings said once
+node test/ui-layout.js                                # Home, the forms, Settings, Tools, the swipes and reduced motion in four languages at four widths
 ```
 
 ## Adding a bank format

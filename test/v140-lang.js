@@ -9,7 +9,7 @@ const MOCK = require('./mock.js');
 const NOW = new Date('2026-12-18T14:30:00+05:30').getTime();
 let failed = 0;
 const ok = (cond, label, got) => { if (cond) console.log('  ok   ' + label); else { failed++; console.log('  FAIL ' + label + (got !== undefined ? '  -> ' + JSON.stringify(got) : '')); } };
-const data = (lang, f) => { const d = JSON.parse(SAMPLE); d.core.lang = lang; d.core.ver = '1.41'; d.core.caps = { food: 100, _rest: 60000 };
+const data = (lang, f) => { const d = JSON.parse(SAMPLE); d.core.lang = lang; d.core.ver = '1.42'; d.core.caps = { food: 100, _rest: 60000 };
   d.core.x = Object.assign({}, d.core.x, { me: 'Sanju', sh: { mode: 'couple', id: 'sanju0phone', word: 'kappa', cats: ['grocery'], split: 'equal', pct: 50, mem: [{ id: 'asha0phone1', n: 'Asha', at: NOW - 3600e3, pct: 50, items: [], sett: [], goals: [] }], sett: [], goals: [], pocket: [] },
     more: { days: [{ id: 'd1', n: 'Amma', d: '12-21', y: 1962, k: 'b', g: 1500, sh: 1 }, { id: 'd2', n: 'Ravi', d: '02-10', y: 0, k: 'a', g: 0 }, { id: 'd3', n: 'Onam', d: '08-26', y: 0, k: 'o', g: 0 }],
       todo: [{ id: 't1', n: 'Renew RD', d: '2026-12-18', a: 2000, sh: 1 }, { id: 't2', n: 'Send Form 12BB', d: '2026-12-10' }, { id: 't3', n: 'Ask HR', d: '' }, { id: 't4', n: 'Old', d: '', done: NOW - 86400e3 }],

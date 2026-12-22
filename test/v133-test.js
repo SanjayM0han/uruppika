@@ -64,7 +64,7 @@ const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringif
   await page.click('[data-nav=settings]'); await tick(200);
   ok(await page.$('#set-upd') === null && await page.$('[data-act=getnew]') === null, 'Settings has no Updates card', await txt(page, '#view'));
   ok(await page.$('#set-made [data-act=chai]') === null && /^Made by Sanjay Mohan/.test(await txt(page, '#set-made')), 'who made the app is still at the top, without Buy me a chai', await txt(page, '#set-made'));
-  ok(/^Uruppika 1\.41/.test(await txt(page, '.foot .foot-l')) || /Uruppika 1\.41/.test(await txt(page, '#view')), 'the version still shows', (await txt(page, '#view')).slice(-200));
+  ok(/Uruppika 1\.42/.test(await txt(page, '#view')), 'the version still shows', (await txt(page, '#view')).slice(-200));
   await page.screenshot({ path: path.join(SHOTS, '133-play-settings.png') });
   await allSet(page); await tick(200);
   const all = await txt(page, '#view');
@@ -108,7 +108,7 @@ const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringif
 
   console.log('D. what 1.33 brought, now listed under the newest');
   s = await open(browser, { data: withData(d => { d.core.ver = '1.31'; }) }); page = s.page; tick = s.tick;
-  ok(/New in 1\.41\s*Uruppika no longer asks about battery settings, and one answer can cover every payment to the same person\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 120));
+  ok(/New in 1\.42\s*Home has a new look: the day’s money is a note that shrinks as you spend, and shortcuts open from the top of every screen\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 120));
   await page.click('[data-act=whatsnew]'); await tick(250);
   ok((await page.$$eval('#wn-33 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Ready for Android 16' && (await page.$$('#wn-32 li')).length === 1, 'the website build lists the Android 16 change from 1.33, and the code to scan from 1.32');
   await s.ctx.close();

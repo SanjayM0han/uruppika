@@ -95,13 +95,13 @@ input[type=month],input[type=date]{min-width:0}
   :root:not([data-theme="light"]){
     color-scheme:dark;
     --paper:#0F1226;--surface:#191D3A;--ink:#ECEDF8;--ink-2:#A0A5C9;--line:#2A2F55;--line-2:#4A5082;
-    --over:#FF8478;--save:#5FD0A6;--focus:#93A4FF;--on-ink:#0F1226;--back:rgba(0,0,0,.62);
+    --over:#FF8478;--save:#5FD0A6;--focus:#93A4FF;--on-ink:#0F1226;--back:rgba(0,0,0,.62);--stub:#E6DCC2;--stub-low:#EBD3C8;
   }
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
   --paper:#0F1226;--surface:#191D3A;--ink:#ECEDF8;--ink-2:#A0A5C9;--line:#2A2F55;--line-2:#4A5082;
-  --over:#FF8478;--save:#5FD0A6;--focus:#93A4FF;--on-ink:#0F1226;--back:rgba(0,0,0,.62);
+  --over:#FF8478;--save:#5FD0A6;--focus:#93A4FF;--on-ink:#0F1226;--back:rgba(0,0,0,.62);--stub:#E6DCC2;--stub-low:#EBD3C8;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:inherit}
@@ -559,6 +559,7 @@ html[lang="ml"] .again::before{content:"വീണ്ടും"}
 .jump.mid{margin-top:0}
 #view > h2:first-child{margin-top:4px}
 .made + .made{margin-top:10px}
+.made-gap{height:22px}
 .made.upd .upd-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .made.upd .upd-top b{font-size:17px;font-stretch:85%;font-weight:700}
 .made.upd .link{font-size:14px;color:var(--ink)}
@@ -616,17 +617,34 @@ button.link::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom
 .dup .btn.small{width:100%;min-height:42px;font-size:15px;white-space:normal}
 #mo-dups{grid-column:1/-1}
 #mo-dups b{margin-left:auto;min-width:24px;height:24px;border-radius:12px;background:var(--note);color:var(--note-ink);display:grid;place-items:center;font-size:13px;padding:0 6px}
-/* Daily balance. Only the remaining part of the bar moves. The numbers never get clipped. */
+/* The day's note. The coloured face is the money still left today: it is cut back from the right as the day
+   is spent, and a pale stub with a dashed outline stays behind. Only the face and its seal are cut, never the words. */
 .budget,.quick,.pcard,#view>.totals,#set-list,#view>.list[id^="tools-"]{
   background:var(--surface);border-radius:20px;box-shadow:0 2px 6px rgba(10,16,46,.045),inset 0 0 0 1px var(--line)
 }
 .budget{margin-top:8px}
 .daily{
-  position:relative;isolation:isolate;overflow:hidden;border-radius:20px;padding:16px 18px 4px;
-  background:linear-gradient(115deg,#FFDA79,#FFBF39 75%,#F7AF20);color:#201C33;--focus:#1A275D
+  position:relative;isolation:isolate;overflow:hidden;border-radius:20px;padding:16px 18px 4px;color:#201C33;--focus:#1A275D;
+  background-color:var(--stub,#F8EFD8);background-image:repeating-linear-gradient(118deg,rgba(59,39,0,.06) 0 1px,transparent 1px 7px)
 }
-.daily.is-over{background:linear-gradient(115deg,#FFD9C9,#FFAB94);color:#601F23}
-.daily-head{display:flex;align-items:center;justify-content:space-between;gap:4px 16px;min-height:84px}
+.daily::after{content:"";position:absolute;inset:6px;z-index:-2;border:1.5px dashed rgba(59,39,0,.3);border-radius:15px;pointer-events:none}
+.note-bg{position:absolute;inset:0;z-index:-1;pointer-events:none;--left:calc(100% - var(--cut,0%));--lean:min(24px,var(--left))}
+/* The cut leans, like a torn note, so its edge never reads as part of a digit. The rim is the paper's edge. */
+.note-face,.note-rim{position:absolute;inset:0;transition:clip-path .55s cubic-bezier(.2,.8,.2,1)}
+.note-rim{background:rgba(110,66,0,.42);clip-path:polygon(0 0,calc(var(--left) + var(--lean) + 2px) 0,calc(var(--left) + 2px) 100%,0 100%)}
+.note-face{
+  overflow:hidden;clip-path:polygon(0 0,calc(var(--left) + var(--lean)) 0,var(--left) 100%,0 100%);
+  background:radial-gradient(ellipse at 70% 120%,#ffa51c66,transparent 65%),linear-gradient(112deg,#ffe194,#ffca4b 63%,#ffbb2f);box-shadow:inset 0 1px 1px #fff7
+}
+/* Half of the day's money gone: amber. A fifth or less left: red. */
+.daily.is-half .note-face{background:radial-gradient(ellipse at 70% 120%,#ff6f1455,transparent 65%),linear-gradient(112deg,#ffd49a,#ffa94a 63%,#ff9428)}
+.daily.is-low,.daily.is-out{background-color:var(--stub-low,#FBE8DF)}
+.daily.is-low .note-rim{background:rgba(125,42,23,.4)}
+.daily.is-low .note-face{background:linear-gradient(112deg,#ffc3ad,#ff8f6e 60%,#f66d50)}
+.daily.is-low .note-seal{color:#7d2a17}
+.daily.is-over{background:linear-gradient(110deg,#ffdfcf,#ffab94);color:#601F23}
+.daily.is-over::after{border-color:rgba(96,31,35,.28)}
+.daily-head{display:flex;align-items:center;min-height:84px;padding-right:86px}
 .hero{display:flex;flex-direction:column-reverse;min-width:0;line-height:1.12;gap:4px;overflow-wrap:anywhere}
 .hero-num{font-size:clamp(56px,17vw,76px);font-weight:760;font-stretch:82%;line-height:.98;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
 .hero-num.mid{font-size:clamp(42px,13vw,60px)}
@@ -635,15 +653,12 @@ button.link::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom
 .hero-tail{font-size:17px;font-weight:600}
 .hero-tail::first-letter{text-transform:uppercase}
 .note-seal{
-  position:relative;flex:none;display:grid;place-items:center;width:64px;height:64px;margin-right:9px;
-  border:2px solid;border-radius:50%;color:rgba(58,34,12,.65);font-size:37px;font-weight:650;
-  box-shadow:0 0 0 4px #ffffff30,0 0 0 5px currentColor,inset 0 0 0 4px #ffffff26
+  position:absolute;right:27px;top:26px;display:grid;place-items:center;width:64px;height:64px;
+  border:2px solid;border-radius:50%;color:#73420b;font-size:37px;font-weight:650;
+  background:linear-gradient(138deg,#fff5,#fff1 55%,#b4650914);box-shadow:0 0 0 3px #fff5,0 0 0 4px currentColor,inset 0 1px 4px #fff6
 }
 .note-seal.code{font-size:18px}
-.note{margin-top:14px}
-.balance-track{height:8px;border-radius:8px;background:rgba(28,22,41,.18);overflow:hidden}
-.note-face{height:100%;background:currentColor;clip-path:inset(0 var(--cut,0%) 0 0 round 8px);transition:clip-path .4s ease-out}
-.stamp{display:inline-block;font-size:14px;font-weight:650;margin-bottom:8px;border:1px solid;padding:3px 10px;border-radius:9px}
+.stamp{display:inline-block;font-size:14px;font-weight:650;margin:6px 0 2px;border:1px solid;padding:3px 10px;border-radius:9px}
 .daily .sub{align-items:center;color:inherit;gap:4px 12px;flex-wrap:wrap;font-size:15px;line-height:1.3;font-weight:550;min-height:44px;padding:2px 0}
 .daily .sub span{overflow-wrap:anywhere}
 .daily .link{margin-left:auto;min-height:26px;color:inherit;font-weight:650}
@@ -703,28 +718,36 @@ input::placeholder{opacity:1}
 
 /* Shared page navigation, summaries and grouped options */
 .bar-in{gap:0}
-.bar-b{width:48px;height:48px}
+.bar-b{width:44px;height:48px}
 .bar-b[aria-pressed=true]{color:var(--focus)}
 .brand{font-stretch:87%;font-size:23px}
-.tabs a{min-width:0;font-size:12.5px;line-height:1.2;text-align:center;overflow-wrap:anywhere;padding:7px 1px;gap:4px}
+.tabs a{min-width:0;font-size:12.5px;line-height:1.2;text-align:center;white-space:nowrap;padding:7px 1px;gap:4px}
 .tabs a[aria-current=page]{font-weight:750}
+:lang(ml) .tabs a,:lang(ta) .tabs a{font-size:11.5px}
+:lang(ml) .tabs a[aria-current=page],:lang(ta) .tabs a[aria-current=page]{font-weight:700}
+@container (max-width:330px){
+  :lang(ml) .tabs-in a,:lang(ta) .tabs-in a{font-size:11px}
+  :lang(ml) .tabs-in a[aria-current=page],:lang(ta) .tabs-in a[aria-current=page]{font-weight:650}
+}
+@container (max-width:305px){:lang(ml) .tabs-in a,:lang(ta) .tabs-in a{font-size:10px}}
 .ti{width:min(100%,54px);height:30px;border-radius:15px}
 .tabs svg{width:23px;height:23px}
 html{scroll-padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
 body:has(.sheet:not([hidden])){overflow:hidden}
 .sheet-panel{overscroll-behavior:contain;scroll-padding-top:64px}
-.sheet-head{position:sticky;top:-18px;margin:-18px -18px 14px;padding:10px 16px;background:var(--paper);z-index:3;border-bottom:1px solid var(--line)}
+.sheet-panel:focus{outline:0}
+.sheet-head{position:sticky;top:-18px;margin:-18px -18px 10px;padding:15px 16px 6px;background:var(--paper);z-index:3;border-bottom:1px solid var(--line)}
 .sheet-head h2{overflow-wrap:anywhere}
 .x{flex:none;width:44px;height:44px;border-radius:50%}
 .toast{width:max-content;max-width:calc(100% - 28px);bottom:calc(82px + env(safe-area-inset-bottom,0px));border-radius:14px;line-height:1.35}
 .toast:not(:has(button)){pointer-events:none}
 .toast button{min-height:44px;margin:-6px 0}
 #view>h2,.h2row h2{font-size:21px;font-stretch:91%;margin-bottom:8px}
-#view>.totals{padding:15px 14px;gap:12px;margin:12px 0}
+#view>.totals{padding:13px 14px;gap:12px;margin:10px 0}
 #view>.totals>div{display:flex;flex-direction:column;gap:4px}
 #view>.totals .t-lab{order:-1;color:var(--ink-2)}
 #view>.totals .t-lab::first-letter{text-transform:uppercase}
-#view>.totals.three{padding:14px 10px;gap:6px}
+#view>.totals.three{padding:12px 10px;gap:6px}
 .pcard-num{overflow-wrap:anywhere}
 .pcard{gap:5px}
 .day{border-color:var(--line-2);gap:6px;flex-wrap:wrap}
@@ -773,12 +796,13 @@ body:has(.sheet:not([hidden])){overflow:hidden}
   .tabs-in a{font-size:12px}
   .brand{font-stretch:78%;font-size:21px}
   #top-date{margin:0 3px 0 6px}
-  .note-seal{width:46px;height:46px;font-size:28px;margin-right:4px}
+  .note-seal{width:46px;height:46px;font-size:28px;right:20px;top:35px}
   .note-seal.code{font-size:14px}
   .daily{padding-inline:14px}
-  .daily-head{gap:10px}
+  .daily-head{padding-right:62px}
   .hero-num.long{font-size:29px}
-  .daily-head:has(.hero-num.long) .note-seal{display:none}
+  .daily:has(.hero-num.long) .note-seal{display:none}
+  .daily:has(.hero-num.long) .daily-head{padding-right:0}
   .daily .sub{font-size:14px}
   .quick{padding:10px}
   .quick .go-row.three{grid-template-columns:minmax(0,1fr) 52px 52px;gap:6px}
@@ -803,7 +827,7 @@ body:has(.sheet:not([hidden])){overflow:hidden}
   .tabs-in a{font-size:11.5px}
   .note-seal{display:none}
   .hero-num{font-size:48px}
-  .daily-head{min-height:0}
+  .daily-head{min-height:0;padding-right:0}
   .streak{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
   .streak .dots{display:flex;width:fit-content;gap:3px;margin-top:4px}
   .streak .dot{width:8px;height:8px}
@@ -819,11 +843,7 @@ body:has(.sheet:not([hidden])){overflow:hidden}
 #mn-util .cap-r{max-width:100%;white-space:normal;overflow-wrap:anywhere;margin-left:auto}
 #mn-util .amt{white-space:normal}
 
-/* Fine linework on the note is decorative and independent of the balance. */
-.daily{background:radial-gradient(ellipse at 70% 120%,#ffa51c66,transparent 65%),linear-gradient(112deg,#ffe194,#ffca4b 63%,#ffbb2f);box-shadow:inset 0 1px 1px #fff7}
-.daily.is-over{background:linear-gradient(110deg,#ffdfcf,#ffab94)}
-.note-seal{color:#73420b;background:linear-gradient(138deg,#fff5,#fff1 55%,#b4650914);box-shadow:0 0 0 3px #fff5,0 0 0 4px currentColor,inset 0 1px 4px #fff6}
-.is-over .note-seal{color:#813527}
+/* Fine linework on the note is decorative. */
 .engraving{position:absolute;width:356%;height:356%;pointer-events:none;fill:none;stroke:currentColor;stroke-width:.8;opacity:.4;z-index:-1;-webkit-mask-image:radial-gradient(circle,transparent 24%,#000 25%,#0005 48%,transparent 65%)}
 .hero-num{position:relative;letter-spacing:-.035em}
 .daily .link{text-underline-offset:3px}
@@ -842,9 +862,6 @@ body:has(.sheet:not([hidden])){overflow:hidden}
 .tabs a{-webkit-user-select:none;user-select:none}
 .tabs a[aria-current=page] .ti{background:linear-gradient(120deg,#ffda79,#ffbc35);box-shadow:inset 0 1px 2px #fff6}
 #bar-quick svg{width:32px;height:32px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:11px;fill:var(--note);stroke:var(--ink);stroke-width:1.4}
-@container (max-width:360px){
-  .bar-b{width:44px}
-}
 @container (max-width:310px){
   #top-date{display:none}
   .bar-b{width:42px}
@@ -856,9 +873,9 @@ body:has(.sheet:not([hidden])){overflow:hidden}
 }
 
 /* The title is a drag target, leaving the entire body free for ordinary scrolling. */
-.sheet-head{padding-top:17px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
-.sheet-head::before{content:"";position:absolute;top:8px;left:calc(50% - 18px);width:36px;height:4px;background:var(--line-2);border-radius:4px}
-.sheet-head .x{cursor:pointer}
+.sheet-head{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.sheet-head::before{content:"";position:absolute;top:6px;left:calc(50% - 18px);width:36px;height:4px;background:var(--line-2);border-radius:4px}
+.sheet-head .x{cursor:pointer;margin:-2px 0}
 .sheet-panel{scroll-padding-top:76px;transition:transform .24s cubic-bezier(.2,.85,.28,1),opacity .16s ease}
 .sheet-panel.pulling{transition:none}
 .pulling .sheet-head{cursor:grabbing}
@@ -877,8 +894,12 @@ body:has(.sheet:not([hidden])){overflow:hidden}
 #launch h2{margin:0;font-size:17px;overflow-wrap:anywhere}
 #launch .link{margin-left:auto;min-height:40px}
 #launch .hint{line-height:1.4;font-size:14px;margin:15px 0 0;overflow-wrap:anywhere}
+/* Malayalam and Tamil words are long: the picture sits above the words, and the Home shortcuts go one to a row. */
+:lang(ml) .launch-grid button,:lang(ta) .launch-grid button{flex-direction:column;align-items:flex-start;gap:7px;padding:12px 10px;font-size:15px}
+:lang(ml) #launch .short,:lang(ta) #launch .short{grid-template-columns:minmax(0,1fr)}
 @container (max-width:316px){
   .launch-grid button{flex-direction:column;align-items:flex-start;gap:6px;padding:10px}
+  :lang(ta) .launch-grid button{font-size:14px;padding:10px 8px}
   #launch .chip.sc{padding:8px;gap:6px;font-size:14px}
 }
 @container (max-width:255px){
@@ -932,7 +953,7 @@ body:has(.sheet:not([hidden])){overflow:hidden}
 
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-back" data-close></div>
-  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
     <div class="sheet-head"><h2 id="sheet-title"></h2><button class="x" data-close aria-label="Close">×</button></div>
     <div id="sheet-body"></div>
   </div>
@@ -1983,8 +2004,7 @@ function heldChips(it){
 }
 function heldHtml(){
   const hs = index().held; if (!hs.length) return '';
-  // A large inbox previews its newest payment. Show all keeps the same sorting actions.
-  const show = heldAll || hs.length <= 4 ? hs : hs.slice(0, 1);
+  const show = heldAll ? hs : hs.slice(0, 4);
   let h = '<section class="sortbox"><h2>' + (hs.length === 1 ? 'One payment needs a tap' : hs.length + ' payments need a tap') + '</h2><p class="muted" style="margin-bottom:12px">Read from your bank SMS. They stay out of the daily limit until you say what they were.</p>' + heldSameHtml() + '<ul class="list">';
   show.forEach(it => {
     const where = [fmtDay(fromIso(it.d)), it.g === 'atm' && it.m !== 'card' ? (it.i ? 'From a/c ' + it.i : '') : payLabel(it) + (it.m !== 'card' && it.i ? ', a/c ' + it.i : '')].filter(Boolean).map(p => '<span>' + esc(p) + '</span>').join(' · ');
@@ -1992,7 +2012,7 @@ function heldHtml(){
       '<div class="chips wrap" role="group" aria-label="What was it">' + heldChips(it) + '</div></li>';
   });
   h += '</ul>';
-  if (hs.length > show.length) h += '<button class="btn quiet" data-act="heldmore">Show all ' + hs.length + '</button>';
+  if (hs.length > show.length) h += '<p class="sub"><button class="link" data-act="heldmore">Show all ' + hs.length + '</button><button class="link" data-act="heldnone">None of these are spends</button></p>';
   else if (hs.length > 2) h += '<p class="sub"><span></span><button class="link" data-act="heldnone">None of these are spends</button></p>';
   return h + '</section>';
 }
@@ -2076,13 +2096,14 @@ function vToday(){
   h += '<div class="streak"><span class="streak-say"><span>' + (st ? '<b>' + st + '-day streak</b>' + (checked(ti) ? '' : ', log today to keep it') : 'No streak yet. Log today to start one.') + '</span> ' +
     '<span class="dots" role="img" aria-label="Logged on ' + logged7 + ' of the last 7 days">' + dots + '</span></span>' + simpleHome() + '</div>' + chLine();
 
-  h += '<div class="budget"><div class="daily' + (left < 0 ? ' is-over' : '') + '"><div class="daily-head">';
+  // gold while more than half of the day's money is left, amber below that, red at a fifth or less
+  const stage = left < 0 ? ' is-over' : left === 0 ? ' is-out' : left <= limit * .2 ? ' is-low' : left <= limit * .5 ? ' is-half' : '';
+  h += '<div class="budget"><div class="daily' + stage + '">' +
+    '<div class="note-bg" aria-hidden="true" style="--cut:' + cut + '%">' + (cut > 0 && cut < 100 ? '<span class="note-rim"></span>' : '') + '<div class="note-face" id="note-face" data-cut="' + cut + '"><span class="note-seal' + (curSign().length > 1 ? ' code' : '') + '">' + engraving + curSign() + '</span></div>' +
+    '</div><div class="daily-head">';
   h += '<p class="hero' + (left < 0 ? ' is-over' : '') + '"><span class="hero-num' + (heroLen > 6 ? ' long' : heroLen > 4 ? ' mid' : '') + '">' + (curSign().length > 1 ? '<small class="hero-code">' + CUR().s + '</small>' + heroTxt.slice(CUR().s.length) : heroTxt) + '</span> <span class="hero-tail">' + (left < 0 ? 'over today' : 'left today') + '</span></p>';
-  // The currency seal and all the text stay outside the moving part of the banknote.
-  h += '<span aria-hidden="true" class="note-seal' + (curSign().length > 1 ? ' code' : '') + '">' + engraving + curSign() + '</span></div>' +
-    '<div class="note" role="img" aria-label="' + rs(day.total) + ' spent of ' + rs(limit) + ' today">' +
-    (left < 0 ? '<span class="stamp">Over the limit</span>' : (left === 0 ? '<span class="stamp">Limit reached</span>' : '')) +
-    '<div class="balance-track"><div class="note-face" id="note-face" data-cut="' + cut + '" style="--cut:' + cut + '%"></div></div></div>';
+  h += '</div><div class="note" role="img" aria-label="' + rs(day.total) + ' spent of ' + rs(limit) + ' today">' +
+    (left < 0 ? '<span class="stamp">Over the limit</span>' : (left === 0 ? '<span class="stamp">Limit reached</span>' : '')) + '</div>';
   h += '<p class="sub"><span>' + rs(day.total) + ' spent of ' + rs(limit) + '</span><button class="link" data-act="limit">Change limit</button></p></div>';
   h += homeHealth() + '</div>';
 
@@ -2099,6 +2120,7 @@ function vToday(){
     (goMore ? '<div class="go-row' + (NV && NV.voice && qrCan() ? ' three' : '') + '"><button class="btn" data-act="log" id="q-go">Log spend</button>' + goMore + '</div>' : '<button class="btn" data-act="log" id="q-go">Log spend</button>') + againHtml() + '</div>';
   const hm = homeMore();   // with the other notices, below the figure for today and the box to log a spend
   if (reminders || need || hm) h += '<div class="need">' + reminders + need + hm + '</div>';
+  h += shortHome();
 
   const nt = noticed();
   if (nt.length) h += '<h2>Noticed</h2><ul class="list" id="noticed">' + nt.map(x => '<li><div class="row"><span class="row-main"><span class="row-text">' + esc(x.text) + '</span></span><button class="btn small quiet" data-act="seenit" data-id="' + esc(x.id) + '">OK</button></div></li>').join('') + '</ul>';
@@ -2109,7 +2131,7 @@ function vToday(){
   else if (core.checkins[ti]) h += '<p class="empty">Marked as a no-spend day. <button class="link" data-act="uncheck">Undo</button></p>';
   else h += '<p class="empty">Nothing logged yet. <button class="link" data-act="nospend">Mark a no-spend day</button></p>';
 
-  h += shortHome() + moneyHtml();
+  h += moneyHtml();
   h += '<h2>Coming up</h2><ul class="list">';
   dueItems().filter(x => x.inDays <= 7).forEach(x => {
     h += '<li><div class="row">' + ico(x.act === 'paycard' ? 'card' : x.act === 'paygoal' ? 'save' : 'bill') + '<span class="row-main"><span class="row-title">' + esc(x.name) + '</span><span class="row-meta' + (x.inDays < 0 ? ' late' : '') + '">' + x.text + '</span></span>' +
@@ -2458,12 +2480,16 @@ function setParts(){
   if (NV) pAuto().split(/(?=<h2 id="set-h-)/).forEach(c => { const m = /^<h2 id="set-h-([a-z]+)"/.exec(c), k = m && P[m[1]] !== undefined ? m[1] : 'auto'; P[k] += c; });
   P.data += '<h2 id="set-h-data">Your data</h2><p class="muted" id="sync">' + syncText() + '</p><div class="stack"><button class="btn danger" data-act="erase">Erase all data</button></div>';
   if (UPD) P.upd += '<h2 id="set-h-upd">Updates</h2><p class="muted">Uruppika has no internet access, so it cannot look for a new version by itself. This opens the download page in your browser.</p><div class="stack"><button class="btn quiet" data-act="getnew">Get the latest version</button></div>';
-  P.foot = '<div class="foot"><span class="foot-l"><span>Uruppika ' + esc(nvInfo().v || '') + '</span>' + sigHtml('') + '</span>' + '<span class="foot-r"><button class="link" data-act="whatsnew" id="set-new">What’s new</button>' + (jsErr ? '<button class="link" data-act="copyerr">Copy last error</button>' : '') + '</span></div>';
+  /* Nothing is said twice on a page: who made the app is on the card with Buy me a chai, and on the list of settings the
+     update card already has the version and What's new, so the foot there keeps only what that card lacks. */
+  const copyErr = jsErr ? '<button class="link" data-act="copyerr">Copy last error</button>' : '';
+  P.foot = '<div class="foot"><span class="foot-l"><span>Uruppika ' + esc(nvInfo().v || '') + '</span></span><span class="foot-r"><button class="link" data-act="whatsnew" id="set-new">What’s new</button>' + copyErr + '</span></div>';
+  P.footList = !UPD ? P.foot : copyErr ? '<div class="foot"><span class="foot-l"></span><span class="foot-r">' + copyErr + '</span></div>' : '';
   return P;
 }
 function vSettings(){
   const P = setParts();
-  if (setSec === 'all') return (NV ? '<div class="jump" id="set-jump" role="group" aria-label="Jump to">' + [['top', 'General'], ['set-h-auto', 'Auto-log'], ['set-h-notif', 'Notifications'], ['set-h-apps', 'Apps'], ['set-h-lock', 'Lock'], ['set-h-backup', 'Backup'], ['set-h-data', 'Your data']].concat(UPD ? [['set-h-upd', 'Updates']] : []).map(x => '<button type="button" class="chip" data-act="jump" data-to="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' : '') + madeCard('set-made', false) + P.gen + P.auto + P.notif + P.apps + P.lock + P.backup + P.data + P.upd + P.foot;
+  if (setSec === 'all') return (NV ? '<div class="jump" id="set-jump" role="group" aria-label="Jump to">' + [['top', 'General'], ['set-h-auto', 'Auto-log'], ['set-h-notif', 'Notifications'], ['set-h-apps', 'Apps'], ['set-h-lock', 'Lock'], ['set-h-backup', 'Backup'], ['set-h-data', 'Your data']].concat(UPD ? [['set-h-upd', 'Updates']] : []).map(x => '<button type="button" class="chip" data-act="jump" data-to="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' : '') + P.gen + P.auto + P.notif + P.apps + P.lock + P.backup + P.data + P.upd + '<div class="made-gap"></div>' + madeCard('set-made', false) + P.foot;
   if (setSec && P[setSec]) return P[setSec];
   setSec = '';
   return setIndex(P);
@@ -2483,11 +2509,11 @@ function setIndex(P){
       row('backup', 'save', 'Backup and export', bk.on ? 'A backup every week' : 'No weekly backup') : '') +
     row('data', 'other', 'Your data', 'Saved on this phone only. Nothing is sent anywhere.') + '</ul>' +
     '<p class="sub more"><span></span><button class="link" data-act="setsec" data-sec="all" id="set-all">All settings on one page</button></p>';
-  return h + (UPD ? updCard() : '') + madeCard('set-made', false) + P.foot;
+  return h + (UPD ? updCard() : '') + madeCard('set-made', false) + P.footList;
 }
 function updCard(){
   const age = verAge(), old = / days ago\.$/.test(age);
-  return '<div class="made upd' + (old ? ' old' : '') + '" id="set-upd"><div class="upd-top"><b data-keep>Uruppika ' + esc(nvInfo().v || VER) + '</b><button class="link" data-act="whatsnew">What’s new</button></div>' +
+  return '<div class="made upd' + (old ? ' old' : '') + '" id="set-upd"><div class="upd-top"><b data-keep>Uruppika ' + esc(nvInfo().v || VER) + '</b><button class="link" data-act="whatsnew" id="set-new">What’s new</button></div>' +
     (age ? '<p id="set-age">' + age + '</p>' : '') + (old || !age ? '<p>Uruppika has no internet access, so it cannot look for a new version by itself. This opens the download page in your browser.</p>' : '') +
     '<button class="btn small' + (old ? '' : ' quiet') + '" data-act="getnew">Get the latest version</button></div>';
 }
@@ -2894,8 +2920,9 @@ function render0(){
     if (lastCut !== null && lastCut !== target && motionOK()) {
       const figure = $('.hero-num');
       if (figure && figure.animate && !HIDE) figure.animate([{transform:'translateY(4px)',opacity:.7},{transform:'none',opacity:1}], {duration:220,easing:'ease-out'});
-      f.style.setProperty('--cut', lastCut + '%');
-      requestAnimationFrame(() => requestAnimationFrame(() => f.style.setProperty('--cut', target + '%')));
+      const bg = f.parentNode;
+      bg.style.setProperty('--cut', lastCut + '%');
+      requestAnimationFrame(() => requestAnimationFrame(() => bg.style.setProperty('--cut', target + '%')));
     }
     lastCut = target;
     drawSmart();
@@ -2907,9 +2934,14 @@ function render0(){
     else scheduleToolPosition();
   }
 }
+/* Beside four buttons the date gives way in steps: all of it, then without the weekday, then nothing. */
 function fitDate(){
   const td = $('#top-date');
-  td.classList.toggle('cut', td.scrollWidth > td.clientWidth + 1);
+  td.classList.remove('cut');
+  if (cur !== 'home') return;
+  const full = fmtDay(today());
+  const fits = s => { td.textContent = s; if (mlObs) mlWalk(td); return td.scrollWidth <= td.clientWidth + 1; };
+  if (!fits(full) && !fits(full.slice(full.indexOf(' ') + 1))) td.classList.add('cut');
 }
 window.addEventListener('resize', fitDate);
 if (document.fonts) document.fonts.ready.then(fitDate);
@@ -2966,7 +2998,7 @@ function openSheet(title, html, handlers){
   if (!again) { try { $('.sheet-panel').scrollTop = 0; } catch (e) {} }
   SH._base = sheetSnap(); SH._touched = false; leaveHide();
   const f = $(SH.focus || '#sheet-body input:not([type=checkbox]):not([type=date])');
-  if (!sheet.hidden && (!again || !sheet.contains(document.activeElement))) $('.sheet-head .x').focus({preventScroll:true});
+  if (!sheet.hidden && (!again || !sheet.contains(document.activeElement))) $('.sheet-panel').focus({preventScroll:true});   // the sheet itself, not its close button: no ring round the × on a sheet that opens by itself
   if (f && !SH.noFocus) setTimeout(() => { try { const a = document.activeElement; if (f.isConnected && !(a && a.tagName === 'INPUT' && sheet.contains(a))) { f.focus(); f.select(); } } catch (e) {} }, 80);
 }
 function closeSheet(){
@@ -6238,7 +6270,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.41';
+const VER = '1.42';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -6445,7 +6477,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, NV ? 'Uruppika no longer asks about battery settings, and one answer can cover every payment to the same person.' : 'Names are shown in full where payments wait for a tap, and Home is tidier when you are over the limit.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, 'Home has a new look: the day’s money is a note that shrinks as you spend, and shortcuts open from the top of every screen.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -6871,11 +6903,17 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li('The day’s note', 'On Home the money for today is a note that is cut back as you spend. It turns amber when half is gone, and red when a fifth is left.') +
+    li('Shortcuts on every screen', 'The lightning button at the top opens them: log a spend, add income or add a bill from wherever you are.') +
+    li('Swipe to move', SWIPE_HINT) +
+    li('Easier to read', 'The box for logging a spend is larger, with a picture on each category. Settings and Tools are grouped lists.') +
+    li('Small things', 'Settings says who made the app only once. Movement on screen stays off when your phone is set to reduce motion.') + '</ul>' +
+    (seen >= verNum('1.41') ? '' : '<h3 class="wn-h">Also new in 1.41</h3><ul class="checklist" id="wn-41" style="margin-bottom:16px">' +
     (NV ? li('No battery setting to change', 'Uruppika no longer asks to be left out of battery optimisation. It sets its reminders and its reading of alerts again by itself, and reads the alerts it missed from the notification shade.') : '') +
     (NV ? li('One answer for the same person', 'When several payments to one person are waiting for a tap, your answer for one can go to the rest in one more tap.') : '') +
     (NV && core.cur === 'INR' ? li('Ready for 1 January', 'Banks may stop the SMS for payments of ₹500 or less. Home says what to turn on so that they are still logged.') : '') +
     (NV ? li('Names in full', 'When a bank’s message cuts a name short and the payment app’s alert gives it in full, that payment shows the full name. Long names take two lines where payments wait for a tap.') : '') +
-    li('Small things', 'Over the limit, Home says it once. The app also does less work each time a screen is drawn.') + '</ul>' +
+    li('Small things', 'Over the limit, Home says it once. The app also does less work each time a screen is drawn.') + '</ul>') +
     (seen >= verNum('1.40') ? '' : '<h3 class="wn-h">Also new in 1.40</h3><ul class="checklist" id="wn-40" style="margin-bottom:16px">' +
     li('Days and habits, under Tools', 'Special days with a gift budget, money to-dos, habits with a streak, and a planner calendar that puts them beside your bills.') +
     li('A challenge each month', 'One small challenge for every month, a badge for each one you win, and your milestones.') +
@@ -11653,19 +11691,14 @@ view.addEventListener('keydown', e => {
   if (e.target.id === 'q-amt' || e.target.id === 'q-note') { e.preventDefault(); A.log(); }
 });
 /* All shortcuts open an existing form or tool. No gesture logs money. */
-const swipeHelp = {
-  en:'Swipe sideways to change tabs. Swipe up on the bottom bar for shortcuts. Pull a sheet down by its title to close it.',
-  ml:'ടാബ് മാറ്റാൻ ഇടത്തോട്ടോ വലത്തോട്ടോ സ്വൈപ്പ് ചെയ്യുക. കുറുക്കുവഴികൾക്കായി താഴത്തെ ബാറിൽ നിന്ന് മുകളിലേക്ക് സ്വൈപ്പ് ചെയ്യുക. അടയ്ക്കാൻ തലക്കെട്ട് താഴേക്ക് വലിക്കുക.',
-  hi:'टैब बदलने के लिए दाएँ या बाएँ स्वाइप करें। शॉर्टकट के लिए नीचे की पट्टी से ऊपर स्वाइप करें। बंद करने के लिए शीर्षक को नीचे खींचें।',
-  ta:'தாவலை மாற்ற இடது அல்லது வலதுபுறம் ஸ்வைப் செய்யவும். குறுக்குவழிகளுக்குக் கீழ்ப்பட்டியில் இருந்து மேலே ஸ்வைப் செய்யவும். மூட, தலைப்பைக் கீழே இழுக்கவும்.'
-};
+const SWIPE_HINT = 'Swipe sideways to change tabs. Swipe up on the bottom bar for shortcuts. Pull a sheet down by its title to close it.';
 function launchSheet(){
   if (!sheet.hidden) return;
   const tile = (name, icon, label) => '<button type="button" data-sact="launch" data-launch="' + name + '">' + ico(icon) + '<span>' + label + '</span></button>';
   const main = tile('spend','tile','Log spend') + tile('income','save','Add income') + tile('bill','bill','Add a bill') +
     (qrCan() ? tile('scan','scan','Scan a code to pay') : tile('ask','question','Ask a question'));
   openSheet('Shortcuts', '<div id="launch"><div class="launch-grid">' + main + '</div>' + shortHome(true) +
-    '<p class="hint" data-keep>' + (swipeHelp[core.lang] || swipeHelp.en) + '</p></div>', {
+    '<p class="hint">' + SWIPE_HINT + '</p></div>', {
     noFocus:true,
     launch(el){
       const action = el.dataset.launch;

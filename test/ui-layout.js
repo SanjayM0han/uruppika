@@ -1,6 +1,6 @@
 // Uruppika - Copyright (c) 2026 Sanjay Mohan - MIT licence.
 // After tools/assemble.py, run node test/ui-layout.js with Playwright installed.
-const { chromium } = require('playwright');
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const { pathToFileURL } = require('url');
 const path = require('path');
 const mock = require('./mock');
@@ -28,11 +28,12 @@ async function exercise(lang) {
   const initial = $('.hero-num').textContent;
   check(document.documentElement.lang === lang, 'requested language');
   check(box('.quick').bottom <= box('.need').top, 'manual entry precedes notices');
-  check(all('.sortbox li.held').length === 1, 'large queue has one preview');
+  check(all('.sortbox li.held').length === 4 && !!$('[data-act=heldnone]'), 'a long queue shows four, with the way to clear them all');
   click('[data-act=heldmore]');
   check(all('.sortbox li.held').length === 6 && !!$('[data-act=heldnone]'), 'expand without resolving payments');
   await fits('Payment queue');
-  check(box('.hero-num').bottom <= box('.balance-track').top, 'balance clear of the bar');
+  // the note behind the figures is cut back by what was spent; the figures themselves are never part of what is cut
+  check(!$('.note-bg').contains($('.hero-num')) && !$('.note-bg').contains($('.daily .sub')) && $('.note-bg').style.getPropertyValue('--cut') === $('#note-face').dataset.cut + '%', 'the note is cut, the figures are not');
   check(box('.tabs').top >= box('.daily').bottom, 'daily budget visible');
   const before = box('#q-note');
   $('#q-amt').focus();
@@ -65,10 +66,10 @@ async function exercise(lang) {
   check($('#sheet').hidden && !$('.app').inert, 'return to page');
   input('#q-amt', '350');
   click('#q-go');
-  check($('.stamp') && !$('.hero.is-over') && $('#note-face').dataset.cut === '100', 'exact limit');
+  check($('.stamp') && !$('.hero.is-over') && $('#note-face').dataset.cut === '100' && $('.daily').classList.contains('is-out'), 'exact limit');
   input('#q-amt', '1');
   click('#q-go');
-  check($('.hero.is-over') && $('.stamp'), 'over limit');
+  check($('.hero.is-over') && $('.stamp') && $('.daily').classList.contains('is-over'), 'over limit');
   await fits('Over limit');
   $('[data-nav=ask]').focus();
   click('[data-nav=ask]');
@@ -207,7 +208,7 @@ async function exercise(lang) {
 }
 
 function fixture(sample, lang, tz, now) {
-  const core = { ...sample.core, daily:850, ver:'1.41', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
+  const core = { ...sample.core, daily:850, ver:'1.42', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
   const data = JSON.parse(JSON.stringify({ ...sample, core }));
   for (let i = 0; i < 6; i++) {
     data.months['2026-12'].items.push({ id:'check' + i, d:'2026-12-20', t:+now - 172800000 - i*60000,

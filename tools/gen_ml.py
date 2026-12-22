@@ -2216,6 +2216,25 @@ P41 = [
 ]
 P += [(_fill(src), out) for src, out in P41]
 
+# 1.42: the day's note that shrinks, shortcuts from every screen, swipes
+_T42 = {
+ "Swipe sideways to change tabs.":"ടാബ് മാറ്റാൻ ഇടത്തോട്ടോ വലത്തോട്ടോ സ്വൈപ്പ് ചെയ്യുക.",
+ "Swipe up on the bottom bar for shortcuts.":"ഷോർട്ട്കട്ടുകൾക്കായി താഴത്തെ ബാറിൽ നിന്ന് മുകളിലേക്ക് സ്വൈപ്പ് ചെയ്യുക.",
+ "Pull a sheet down by its title to close it.":"ഒരു ഷീറ്റ് അടയ്ക്കാൻ അതിന്റെ തലക്കെട്ടിൽ പിടിച്ച് താഴേക്ക് വലിക്കുക.",
+ "Ask a question":"ഒരു ചോദ്യം ചോദിക്കുക",
+ "The day’s note":"ഇന്നത്തെ നോട്ട്",
+ "On Home the money for today is a note that is cut back as you spend. It turns amber when half is gone, and red when a fifth is left.":"ഹോമിൽ ഇന്നത്തെ പണം ഒരു നോട്ടാണ്; ചെലവാക്കുന്തോറും അത് ചെറുതാകും. പകുതി തീരുമ്പോൾ ഓറഞ്ച് നിറമാകും, അഞ്ചിലൊന്ന് മാത്രം ബാക്കിയാകുമ്പോൾ ചുവപ്പാകും.",
+ "Shortcuts on every screen":"എല്ലാ സ്ക്രീനിലും ഷോർട്ട്കട്ടുകൾ",
+ "The lightning button at the top opens them: log a spend, add income or add a bill from wherever you are.":"മുകളിലെ മിന്നൽ ചിഹ്നമുള്ള ബട്ടൺ അവ തുറക്കും: എവിടെ നിന്നും ചെലവ് ചേർക്കാം, വരുമാനം ചേർക്കാം, ബിൽ ചേർക്കാം.",
+ "Swipe to move":"സ്വൈപ്പ് ചെയ്ത് നീങ്ങാം",
+ "Easier to read":"വായിക്കാൻ കൂടുതൽ എളുപ്പം",
+ "The box for logging a spend is larger, with a picture on each category. Settings and Tools are grouped lists.":"ചെലവ് ചേർക്കുന്ന ഭാഗം വലുതാക്കി; ഓരോ ഇനത്തിനും ഒരു ചിഹ്നമുണ്ട്. സെറ്റിംഗ്സും ടൂളുകളും ഇപ്പോൾ കൂട്ടങ്ങളായി തിരിച്ച ലിസ്റ്റുകളാണ്.",
+ "Settings says who made the app only once. Movement on screen stays off when your phone is set to reduce motion.":"ആപ്പ് ആരുണ്ടാക്കി എന്ന് സെറ്റിംഗ്സിൽ ഒരിടത്ത് മാത്രമേ പറയൂ. ഫോണിൽ ചലനം കുറയ്ക്കാൻ സജ്ജമാക്കിയിട്ടുണ്ടെങ്കിൽ സ്ക്രീനിലെ ചലനങ്ങൾ ഉണ്ടാകില്ല.",
+ "Home has a new look: the day’s money is a note that shrinks as you spend, and shortcuts open from the top of every screen.":"ഹോമിന് പുതിയ രൂപം: ഇന്നത്തെ പണം, ചെലവാക്കുന്തോറും ചെറുതാകുന്ന ഒരു നോട്ടാണ്; എല്ലാ സ്ക്രീനിന്റെയും മുകളിൽ നിന്ന് ഷോർട്ട്കട്ടുകൾ തുറക്കാം.",
+ "Also new in 1.41":"1.41-ൽ വന്നവയും",
+}
+for _k, _v in _T42.items(): T.setdefault(_k, _v)
+
 _same = [k for k, v in T.items() if k.split(':', 1)[-1] == v]
 if _same: print('MAPS TO ITSELF', _same)
 

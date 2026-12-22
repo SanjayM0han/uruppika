@@ -2,6 +2,39 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.42
+
+A design review branch (`ui/motion-and-shortcuts`) reworked Home, the top bar, the lists and the motion. This version brings it in,
+puts right what it broke, and gives the day's money back its note.
+
+- **The day's note** (`vToday()`, `.daily`, `.note-bg`, `#note-face`). The card on Home is the note for today. Its coloured face is
+  the money still left: it is cut back from the right by the share spent (`--cut`), with a leaning edge (`--lean`) and a paper rim
+  (`.note-rim`), over a pale stub with a dashed outline. The figures sit above the note and are never cut.
+  - **Three colours**: gold with more than half left, amber at half or less (`is-half`), red at a fifth or less (`is-low`). At the
+    limit the note is gone and the stub is tinted (`is-out`, "Limit reached"); past it the card is the over-limit card (`is-over`).
+  - Logging a spend glides the cut from where it was (`render0()` sets `--cut` on `.note-bg`). With motion reduced nothing glides.
+  - In the dark theme the stub is dimmer (`--stub`, `--stub-low`); the words keep their dark ink on every colour (5.6:1 or better).
+- **Shortcuts on every screen** (`#bar-quick`, `launchSheet()`): log a spend, add income, add a bill, scan a code to pay (or ask a
+  question where there is no code to scan), and the shortcuts kept on Home.
+- **Swipes** (`tabGestures`, `sheetPull`): sideways to change tabs, up on the bottom bar for shortcuts, a sheet pulled down by its
+  title. They keep clear of the screen edges (Android Back), of strips that scroll sideways and of fields being typed in.
+- **Home in a new order**: the streak, the note, the box where a spend is logged, then notices, shortcuts and the day's spends.
+  The box is one column: amount, what for, categories with a picture each and a button to see them all, how it was paid.
+- **Settings and Tools are grouped lists.** In Settings the list comes first, then the version card, then who made the app.
+- **Said once.** "Made by Sanjay Mohan" was on the Settings page twice (the card and the foot); it is now only on the card. Where
+  the version card is shown, the foot no longer repeats the version and What's new (`P.footList`).
+- **Four buttons in the top bar.** The date gives way in steps (`fitDate()`): all of it, then without the weekday, then nothing.
+  The name never gives way.
+- **Tab labels on one line** in Malayalam, Hindi and Tamil too (`:lang()` sizes), and no word broken in the middle in the shortcuts
+  sheet: in Malayalam and Tamil the picture sits above the words and the Home shortcuts go one to a row.
+- **A sheet takes the focus itself**, not its close button, and the page behind is inert while it is open. Focus goes back to what
+  opened it.
+- Kept as before: four payments waiting for a tap are shown, with "Show all" and "None of these are spends".
+- With amounts hidden, earlier answers in Ask that held amounts are not shown until amounts are shown again.
+
+Tests: `test/v142-test.js` (new), `test/ui-layout.js` (new, from the review branch: four languages at four widths). The page budget
+in `v138-test.js` is 1.45 MB (the page is 1.42 MB; the three fonts are still files of their own).
+
 ## New in 1.41
 
 A tester asked why the app wanted to be left out of battery optimisation, and why names were cut. This version answers both.

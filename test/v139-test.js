@@ -39,8 +39,8 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
 const box = (page, sel) => page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, width: r.width }; });
 const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringify(d); };
 // The sample is someone who has put Home's card away. NEWISH is the same data with the card still to answer.
-const DONE = f => withData(d => { d.core.ver = '1.41'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW }); if (f) f(d); });
-const NEWISH = f => withData(d => { d.core.ver = '1.41'; d.core.x = { bkAsk: NOW }; if (f) f(d); });
+const DONE = f => withData(d => { d.core.ver = '1.42'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW }); if (f) f(d); });
+const NEWISH = f => withData(d => { d.core.ver = '1.42'; d.core.x = { bkAsk: NOW }; if (f) f(d); });
 const rowsOf = page => page.$$eval('#lk-list .lk', e => e.map(r => r.dataset.k + ':' + r.dataset.ok + ':' + (r.querySelector('button') ? r.querySelector('button').textContent : r.querySelector('.lk-ok') ? 'OK' : '-')));
 const cardOf = page => page.$$eval('#setup .setup-l li', e => e.map(r => r.dataset.k + ':' + r.dataset.ok + ':' + (r.querySelector('.tk').classList.contains('ok') ? 'tick' : 'ring')));
 const latin = t => (t.replace(/Uruppika|UPI|SMS|EMI|Android|Ramu Stores|Bazaar|Tea Point|Google Drive|Drive/g, ' ').match(/[A-Za-z]{3,}/g) || []);
@@ -214,9 +214,12 @@ const WN = 'Is everything connected, on Home|Basics or Everything, in one line|P
   // a tap just outside a small button still lands on it
   s = await open(browser, { data: NEWISH() }); ({ page, tick } = s);
   ok(await page.$eval('#setup .btn.small', e => getComputedStyle(e, '::before').top === '-5px') && await page.$eval('#setup button.link', e => getComputedStyle(e, '::before').top === '-10px'), 'small buttons and text buttons reach a little past their edges');
+  // since 1.42 the card sits under the box where a spend is logged, so it is brought into view first
+  await page.$eval('#setup button.link', e => e.scrollIntoView({ block: 'center' })); await tick(100);
   b = await box(page, '#setup button.link');
   await page.mouse.click(b.left + b.width / 2, b.top - 7); await tick(250);
   ok(await page.$('#setup') === null && (await core(page)).x.linkNo === 1, 'a tap seven pixels above Later still counts as Later', (await core(page)).x);
+  await page.evaluate(() => window.scrollTo(0, 0)); await tick(100);
   b = await box(page, '.sub [data-act=limit]');
   await page.mouse.click(b.left + b.width / 2, b.bottom + 6); await tick(250);
   ok(await txt(page, '#sheet-title') === 'Daily limit', 'and one just under Change limit opens the limit', await txt(page, '#sheet-title').catch(() => ''));
@@ -321,16 +324,16 @@ const WN = 'Is everything connected, on Home|Basics or Everything, in one line|P
 
   console.log('G. what is new');
   s = await open(browser, { data: DONE(d => { d.core.ver = '1.38'; }) }); ({ page, tick } = s);
-  ok(/New in 1\.41\s*Uruppika no longer asks about battery settings, and one answer can cover every payment to the same person\./.test(await txt(page, '.need')), 'someone coming from 1.38 is told what changed', (await txt(page, '.need')).slice(0, 140));
+  ok(/New in 1\.42\s*Home has a new look: the day’s money is a note that shrinks as you spend, and shortcuts open from the top of every screen\./.test(await txt(page, '.need')), 'someone coming from 1.38 is told what changed', (await txt(page, '.need')).slice(0, 140));
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.41' && (await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent))).join('|') === WN && await page.$('#wn-38') === null, 'What’s new lists the five things of 1.39 under the newest, and nothing older', await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent)));
+  ok(await txt(page, '#sheet-title') === 'New in 1.42' && (await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent))).join('|') === WN && await page.$('#wn-38') === null, 'What’s new lists the five things of 1.39 under the newest, and nothing older', await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent)));
   await page.waitForTimeout(300); await page.screenshot({ path: path.join(SHOTS, '139-whatsnew.png') });
   await page.click('#sheet [data-sact=ok]'); await tick(250);
-  ok((await core(page)).ver === '1.41' && !/New in 1\.41/.test(await txt(page, '#view')), 'once seen, it does not come back');
+  ok((await core(page)).ver === '1.42' && !/New in 1\.42/.test(await txt(page, '#view')), 'once seen, it does not come back');
   await s.ctx.close();
   s = await open(browser, { data: DONE(d => { d.core.ver = '1.37'; }) }); ({ page, tick } = s);
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok((await page.$$eval('.wn-h', e => e.map(x => x.textContent))).join('|') === 'Also new in 1.40|Also new in 1.39|Also new in 1.38' && (await page.$$('#wn-38 li')).length === 5 && (await page.$$('#wn-40 li')).length === 7, 'someone coming from 1.37 is shown what 1.38 brought as well', await page.$$eval('.wn-h', e => e.map(x => x.textContent)));
+  ok((await page.$$eval('.wn-h', e => e.map(x => x.textContent))).join('|') === 'Also new in 1.41|Also new in 1.40|Also new in 1.39|Also new in 1.38' && (await page.$$('#wn-38 li')).length === 5 && (await page.$$('#wn-40 li')).length === 7, 'someone coming from 1.37 is shown what 1.38 brought as well', await page.$$eval('.wn-h', e => e.map(x => x.textContent)));
   await s.ctx.close();
   s = await open(browser, { native: false, data: DONE(d => { d.core.ver = '1.38'; }) }); ({ page, tick } = s);
   if (await page.isVisible('#sheet')) { await page.fill('#w-daily', '250'); await page.click('[data-sact=save]'); await tick(300); }

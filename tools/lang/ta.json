@@ -2674,7 +2674,21 @@
 "Also new in 1.40": "1.40-இல் புதியவையும்",
 "Uruppika no longer asks about battery settings, and one answer can cover every payment to the same person.": "Uruppika இனி பேட்டரி அமைப்புகளைப் பற்றிக் கேட்காது; ஒரே நபருக்கான எல்லாப் பேமெண்ட்களுக்கும் ஒரே பதில் போதும்.",
 "Names are shown in full where payments wait for a tap, and Home is tidier when you are over the limit.": "தட்டலுக்காகக் காத்திருக்கும் பேமெண்ட்களில் பெயர்கள் முழுமையாகத் தெரியும்; வரம்பைத் தாண்டும்போது முகப்பு இன்னும் தெளிவாக இருக்கும்.",
-"Banks need not send an SMS for a payment of ₹500 or less from 1 January 2027, and several large banks have said they will stop.": "2027 ஜனவரி 1 முதல் ₹500 அல்லது அதற்குக் குறைவான பேமெண்ட்களுக்கு வங்கிகள் SMS அனுப்ப வேண்டிய கட்டாயம் இல்லை; பல பெரிய வங்கிகள் நிறுத்தப்போவதாகத் தெரிவித்துள்ளன."
+"Banks need not send an SMS for a payment of ₹500 or less from 1 January 2027, and several large banks have said they will stop.": "2027 ஜனவரி 1 முதல் ₹500 அல்லது அதற்குக் குறைவான பேமெண்ட்களுக்கு வங்கிகள் SMS அனுப்ப வேண்டிய கட்டாயம் இல்லை; பல பெரிய வங்கிகள் நிறுத்தப்போவதாகத் தெரிவித்துள்ளன.",
+"Swipe sideways to change tabs.": "தாவலை மாற்ற இடது அல்லது வலதுபுறம் ஸ்வைப் செய்யவும்.",
+"Swipe up on the bottom bar for shortcuts.": "குறுக்குவழிகளுக்குக் கீழ்ப்பட்டியில் இருந்து மேலே ஸ்வைப் செய்யவும்.",
+"Pull a sheet down by its title to close it.": "ஒரு தாளை மூட, அதன் தலைப்பைப் பிடித்துக் கீழே இழுக்கவும்.",
+"Ask a question": "கேள்வி கேளுங்கள்",
+"The day’s note": "இன்றைய நோட்டு",
+"On Home the money for today is a note that is cut back as you spend. It turns amber when half is gone, and red when a fifth is left.": "முகப்பில் இன்றைய பணம் ஒரு நோட்டாகக் காட்டப்படும்; செலவு செய்யச் செய்ய அது சிறியதாகும். பாதி தீர்ந்தால் ஆரஞ்சு நிறமாகும், ஐந்தில் ஒரு பங்கு மட்டும் மீதமிருந்தால் சிவப்பாகும்.",
+"Shortcuts on every screen": "ஒவ்வொரு திரையிலும் குறுக்குவழிகள்",
+"The lightning button at the top opens them: log a spend, add income or add a bill from wherever you are.": "மேலே உள்ள மின்னல் பொத்தான் அவற்றைத் திறக்கும்: எங்கிருந்தும் செலவு, வருமானம் அல்லது பில் சேர்க்கலாம்.",
+"Swipe to move": "ஸ்வைப் செய்து நகரலாம்",
+"Easier to read": "படிக்க இன்னும் எளிது",
+"The box for logging a spend is larger, with a picture on each category. Settings and Tools are grouped lists.": "செலவைச் சேர்க்கும் பெட்டி பெரிதாகியுள்ளது; ஒவ்வொரு வகைக்கும் ஒரு படம் உள்ளது. அமைப்புகளும் கருவிகளும் இப்போது குழுக்களாகப் பிரிக்கப்பட்ட பட்டியல்கள்.",
+"Settings says who made the app only once. Movement on screen stays off when your phone is set to reduce motion.": "செயலியை உருவாக்கியவர் யார் என்பது அமைப்புகளில் ஒரு முறை மட்டுமே காட்டப்படும். உங்கள் ஃபோனில் அசைவைக் குறைக்கும் அமைப்பு இயக்கத்தில் இருந்தால், திரையில் அசைவுகள் இருக்காது.",
+"Home has a new look: the day’s money is a note that shrinks as you spend, and shortcuts open from the top of every screen.": "முகப்புக்குப் புதிய தோற்றம்: இன்றைய பணம், செலவு செய்யச் செய்யச் சிறியதாகும் ஒரு நோட்டு; ஒவ்வொரு திரையின் மேலிருந்தும் குறுக்குவழிகளைத் திறக்கலாம்.",
+"Also new in 1.41": "1.41-இல் புதியவையும்"
 },
 "p": {
 "^Added (\\d+) things\\.$": "$1 பொருட்கள் சேர்க்கப்பட்டன.",
