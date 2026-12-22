@@ -83,10 +83,10 @@ const WN = 'Is everything connected, on Home|Basics or Everything, in one line|P
 
   console.log('B. Home keeps a card for what is not connected');
   s = await open(browser, { data: NEWISH() }); ({ page, tick } = s);
-  ok((await callouts(page))[0] === 'Is everything connected?' && /^Is everything connected\?Turn these on and Uruppika logs your spends by itself\.Bank SMSBank and payment app alertsRemindersConnect nowLater$/.test(await txt(page, '#setup')), 'with nothing allowed yet, Home opens with the card', await txt(page, '#setup'));
+  ok((await callouts(page))[0] === 'Is everything connected?' && /^Is everything connected\?Turn these on and Uruppika logs your spends by itself\.Bank SMSBank and payment app alertsRemindersConnect nowLater$/.test(await txt(page, '#setup')), 'with nothing allowed yet, the connection card is the first reminder', await txt(page, '#setup'));
   ok((await cardOf(page)).join() === 'sms:0:ring,nf:0:ring,rem:0:ring', 'each thing has an empty ring beside it', await cardOf(page));
   ok((await callouts(page)).indexOf('Log spends automatically') < 0 && (await callouts(page)).indexOf('Catch payments that send no SMS') < 0, 'the card stands in for the two offers Home used to make one after the other', await callouts(page));
-  ok((await box(page, '#setup')).bottom < (await box(page, '.streak')).top && (await box(page, '.hero')).bottom < 844, 'it comes first, and the day’s number is still on the first screen');
+  ok((await box(page, '#setup')).top > (await box(page, '.quick')).bottom && (await box(page, '#q-go')).bottom < (await box(page, '.tabs')).top, 'the daily balance and manual logging stay visible before connection prompts');
   await page.waitForTimeout(300); await page.screenshot({ path: path.join(SHOTS, '139-card.png') });
   await page.click('#setup [data-act=linkcheck]'); await tick(250);
   ok(await txt(page, '#sheet-title') === 'Is everything connected?' && (await rowsOf(page)).join() === 'sms:0:Turn on,nf:0:Set it up,mail:0:-,rem:0:Allow' && await txt(page, '#lk-sum') === '3 things need a look.', 'Connect now opens the list', await rowsOf(page));
