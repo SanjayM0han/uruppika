@@ -58,7 +58,9 @@ const brokenWords = (page, sel) => page.evaluate(sel => { const out = [];
   return out; }, sel);
 const tabFit = (page, t) => page.evaluate(t => { const a = document.querySelector('.tabs a[data-tab=' + t + ']'), s = a.querySelector('span:last-child'), r = document.createRange(); r.selectNodeContents(s);
   return { text: s.textContent, lines: r.getClientRects().length, wide: Math.round(r.getBoundingClientRect().width), room: Math.round(a.getBoundingClientRect().width) }; }, t);
-const dateOf = page => page.evaluate(() => { const td = document.querySelector('#top-date'), cs = getComputedStyle(td); return { text: td.textContent, shown: cs.visibility !== 'hidden' && cs.display !== 'none', clipped: td.scrollWidth > td.clientWidth + 1 }; });
+// clipped: the text is wider than its box by any fraction of a pixel, which is when it is drawn with an ellipsis
+const dateOf = page => page.evaluate(() => { const td = document.querySelector('#top-date'), cs = getComputedStyle(td), r = document.createRange(); r.selectNodeContents(td);
+  return { text: td.textContent, shown: cs.visibility !== 'hidden' && cs.display !== 'none', clipped: r.getBoundingClientRect().width > td.getBoundingClientRect().width + .05 }; });
 
 (async () => {
   const browser = await chromium.launch();
@@ -121,6 +123,17 @@ const dateOf = page => page.evaluate(() => { const td = document.querySelector('
     const d = await dateOf(page), brandCut = await page.$eval('.brand', e => e.scrollWidth > e.clientWidth);
     ok(d.shown && !d.clipped && want.test(d.text) && !/[A-Za-z]/.test(lang === 'en' ? '' : d.text) && !brandCut, lang + ' at ' + width + ': the date shows' + (/,/.test(String(want)) || lang === 'en' ? ' in full' : ' without the weekday') + ', the name whole', d);
     await s.ctx.close();
+  }
+  // widths where the whole date is a pixel or so too wide: it must step down to the short form, never end in an ellipsis
+  const THU = new Date('2026-12-10T14:30:00+05:30').getTime();
+  for (const lang of ['en', 'ml', 'hi', 'ta']) {
+    const bad = [];
+    for (const width of [375, 384, 390, 393, 400]) for (const now of lang === 'ml' || lang === 'ta' ? [NOW, THU] : [NOW]) {
+      s = await open(browser, { data: DAYOF(0, d => { d.core.lang = lang; }), width, now }); await s.tick(400);
+      const d = await dateOf(s.page); if (!d.shown || d.clipped || !/^\S*\s?\d|\d/.test(d.text)) bad.push([width, d]);
+      await s.ctx.close();
+    }
+    ok(!bad.length, lang + ': between 375 and 400 wide the date is whole or short, never cut off', bad);
   }
   s = await open(browser, { data: DAYOF(100, d => { d.core.lang = 'ml'; }), width: 300 }); ({ page, tick } = s);
   ok(!(await dateOf(page)).shown && !(await page.$eval('.brand', e => e.scrollWidth > e.clientWidth)) && await overflow(page) <= 0, 'on a very narrow screen the date goes and the name stays');

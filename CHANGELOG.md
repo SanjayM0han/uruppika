@@ -24,7 +24,8 @@ puts right what it broke, and gives the day's money back its note.
 - **Said once.** "Made by Sanjay Mohan" was on the Settings page twice (the card and the foot); it is now only on the card. Where
   the version card is shown, the foot no longer repeats the version and What's new (`P.footList`).
 - **Four buttons in the top bar.** The date gives way in steps (`fitDate()`): all of it, then without the weekday, then nothing.
-  The name never gives way.
+  The name never gives way. The fit is measured to the fraction of a pixel, since text even slightly wider than its box is drawn
+  with an ellipsis (Malayalam at 390 px wide was one pixel over).
 - **Tab labels on one line** in Malayalam, Hindi and Tamil too (`:lang()` sizes), and no word broken in the middle in the shortcuts
   sheet: in Malayalam and Tamil the picture sits above the words and the Home shortcuts go one to a row.
 - **A sheet takes the focus itself**, not its close button, and the page behind is inert while it is open. Focus goes back to what

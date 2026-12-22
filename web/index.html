@@ -2940,7 +2940,8 @@ function fitDate(){
   td.classList.remove('cut');
   if (cur !== 'home') return;
   const full = fmtDay(today());
-  const fits = s => { td.textContent = s; if (mlObs) mlWalk(td); return td.scrollWidth <= td.clientWidth + 1; };
+  // measured to the fraction of a pixel: text even slightly wider than its box is drawn with an ellipsis
+  const fits = s => { td.textContent = s; if (mlObs) mlWalk(td); const r = document.createRange(); r.selectNodeContents(td); return r.getBoundingClientRect().width <= td.getBoundingClientRect().width + .05; };
   if (!fits(full) && !fits(full.slice(full.indexOf(' ') + 1))) td.classList.add('cut');
 }
 window.addEventListener('resize', fitDate);
