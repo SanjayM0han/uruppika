@@ -640,12 +640,6 @@ button.link::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom
   box-shadow:0 0 0 4px #ffffff30,0 0 0 5px currentColor,inset 0 0 0 4px #ffffff26
 }
 .note-seal.code{font-size:18px}
-.note-seal::before,.note-seal::after{
-  content:"";position:absolute;z-index:-1;inset:-76px;border-radius:50%;
-  background:repeating-radial-gradient(circle,transparent 0 3px,currentColor 3.5px 4px,transparent 4.5px 5px);
-  -webkit-mask-image:radial-gradient(circle,transparent 38px,#000 39px,transparent 70%);opacity:.38
-}
-.note-seal::after{transform:scaleX(1.5) rotate(24deg) scaleY(.85);opacity:.25}
 .note{margin-top:14px}
 .balance-track{height:8px;border-radius:8px;background:rgba(28,22,41,.18);overflow:hidden}
 .note-face{height:100%;background:currentColor;clip-path:inset(0 var(--cut,0%) 0 0 round 8px);transition:clip-path .4s ease-out}
@@ -821,6 +815,94 @@ body:has(.sheet:not([hidden])){overflow:hidden}
 #mn-util .bar-top{flex-wrap:wrap;row-gap:4px}
 #mn-util .cap-r{max-width:100%;white-space:normal;overflow-wrap:anywhere;margin-left:auto}
 #mn-util .amt{white-space:normal}
+
+/* Fine linework on the note is decorative and independent of the balance. */
+.daily{background:radial-gradient(ellipse at 70% 120%,#ffa51c66,transparent 65%),linear-gradient(112deg,#ffe194,#ffca4b 63%,#ffbb2f);box-shadow:inset 0 1px 1px #fff7}
+.daily.is-over{background:linear-gradient(110deg,#ffdfcf,#ffab94)}
+.note-seal{color:#73420b;background:linear-gradient(138deg,#fff5,#fff1 55%,#b4650914);box-shadow:0 0 0 3px #fff5,0 0 0 4px currentColor,inset 0 1px 4px #fff6}
+.is-over .note-seal{color:#813527}
+.engraving{position:absolute;width:356%;height:356%;pointer-events:none;fill:none;stroke:currentColor;stroke-width:.8;opacity:.4;z-index:-1;-webkit-mask-image:radial-gradient(circle,transparent 24%,#000 25%,#0005 48%,transparent 65%)}
+.hero-num{position:relative;letter-spacing:-.035em}
+.daily .link{text-underline-offset:3px}
+.budget,.quick{box-shadow:0 4px 16px #080e270a,inset 0 0 0 1px var(--line)}
+.quick input{background:var(--paper)}
+.quick input:focus{background:var(--surface)}
+#q-go{border-radius:15px;box-shadow:inset 0 1px #fff3,0 3px 6px #070b220d;background-image:linear-gradient(120deg,#fff1,transparent 70%)}
+#q-chips [data-cat]{display:flex;align-items:center;gap:5px;padding:0 10px}
+#q-chips .ico{width:18px;height:20px;background:none;color:inherit}
+#q-chips .ico svg{stroke-width:1.8;width:18px;height:18px}
+#q-chips [aria-pressed=false][data-cat=food] .ico,#q-chips [aria-pressed=false][data-cat=fun] .ico{color:var(--over)}
+#q-chips [aria-pressed=false][data-cat=tea] .ico,#q-chips [aria-pressed=false][data-cat=grocery] .ico{color:var(--save)}
+#q-chips [aria-pressed=false][data-cat=travel] .ico,#q-chips [aria-pressed=false][data-cat=phone] .ico{color:var(--focus)}
+#q-pay .seg3 button[aria-pressed=true]{box-shadow:0 2px 5px #10132a20}
+.tabs{box-shadow:0 -5px 20px #02072208;touch-action:pan-x pinch-zoom}
+.tabs a{-webkit-user-select:none;user-select:none}
+.tabs a[aria-current=page] .ti{background:linear-gradient(120deg,#ffda79,#ffbc35);box-shadow:inset 0 1px 2px #fff6}
+#bar-quick svg{width:32px;height:32px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:11px;fill:var(--note);stroke:var(--ink);stroke-width:1.4}
+@container (max-width:360px){
+  .bar-b{width:44px}
+}
+@container (max-width:310px){
+  #top-date{display:none}
+  .bar-b{width:42px}
+  .brand{font-size:18px}
+}
+@container (max-width:255px){
+  .bar .brand.fix{flex-shrink:1}
+  .bar-b{width:40px}
+}
+
+/* The title is a drag target, leaving the entire body free for ordinary scrolling. */
+.sheet-head{padding-top:17px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.sheet-head::before{content:"";position:absolute;top:8px;left:calc(50% - 18px);width:36px;height:4px;background:var(--line-2);border-radius:4px}
+.sheet-head .x{cursor:pointer}
+.sheet-panel{scroll-padding-top:76px;transition:transform .24s cubic-bezier(.2,.85,.28,1),opacity .16s ease}
+.sheet-panel.pulling{transition:none}
+.pulling .sheet-head{cursor:grabbing}
+.pulling .sheet-head::before{background:var(--ink-2)}
+.launch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.launch-grid button{border:1px solid var(--line);border-radius:17px;background:var(--surface);display:flex;align-items:center;gap:9px;padding:12px;text-align:left;font-size:16px;font-weight:630;line-height:1.27;overflow-wrap:anywhere;min-height:70px}
+.launch-grid .ico{width:36px;height:36px;border-radius:12px}
+.launch-grid .ico svg{width:22px;height:22px;stroke-width:1.9}
+[data-launch=spend] .ico{background:#ffcf5c;color:#452805}
+[data-launch=income] .ico{background:#c6f4e2;color:#00583c}
+[data-launch=bill] .ico{background:#ffdfd4;color:#912c19}
+[data-launch=ask] .ico,[data-launch=scan] .ico{background:#dce2ff;color:#293f9c}
+#launch .short{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:0;padding:0}
+#launch .chip.sc{min-height:54px;white-space:normal}
+#launch .h2row{margin:16px 0 8px}
+#launch h2{margin:0;font-size:17px;overflow-wrap:anywhere}
+#launch .link{margin-left:auto;min-height:40px}
+#launch .hint{line-height:1.4;font-size:14px;margin:15px 0 0;overflow-wrap:anywhere}
+@container (max-width:316px){
+  .launch-grid button{flex-direction:column;align-items:flex-start;gap:6px;padding:10px}
+  #launch .chip.sc{padding:8px;gap:6px;font-size:14px}
+}
+@container (max-width:255px){
+  #launch .short,.launch-grid{grid-template-columns:minmax(0,1fr)}
+  .launch-grid button{flex-direction:row;align-items:center;min-height:54px;font-size:15px}
+  .launch-grid .ico{width:30px;height:30px}
+  .sheet-head h2{font-size:18px}
+  #launch .h2row{gap:0 8px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .btn,.chip,.mic,.cat-toggle,.seg3 button,.launch-grid button,.ti,.bar-b svg{transition:transform .17s ease-out,background-color .15s ease,color .15s ease}
+  .btn:active,.chip:active,.mic:active,.cat-toggle:active,.seg3 button:active,.launch-grid button:active,.tabs a:active .ti,.bar-b:active svg{transform:scale(.96);transition-duration:65ms;opacity:.9}
+  .cat-toggle svg{transition:transform .2s ease-out}
+  .tabs a[aria-current=page] .ti svg{animation:tab-pick .27s ease-out}
+  .sheet.open .launch-grid{animation:rise-in .25s ease-out}
+  .sheet.open #launch .short{animation:rise-in .3s ease-out}
+  @keyframes rise-in{from{opacity:.25;transform:translateY(10px)}}
+  @keyframes tab-pick{0%{transform:scale(.84)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
+}
+/* Let a first-time user try the app before filling out the setup form. */
+#sheet-body .try-demo{display:flex;align-items:center;justify-content:center;text-align:left;gap:10px;line-height:1.25;margin:0 0 18px;padding:10px 13px;min-height:54px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;overflow-wrap:anywhere}
+.try-demo .ico{background:#ffcf5c;color:#452805;border-radius:50%;width:30px;height:30px}
+.try-demo .ico svg{width:17px;height:17px}
+#w-cur .chip:not([aria-pressed=true]),#w-show .chip:not([aria-pressed=true]){background:var(--surface);border-color:var(--line)}
+.demo-strip{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:0 0 8px;padding:5px 10px 5px 14px;line-height:1.25;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow-wrap:anywhere}
+.demo-strip strong{font-size:15px;font-stretch:85%}
+.demo-strip button{flex:none;max-width:48%;min-height:44px;padding:5px 8px;border:0;border-radius:11px;font-size:14px;line-height:1.25;font-weight:630;color:var(--ink);background:var(--paper)}
 </style>
 </head>
 <body>
@@ -828,6 +910,7 @@ body:has(.sheet:not([hidden])){overflow:hidden}
   <button class="bar-b back" id="bar-back" data-nav="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <span class="brand" id="bar-title">Uruppika</span>
   <span id="top-date"></span>
+  <button class="bar-b" id="bar-quick" data-nav="quick" aria-label="Shortcuts" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13h7l-.6 9L20 10.5h-7z"/></svg></button>
   <button class="bar-b" id="bar-hide" data-nav="hide" aria-label="Hide amounts" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path class="slash" d="M4.5 4.5l15 15"/></svg></button>
   <button class="bar-b" data-nav="ask" aria-label="Ask a question"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-7L8 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M9.5 10a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.7-.9 1.2M12 15.6h.01" stroke-width="1.5"/></svg></button>
   <button class="bar-b" id="bar-set" data-nav="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 12h3M13 12h7M4 17h11M21 17h-1"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="18" cy="17" r="2.2"/></svg></button>
@@ -1745,6 +1828,9 @@ let thread = [], coachDraft = '', coachUsed = false, lastCoachLog = [], lastCoac
 
 /* A small line drawing for each kind of entry, so a list can be read at a glance. */
 const ICON = {
+  preview:'<path d="m7 4 12 8-12 8z"/>',
+  scan:'<path d="M3 9V5a2 2 0 0 1 2-2h4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M9 21H5a2 2 0 0 1-2-2v-4M6 12h12"/>',
+  question:'<path d="M4 4h16v13H9l-5 4zM10 9a2 2 0 1 1 3 1.7c-.7.4-1 .7-1 1.3M12 14.3h.01"/>',
   food:'<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 0-3 2.5-3 5s1.2 4 3 4v9"/>',
   tea:'<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3"/>',
   travel:'<path d="M6 4h12a1.5 1.5 0 0 1 1.5 1.5V17h-15V5.5A1.5 1.5 0 0 1 6 4zM4.5 12h15M8 17v2.5M16 17v2.5M8 14.5h.01M16 14.5h.01"/>',
@@ -1787,7 +1873,8 @@ function itemIcon(it){
 }
 
 function chipsHtml(sel, attr){
-  return cats().map(c => '<button type="button" class="chip" ' + attr + ' data-cat="' + esc(c.id) + '" aria-pressed="' + (sel === c.id) + '">' + esc(c.short) + '</button>').join('') +
+  return cats().map(c => '<button type="button" class="chip" ' + attr + ' data-cat="' + esc(c.id) + '" aria-pressed="' + (sel === c.id) + '">' +
+    (attr === 'data-act="cat"' ? ico(c.own ? 'own' : c.id) : '') + esc(c.short) + '</button>').join('') +
     '<button type="button" class="chip add" ' + attr.replace('"cat"', '"newcat"') + '>+ New</button>';
 }
 function payHtml(m, k, attrM, attrK, wrap){
@@ -1945,6 +2032,9 @@ function againHtml(){
   const rp = repeats(); if (!rp.length) return '';
   return '<div class="chips again" id="q-again" role="group" aria-label="Log again">' + rp.map((g, i) => '<button type="button" class="chip" data-act="again" data-i="' + i + '">' + esc(g.n) + ' ' + rs(g.a) + '</button>').join('') + '</div>';
 }
+// Radiating lines like the engraving on a banknote, shared by all currencies.
+const engraving = '<svg aria-hidden="true" class="engraving" viewBox="-120 -120 240 240">' +
+  Array.from({length:30}, (_, i) => '<ellipse rx="109" ry="43" transform="rotate(' + (i * 6) + ')"/>').join('') + '</svg>';
 function vToday(){
   const t = today(), ti = iso(t), ix = index();
   const day = ix.byDay[ti] || {total:0, items:[], others:[]}, rows = day.items.concat(day.others);
@@ -1954,7 +2044,7 @@ function vToday(){
   if (draft.m === 'card') draft.k = firstCard(draft.k);
   let h = '';
   if (crashText) h += callout('The app closed unexpectedly last time', 'Copy the error report so the problem can be found and fixed.', 'Copy report', 'copycrash', 'Dismiss', 'nocrash');
-  if (core.x.demo) h += callout('You are looking at made-up data', 'None of this is yours. Tap around to see how the app works. When you have seen enough, start with your own.', 'Start with my own', 'demoend');
+  if (core.x.demo) h += '<div class="demo-strip"><strong>You are looking at made-up data</strong><button type="button" data-act="demoend">Start with my own</button></div>';
   const setup = linkCard();
   const smsOffer = !setup && NV && core.auto.on && !core.auto.asked && !nvInfo().sms && !core.x.demo
     ? callout('Log spends automatically', SMS_WHY, 'Agree and turn on', 'autoask', 'Not now', 'autolater') : '';
@@ -1986,7 +2076,7 @@ function vToday(){
   h += '<div class="budget"><div class="daily' + (left < 0 ? ' is-over' : '') + '"><div class="daily-head">';
   h += '<p class="hero' + (left < 0 ? ' is-over' : '') + '"><span class="hero-num' + (heroLen > 6 ? ' long' : heroLen > 4 ? ' mid' : '') + '">' + (curSign().length > 1 ? '<small class="hero-code">' + CUR().s + '</small>' + heroTxt.slice(CUR().s.length) : heroTxt) + '</span> <span class="hero-tail">' + (left < 0 ? 'over today' : 'left today') + '</span></p>';
   // The currency seal and all the text stay outside the moving part of the banknote.
-  h += '<span aria-hidden="true" class="note-seal' + (curSign().length > 1 ? ' code' : '') + '">' + curSign() + '</span></div>' +
+  h += '<span aria-hidden="true" class="note-seal' + (curSign().length > 1 ? ' code' : '') + '">' + engraving + curSign() + '</span></div>' +
     '<div class="note" role="img" aria-label="' + rs(day.total) + ' spent of ' + rs(limit) + ' today">' +
     (left < 0 ? '<span class="stamp">Over the limit</span>' : (left === 0 ? '<span class="stamp">Limit reached</span>' : '')) +
     '<div class="balance-track"><div class="note-face" id="note-face" data-cut="' + cut + '" style="--cut:' + cut + '%"></div></div></div>';
@@ -2798,7 +2888,9 @@ function render0(){
   if (fid) { const n = document.getElementById(fid); if (n) { n.focus({preventScroll:true}); try { if (sel) n.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
   if (cur === 'home') {
     const f = $('#note-face'), target = f.dataset.cut;
-    if (lastCut !== null && lastCut !== target) {
+    if (lastCut !== null && lastCut !== target && motionOK()) {
+      const figure = $('.hero-num');
+      if (figure && figure.animate && !HIDE) figure.animate([{transform:'translateY(4px)',opacity:.7},{transform:'none',opacity:1}], {duration:220,easing:'ease-out'});
       f.style.setProperty('--cut', lastCut + '%');
       requestAnimationFrame(() => requestAnimationFrame(() => f.style.setProperty('--cut', target + '%')));
     }
@@ -2823,15 +2915,18 @@ function go(name, fromHash){
   if (name === cur && view.innerHTML) return;
   if (name === 'settings' && cur !== 'settings') prevTab = cur;
   if (simpleOn() && (name === 'cards' || name === 'plan')) { core.x.simple = 0; touchCore(); toast('Showing everything now. The basics can be set again in Settings.'); }   // a link led into the full app
+  const previous = view.hasAttribute('data-page') ? cur : null;
   cur = name;
   if (name === 'spends' || name === 'plan') viewMonth = iso(today()).slice(0, 7);
   render();
   window.scrollTo(0, 0);
+  if (previous) showPage(previous, name);
   if (!fromHash) { try { if (location.hash !== '#' + name) location.hash = name; } catch (e) {} }
 }
 $('#bar').addEventListener('click', e => {
   const el = e.target.closest('[data-nav]'); if (!el) return;
-  if (el.dataset.nav === 'ask') askSheet();
+  if (el.dataset.nav === 'quick') launchSheet();
+  else if (el.dataset.nav === 'ask') askSheet();
   else if (el.dataset.nav === 'hide') { core.hide = core.hide ? 0 : 1; HIDE = !!core.hide; touchCore(); render(); toast(HIDE ? 'Amounts are hidden. Tap the eye again to show them.' : 'Amounts are showing.'); }
   else if (el.dataset.nav === 'settings') { setSec = ''; go('settings'); }
   else goUp();
@@ -2845,12 +2940,14 @@ function toast(msg, undo){
   const s = document.createElement('span'); s.textContent = msg; el.appendChild(s);
   if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { el.hidden = true; undo(); }; el.appendChild(b); }
   el.hidden = false;
+  if (motionOK() && el.animate) el.animate([{transform:'translate(-50%,8px)',opacity:.45},{transform:'translate(-50%,0)',opacity:1}], {duration:170,easing:'ease-out'});
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, undo ? 5000 : 2600);
 }
 let SH = null, sheetReturn = null;
 const sheet = $('#sheet');
 function openSheet(title, html, handlers){
+  resetPull();
   const again = !sheet.hidden && $('#sheet-title').textContent === title;
   if (sheet.hidden) {
     sheetReturn = document.activeElement;
@@ -2861,7 +2958,7 @@ function openSheet(title, html, handlers){
   SH = handlers || {};
   $('#toast').hidden = true;
   sheet.hidden = false;
-  requestAnimationFrame(() => sheet.classList.add('open'));
+  requestAnimationFrame(() => { if (!sheet.hidden) sheet.classList.add('open'); });
   if (SH.init) SH.init();
   if (!again) { try { $('.sheet-panel').scrollTop = 0; } catch (e) {} }
   SH._base = sheetSnap(); SH._touched = false; leaveHide();
@@ -2870,6 +2967,7 @@ function openSheet(title, html, handlers){
   if (f && !SH.noFocus) setTimeout(() => { try { const a = document.activeElement; if (f.isConnected && !(a && a.tagName === 'INPUT' && sheet.contains(a))) { f.focus(); f.select(); } } catch (e) {} }, 80);
 }
 function closeSheet(){
+  resetPull();
   const after = SH && SH.closed;
   sheet.classList.remove('open'); sheet.hidden = true; SH = null; leaveHide();
   for (const el of [$('#bar'), $('.app'), $('.tabs')]) el.inert = false;
@@ -3061,11 +3159,12 @@ function welcomeSheet(){
     '<div class="tzrow"><span id="w-tzl">Text size</span><div class="seg3" id="w-tz" role="group" aria-labelledby="w-tzl">' + ['Normal', 'Large', 'Larger'].map((n, i) => '<button type="button" data-sact="tz" data-v="' + i + '" aria-label="' + n + '" aria-pressed="' + ((core.tz || 0) === i) + '" style="font-size:' + [15, 19, 23][i] + 'px">A</button>').join('') + '</div></div>' +
     '<p style="margin-bottom:16px">Give yourself a daily spending limit and log what you spend. Uruppika shows what’s left for today and keeps your bills, cards and savings goals in one place. ' +
       (NV ? 'Nothing leaves this phone: the app has no internet access.' : 'Everything is saved on this device only.') + '</p>' +
+    '<button class="btn try-demo" type="button" data-sact="demo">' + ico('preview') + '<span>Look around with made-up data first</span></button>' +
     '<div class="field"><label id="w-cl">Currency</label><div class="chips wrap" id="w-cur" role="group" aria-labelledby="w-cl">' + CUR_IDS.map(c => curChip(c, core.cur === c, 'data-sact="cur"')).join('') + '</div></div>' +
     moneyField('Daily spending limit', 'w-daily', core.daily, 'For food, travel and other everyday spending. Bills and savings are counted apart. You can change it any time.') +
     textField('Payday, day of the month', 'w-pay', '', '1', 'numeric', 'The day your salary usually arrives. Leave it empty if it varies.') +
     '<div class="field"><label id="w-sl">How much to show</label><div class="chips wrap" id="w-show" role="group" aria-labelledby="w-sl"><button type="button" class="chip" data-sact="show" data-v="0" aria-pressed="true">Everything</button><button type="button" class="chip" data-sact="show" data-v="1" aria-pressed="false">The basics</button></div><p class="hint">Everything shows cards, accounts, salary planning and the tools too. The basics are Home, Spends and Bills. You can switch any time on Home.</p></div>' +
-    '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save">Start</button><button class="btn quiet" data-sact="demo" style="margin-top:10px">Look around with made-up data first</button>' + sigHtml('end'), {
+    '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save">Start</button>' + sigHtml('end'), {
     noFocus: true,
     show(el){ document.querySelectorAll('#w-show .chip').forEach(b => b.setAttribute('aria-pressed', String(b === el))); },
     tz(el){ core.tz = clamp(parseInt(el.dataset.v, 10) || 0, 0, 2); touchCore(); applyZoom(); document.querySelectorAll('#w-tz button').forEach(b => b.setAttribute('aria-pressed', String(b === el))); },
@@ -3388,12 +3487,12 @@ function capsSheet(){
     editcat(el){ catSheet(el.dataset.id, () => capsSheet()); }
   });
 }
-function incomeSheet(){
-  const list = moneyIn(viewMonth), cur = viewMonth === iso(today()).slice(0, 7);
-  openSheet('Money in, ' + MONL[+viewMonth.slice(5) - 1], (list.length ? '<ul class="list" style="margin-top:0">' + list.map(x => incRow(x, 'data-sact="open"')).join('') + '</ul><p class="hint">Tap one to rename it, mark it as your salary, or say it was not income.</p>'
+function incomeSheet(month = viewMonth){
+  const list = moneyIn(month), cur = month === iso(today()).slice(0, 7);
+  openSheet('Money in, ' + MONL[+month.slice(5) - 1], (list.length ? '<ul class="list" style="margin-top:0">' + list.map(x => incRow(x, 'data-sact="open"')).join('') + '</ul><p class="hint">Tap one to rename it, mark it as your salary, or say it was not income.</p>'
       : '<p class="muted" style="margin-bottom:6px">Your salary and anything else that came in: freelance work, a gift, interest. Credits in your bank SMS are added by themselves. It’s kept as a record and doesn’t change your daily limit.</p>') +
     '<h2 style="margin-top:20px">Add income</h2>' + moneyField('Amount', 'in-amt', '') + textField('From', 'in-n', '', 'Freelance work', '') +
-    '<div class="field"><label for="in-d">Date</label><input id="in-d" type="date" max="' + iso(today()) + '" value="' + (cur ? iso(today()) : viewMonth + '-01') + '"></div>' +
+    '<div class="field"><label for="in-d">Date</label><input id="in-d" type="date" max="' + iso(today()) + '" value="' + (cur ? iso(today()) : month + '-01') + '"></div>' +
     '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save">Add income</button>', {
     noFocus: true,
     save(){
@@ -10526,13 +10625,14 @@ const pinList = () => Array.isArray(core.x.pins) ? core.x.pins : PIN_DEF;
 const SC_ALL = '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>';
 const scAttr = t => 'data-act="' + t.act + '"' + (t.pg ? ' data-pseg="' + t.pg + '"' : '');
 /* Home's shortcuts: the tools chosen, two to a row. Put away with the tools when only the basics are shown. */
-function shortHome(){
+function shortHome(tray = false){
   if (simpleOn()) return '';
   const by = {}; toolCat().forEach(t => { by[t.key] = t; });
   const list = pinList().map(a => by[a]).filter(Boolean);
-  return '<div class="h2row"><h2>Shortcuts</h2><button class="link" data-act="pins">Edit</button></div>' +
-    (list.length ? '<div class="chips wrap short" id="home-short">' + list.map(t => '<button type="button" class="chip sc" ' + scAttr(t) + '>' + t.svg + '<span>' + t.title + '</span></button>').join('') + '</div>'
-      : '<p class="hint" id="home-short" style="margin-top:6px">None chosen. Edit keeps a tool here; all of them are under Tools.</p>');
+  const action = tray ? ' data-sact="pinned"' : '', id = tray ? 'launch-short' : 'home-short';
+  return '<div class="h2row"><h2>' + (tray ? 'Shortcuts on Home' : 'Shortcuts') + '</h2><button class="link" data-act="pins"' + action + '>Edit</button></div>' +
+    (list.length ? '<div class="chips wrap short" id="' + id + '">' + list.map(t => '<button type="button" class="chip sc" ' + scAttr(t) + action + '>' + t.svg + '<span>' + t.title + '</span></button>').join('') + '</div>'
+      : '<p class="hint" id="' + id + '" style="margin-top:6px">None chosen. Edit keeps a tool here; all of them are under Tools.</p>');
 }
 function pinsSheet(){
   let pins = pinList().filter(a => toolCat().some(t => t.key === a));
@@ -11549,6 +11649,142 @@ view.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   if (e.target.id === 'q-amt' || e.target.id === 'q-note') { e.preventDefault(); A.log(); }
 });
+/* All shortcuts open an existing form or tool. No gesture logs money. */
+const swipeHelp = {
+  en:'Swipe sideways to change tabs. Swipe up on the bottom bar for shortcuts. Pull a sheet down by its title to close it.',
+  ml:'ടാബ് മാറ്റാൻ ഇടത്തോട്ടോ വലത്തോട്ടോ സ്വൈപ്പ് ചെയ്യുക. കുറുക്കുവഴികൾക്കായി താഴത്തെ ബാറിൽ നിന്ന് മുകളിലേക്ക് സ്വൈപ്പ് ചെയ്യുക. അടയ്ക്കാൻ തലക്കെട്ട് താഴേക്ക് വലിക്കുക.',
+  hi:'टैब बदलने के लिए दाएँ या बाएँ स्वाइप करें। शॉर्टकट के लिए नीचे की पट्टी से ऊपर स्वाइप करें। बंद करने के लिए शीर्षक को नीचे खींचें।',
+  ta:'தாவலை மாற்ற இடது அல்லது வலதுபுறம் ஸ்வைப் செய்யவும். குறுக்குவழிகளுக்குக் கீழ்ப்பட்டியில் இருந்து மேலே ஸ்வைப் செய்யவும். மூட, தலைப்பைக் கீழே இழுக்கவும்.'
+};
+function launchSheet(){
+  if (!sheet.hidden) return;
+  const tile = (name, icon, label) => '<button type="button" data-sact="launch" data-launch="' + name + '">' + ico(icon) + '<span>' + label + '</span></button>';
+  const main = tile('spend','tile','Log spend') + tile('income','save','Add income') + tile('bill','bill','Add a bill') +
+    (qrCan() ? tile('scan','scan','Scan a code to pay') : tile('ask','question','Ask a question'));
+  openSheet('Shortcuts', '<div id="launch"><div class="launch-grid">' + main + '</div>' + shortHome(true) +
+    '<p class="hint" data-keep>' + (swipeHelp[core.lang] || swipeHelp.en) + '</p></div>', {
+    noFocus:true,
+    launch(el){
+      const action = el.dataset.launch;
+      closeSheet();
+      if (action === 'bill') return A.addbill();
+      if (action === 'scan') return A.scanpay();
+      if (action === 'ask') return askSheet();
+      if (action === 'income') {
+        incomeSheet(iso(today()).slice(0, 7));
+        const amount = $('#in-amt');
+        amount.scrollIntoView({block:'center'}); amount.focus({preventScroll:true});
+      }
+      if (action === 'spend') {
+        // Updating the hash directly can move focus back to the document on the next frame.
+        if (cur !== 'home') {
+          try { history.pushState(null, '', '#home'); } catch (e) { location.hash = 'home'; }
+          go('home', true);
+        }
+        const amount = $('#q-amt');
+        amount.scrollIntoView({block:'center'}); amount.focus({preventScroll:true});
+      }
+    },
+    pinned(el){
+      const act = el.dataset.act;
+      if (simpleOn() || !A[act]) return;
+      closeSheet();
+      A[act](el);
+    }
+  });
+}
+
+/* Only animate changed views. Keep the layout, scroll targets and keyboard focus in place. */
+const motionOK = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let pageMotion;
+function showPage(from, to){
+  if (pageMotion) pageMotion.cancel();
+  if (!motionOK() || !view.animate) return;
+  const dx = (VIEWS.indexOf(to) > VIEWS.indexOf(from) ? 1 : -1) * 12;
+  pageMotion = view.animate([{opacity:.68,transform:'translateX(' + dx + 'px)'},{opacity:1,transform:'none'}],
+    {duration:195,easing:'cubic-bezier(.2,.75,.22,1)'});
+}
+
+/* A swipe starts on open content or a list row. The edges belong to Android
+   Back, and horizontal strips, selections and form controls keep their gestures. */
+(function tabGestures(){
+  const nav = $('.tabs');
+  let start = null;
+  const blocked = () => !sheet.hidden || document.body.classList.contains('kb') ||
+    document.activeElement.matches('input,textarea,select,[contenteditable]') || String(window.getSelection() || '').length > 0;
+  document.addEventListener('touchstart', e => {
+    start = null;
+    if (e.touches.length !== 1 || blocked()) return;
+    const t = e.touches[0], up = nav.contains(e.target);
+    if (t.clientX < 26 || t.clientX > innerWidth - 26) return;
+    if (!up && (!view.contains(e.target) || !TABS.includes(cur) || deep() ||
+      e.target.closest('input,select,textarea,label,a,button:not(.row),.chips,.jump,.seg3,.segnav,.daygrid,canvas,[contenteditable]'))) return;
+    start = {up, x:t.clientX, y:t.clientY, id:t.identifier, time:e.timeStamp, page:cur, scroll:window.scrollY};
+  }, {passive:true});
+  document.addEventListener('touchmove', e => {
+    if (!start) return;
+    const t = e.touches[0];
+    if (e.touches.length !== 1 || t.identifier !== start.id) { start = null; return; }
+    const dx = Math.abs(t.clientX - start.x), dy = Math.abs(t.clientY - start.y);
+    if (start.up ? dx > 14 && dx > dy : dy > 14 && dy > dx) start = null;
+  }, {passive:true});
+  document.addEventListener('touchcancel', () => { start = null; }, {passive:true});
+  document.addEventListener('touchend', e => {
+    const s = start; start = null;
+    if (!s || e.touches.length || e.changedTouches.length !== 1 || e.timeStamp - s.time > 750 || s.page !== cur || blocked()) return;
+    const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if (t.identifier !== s.id || Math.abs(window.scrollY - s.scroll) > 6) return;
+    if (s.up) {
+      if (dy < -44 && -dy > Math.abs(dx) * 1.6) {
+        if (e.cancelable) e.preventDefault();
+        launchSheet();
+      }
+      return;
+    }
+    if (deep() || Math.abs(dx) < Math.max(58, Math.min(96, innerWidth * .18)) || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    const tabs = $$('.tabs a:not([hidden])'), i = tabs.findIndex(a => a.dataset.tab === cur);
+    const target = tabs[i + (dx < 0 ? 1 : -1)];
+    if (i < 0 || !target) return;
+    if (e.cancelable) e.preventDefault();
+    target.click();
+  }, {passive:false});
+})();
+
+/* Keep dismissal on the same path as Back, including the unsaved changes prompt. */
+const resetPull = (function sheetPull(){
+  const head = $('.sheet-head'), panel = $('.sheet-panel');
+  let drag = null;
+  function reset(){
+    if (!drag) return;
+    drag = null;
+    panel.classList.remove('pulling');
+    panel.style.removeProperty('transform');
+  }
+  head.addEventListener('pointerdown', e => {
+    if (!e.isPrimary) return reset();
+    if (e.button !== 0 || e.target.closest('button') || leaveOpen() || sheet.hidden) return;
+    drag = {id:e.pointerId, y:e.clientY, x:e.clientX, move:motionOK(), scale:panel.getBoundingClientRect().width / panel.offsetWidth};
+    try { head.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  head.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = Math.max(0, e.clientY - drag.y);
+    if (Math.abs(e.clientX - drag.x) > Math.max(22,dy)) return reset();
+    if (!drag.move) return;
+    panel.classList.add('pulling');
+    panel.style.transform = 'translateY(' + (Math.min(dy,150) / drag.scale) + 'px)';
+  });
+  head.addEventListener('pointerup', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y, close = dy >= 78 && dy > Math.abs(e.clientX - drag.x) * 1.6;
+    reset();
+    if (close && !sheet.hidden && !leaveOpen()) leaveAsk();
+  });
+  head.addEventListener('lostpointercapture', reset);
+  head.addEventListener('pointercancel', reset);
+  return reset;
+})();
+
 $$('.tabs a').forEach(a => a.addEventListener('click', e => {
   e.preventDefault();
   /* the Tools tab always opens the list of tools, also when tapped from one of its plan pages */

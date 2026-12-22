@@ -106,6 +106,97 @@ async function exercise(lang) {
   click('[data-tab=home]');
   await settle();
   check($('#sheet').hidden && !!$('.hero'), 'home returns');
+  // The same handlers receive Android touch input and the explicit button actions.
+  function swipe(selector, dx, dy, x = 156, cancel = false) {
+    const target = $(selector);
+    const send = (type, left, top, up) => {
+      const finger = new Touch({identifier:42, target, clientX:left, clientY:top});
+      target.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true, touches:up ? [] : [finger], changedTouches:[finger]}));
+    };
+    send('touchstart', x, 410);
+    send('touchmove', x + dx, 410 + dy);
+    send(cancel ? 'touchcancel' : 'touchend', x + dx, 410 + dy, true);
+  }
+  function pull(dy, cancel = false) {
+    const send = (type, y) => $('.sheet-head').dispatchEvent(new PointerEvent(type, {
+      pointerId:17, isPrimary:true, pointerType:'touch', clientX:160, clientY:y, bubbles:true
+    }));
+    send('pointerdown', 200);
+    send('pointermove', 200 + dy);
+    send(cancel ? 'pointercancel' : 'pointerup', 200 + dy);
+  }
+  const at = name => $('#view').dataset.page === name;
+  const balance = $('.hero-num').textContent;
+  check(box('#bar-quick').right <= box('#bar-hide').left + 1 && box('#bar-set').right <= innerWidth + 1, 'header buttons fit');
+  swipe('.daily', -120, 140);
+  swipe('.daily', -35, 0);
+  swipe('.daily', -120, 0, innerWidth - 8);
+  swipe('.daily', -120, 0, 156, true);
+  swipe('#q-chips [data-cat=food]', -120, 0);
+  swipe('.daily', 120, 0);
+  check(at('home'), 'ignore scroll, short drag, Android edge, cancel, chips and first-tab overscroll');
+  input('#q-amt', '37');
+  $('#q-amt').focus();
+  swipe('.daily', -120, 4);
+  check(at('home') && $('#q-amt').value === '37', 'leave active text entry alone');
+  $('#q-amt').blur();
+  swipe('.daily', -120, 4);
+  await settle();
+  check(at('spends'), 'swipe to next tab');
+  swipe('#view', 120, 4);
+  await settle();
+  check(at('home') && $('#q-amt').value === '37', 'return swipe keeps the draft');
+  swipe('.tabs-in', 8, -98);
+  await settle();
+  check(!!$('#launch') && !$('#sheet').hidden && $('.app').inert, 'up opens shortcuts');
+  check($('.sheet-panel').scrollWidth <= $('.sheet-panel').clientWidth + 1, 'tray fits');
+  check(all('#launch-short [data-act]').map(e => e.dataset.act).join() === all('#home-short [data-act]').map(e => e.dataset.act).join(), 'same tools as Home');
+  swipe('#view', -120, 0);
+  check(at('home'), 'sheet guards the tab behind it');
+  pull(24);
+  check(!$('#sheet').hidden && !$('.sheet-panel').style.transform, 'short pull releases');
+  pull(98, true);
+  check(!$('#sheet').hidden && !$('.sheet-panel').style.transform, 'cancelled pull releases');
+  pull(98);
+  check($('#sheet').hidden && !$('.app').inert, 'long pull dismisses');
+  click('[data-act=limit]');
+  input('#l-amt', '600');
+  pull(110);
+  check(!$('#leave').hidden && $('#l-amt').value === '600', 'pull asks before losing edits');
+  click('[data-leave=stay]');
+  check($('#l-amt').value === '600', 'cancel dismissal keeps the edit');
+  pull(98);
+  click('[data-leave=drop]');
+  $('#bar-quick').focus();
+  click('#bar-quick');
+  click('#launch [data-launch=income]');
+  check(!!$('#in-amt') && $('#in-d').value === '2026-12-22', 'income opens on today');
+  click('.sheet-head .x');
+  check(document.activeElement === $('#bar-quick'), 'keyboard focus returns to shortcuts');
+  click('#bar-quick');
+  click('#launch [data-launch=bill]');
+  check(!$('#sheet').hidden && !$('#launch') && !!$('#sheet-body [data-sact=save]'), 'open a bill without creating one');
+  click('.sheet-head .x');
+  click('#bar-quick');
+  click('#launch [data-act=pins]');
+  check(!!$('#pn-list'), 'customise pinned tools');
+  click('.sheet-head .x');
+  click('[data-tab=bills]');
+  await settle();
+  click('#bar-quick');
+  click('#launch [data-launch=spend]');
+  await settle();
+  check(at('home') && document.activeElement === $('#q-amt') && $('#q-amt').value === '37' && $('.hero-num').textContent === balance, 'resume draft without submitting');
+  $('#q-amt').blur();
+  click('[data-homeall]');
+  check(all('.tabs a:not([hidden])').length === 3, 'Basics active');
+  click('#bar-quick');
+  check(!$('#launch-short') && !$('#launch [data-act=pins]'), 'Basics hides tools in shortcuts');
+  click('.sheet-head .x');
+  click('[data-tab=bills]');
+  await settle();
+  swipe('#view', -110, 3);
+  check(at('bills') && all('.tabs a:not([hidden])').length === 3, 'skip hidden tabs without leaving Basics');
   return { count, failed };
 }
 
@@ -124,7 +215,7 @@ async function run() {
   try {
     for (const lang of ['en','ml','hi','ta']) {
       for (const [width, tz, theme] of [[320,2,'dark'],[360,1,'light'],[390,0,'dark'],[430,0,'light']]) {
-        const context = await browser.newContext({ viewport:{ width, height:800 }, timezoneId:'Asia/Kolkata', reducedMotion:'reduce' });
+        const context = await browser.newContext({ viewport:{ width, height:800 }, timezoneId:'Asia/Kolkata', reducedMotion:width === 320 || width === 430 ? 'reduce' : 'no-preference' });
         const page = await context.newPage(), errors = [];
         page.on('pageerror', err => errors.push(err.message));
         const now = new Date('2026-12-22T11:00:00+05:30');
