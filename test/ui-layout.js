@@ -84,6 +84,12 @@ async function exercise(lang) {
   click('#bar-hide');
   for (const [tab, segments] of [['spends',['month','year']],['bills',['cal']],['cards',['cards','worth']],['plan',[]]]) {
     click('[data-tab=' + tab + ']');
+    // Inspect the widest animation frame and the settled page, including full-width strips.
+    const moves = $('#view').getAnimations();
+    check(matchMedia('(prefers-reduced-motion: reduce)').matches ? !moves.length : !!moves.length, tab + ' motion preference');
+    for (const move of moves) { move.pause(); move.currentTime = 0; }
+    check(document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1, tab + ' transition width');
+    for (const move of moves) move.finish();
     await fits(tab);
     for (const seg of segments) {
       click('.segnav [data-' + ({spends:'seg',bills:'bseg',cards:'mseg'})[tab] + '=' + seg + ']');

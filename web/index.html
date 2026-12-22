@@ -763,6 +763,9 @@ body:has(.sheet:not([hidden])){overflow:hidden}
 #view>.totals .t-sub{font-size:14px}
 
 .app,.bar-in,.tabs-in,.sheet-panel{container-type:inline-size}
+/* Edge-to-edge strips can move outside the screen during a tab transition.
+   Clip only while sliding. Unlike hidden, clip preserves sticky toolbars. */
+.app.sliding{overflow-x:clip}
 @container (max-width:330px){
   .langsw{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
   .langsw button{white-space:normal}
@@ -11698,11 +11701,18 @@ function launchSheet(){
 const motionOK = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let pageMotion;
 function showPage(from, to){
+  const shell = view.parentElement;
   if (pageMotion) pageMotion.cancel();
+  shell.classList.remove('sliding');
   if (!motionOK() || !view.animate) return;
-  const dx = (VIEWS.indexOf(to) > VIEWS.indexOf(from) ? 1 : -1) * 12;
+  const distance = CSS.supports('overflow-x', 'clip') ? 12 : 0;
+  const dx = (VIEWS.indexOf(to) > VIEWS.indexOf(from) ? 1 : -1) * distance;
+  shell.classList.add('sliding');
   pageMotion = view.animate([{opacity:.68,transform:'translateX(' + dx + 'px)'},{opacity:1,transform:'none'}],
     {duration:195,easing:'cubic-bezier(.2,.75,.22,1)'});
+  pageMotion.onfinish = pageMotion.oncancel = e => {
+    if (e.target === pageMotion) shell.classList.remove('sliding');
+  };
 }
 
 /* A swipe starts on open content or a list row. The edges belong to Android
