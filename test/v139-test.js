@@ -242,6 +242,8 @@ const WN = 'Is everything connected, on Home|Basics or Everything, in one line|P
   console.log('E. text size on the first screen');
   s = await open(browser, { data: null }); ({ page, tick } = s);
   ok(await txt(page, '#w-tzl') === 'Text size' && (await page.$$eval('#w-tz button', e => e.map(x => x.textContent + ':' + x.getAttribute('aria-label') + ':' + x.getAttribute('aria-pressed')))).join() === 'A:Normal:true,A:Large:false,A:Larger:false', 'the welcome sheet offers three sizes of letter, Normal first', await page.$$eval('#w-tz button', e => e.map(x => x.getAttribute('aria-label') + ':' + x.getAttribute('aria-pressed'))));
+  // measured once the sheet has stopped sliding in: mid-slide, a 44 px button can read 43.99998
+  await page.evaluate(() => Promise.all(document.querySelector('.sheet-panel').getAnimations().map(a => a.finished.catch(() => {}))));
   ok((await box(page, '#w-tz')).top < 330 && (await box(page, '#w-tz button')).height >= 44, 'it is near the top, where someone who needs it will see it', await box(page, '#w-tz'));
   await page.click('#w-tz [data-v="2"]'); await tick(150);
   ok((await core(page)).tz === 2 && await page.evaluate(() => document.documentElement.style.zoom) === '1.25' && await page.getAttribute('#w-tz [data-v="2"]', 'aria-pressed') === 'true', 'Larger makes everything a quarter bigger at once', await page.evaluate(() => document.documentElement.style.zoom));
