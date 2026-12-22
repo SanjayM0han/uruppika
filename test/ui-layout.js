@@ -1,0 +1,239 @@
+// Uruppika - Copyright (c) 2026 Sanjay Mohan - MIT licence.
+// After tools/assemble.py, run node test/ui-layout.js with Playwright installed.
+const { chromium } = require('playwright');
+const { pathToFileURL } = require('url');
+const path = require('path');
+const mock = require('./mock');
+const sample = require('./sample-data.json');
+
+// Run in the assembled page with the repository's mock Android bridge.
+async function exercise(lang) {
+  const $ = s => document.querySelector(s), all = s => Array.from(document.querySelectorAll(s));
+  const box = s => $(s).getBoundingClientRect(), click = s => $(s).click();
+  const input = (s, v) => { $(s).value = v; $(s).dispatchEvent(new Event('input', { bubbles: true })); };
+  const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  let count = 0;
+  const failed = [];
+  const check = (ok, name) => { count++; if (!ok) failed.push(name); };
+  const fits = async name => {
+    await settle();
+    const doc = document.documentElement;
+    const bad = doc.scrollWidth > doc.clientWidth + 1;
+    const wide = bad && all('#view *').filter(e => !e.closest('.chips,.jump') && e.getBoundingClientRect().right > document.body.getBoundingClientRect().right + 1);
+    check(!bad, name + (bad ? ' overflow ' + (doc.scrollWidth - doc.clientWidth) + 'px ' +
+      wide.slice(0, 3).map(e => e.id || e.className || e.tagName).join(',') : ''));
+  };
+  await document.fonts.ready;
+  await fits('Home');
+  const initial = $('.hero-num').textContent;
+  check(document.documentElement.lang === lang, 'requested language');
+  check(box('.quick').bottom <= box('.need').top, 'manual entry precedes notices');
+  check(all('.sortbox li.held').length === 1, 'large queue has one preview');
+  click('[data-act=heldmore]');
+  check(all('.sortbox li.held').length === 6 && !!$('[data-act=heldnone]'), 'expand without resolving payments');
+  await fits('Payment queue');
+  check(box('.hero-num').bottom <= box('.balance-track').top, 'balance clear of the bar');
+  check(box('.tabs').top >= box('.daily').bottom, 'daily budget visible');
+  const before = box('#q-note');
+  $('#q-amt').focus();
+  check(before.left === box('#q-note').left && before.width === box('#q-note').width, 'no field jump');
+  input('#q-amt', '45');
+  click('.quick [data-calc]');
+  check($('#q-amt').value === '45+', 'calculator');
+  input('#q-amt', '45+5');
+  input('#q-note', 'Lunch');
+  click('.cat-toggle');
+  check($('.cat-toggle').getAttribute('aria-expanded') === 'true', 'category picker opens');
+  await fits('All categories');
+  click('#q-chips [data-cat=other]');
+  const selected = box('#q-chips [aria-pressed=true]'), strip = box('#q-chips');
+  check(selected.left >= strip.left - 1 && selected.right <= strip.right + 1, 'selected category in sight');
+  check($('.cat-toggle').getAttribute('aria-expanded') === 'false', 'picker collapses');
+  click('#q-pay [data-m=cash]');
+  click('#q-go');
+  await settle();
+  check($('.hero-num').textContent !== initial && $('#toast button'), 'spend updates balance');
+  click('#toast button');
+  check($('.hero-num').textContent === initial, 'undo restores balance');
+  click('[data-act=limit]');
+  input('#l-amt', '350');
+  click('.sheet-head .x');
+  check(!$('#leave').hidden && $('.app').inert, 'unsaved changes protected');
+  click('[data-leave=stay]');
+  check($('#l-amt').value === '350', 'keep editing');
+  click('#sheet-body [data-sact=save]');
+  check($('#sheet').hidden && !$('.app').inert, 'return to page');
+  input('#q-amt', '350');
+  click('#q-go');
+  check($('.stamp') && !$('.hero.is-over') && $('#note-face').dataset.cut === '100', 'exact limit');
+  input('#q-amt', '1');
+  click('#q-go');
+  check($('.hero.is-over') && $('.stamp'), 'over limit');
+  await fits('Over limit');
+  $('[data-nav=ask]').focus();
+  click('[data-nav=ask]');
+  input('#c-in', 'my last 5 spends');
+  click('[data-sact=send]');
+  click('.sheet-head .x');
+  check(document.activeElement === $('[data-nav=ask]'), 'return focus to Ask');
+  click('#bar-hide');
+  check($('.hero-num').textContent.includes('•••') && !/₹\d/.test($('.budget').textContent), 'amounts hidden');
+  click('[data-nav=ask]');
+  check(!/₹\d/.test($('#thread').textContent), 'no stale amounts in Ask');
+  click('.sheet-head .x');
+  click('#bar-hide');
+  for (const [tab, segments] of [['spends',['month','year']],['bills',['cal']],['cards',['cards','worth']],['plan',[]]]) {
+    click('[data-tab=' + tab + ']');
+    // Inspect the widest animation frame and the settled page, including full-width strips.
+    const moves = $('#view').getAnimations();
+    check(matchMedia('(prefers-reduced-motion: reduce)').matches ? !moves.length : !!moves.length, tab + ' motion preference');
+    for (const move of moves) { move.pause(); move.currentTime = 0; }
+    check(document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1, tab + ' transition width');
+    for (const move of moves) move.finish();
+    await fits(tab);
+    for (const seg of segments) {
+      click('.segnav [data-' + ({spends:'seg',bills:'bseg',cards:'mseg'})[tab] + '=' + seg + ']');
+      await fits(seg);
+    }
+  }
+  input('#tl-q', 'salary');
+  check($('#tl-jump').hidden && !$('#tools-yours').hidden, 'search tools');
+  click('[data-tab=plan]');
+  check(!$('#tl-jump').hidden && !$('#tl-q').value, 'tap Tools again to clear search');
+  click('[data-to=tools-h-track]');
+  await settle();
+  check(box('#tools-h-track').top >= box('#tl-jump').bottom - 1, 'jump clears toolbar');
+  check($('[data-to=tools-h-track]').getAttribute('aria-current') === 'location', 'tool group highlighted');
+  click('#bar-set');
+  await fits('Settings');
+  check(box('#set-list').bottom <= box('#set-made').top, 'settings before credits');
+  click('[data-sec=gen][data-act=setsec]');
+  await fits('General');
+  click('[data-tab=home]');
+  await settle();
+  check($('#sheet').hidden && !!$('.hero'), 'home returns');
+  // The same handlers receive Android touch input and the explicit button actions.
+  function swipe(selector, dx, dy, x = 156, cancel = false) {
+    const target = $(selector);
+    const send = (type, left, top, up) => {
+      const finger = new Touch({identifier:42, target, clientX:left, clientY:top});
+      target.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true, touches:up ? [] : [finger], changedTouches:[finger]}));
+    };
+    send('touchstart', x, 410);
+    send('touchmove', x + dx, 410 + dy);
+    send(cancel ? 'touchcancel' : 'touchend', x + dx, 410 + dy, true);
+  }
+  function pull(dy, cancel = false) {
+    const send = (type, y) => $('.sheet-head').dispatchEvent(new PointerEvent(type, {
+      pointerId:17, isPrimary:true, pointerType:'touch', clientX:160, clientY:y, bubbles:true
+    }));
+    send('pointerdown', 200);
+    send('pointermove', 200 + dy);
+    send(cancel ? 'pointercancel' : 'pointerup', 200 + dy);
+  }
+  const at = name => $('#view').dataset.page === name;
+  const balance = $('.hero-num').textContent;
+  check(box('#bar-quick').right <= box('#bar-hide').left + 1 && box('#bar-set').right <= innerWidth + 1, 'header buttons fit');
+  swipe('.daily', -120, 140);
+  swipe('.daily', -35, 0);
+  swipe('.daily', -120, 0, innerWidth - 8);
+  swipe('.daily', -120, 0, 156, true);
+  swipe('#q-chips [data-cat=food]', -120, 0);
+  swipe('.daily', 120, 0);
+  check(at('home'), 'ignore scroll, short drag, Android edge, cancel, chips and first-tab overscroll');
+  input('#q-amt', '37');
+  $('#q-amt').focus();
+  swipe('.daily', -120, 4);
+  check(at('home') && $('#q-amt').value === '37', 'leave active text entry alone');
+  $('#q-amt').blur();
+  swipe('.daily', -120, 4);
+  await settle();
+  check(at('spends'), 'swipe to next tab');
+  swipe('#view', 120, 4);
+  await settle();
+  check(at('home') && $('#q-amt').value === '37', 'return swipe keeps the draft');
+  swipe('.tabs-in', 8, -98);
+  await settle();
+  check(!!$('#launch') && !$('#sheet').hidden && $('.app').inert, 'up opens shortcuts');
+  check($('.sheet-panel').scrollWidth <= $('.sheet-panel').clientWidth + 1, 'tray fits');
+  check(all('#launch-short [data-act]').map(e => e.dataset.act).join() === all('#home-short [data-act]').map(e => e.dataset.act).join(), 'same tools as Home');
+  swipe('#view', -120, 0);
+  check(at('home'), 'sheet guards the tab behind it');
+  pull(24);
+  check(!$('#sheet').hidden && !$('.sheet-panel').style.transform, 'short pull releases');
+  pull(98, true);
+  check(!$('#sheet').hidden && !$('.sheet-panel').style.transform, 'cancelled pull releases');
+  pull(98);
+  check($('#sheet').hidden && !$('.app').inert, 'long pull dismisses');
+  click('[data-act=limit]');
+  input('#l-amt', '600');
+  pull(110);
+  check(!$('#leave').hidden && $('#l-amt').value === '600', 'pull asks before losing edits');
+  click('[data-leave=stay]');
+  check($('#l-amt').value === '600', 'cancel dismissal keeps the edit');
+  pull(98);
+  click('[data-leave=drop]');
+  $('#bar-quick').focus();
+  click('#bar-quick');
+  click('#launch [data-launch=income]');
+  check(!!$('#in-amt') && $('#in-d').value === '2026-12-22', 'income opens on today');
+  click('.sheet-head .x');
+  check(document.activeElement === $('#bar-quick'), 'keyboard focus returns to shortcuts');
+  click('#bar-quick');
+  click('#launch [data-launch=bill]');
+  check(!$('#sheet').hidden && !$('#launch') && !!$('#sheet-body [data-sact=save]'), 'open a bill without creating one');
+  click('.sheet-head .x');
+  click('#bar-quick');
+  click('#launch [data-act=pins]');
+  check(!!$('#pn-list'), 'customise pinned tools');
+  click('.sheet-head .x');
+  click('[data-tab=bills]');
+  await settle();
+  click('#bar-quick');
+  click('#launch [data-launch=spend]');
+  await settle();
+  check(at('home') && document.activeElement === $('#q-amt') && $('#q-amt').value === '37' && $('.hero-num').textContent === balance, 'resume draft without submitting');
+  $('#q-amt').blur();
+  click('[data-homeall]');
+  check(all('.tabs a:not([hidden])').length === 3, 'Basics active');
+  click('#bar-quick');
+  check(!$('#launch-short') && !$('#launch [data-act=pins]'), 'Basics hides tools in shortcuts');
+  click('.sheet-head .x');
+  click('[data-tab=bills]');
+  await settle();
+  swipe('#view', -110, 3);
+  check(at('bills') && all('.tabs a:not([hidden])').length === 3, 'skip hidden tabs without leaving Basics');
+  return { count, failed };
+}
+
+function fixture(sample, lang, tz, now) {
+  const core = { ...sample.core, daily:850, ver:'1.41', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
+  const data = JSON.parse(JSON.stringify({ ...sample, core }));
+  for (let i = 0; i < 6; i++) {
+    data.months['2026-12'].items.push({ id:'check' + i, d:'2026-12-20', t:+now - 172800000 - i*60000,
+      a:1000+i, n:'Shop ' + i, c:'other', m:'upi', k:'', s:'sms-' + i, h:1 });
+  }
+  return JSON.stringify(data);
+}
+
+async function run() {
+  const browser = await chromium.launch();
+  try {
+    for (const lang of ['en','ml','hi','ta']) {
+      for (const [width, tz, theme] of [[320,2,'dark'],[360,1,'light'],[390,0,'dark'],[430,0,'light']]) {
+        const context = await browser.newContext({ viewport:{ width, height:800 }, timezoneId:'Asia/Kolkata', reducedMotion:width === 320 || width === 430 ? 'reduce' : 'no-preference' });
+        const page = await context.newPage(), errors = [];
+        page.on('pageerror', err => errors.push(err.message));
+        const now = new Date('2026-12-22T11:00:00+05:30');
+        await page.clock.setFixedTime(now);
+        await page.addInitScript(mock, { data:fixture(sample, lang, tz, now), store:width === 430 ? 'web' : 'play', theme, inbox:{normal:[],debug:[],bank:[]}, leave:true });
+        await page.goto(pathToFileURL(path.resolve(__dirname, '../assets/index.html')).href);
+        const result = await page.evaluate(exercise, lang);
+        console.log(lang, width, result.count, result.failed, errors);
+        if (result.failed.length || errors.length) process.exitCode = 1;
+        await context.close();
+      }
+    }
+  } finally { await browser.close(); }
+}
+run().catch(err => { console.error(err); process.exitCode = 1; });
