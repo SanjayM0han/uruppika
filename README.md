@@ -114,6 +114,7 @@ node test/v138-test.js                                # a backup to Google Drive
 node test/v139-test.js                                # the switch in the streak's line, the card and list for what to connect, a month's likely doubles
 node test/v140-test.js                                # days and habits, the challenge, the Month view's new lines, the widget's quick spends, the family board
 node test/v140-lang.js                                # every new 1.40 screen in Malayalam, Hindi and Tamil: English left over, dates, text that runs over
+node test/v141-test.js                                # nothing asked of the battery unless a stop was measured, one answer for the same payee, the January notice, names in full
 ```
 
 ## Adding a bank format

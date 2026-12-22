@@ -7,7 +7,9 @@ import android.content.Intent;
 
 import java.util.Calendar;
 
-/** Gentle daily alarms: bills at 9 in the morning, the Sunday summary at 8 in the evening, a nudge at 9 at night, and the widget refresh and weekly backup after midnight. Inexact, so no special permission. */
+/** Gentle daily alarms: bills at 9 in the morning, the Sunday summary at 8 in the evening, a nudge at 9 at night, and the widget refresh and weekly backup after midnight. Inexact, so no special permission.
+ * AlarmReceiver notes each time one runs (beat.txt), and armed.txt holds when they were first set: from the two the page can tell that the phone
+ * stopped them, and says so only then. */
 final class Alarms {
     static final int DUE = 1, NUDGE = 2, MIDNIGHT = 3, WEEK = 4;
 
@@ -21,6 +23,8 @@ final class Alarms {
             set(c, am, NUDGE, 21, 0);
             set(c, am, MIDNIGHT, 0, 2);
             set(c, am, WEEK, 20, 0);
+            Store store = new Store(c.getFilesDir());
+            if (store.num("armed.txt") <= 0) store.write("armed.txt", String.valueOf(System.currentTimeMillis()));
         } catch (Throwable e) {
             Crash.note(c, e);
         }

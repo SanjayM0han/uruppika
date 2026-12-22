@@ -53,6 +53,12 @@ input[type=month],input[type=date]{min-width:0}
 .mhome.watch .mh-dot{background:var(--note)}
 .mhome.over .mh-dot{background:var(--over)}
 .mh-go{color:var(--ink-2);font-size:18px;line-height:1}
+.sortbox .row-title,.inbox .row-title{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+#q-note{text-overflow:ellipsis}
+#q-chips{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent)}
+.same{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--surface);border:1.5px solid var(--note)}
+.same p{margin:0 0 10px;font-weight:600}
+.same .link{margin-left:16px}
 .docph{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
 .st-sum{margin:0 0 14px;padding-left:20px;font-size:15px}
 .st-sum li{padding:2px 0}
@@ -1720,7 +1726,7 @@ function heldChips(it){
 function heldHtml(){
   const hs = index().held; if (!hs.length) return '';
   const show = heldAll ? hs : hs.slice(0, 4);
-  let h = '<section class="sortbox"><h2>' + (hs.length === 1 ? 'One payment needs a tap' : hs.length + ' payments need a tap') + '</h2><p class="muted" style="margin-bottom:12px">Read from your bank SMS. They stay out of the daily limit until you say what they were.</p><ul class="list">';
+  let h = '<section class="sortbox"><h2>' + (hs.length === 1 ? 'One payment needs a tap' : hs.length + ' payments need a tap') + '</h2><p class="muted" style="margin-bottom:12px">Read from your bank SMS. They stay out of the daily limit until you say what they were.</p>' + heldSameHtml() + '<ul class="list">';
   show.forEach(it => {
     const where = [fmtDay(fromIso(it.d)), it.g === 'atm' && it.m !== 'card' ? (it.i ? 'From a/c ' + it.i : '') : payLabel(it) + (it.m !== 'card' && it.i ? ', a/c ' + it.i : '')].filter(Boolean).map(p => '<span>' + esc(p) + '</span>').join(' · ');
     h += '<li class="held"><button class="row" data-act="smsview" data-id="' + esc(it.id) + '"><span class="row-main"><span class="row-title">' + esc(it.g === 'atm' ? 'Cash withdrawal' : it.n || (it.pp ? 'To ' + it.pp : 'Payment')) + '</span><span class="row-meta">' + where + '</span></span><span class="amt">' + rs(it.a) + '</span></button>' +
@@ -1782,7 +1788,7 @@ function vToday(){
   if (core.x.demo) h += callout('You are looking at made-up data', 'None of this is yours. Tap around to see how the app works. When you have seen enough, start with your own.', 'Start with my own', 'demoend');
   const setup = linkCard();
   if (!setup && NV && core.auto.on && !core.auto.asked && !nvInfo().sms && !core.x.demo) h += callout('Log spends automatically', SMS_WHY, 'Agree and turn on', 'autoask', 'Not now', 'autolater');
-  const asks = setup ? setup + qrCallout() : nfCallout() + qrCallout() + linkCallout();
+  const asks = setup ? setup + qrCallout() : (nfCallout() || s27Callout()) + qrCallout() + linkCallout();
   h += asks || (crashText || core.x.demo ? '' : careCallout());
   let need = alertsHtml() + heldHtml() + creditsHtml();
   if (NV && inrWaits() && ((core.auto.on && nvInfo().sms) || core.nf.on) && !core.x.demo) need += callout('Rupee bank messages are waiting for a rate', 'Bank messages are read in rupees. Say what a rupee comes to in your currency, and each rupee payment is logged at that rate.', 'Give the rate', 'inrrate');
@@ -1808,7 +1814,7 @@ function vToday(){
 
   h += '<p class="hero' + (left < 0 ? ' is-over' : '') + '"><span class="hero-num' + (heroLen > 6 ? ' long' : heroLen > 4 ? ' mid' : '') + '">' + (curSign().length > 1 ? '<small class="hero-code">' + CUR().s + '</small>' + heroTxt.slice(CUR().s.length) : heroTxt) + '</span> <span class="hero-tail">' + (left < 0 ? 'over today' : 'left today') + '</span></p>';
   h += '<div class="note" role="img" aria-label="' + rs(day.total) + ' spent of ' + rs(limit) + ' today">' +
-    (left < 0 ? '<span class="stamp">Over by ' + rs(-left) + '</span>' : (cut >= 100 ? '<span class="stamp">Limit reached</span>' : '')) +
+    (left < 0 ? '<span class="stamp">Over the limit</span>' : (cut >= 100 ? '<span class="stamp">Limit reached</span>' : '')) +
     '<div class="note-face" id="note-face" data-cut="' + cut + '" style="--cut:' + cut + '%"><span class="note-denom' + (nf.format(limit).length > 4 ? ' long' : '') + '"><small>' + curSign() + '</small>' + (HIDE ? DOTS : nf.format(limit)) + '<span>a day</span></span><span class="note-seal' + (curSign().length > 1 ? ' code' : '') + '">' + curSign() + '</span></div></div>';
   h += '<p class="sub"><span>' + rs(day.total) + ' spent of ' + rs(limit) + '</span><button class="link" data-act="limit">Change limit</button></p>';
   h += homeHealth();
@@ -2244,7 +2250,7 @@ function pAuto(){
   if (core.nf.on) {
     const extra = core.nf.apps.length, less = core.nf.off.length;
     h += '<label class="switch"><span>Bank alerts in Messages, WhatsApp and email<small>' + (core.nf.chat ? 'On. Only a message whose sender is a bank is looked at, and only a debit or credit with your account or card number is kept. This also picks up the chat-style messages some banks send in place of SMS.' : 'Off. Chats, mail and the messages app are not looked at.') + '</small></span><input type="checkbox" data-nfchat="1"' + (core.nf.chat ? ' checked' : '') + '></label>';
-    if (core.nf.chat) h += '<p class="hint" id="nf-mailhint" style="margin-top:8px">For alerts by email, your bank needs your email address, and the mail app’s notifications must be on.</p>';
+    if (core.nf.chat) h += '<p class="hint" id="nf-mailhint" style="margin-top:8px">For alerts by email, your bank needs your email address, and the mail app’s notifications must be on. ' + GMAIL_HINT + '</p>';
     if (NV.apps) h += '<div class="stack" style="margin-top:14px">' + tall('data-act="pickapps" id="set-apps"', 'apps', 'Choose the apps to read', extra || less ? [extra ? extra + (extra === 1 ? ' app' : ' apps') + ' added by you' : '', less ? less + ' switched off' : ''].filter(Boolean).join(', ') : 'Banks’ and payment apps are read already', 'nf-apps') + '</div>';
   }
   if (core.cur === 'INR') h += '<label class="switch" style="margin-top:14px"><span>Tell me when money leaves with no message<small>' + (core.x.nogap ? 'Off.' : 'On. When a bank states a balance lower than the payments Uruppika saw can explain, Home asks what the rest was.') + '</small></span><input type="checkbox" data-gap="1"' + (core.x.nogap ? '' : ' checked') + '></label>';
@@ -2600,7 +2606,7 @@ function askSheet(q){
 const RENDER = {home:vToday, spends:vSpends, bills:pBills, cards:vMoney, plan:vPlan, settings:vSettings};
 RENDER.bills = vBills;
 const view = $('#view');
-function render(){
+function render0(){
   try { if (!batching && nwSnap()) touchCore(); } catch (e) {}
   const a = document.activeElement, fid = a && a.id && view.contains(a) ? a.id : null;
   let sel = null; try { if (fid && a.selectionStart != null) sel = [a.selectionStart, a.selectionEnd]; } catch (e) {}
@@ -3525,7 +3531,13 @@ function eraseSheet(){
 }
 
 /* ---------- auto-log from bank SMS ---------- */
-function nvInfo(){ if (!NV) return {}; try { return JSON.parse(NV.info()) || {}; } catch (e) { return {}; } }
+function nvInfo(){
+  if (!NV) return {};
+  if (infoHold && infoMemo) return infoMemo;
+  let v; try { v = JSON.parse(NV.info()) || {}; } catch (e) { v = {}; }
+  if (infoHold) infoMemo = v;
+  return v;
+}
 function whoKey(w){ return String(w || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 30); }
 function unpaidBills(){ return core.bills.filter(b => !b.done && !billDue(b).paid); }
 function billsFor(a){ return unpaidBills().filter(b => Math.abs(billAmt(b) - a) < 0.005 || Math.abs(b.amount - a) < 0.005); }
@@ -3888,7 +3900,7 @@ function ingestNotifs(arr){
     const d = iso(new Date(ts)), who = String(n.who || ''), raw = String(n.raw || '').slice(0, 300);
     const viaBank = i => i.s && !i.nt && !i.q && i.x !== 'refundin';
     const bank = nearItem(a, ts, viaBank) || (who ? nearItem(a, ts, i => viaBank(i) && whoKey(i.w) === whoKey(who), TWIN_FAR) : null);
-    if (bank) { bank.q = k; if (!bank.w && who) { bank.w = who; if (!bank.n) bank.n = who; } touchMonth(bank.d.slice(0, 7)); res.paired++; return; }
+    if (bank) { bank.q = k; if (!bank.w && who) { bank.w = who; if (!bank.n) bank.n = who; } else nameFull(bank, who); touchMonth(bank.d.slice(0, 7)); res.paired++; return; }
     const man = itemsOn(d).find(i => !i.s && i.m !== 'cash' && i.x !== 'lent' && Math.abs(i.a - a) < 0.005);
     if (man) { man.s = k; man.nt = 1; if (who) man.w = who; if (raw) man.r = raw; if (core.x.qrp && core.x.qrp.id === man.id) { core.x.qrp = null; coreDirty = true; } touchMonth(d.slice(0, 7)); res.paired++; return; }
     const it = {d, t:ts, a, c:guessCat(who), n:who || (n.app ? 'Paid with ' + n.app : ''), m:'upi', k:'', s:k, nt:1, r:raw, w:who};
@@ -3978,9 +3990,10 @@ function autoScan(force){
   if (sms && !core.smsTs) return firstScan();
   if (!force && Date.now() - lastScanAt < 4000) return;
   scanning = true; lastScanAt = Date.now();
-  let r = null, nr = null;
+  let r = null, nr = null, bgNew = false;
   try {
     const raw = sms ? runScan(core.smsTs) : null, bank = bankMsgs(), msgs = (raw ? raw.msgs : []).concat(bank);
+    bgNew = bgMiss(raw);
     if (raw || bank.length) r = batch(() => { const x = ingest(msgs); if (raw && raw.max > core.smsTs) { core.smsTs = raw.max; touchCore(); } return x; });
     if (bank.length) { try { NV.bankDone(String(Math.max.apply(null, bank.map(x => +x.ts || 0)))); } catch (e) {} }
     nr = notifScan();
@@ -3988,7 +4001,7 @@ function autoScan(force){
   const filed = catScan();
   const msg = [scanSummary(r), notifSummary(nr)].filter(Boolean).join(' ');
   if (msg) { render(); toast(msg); }
-  else { if ((r && (r.linked || r.twins)) || (nr && nr.paired) || filed) render(); pushStatus(); if (force) toast('Nothing new in your messages.'); }
+  else { if ((r && (r.linked || r.twins)) || (nr && nr.paired) || filed || bgNew) render(); pushStatus(); if (force) toast('Nothing new in your messages.'); }
 }
 function firstScan(){
   const t = today(), from35 = addDays(t, -35).getTime(), m1 = new Date(t.getFullYear(), t.getMonth(), 1).getTime();
@@ -4053,8 +4066,9 @@ function sortHeld(id, as, cardId, quiet){
   } else { it.h = 1; return; }
   touchMonth(f.k); touchCore();
   if (quiet) return;
+  heldSameSet(it, as);
   render();
-  toast(msg, () => { const g = findSpend(id); if (g) { months[g.k].items[g.i] = snapIt; touchMonth(g.k); } core = normCore(snapCore); touchCore(); render(); });
+  toast(msg, () => { heldSame = null; const g = findSpend(id); if (g) { months[g.k].items[g.i] = snapIt; touchMonth(g.k); } core = normCore(snapCore); touchCore(); render(); });
 }
 function sortAct(id, as){
   const f = findSpend(id); if (!f) return;
@@ -5923,7 +5937,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.40';
+const VER = '1.41';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -6130,7 +6144,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, NV ? 'Days and habits are new under Tools, and a second widget shows what is coming up.' : 'Days and habits are new under Tools, and the Month view says how the month is going.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, NV ? 'Uruppika no longer asks about battery settings, and one answer can cover every payment to the same person.' : 'Names are shown in full where payments wait for a tap, and Home is tidier when you are over the limit.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -6556,13 +6570,19 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    (NV ? li('No battery setting to change', 'Uruppika no longer asks to be left out of battery optimisation. It sets its reminders and its reading of alerts again by itself, and reads the alerts it missed from the notification shade.') : '') +
+    (NV ? li('One answer for the same person', 'When several payments to one person are waiting for a tap, your answer for one can go to the rest in one more tap.') : '') +
+    (NV && core.cur === 'INR' ? li('Ready for 1 January', 'Banks may stop the SMS for payments of ₹500 or less. Home says what to turn on so that they are still logged.') : '') +
+    (NV ? li('Names in full', 'When a bank’s message cuts a name short and the payment app’s alert gives it in full, that payment shows the full name. Long names take two lines where payments wait for a tap.') : '') +
+    li('Small things', 'Over the limit, Home says it once. The app also does less work each time a screen is drawn.') + '</ul>' +
+    (seen >= verNum('1.40') ? '' : '<h3 class="wn-h">Also new in 1.40</h3><ul class="checklist" id="wn-40" style="margin-bottom:16px">' +
     li('Days and habits, under Tools', 'Special days with a gift budget, money to-dos, habits with a streak, and a planner calendar that puts them beside your bills.') +
     li('A challenge each month', 'One small challenge for every month, a badge for each one you win, and your milestones.') +
     li('How the month is going', 'Home and the Month view say whether you are on track. The Month view also gives the share you saved, and each category against last month.') +
     li('Limits to watch', NV ? 'A note and a card on Home when a monthly limit is 80% used, and when it is used up.' : 'Home tells you when a monthly limit is nearly used or used up.') +
     (NV ? li('Notes, a morning brief and a second widget', 'Notes for special days, to-dos and habits, and a brief every morning if you want one. The new widget shows the bills that are due, and logs two of your usual spends with one tap.') : '') +
     li('For two, and for the family', 'A note, to-dos, special days and trips, and a streak together can go with your update. Only what you tick is sent.') +
-    li('Small things', PLAY ? 'Memories with a photo, truth or dare, a toss, and a thought for the day.' : 'Mood and money, memories with a photo, truth or dare, a toss, and a thought for the day.') + '</ul>' +
+    li('Small things', PLAY ? 'Memories with a photo, truth or dare, a toss, and a thought for the day.' : 'Mood and money, memories with a photo, truth or dare, a toss, and a thought for the day.') + '</ul>') +
     (seen >= verNum('1.39') ? '' : '<h3 class="wn-h">Also new in 1.39</h3><ul class="checklist" id="wn-39" style="margin-bottom:16px">' +
     (NV ? li('Is everything connected, on Home', 'A card on Home lists what the phone must allow, with a tick beside each one that is on. A new install opens the same list after the first screen.') : '') +
     li('Basics or Everything, in one line', 'The switch now sits beside your streak and takes no room of its own. Its word says which layout you are in.') +
@@ -6989,7 +7009,7 @@ function normX(x){
   return {tags, gifts, tax, gold:{p:pos(gd.p), t:+gd.t || 0}, salAc:/^\d{3,6}$/.test(String(o.salAc || '')) ? String(o.salAc) : '',
     inv, pledges, veh, cb, mand, score, sal, wish, ch, rev, rent, lost, biz, wishOff:pos(o.wishOff), demo:o.demo ? 1 : 0, upi, paying:pg, docs, fam, me:txt(o.me, 30), kinds, home, subs, rep, owe, sh, nw, ef, ren, roll:o.roll ? 1 : 0, simple:o.simple ? 1 : 0, calc, pb, don, kseb, shop,
     pins:Array.isArray(o.pins) ? o.pins.filter((a, i, all) => typeof a === 'string' && /^[a-z]{2,14}(:[a-z]{2,10})?$/.test(a) && all.indexOf(a) === i).slice(0, 8) : null, nomade:o.nomade ? 1 : 0,
-    smsAt:pos(o.smsAt), nogap:o.nogap ? 1 : 0, gapFrom:pos(o.gapFrom), battSeen:pos(o.battSeen), qrp,
+    smsAt:pos(o.smsAt), nogap:o.nogap ? 1 : 0, gapFrom:pos(o.gapFrom), battSeen:pos(o.battSeen), bgN:Math.min(999, Math.floor(pos(o.bgN))), bgR:o.bgR ? 1 : 0, bgAt:pos(o.bgAt), bgBeat:pos(o.bgBeat), s27:o.s27 ? 1 : 0, qrp,
     stmtFor:/^\d{4}-\d{2}$/.test(String(o.stmtFor || '')) ? String(o.stmtFor) : '', bkOut:pos(o.bkOut), bkAsk:pos(o.bkAsk) || Date.now(), linkAt:pos(o.linkAt), linkNo:Math.min(9, Math.floor(pos(o.linkNo))), more:normMore(o.more)};
 }
 const monYear = d => MON[d.getMonth()] + ' ' + d.getFullYear();
@@ -10372,12 +10392,12 @@ function linkRows(){
   const smsOn = !!(core.auto.on && info.sms), nfOn = !!(core.nf.on && info.nl), mailOn = nfOn && !!core.nf.chat;
   rows.push({k:'sms', t:'Bank SMS', ok:smsOn, s:smsOn ? 'On.' + last(core.x.smsAt || 0) : core.auto.on && core.auto.asked ? 'Switched on, but Android has not given SMS access.' : 'Off. Nothing is logged from bank SMS.', b:smsOn ? '' : 'Turn on', a:'lksms'});
   rows.push({k:'nf', t:'Bank and payment app alerts', ok:nfOn, s:nfOn ? 'On.' + last(Math.max(seen[0] || 0, seen[1] || 0)) : core.nf.on ? 'Switched on, but Android has not allowed it yet.' : 'Off. A payment that sends no SMS is not logged.', b:nfOn ? '' : core.nf.on ? 'Open the list' : 'Set it up', a:'lknf'});
-  rows.push({k:'mail', t:'Bank emails and chats', ok:mailOn, s:mailOn ? 'On.' + last(seen[2] || 0) + ' Your bank needs your email address, and the mail app’s notifications must be on.' : nfOn ? 'Off. A bank’s email or WhatsApp alert is not read.' : 'Needs app alerts first.', b:mailOn || !nfOn ? '' : 'Turn on', a:'lkmail', dep:!nfOn, opt:true});
-  if (nfOn && info.batt !== undefined) rows.push({k:'batt', t:'Battery', ok:!!info.batt, s:info.batt ? 'Android lets Uruppika keep reading alerts in the background.' : 'Android may stop Uruppika to save battery, and alerts are then missed. In the app’s settings, set battery use to Unrestricted, and allow Autostart if your phone has it.', b:info.batt ? '' : 'Open app settings', a:'lkbatt'});
+  rows.push({k:'mail', t:'Bank emails and chats', ok:mailOn, s:mailOn ? 'On.' + last(seen[2] || 0) + ' Your bank needs your email address, and the mail app’s notifications must be on. ' + GMAIL_HINT : nfOn ? 'Off. A bank’s email or WhatsApp alert is not read.' : 'Needs app alerts first.', b:mailOn || !nfOn ? '' : 'Turn on', a:'lkmail', dep:!nfOn, opt:true});
+  if (bgHas() && info.batt === false) rows.push({k:'batt', t:'Running in the background', ok:false, s:bgText(), b:'What can I do?', a:'lkbg', opt:true});   // 1.41: only when it was measured, and never in the way of "Everything is connected"
   rows.push({k:'rem', t:'Reminders', ok:!!info.notif, s:info.notif ? 'Uruppika can remind you of bills and tell you when a spend is logged.' : 'Android’s notifications are off for Uruppika, so no reminder can show.', b:info.notif ? '' : 'Allow', a:'lkrem'});
   return rows;
 }
-const linkBad = () => linkRows().filter(r => !r.ok && !r.dep && !r.opt).length;   // a row that only waits on another is not counted twice, and bank emails are a choice
+const linkBad = () => linkRows().filter(r => !r.ok && !r.dep && !r.opt).length;   // a row that only waits on another is not counted twice; bank emails are a choice, and so is what to do when the phone stops the app
 /* 1.39: the same list is where a new user starts. It opens after the welcome screen, and Home keeps a card for it until each thing is on
    or the card has been put off three times. Something started from the list comes back to the list when Android has answered. */
 let linkBack = 0, linkFirst = false;
@@ -10409,16 +10429,9 @@ function linkSheet(){
     lksms(){ linkFrom(); if (!nvInfo().sms) { core.auto.on = 1; touchCore(); return smsSheet(); } A.autoask(); if (!sheet.hidden && $('#lk-list')) linkSheet(); },
     lknf(){ linkFrom(); if (core.nf.on) A.nlopen(); else nfSheet(); },
     lkmail(){ core.nf.chat = 1; touchCore(); render(); linkSheet(); toast('Bank emails and chats are read now.'); },
-    lkbatt(){ core.x.battSeen = Date.now(); touchCore(); try { NV.openSettings(); } catch (e) {} },
+    lkbg(){ bgSheet(); },
     lkrem(){ try { NV.askNotif(); } catch (e) {} }
   });
-}
-/* Home says so once when alerts are read but the phone may stop the app to save battery: the commonest reason an alert is missed. */
-function linkCallout(){
-  if (!NV || core.x.demo) return '';
-  const info = nvInfo();
-  if (!(core.nf.on && info.nl && info.batt === false) || Date.now() - (core.x.battSeen || 0) < 30 * 86400000) return '';
-  return callout('Keep the alerts coming', 'Android may stop Uruppika in the background to save battery, and a payment’s alert is then missed.', 'Check', 'linkcheck', 'Not now', 'battlater');
 }
 
 /* Money that left an account with no message. A bank's message states the balance after it. When that is lower than the balance it last
@@ -11205,7 +11218,7 @@ Object.assign(A, {
   },
   linkcheck(){ linkSheet(); },
   linklater(){ core.x.linkAt = Date.now(); core.x.linkNo = (core.x.linkNo || 0) + 1; core.auto.asked = 1; core.nf.asked = 1; touchCore(); render(); toast('It is in Settings, under Bank and payment apps.'); },
-  battlater(){ core.x.battSeen = Date.now(); touchCore(); render(); },
+  battlater(){ bgClear(); core.x.battSeen = Date.now(); touchCore(); render(); },
   scanpay(){ scanSheet(); },
   qryes(){ qrSettle(true); }, qrno(){ qrSettle(false); },
   algobills(el){ alertDrop(el.dataset.id); go('bills'); },
@@ -11313,7 +11326,8 @@ window.addEventListener('resize', () => {
 /* ---------- start ---------- */
 if (NV) {
   window.TP = {
-    onResume(){ const waited = nfWait; render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); if (nfWait) { nfWait = false; if (core.nf.on && nvInfo().nl) toast('Reading bank and payment app alerts is on.'); } autoScan(false); takeAction(); if (waited && sheet.hidden) linkReturn(); },
+    onLate(){ setTimeout(() => { if (!document.hidden) autoScan(false); }, 4100); },
+    onResume(){ const waited = nfWait; bgAlarm(); render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); if (nfWait) { nfWait = false; if (core.nf.on && nvInfo().nl) toast('Reading bank and payment app alerts is on.'); } autoScan(false); takeAction(); if (waited && sheet.hidden) linkReturn(); },
     onAction(){ takeAction(); },
     onBackup(ok, msg){ render(); if (ok) toast(msg ? 'Backup saved.' : 'The backup is up to date.'); else if (msg) toast(msg); },
     onBack(){ if (!sheet.hidden) { if (leaveOpen()) leaveHide(); else leaveAsk(); return true; } if (deep()) { goUp(); return true; } if (cur === 'settings') { go(prevTab); return true; } if (cur !== 'home') { go('home'); return true; } return false; },
@@ -11805,6 +11819,138 @@ Object.assign(A, {
 });
 /* ===================== end of 1.40 ===================== */
 
+/* ===================== 1.41: nothing asked of the battery settings, unless the phone was seen to stop the app =====================
+   Until 1.40 a "Battery" row sat in "Is everything connected?" and Home asked for the app to be left out of battery optimisation as soon as
+   alerts were read. That was asking for a favour with no sign it was needed. The app keeps nothing running: Android starts it when a bank SMS
+   or a payment alert arrives, and at four alarms a day. So from here on:
+   - nothing about the battery is shown by default: no row, no card, no notice;
+   - the phone side sets its own triggers again whenever anything starts it (Heal.java), and reads the alerts it missed from the notification
+     shade when Android hands the alerts back (NotifListener.catchUp);
+   - only when it was measured that the phone stopped the app does Home say so, with what was missed, and the setting is offered as a choice.
+   The two measures: a bank message in the inbox that came after the SMS receiver last ran (raw.miss, counted by SmsReader), and none of the
+   daily alarms having run for 36 hours on a phone that has been on that long (info.beat, info.up). */
+const BG_QUIET = 36 * 3600000;
+const bgHas = () => (core.x.bgN || 0) > 0 || !!core.x.bgR;
+function bgClear(){ core.x.bgN = 0; core.x.bgR = 0; core.x.bgAt = 0; }
+/* Bank messages that came while the app was stopped, as the phone side counted them at this reading of the inbox. */
+function bgMiss(raw){
+  const n = raw ? Math.floor(+raw.miss || 0) : 0; if (!(n > 0)) return false;
+  core.x.bgN = Math.min(999, (core.x.bgN || 0) + n);
+  const at = +raw.missAt || Date.now(); if (!core.x.bgAt || at < core.x.bgAt) core.x.bgAt = at;
+  touchCore();
+  return true;
+}
+/* The daily alarms: one quiet stretch is noted once (bgBeat is the time of the last alarm before it). A phone that was switched off is not
+   a phone that stopped the app, so the phone must have been on for as long as the alarms were quiet. */
+function bgAlarm(){
+  if (!NV || core.x.demo) return false;
+  const info = nvInfo(), beat = +info.beat || 0, up = +info.up || 0;
+  if (info.batt === true && bgHas()) { bgClear(); touchCore(); }   // already left out of battery optimisation: there is nothing more to suggest
+  if (!(beat > 0) || beat <= (core.x.bgBeat || 0) || Date.now() - beat < BG_QUIET || up < BG_QUIET) return false;
+  core.x.bgBeat = beat; core.x.bgR = 1; if (!core.x.bgAt || beat < core.x.bgAt) core.x.bgAt = beat;
+  touchCore();
+  return true;
+}
+function bgText(){
+  const n = core.x.bgN || 0, p = [];
+  if (n === 1) p.push('A bank message came while it was stopped, and was read when you opened the app.');
+  else if (n > 1) p.push(n + ' bank messages came while it was stopped, and were read when you opened the app.');
+  if (core.x.bgR) p.push(n ? 'The daily reminders did not run either.' : 'The daily reminders did not run for more than a day.');
+  return p.join(' ');
+}
+/* Home says it once for each time it happened, and not again for thirty days after it was put away. */
+function linkCallout(){
+  if (!NV || core.x.demo || !bgHas()) return '';
+  if (nvInfo().batt !== false || Date.now() - (core.x.battSeen || 0) < 30 * 86400000) return '';
+  return callout('Your phone stopped Uruppika for a while', bgText(), 'What can I do?', 'bgwhat', 'OK', 'battlater');
+}
+const BG_P1 = 'Uruppika keeps nothing running. Android starts it for a moment when a bank SMS or a payment alert arrives, and at reminder times. Some phones stop apps so firmly that this does not happen until the app is opened again.';
+const BG_P2 = 'Every bank SMS is read from your inbox when you open the app, and so are payment alerts still in the notification shade. Reminders start again from then.';
+const BG_P3 = 'In the app’s settings, set battery use to Unrestricted, and allow Autostart if your phone has it. This is your choice: Uruppika works either way.';
+function bgSheet(){
+  const done = () => { bgClear(); core.x.battSeen = Date.now(); touchCore(); closeSheet(); render(); };
+  openSheet('When the phone stops Uruppika', '<p id="bg-why" style="margin:0 0 12px">' + BG_P1 + '</p><h3 class="wn-h">With nothing changed</h3><p style="margin:0 0 12px">' + BG_P2 + '</p>' +
+    '<h3 class="wn-h">To keep it working while closed</h3><p style="margin:0 0 16px">' + BG_P3 + '</p>' +
+    '<button class="btn" data-sact="leave">Leave it as it is</button><button class="btn quiet" data-sact="open" style="margin-top:10px">Open app settings</button>', {
+    noFocus: true,
+    leave(){ done(); },
+    open(){ done(); try { NV.openSettings(); } catch (e) {} }
+  });
+}
+
+/* ---------- 1.41: one question to the phone for each draw of the screen, not one from each notice on it ----------
+   Six notices on Home each asked the phone for its state, and each answer cost the phone several files read. While a screen is being drawn the
+   first answer is kept. var, not let: nvInfo() is also called before this line is reached, when the page starts. */
+var infoHold = 0, infoMemo = null;
+function render(){ infoHold++; infoMemo = null; try { render0(); } finally { infoHold--; infoMemo = null; } }
+
+/* ---------- 1.41: from 1 January 2027 a bank need not send an SMS for ₹500 or less ----------
+   Until 31 March Home says so once to someone who relies on bank SMS and has app alerts or bank emails off, and offers what is missing.
+   Someone who was never asked about alerts gets that offer first (nfCallout), which says the same. */
+const S27_WHY = 'Banks need not send an SMS for a payment of ₹500 or less from 1 January 2027, and several large banks have said they will stop.';
+const GMAIL_HINT = 'In Gmail, bank mail often goes under Updates, which sends no notification until you turn that on for the label.';
+function s27Callout(){
+  if (!NV || !NV.openNotifAccess || core.x.demo || core.cur !== 'INR' || core.x.s27) return '';
+  const d = iso(today()); if (d < '2026-12-20' || d > '2027-03-31') return '';
+  const info = nvInfo(), nfOn = !!(core.nf.on && info.nl);
+  if (!(core.auto.on && info.sms) || (core.nf.on && !info.nl) || (nfOn && core.nf.chat)) return '';
+  return callout('Small payments may stop sending SMS', S27_WHY + ' ' + (nfOn ? 'Their emails still come for every amount: turn on bank emails, and Uruppika logs those payments from them.' : 'Turn on app alerts and bank emails, and Uruppika logs those payments from them.'),
+    nfOn ? 'Turn on bank emails' : 'Set it up', nfOn ? 's27mail' : 's27go', 'Not now', 's27no');
+}
+
+/* ---------- 1.41: several payments to one person waiting for a tap ----------
+   The answer given for one is offered for the rest, in one more tap. Only for the two plain answers, a daily spend or not a spend, which are
+   also what the app goes by for that payee from then on; a person each payment to whom is asked about is left alone. */
+var heldSame = null;
+const heldRest = () => heldSame ? index().held.filter(i => i.g !== 'atm' && whoKey(i.w) === heldSame.wk) : [];
+function heldSameSet(it, as){
+  heldSame = null;
+  if (as !== 'spend' && as !== 'xfer') return;
+  const wk = whoKey(it.w); if (!wk) return;
+  const L = core.learn[wk]; if (L && L.x === 'person') return;
+  heldSame = {wk, as, name:String(it.n && it.n !== 'Payment' ? it.n : it.w).slice(0, 40)};
+  if (!heldRest().length) heldSame = null;
+}
+function heldSameHtml(){
+  const rest = heldRest(); if (!rest.length) { heldSame = null; return ''; }
+  const n = rest.length, one = n === 1, out = heldSame.as === 'xfer';
+  return '<div class="same" id="held-same"><p>' + (one ? 'One more to ' : n + ' more to ') + esc(heldSame.name) + ', ' + rs(sum(rest.map(i => i.a))) + '.</p>' +
+    '<button class="btn small" data-act="heldsame">' + (out ? (one ? 'Leave it out too' : 'Leave these out too') : (one ? 'Count it too' : 'Count these too')) + '</button>' +
+    '<button class="link" data-act="heldsameno">Not the same</button></div>';
+}
+Object.assign(A, {
+  bgwhat(){ bgSheet(); },
+  s27go(){ core.x.s27 = 1; touchCore(); nfSheet(); },
+  s27mail(){ core.x.s27 = 1; core.nf.chat = 1; touchCore(); render(); toast('Bank emails and chats are read now.'); },
+  s27no(){ core.x.s27 = 1; touchCore(); render(); },
+  heldsame(){
+    const rest = heldRest(), as = heldSame ? heldSame.as : '';
+    heldSame = null;
+    if (!rest.length || !as) return render();
+    const ids = rest.map(i => i.id), n = ids.length, snapCore = clone(core), snapMonths = clone(months);
+    batch(() => ids.forEach(id => sortHeld(id, as, null, true)));
+    render();
+    toast(as === 'xfer' ? (n === 1 ? 'One more left out of your spending.' : n + ' more left out of your spending.') : (n === 1 ? 'One more counted as a daily spend.' : n + ' more counted as daily spends.'),
+      () => { batch(() => { months = snapMonths; for (const k in months) touchMonth(k); core = normCore(snapCore); touchCore(); }); render(); });
+  },
+  heldsameno(){ heldSame = null; render(); }
+});
+
+/* ---------- 1.41: a name the bank's message cut short ----------
+   A bank's SMS often gives only the first letters of a payee's name. When the payment app's alert for the same payment gives the name in
+   full, and the short one is its beginning, that payment shows the full name. The short name stays what the payee is known by (it.w),
+   since that is what the bank's next message will say; and no other payment is renamed, since two people's names can begin alike. */
+function fullerName(cut, full){
+  const a = whoKey(cut), b = whoKey(full), f = String(full || '').replace(/\s+/g, ' ').trim();
+  return a.length >= 6 && b.length > a.length && b.indexOf(a) === 0 && /^[A-Za-z][A-Za-z .'&-]{2,39}$/.test(f) ? f : '';
+}
+function nameFull(it, other){
+  const f = it && it.w && it.n === it.w ? fullerName(it.w, other) : '';
+  if (f) it.n = f;
+}
+/* ===================== end of 1.41 ===================== */
+
+
 /* ---------- 1.40, with the phone: two spends for the widget to offer, and what was tapped there while the app was shut ---------- */
 function statusQuick(L){ const clean = s => String(s).replace(/[|;\n\r]/g, ' ').slice(0, 30); L.push('quick=' + repeats().slice(0, 2).map(g => clean(g.n) + '|' + g.a + '|' + catOf(g.c).id + '|' + (g.m || 'cash') + '|' + (g.m === 'card' ? g.k || '' : '')).join(';')); }
 function quickTake(){
@@ -11876,7 +12022,7 @@ if (fresh) welcomeSheet();
 document.documentElement.lang = core.lang;
 LANG = core.lang === 'en' ? null : langPack(core.lang);
 if (LANG) mlStart(); else if (core.lang !== 'en') core.lang = 'en';
-if (NV) { pushStatus(); setTimeout(() => { autoScan(false); takeAction(); }, 350); }
+if (NV) { pushStatus(); if (bgAlarm()) render(); setTimeout(() => { autoScan(false); takeAction(); }, 350); }
 })();
 </script>
 </body>

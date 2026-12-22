@@ -143,6 +143,21 @@ public final class Logic {
      * pending.txt lines: ts|amount|kind|payee|source. Source is s (bank SMS, also when missing), n (a payment app's notification) or b (a bank app's notification).
      * Kind 9 marks a second or third report of one payment (its SMS, its payment-app notification, its bank-app notification) and is never counted.
      */
+    /**
+     * 1.41. Whether a bank message in the inbox came while the phone had the app stopped. run is when SmsReceiver last ran, for any SMS;
+     * 0 means that was never noted, as on a new install or just after this version arrives, and then nothing counts. A message is missed
+     * when it arrived more than a minute and a half after that, and at least three minutes ago: one that has only just come may still be
+     * on its way to the receiver.
+     */
+    public static boolean smsMissed(long run, long ts, long now) {
+        return run > 0 && ts > run + 90000L && ts < now - 180000L;
+    }
+
+    /** 1.41. Whether an alert still in the shade is one to read late: posted after the last one taken in, not in the future, and within three days. */
+    public static boolean lateOk(long mark, long at, long now) {
+        return mark > 0 && at > mark && at <= now && now - at <= 3L * 86400000L;
+    }
+
     public static boolean isDupPending(String pending, long now, double amount) { return isDupPending(pending, now, amount, "s"); }
 
     /** True when the same source already reported this amount in the last two and a half minutes: one payment told twice. */

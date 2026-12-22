@@ -6,7 +6,9 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 
-/** Reads the SMS inbox on the phone and returns what the bank messages say, as JSON for the page. */
+/** Reads the SMS inbox on the phone and returns what the bank messages say, as JSON for the page.
+ * It also counts the bank messages that came while the phone had the app stopped: ones that arrived after the last time SmsReceiver ran.
+ * That count is the only ground on which the app ever speaks of battery settings. */
 final class SmsReader {
     private SmsReader() {}
 
@@ -20,7 +22,10 @@ final class SmsReader {
         long max = since;
         int seen = 0, n = 0;
         String err = "";
-        java.util.List<Rules.Rule> rules = Rules.parse(new Store(ctx.getFilesDir()).read("fix.txt"));   // how the user said some messages are to be read
+        Store store = new Store(ctx.getFilesDir());
+        java.util.List<Rules.Rule> rules = Rules.parse(store.read("fix.txt"));   // how the user said some messages are to be read
+        long now = System.currentTimeMillis(), run = debug ? 0 : store.num("smsrun.txt"), missAt = 0;
+        int miss = 0;
         sb.append("{\"granted\":").append(ok).append(",\"msgs\":[");
         if (ok) {
             Cursor c = null;
@@ -37,6 +42,7 @@ final class SmsReader {
                         try { t = Rules.apply(rules, addr, body, ts, SmsParser.parse(addr, body, ts)); } catch (Throwable e) { t = null; }
                         if (t == null) continue;
                         if (!debug && t.type.equals("skip")) continue;
+                        if (Logic.smsMissed(run, ts, now) && !t.type.equals("skip")) { miss++; if (missAt == 0) missAt = ts; }
                         if (n++ > 0) sb.append(',');
                         t.json(sb, debug);
                     }
@@ -47,7 +53,11 @@ final class SmsReader {
                 if (c != null) try { c.close(); } catch (Throwable e) { /* ignore */ }
             }
         }
-        sb.append("],\"max\":").append(max).append(",\"seen\":").append(seen).append(",\"err\":").append(SmsParser.q(err)).append('}');
+        // the app is open and reading now, so from here on a message can only be missed by being stopped again
+        if (!debug && ok) store.write("smsrun.txt", String.valueOf(now));
+        sb.append("],\"max\":").append(max).append(",\"seen\":").append(seen).append(",\"miss\":").append(miss).append(",\"missAt\":").append(missAt)
+          .append(",\"err\":").append(SmsParser.q(err)).append('}');
         return sb.toString();
     }
+
 }

@@ -155,6 +155,18 @@ public class LogicTest {
         eq("all ticked", Logic.habNote(Logic.Status.parse("hab=Walk|2026-12-18\n"), "2026-12-18"), null);
         eq("one left", Logic.habNote(Logic.Status.parse("hab=Walk|2026-12-17\n"), "2026-12-18")[0], "1 habit left to tick today");
         eq("habits switched off", Logic.habNote(Logic.Status.parse("nhab=0\n" + rem), "2026-12-18"), null);
+        // 1.41: the two measures the app goes by before it ever speaks of the phone stopping it
+        long T = 1797900000000L, MIN = 60000L, DAY = 86400000L;
+        eq("a bank message that came an hour after the receiver last ran was missed", Logic.smsMissed(T, T + 60 * MIN, T + 120 * MIN), true);
+        eq("one the receiver heard is not", Logic.smsMissed(T, T - 2000, T + 120 * MIN), false);
+        eq("nor one within a minute and a half of it", Logic.smsMissed(T, T + 80000, T + 120 * MIN), false);
+        eq("nor one that has only just come", Logic.smsMissed(T, T + 60 * MIN, T + 61 * MIN), false);
+        eq("on a new install, with no time noted, nothing counts", Logic.smsMissed(0, T + 60 * MIN, T + 120 * MIN), false);
+        eq("an alert posted after the last one taken in is read late", Logic.lateOk(T, T + 5 * MIN, T + 60 * MIN), true);
+        eq("one already taken in is not read again", Logic.lateOk(T, T, T + 60 * MIN) || Logic.lateOk(T, T - MIN, T + 60 * MIN), false);
+        eq("one older than three days is left", Logic.lateOk(T, T + MIN, T + 4 * DAY), false);
+        eq("one dated ahead is left", Logic.lateOk(T, T + 90 * MIN, T + 60 * MIN), false);
+        eq("the first time, nothing in the shade is read", Logic.lateOk(0, T + 5 * MIN, T + 60 * MIN), false);
         System.out.println(n + " checks, " + bad + " failed");
         if (bad > 0) System.exit(1);
     }

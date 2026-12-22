@@ -9,6 +9,7 @@ public final class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {
         Alarms.schedule(ctx);
+        Heal.rebind(ctx);
         LeftWidget.refresh(ctx);
     }
 }

@@ -2164,6 +2164,58 @@ P40 = [
 ]
 P += [(_fill(src), out) for src, out in P40]
 
+# 1.41: the phone stopping the app said only when measured, the January notice, payments to one person, names in full
+_T41 = {
+ "Your phone stopped Uruppika for a while":"നിങ്ങളുടെ ഫോൺ കുറച്ചുനേരം ഉറുപ്പികയെ നിർത്തിവച്ചു",
+ "A bank message came while it was stopped, and was read when you opened the app.":"ആപ്പ് നിർത്തിയിരുന്നപ്പോൾ ഒരു ബാങ്ക് സന്ദേശം വന്നു; നിങ്ങൾ ആപ്പ് തുറന്നപ്പോഴാണ് അത് വായിച്ചത്.",
+ "The daily reminders did not run either.":"ദിവസേനയുള്ള ഓർമ്മപ്പെടുത്തലുകളും പ്രവർത്തിച്ചില്ല.",
+ "The daily reminders did not run for more than a day.":"ഒരു ദിവസത്തിലേറെ ദിവസേനയുള്ള ഓർമ്മപ്പെടുത്തലുകൾ പ്രവർത്തിച്ചില്ല.",
+ "What can I do?":"എന്ത് ചെയ്യാം?",
+ "When the phone stops Uruppika":"ഫോൺ ഉറുപ്പികയെ നിർത്തുമ്പോൾ",
+ "Uruppika keeps nothing running. Android starts it for a moment when a bank SMS or a payment alert arrives, and at reminder times. Some phones stop apps so firmly that this does not happen until the app is opened again.":"ഉറുപ്പിക ഒന്നും തുടർച്ചയായി പ്രവർത്തിപ്പിക്കുന്നില്ല. ബാങ്ക് SMS-ഓ പേയ്മെന്റ് അറിയിപ്പോ വരുമ്പോഴും ഓർമ്മപ്പെടുത്തൽ സമയങ്ങളിലും Android അതിനെ ഒരു നിമിഷത്തേക്ക് തുടങ്ങുന്നു. ചില ഫോണുകൾ ആപ്പുകളെ പൂർണ്ണമായി നിർത്തിക്കളയും; അപ്പോൾ ആപ്പ് വീണ്ടും തുറക്കുന്നതുവരെ ഇത് നടക്കില്ല.",
+ "With nothing changed":"ഒന്നും മാറ്റാതെ തന്നെ",
+ "Every bank SMS is read from your inbox when you open the app, and so are payment alerts still in the notification shade. Reminders start again from then.":"ആപ്പ് തുറക്കുമ്പോൾ ഓരോ ബാങ്ക് SMS-ഉം ഇൻബോക്സിൽ നിന്ന് വായിക്കും; നോട്ടിഫിക്കേഷൻ പാനലിൽ ഇപ്പോഴും ഉള്ള പേയ്മെന്റ് അറിയിപ്പുകളും വായിക്കും. അതുമുതൽ ഓർമ്മപ്പെടുത്തലുകൾ വീണ്ടും തുടങ്ങും.",
+ "To keep it working while closed":"അടച്ചിരിക്കുമ്പോഴും പ്രവർത്തിക്കാൻ",
+ "In the app’s settings, set battery use to Unrestricted, and allow Autostart if your phone has it. This is your choice: Uruppika works either way.":"ആപ്പിന്റെ സെറ്റിംഗ്സിൽ ബാറ്ററി ഉപയോഗം ‘Unrestricted’ ആക്കുക; നിങ്ങളുടെ ഫോണിൽ ‘Autostart’ ഉണ്ടെങ്കിൽ അതും അനുവദിക്കുക. ഇത് നിങ്ങളുടെ ഇഷ്ടമാണ്: രണ്ടായാലും ഉറുപ്പിക പ്രവർത്തിക്കും.",
+ "Leave it as it is":"ഇങ്ങനെ തന്നെ മതി",
+ "Running in the background":"പശ്ചാത്തലത്തിൽ പ്രവർത്തിക്കൽ",
+ "Small payments may stop sending SMS":"ചെറിയ പേയ്മെന്റുകൾക്ക് ഇനി SMS വരാതിരിക്കാം",
+ "Banks need not send an SMS for a payment of ₹500 or less from 1 January 2027, and several large banks have said they will stop.":"2027 ജനുവരി 1 മുതൽ ₹500 വരെയുള്ള പേയ്മെന്റുകൾക്ക് ബാങ്കുകൾ SMS അയയ്ക്കണമെന്നില്ല; പല വലിയ ബാങ്കുകളും നിർത്തുമെന്ന് അറിയിച്ചിട്ടുണ്ട്.",
+ "Turn on app alerts and bank emails, and Uruppika logs those payments from them.":"ആപ്പ് അറിയിപ്പുകളും ബാങ്ക് ഇമെയിലുകളും ഓൺ ആക്കൂ; അവയിൽ നിന്ന് ഉറുപ്പിക ആ പേയ്മെന്റുകൾ ചേർക്കും.",
+ "Their emails still come for every amount: turn on bank emails, and Uruppika logs those payments from them.":"അവരുടെ ഇമെയിലുകൾ എല്ലാ തുകയ്ക്കും തുടർന്നും വരും: ബാങ്ക് ഇമെയിലുകൾ ഓൺ ആക്കൂ; അവയിൽ നിന്ന് ഉറുപ്പിക ആ പേയ്മെന്റുകൾ ചേർക്കും.",
+ "Turn on bank emails":"ബാങ്ക് ഇമെയിലുകൾ ഓൺ ആക്കുക",
+ "In Gmail, bank mail often goes under Updates, which sends no notification until you turn that on for the label.":"Gmail-ൽ ബാങ്ക് മെയിലുകൾ പലപ്പോഴും ‘Updates’ എന്നതിന് കീഴിലാണ് വരുന്നത്; ആ ലേബലിന് നോട്ടിഫിക്കേഷൻ ഓൺ ആക്കുന്നതുവരെ അറിയിപ്പ് വരില്ല.",
+ "Leave these out too":"ഇവയും ഒഴിവാക്കുക",
+ "Leave it out too":"ഇതും ഒഴിവാക്കുക",
+ "Count these too":"ഇവയും കൂട്ടുക",
+ "Count it too":"ഇതും കൂട്ടുക",
+ "Not the same":"ഇവ വ്യത്യസ്തമാണ്",
+ "One more left out of your spending.":"ഒരെണ്ണം കൂടി ചെലവിൽ നിന്ന് ഒഴിവാക്കി.",
+ "One more counted as a daily spend.":"ഒരെണ്ണം കൂടി ദിവസച്ചെലവായി കൂട്ടി.",
+ "Over the limit":"പരിധി കടന്നു",
+ "No battery setting to change":"ബാറ്ററി സെറ്റിംഗ് മാറ്റേണ്ടതില്ല",
+ "Uruppika no longer asks to be left out of battery optimisation. It sets its reminders and its reading of alerts again by itself, and reads the alerts it missed from the notification shade.":"ബാറ്ററി ഒപ്റ്റിമൈസേഷനിൽ നിന്ന് ഒഴിവാക്കാൻ ഉറുപ്പിക ഇനി ആവശ്യപ്പെടില്ല. ഓർമ്മപ്പെടുത്തലുകളും അറിയിപ്പ് വായനയും അത് സ്വയം വീണ്ടും സജ്ജമാക്കും; നഷ്ടപ്പെട്ട അറിയിപ്പുകൾ നോട്ടിഫിക്കേഷൻ പാനലിൽ നിന്ന് വായിക്കും.",
+ "One answer for the same person":"ഒരേ ആൾക്ക് ഒരേ ഉത്തരം",
+ "When several payments to one person are waiting for a tap, your answer for one can go to the rest in one more tap.":"ഒരാൾക്കുള്ള പല പേയ്മെന്റുകൾ ടാപ്പിനായി കാത്തിരിക്കുമ്പോൾ, ഒന്നിന് നൽകിയ ഉത്തരം ഒരു ടാപ്പ് കൂടി കൊണ്ട് ബാക്കിയുള്ളവയ്ക്കും നൽകാം.",
+ "Ready for 1 January":"ജനുവരി 1-ന് തയ്യാർ",
+ "Banks may stop the SMS for payments of ₹500 or less. Home says what to turn on so that they are still logged.":"₹500 വരെയുള്ള പേയ്മെന്റുകൾക്ക് ബാങ്കുകൾ SMS നിർത്തിയേക്കാം. അവ തുടർന്നും ചേർക്കാൻ എന്ത് ഓൺ ആക്കണമെന്ന് ഹോം പറയും.",
+ "Names in full":"പേരുകൾ പൂർണ്ണമായി",
+ "When a bank’s message cuts a name short and the payment app’s alert gives it in full, that payment shows the full name. Long names take two lines where payments wait for a tap.":"ബാങ്ക് സന്ദേശം പേര് ചുരുക്കുകയും പേയ്മെന്റ് ആപ്പിന്റെ അറിയിപ്പ് അത് പൂർണ്ണമായി നൽകുകയും ചെയ്താൽ, ആ പേയ്മെന്റിൽ പൂർണ്ണമായ പേര് കാണിക്കും. ടാപ്പിനായി കാത്തിരിക്കുന്ന പേയ്മെന്റുകളിൽ നീണ്ട പേരുകൾ രണ്ട് വരിയിൽ കാണാം.",
+ "Over the limit, Home says it once. The app also does less work each time a screen is drawn.":"പരിധി കടന്നാൽ ഹോം അത് ഒരു തവണ മാത്രം പറയും. ഓരോ സ്ക്രീൻ വരയ്ക്കുമ്പോഴും ആപ്പ് ചെയ്യുന്ന ജോലിയും കുറഞ്ഞു.",
+ "Also new in 1.40":"1.40-ൽ വന്നവയും",
+ "Uruppika no longer asks about battery settings, and one answer can cover every payment to the same person.":"ബാറ്ററി സെറ്റിംഗ്സിനെക്കുറിച്ച് ഉറുപ്പിക ഇനി ചോദിക്കില്ല; ഒരേ ആൾക്കുള്ള എല്ലാ പേയ്മെന്റുകൾക്കും ഒരൊറ്റ ഉത്തരം മതി.",
+ "Names are shown in full where payments wait for a tap, and Home is tidier when you are over the limit.":"ടാപ്പിനായി കാത്തിരിക്കുന്ന പേയ്മെന്റുകളിൽ പേരുകൾ പൂർണ്ണമായി കാണാം; പരിധി കടന്നാൽ ഹോം കൂടുതൽ വൃത്തിയായി കാണിക്കും.",
+}
+for _k, _v in _T41.items(): T.setdefault(_k, _v)
+P41 = [
+ (r"^(\d+) bank messages came while it was stopped, and were read when you opened the app\.$", "ആപ്പ് നിർത്തിയിരുന്നപ്പോൾ $1 ബാങ്ക് സന്ദേശങ്ങൾ വന്നു; നിങ്ങൾ ആപ്പ് തുറന്നപ്പോഴാണ് അവ വായിച്ചത്."),
+ (r"^One more to (.+), ([^ ]+)\.$", "$1-ന് ഒരെണ്ണം കൂടി, $2."),
+ (r"^(\d+) more to (.+), ([^ ]+)\.$", "$2-ന് $1 എണ്ണം കൂടി, $3."),
+ (r"^(\d+) more left out of your spending\.$", "$1 എണ്ണം കൂടി ചെലവിൽ നിന്ന് ഒഴിവാക്കി."),
+ (r"^(\d+) more counted as daily spends\.$", "$1 എണ്ണം കൂടി ദിവസച്ചെലവായി കൂട്ടി."),
+]
+P += [(_fill(src), out) for src, out in P41]
+
 _same = [k for k, v in T.items() if k.split(':', 1)[-1] == v]
 if _same: print('MAPS TO ITSELF', _same)
 

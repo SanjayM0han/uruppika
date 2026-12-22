@@ -15,6 +15,8 @@ public final class AlarmReceiver extends BroadcastReceiver {
             Logic.Status s = Logic.Status.parse(store.read("status.txt"));
             long now = System.currentTimeMillis();
             String today = Logic.day(now);
+            store.write("beat.txt", String.valueOf(now));   // an alarm ran: the phone has not stopped them
+            Heal.run(ctx);
             LeftWidget.refresh(ctx);
             if (kind == Alarms.DUE) {
                 String[] sal = Logic.salNote(s, store.read("salgot.txt"), today);

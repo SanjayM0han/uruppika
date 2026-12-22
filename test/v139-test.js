@@ -39,8 +39,8 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
 const box = (page, sel) => page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, width: r.width }; });
 const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringify(d); };
 // The sample is someone who has put Home's card away. NEWISH is the same data with the card still to answer.
-const DONE = f => withData(d => { d.core.ver = '1.40'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW }); if (f) f(d); });
-const NEWISH = f => withData(d => { d.core.ver = '1.40'; d.core.x = { bkAsk: NOW }; if (f) f(d); });
+const DONE = f => withData(d => { d.core.ver = '1.41'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW }); if (f) f(d); });
+const NEWISH = f => withData(d => { d.core.ver = '1.41'; d.core.x = { bkAsk: NOW }; if (f) f(d); });
 const rowsOf = page => page.$$eval('#lk-list .lk', e => e.map(r => r.dataset.k + ':' + r.dataset.ok + ':' + (r.querySelector('button') ? r.querySelector('button').textContent : r.querySelector('.lk-ok') ? 'OK' : '-')));
 const cardOf = page => page.$$eval('#setup .setup-l li', e => e.map(r => r.dataset.k + ':' + r.dataset.ok + ':' + (r.querySelector('.tk').classList.contains('ok') ? 'tick' : 'ring')));
 const latin = t => (t.replace(/Uruppika|UPI|SMS|EMI|Android|Ramu Stores|Bazaar|Tea Point|Google Drive|Drive/g, ' ').match(/[A-Za-z]{3,}/g) || []);
@@ -121,17 +121,17 @@ const WN = 'Is everything connected, on Home|Basics or Everything, in one line|P
   await page.evaluate(() => { window.__st.sms = true; window.__st.nl = true; window.__st.notif = true; window.__persist(); window.TP.onResume(); }); await tick(300);
   if (await page.isVisible('[data-sact=now]')) { await page.click('[data-sact=now]'); await tick(400); }
   if (await page.isVisible('#sheet')) { await page.click('.sheet-head .x'); await tick(250); }
-  ok(await page.$('#setup') === null, 'with SMS, app alerts, the battery and reminders all right, there is no card', await callouts(page));
+  ok(await page.$('#setup') === null, 'with SMS, app alerts and reminders all right, there is no card', await callouts(page));
   await settings(s, 'apps'); await page.click('#set-link'); await tick(250);
-  ok(await txt(page, '#lk-sum') === 'Everything is connected.' && (await rowsOf(page)).join() === 'sms:1:OK,nf:1:OK,mail:0:Turn on,batt:1:OK,rem:1:OK', 'bank emails left off are a choice: the list offers them and still says everything is connected', await rowsOf(page));
+  ok(await txt(page, '#lk-sum') === 'Everything is connected.' && (await rowsOf(page)).join() === 'sms:1:OK,nf:1:OK,mail:0:Turn on,rem:1:OK', 'bank emails left off are a choice: the list offers them and still says everything is connected', await rowsOf(page));
   ok(await page.$eval('#lk-list .lk[data-k=mail] .tk', e => e.classList.contains('opt')), 'their ring is grey, not the colour of something to do');
   await s.ctx.close();
-  // the battery in the way: the card says so in place of the separate notice
+  // 1.41: the battery setting is never in the way. With the app not left out of battery optimisation there is no card and no notice
   s = await open(browser, { data: NEWISH(d => { d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; }), mock: { batt: false } }); ({ page, tick } = s);
   await page.evaluate(() => { window.__st.sms = true; window.__st.nl = true; window.__st.notif = true; window.__persist(); window.TP.onResume(); }); await tick(300);
   if (await page.isVisible('[data-sact=now]')) { await page.click('[data-sact=now]'); await tick(400); }
   if (await page.isVisible('#sheet')) { await page.click('.sheet-head .x'); await tick(250); }
-  ok((await cardOf(page)).join() === 'sms:1:tick,nf:1:tick,batt:0:ring,rem:1:tick' && (await callouts(page)).indexOf('Keep the alerts coming') < 0, 'when only the battery setting is in the way, the card shows it and the separate notice stays away', [await cardOf(page), await callouts(page)]);
+  ok(await page.$('#setup') === null && (await callouts(page)).indexOf('Keep the alerts coming') < 0 && (await callouts(page)).indexOf('Your phone stopped Uruppika for a while') < 0, 'with only the battery setting left as Android set it, there is no card and no notice', await callouts(page));
   await s.ctx.close();
   // made-up data, and a browser with no phone behind it
   s = await open(browser, { data: null }); ({ page, tick } = s);
@@ -165,9 +165,9 @@ const WN = 'Is everything connected, on Home|Basics or Everything, in one line|P
   await page.click('[data-sact=yes]'); await tick(250);
   ok((await calls(page)).indexOf('openNotifAccess') > -1 && !(await page.isVisible('#sheet')), 'Agree opens Android’s list');
   await page.evaluate(() => window.TP.onResume()); await tick(300);
-  ok(await txt(page, '#sheet-title') === 'Is everything connected?' && (await rowsOf(page)).join() === 'sms:1:OK,nf:1:OK,mail:1:OK,batt:1:OK,rem:0:Allow', 'coming back from it opens the list again, with alerts and bank emails ticked', await rowsOf(page));
+  ok(await txt(page, '#sheet-title') === 'Is everything connected?' && (await rowsOf(page)).join() === 'sms:1:OK,nf:1:OK,mail:1:OK,rem:0:Allow', 'coming back from it opens the list again, with alerts and bank emails ticked', await rowsOf(page));
   await page.click('[data-sact=lkrem]'); await tick(250);
-  ok((await rowsOf(page))[4] === 'rem:1:OK' && await txt(page, '#lk-done') === 'Done' && (await page.$$eval('.lk-bar span', e => e.map(x => x.className))).join() === 'ok,ok,ok,ok', 'with the last one allowed the bar is full and the button says Done', [await rowsOf(page), await txt(page, '#lk-done')]);
+  ok((await rowsOf(page))[3] === 'rem:1:OK' && await txt(page, '#lk-done') === 'Done' && (await page.$$eval('.lk-bar span', e => e.map(x => x.className))).join() === 'ok,ok,ok', 'with the last one allowed the bar is full and the button says Done', [await rowsOf(page), await txt(page, '#lk-done')]);
   await page.waitForTimeout(300); await page.screenshot({ path: path.join(SHOTS, '139-first-done.png') });
   await page.click('#lk-done'); await tick(250);
   ok(!(await page.isVisible('#sheet')) && await toastOf(page) === 'You’re set: ₹250 a day. Log your first spend here.' && await page.$('#setup') === null, 'Done lands on Home with the line about the first spend, and no card', [await toastOf(page), await callouts(page)]);
@@ -321,16 +321,16 @@ const WN = 'Is everything connected, on Home|Basics or Everything, in one line|P
 
   console.log('G. what is new');
   s = await open(browser, { data: DONE(d => { d.core.ver = '1.38'; }) }); ({ page, tick } = s);
-  ok(/New in 1\.40\s*Days and habits are new under Tools, and a second widget shows what is coming up\./.test(await txt(page, '.need')), 'someone coming from 1.38 is told what changed', (await txt(page, '.need')).slice(0, 140));
+  ok(/New in 1\.41\s*Uruppika no longer asks about battery settings, and one answer can cover every payment to the same person\./.test(await txt(page, '.need')), 'someone coming from 1.38 is told what changed', (await txt(page, '.need')).slice(0, 140));
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.40' && (await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent))).join('|') === WN && await page.$('#wn-38') === null, 'What’s new lists the five things of 1.39 under the newest, and nothing older', await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent)));
+  ok(await txt(page, '#sheet-title') === 'New in 1.41' && (await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent))).join('|') === WN && await page.$('#wn-38') === null, 'What’s new lists the five things of 1.39 under the newest, and nothing older', await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent)));
   await page.waitForTimeout(300); await page.screenshot({ path: path.join(SHOTS, '139-whatsnew.png') });
   await page.click('#sheet [data-sact=ok]'); await tick(250);
-  ok((await core(page)).ver === '1.40' && !/New in 1\.40/.test(await txt(page, '#view')), 'once seen, it does not come back');
+  ok((await core(page)).ver === '1.41' && !/New in 1\.41/.test(await txt(page, '#view')), 'once seen, it does not come back');
   await s.ctx.close();
   s = await open(browser, { data: DONE(d => { d.core.ver = '1.37'; }) }); ({ page, tick } = s);
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok((await page.$$eval('.wn-h', e => e.map(x => x.textContent))).join('|') === 'Also new in 1.39|Also new in 1.38' && (await page.$$('#wn-38 li')).length === 5, 'someone coming from 1.37 is shown what 1.38 brought as well', await page.$$eval('.wn-h', e => e.map(x => x.textContent)));
+  ok((await page.$$eval('.wn-h', e => e.map(x => x.textContent))).join('|') === 'Also new in 1.40|Also new in 1.39|Also new in 1.38' && (await page.$$('#wn-38 li')).length === 5 && (await page.$$('#wn-40 li')).length === 7, 'someone coming from 1.37 is shown what 1.38 brought as well', await page.$$eval('.wn-h', e => e.map(x => x.textContent)));
   await s.ctx.close();
   s = await open(browser, { native: false, data: DONE(d => { d.core.ver = '1.38'; }) }); ({ page, tick } = s);
   if (await page.isVisible('#sheet')) { await page.fill('#w-daily', '250'); await page.click('[data-sact=save]'); await tick(300); }

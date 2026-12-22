@@ -92,6 +92,17 @@ public final class Store {
         }
     }
 
+    /** When the file was last written, or 0 when there is none. Cheap: the file is not read. */
+    public long stamp(String name) {
+        if (!okName(name)) return 0;
+        synchronized (LOCK) { return new File(dir, name).lastModified(); }
+    }
+
+    /** A time or a count kept alone in a file, or 0 when there is none. */
+    public long num(String name) {
+        try { return Long.parseLong(read(name).trim()); } catch (Exception e) { return 0; }
+    }
+
     public boolean delete(String name) {
         if (!okName(name)) return false;
         synchronized (LOCK) { return new File(dir, name).delete(); }

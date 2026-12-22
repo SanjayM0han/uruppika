@@ -165,17 +165,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private boolean listenerOn() {
-        try {
-            String flat = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
-            if (flat == null) return false;
-            ComponentName me = new ComponentName(this, NotifListener.class);
-            for (String part : flat.split(":")) if (part.equals(me.flattenToString()) || part.equals(me.flattenToShortString())) return true;
-            return false;
-        } catch (Throwable e) {
-            return false;
-        }
-    }
+    private boolean listenerOn() { return Heal.listenerOn(this); }
 
     private void backupInBackground() {
         final Context app = getApplicationContext();
@@ -237,20 +227,30 @@ public final class MainActivity extends Activity {
     protected void onStop() {
         super.onStop();
         stoppedAt = SystemClock.elapsedRealtime();
+        if (front == this) front = null;
+    }
+
+    /** The screen while it is in front, so that alerts read late from the shade reach the page at once. */
+    private static volatile MainActivity front;
+
+    /** Called by NotifListener when it has read alerts that were posted while the app was stopped. */
+    static void poke() {
+        MainActivity a = front;
+        if (a != null && a.ready) a.js("window.TP&&TP.onLate&&TP.onLate()");
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         Notif.clear(this);
+        front = this;
         // a listener the phone stopped to save battery is asked for again, so alerts are read without the user switching it off and on
-        try {
-            if (listenerOn() && !NotifListener.connected) android.service.notification.NotificationListenerService.requestRebind(new ComponentName(this, NotifListener.class));
-        } catch (Throwable e) { /* Android binds it again by itself in time */ }
+        Heal.rebind(this);
         if (ready) js("window.TP&&TP.onResume()");
     }
 
-    /** Whether Android leaves the app alone in the background: when it does not, a phone's battery saver may stop the alerts being read. */
+    /** Whether the user has already left the app out of battery optimisation. Only read: the app holds no permission to ask for that, and
+     *  says nothing about it unless it has measured that the phone stopped it (a bank SMS missed, or the daily alarms not running). */
     private boolean battOk() {
         try {
             android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
@@ -580,7 +580,13 @@ public final class MainActivity extends Activity {
             if (last.length >= 2) try { bkAt = Long.parseLong(last[0]); } catch (Exception e) { /* none yet */ }
             String bk = "{\"on\":" + !Backup.dirUri(store).isEmpty() + ",\"dir\":" + SmsParser.q(Backup.dirName(store)) + ",\"at\":" + bkAt
                 + ",\"ok\":" + (last.length >= 2 && last[1].equals("1")) + ",\"msg\":" + SmsParser.q(last.length > 2 ? last[2] : "") + "}";
-            return "{\"v\":\"" + BuildInfo.VERSION + "\",\"bd\":\"" + BuildInfo.BUILT + "\",\"sdk\":" + Build.VERSION.SDK_INT + ",\"sms\":" + SmsReader.granted(MainActivity.this) + ",\"notif\":" + notif
+            boolean sms = SmsReader.granted(MainActivity.this);
+            // with SMS access off the receiver cannot run, so the time it last ran says nothing: it starts afresh when access is back
+            if (!sms && store.num("smsrun.txt") > 0) store.delete("smsrun.txt");
+            // the last time a daily alarm ran, or when they were first set, and how long the phone has been on: the page tells from these whether the phone stopped them
+            long beat = Math.max(store.num("beat.txt"), store.num("armed.txt"));
+            return "{\"v\":\"" + BuildInfo.VERSION + "\",\"bd\":\"" + BuildInfo.BUILT + "\",\"sdk\":" + Build.VERSION.SDK_INT + ",\"sms\":" + sms + ",\"notif\":" + notif
+                + ",\"beat\":" + beat + ",\"up\":" + SystemClock.elapsedRealtime()
                 + ",\"lock\":" + lockOn + ",\"secure\":" + deviceSecure() + ",\"nl\":" + listenerOn() + ",\"nlc\":" + NotifListener.connected + ",\"batt\":" + battOk()
                 + ",\"seen\":" + SmsParser.q(store.read("nlseen.txt").trim()) + ",\"bk\":" + bk
                 + ",\"bkpw\":" + !store.read("bkpw.txt").trim().isEmpty() + ",\"ll\":" + "1".equals(store.read("lockleft.txt").trim()) + ",\"tileAsk\":" + (Build.VERSION.SDK_INT >= 33) + ",\"store\":\"" + (BuildInfo.play(MainActivity.this) ? "play" : "web") + "\",\"pkg\":\"" + getPackageName() + "\"}";

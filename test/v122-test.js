@@ -180,7 +180,7 @@ const still = async page => { await page.clock.runFor(700); await page.waitForTi
   ok(await txt(page, '#s-err') === 'Write a line or two first.', 'an empty message is not sent', await txt(page, '#s-err'));
   await page.click('#sp-topic [data-v="An idea"]'); await page.fill('#sp-name', 'Anu'); await page.fill('#sp-msg', 'Please add a dark red theme & more.'); await page.click('#sheet [data-sact=send]'); await tick(100);
   c = (await calls(page)).filter(q => /^open:mailto:/.test(q)).pop() || '';
-  ok(c.indexOf('open:mailto:sanjaymohan237@gmail.com?subject=Uruppika%3A%20An%20idea&body=') === 0 && decodeURIComponent(c.split('&body=')[1]) === 'Please add a dark red theme & more.\n\nAnu\nUruppika 1.40', 'the mail app gets his address, the subject and the message, with only the version added', c);
+  ok(c.indexOf('open:mailto:sanjaymohan237@gmail.com?subject=Uruppika%3A%20An%20idea&body=') === 0 && decodeURIComponent(c.split('&body=')[1]) === 'Please add a dark red theme & more.\n\nAnu\nUruppika 1.41', 'the mail app gets his address, the subject and the message, with only the version added', c);
   await still(page); await page.screenshot({ path: path.join(SHOTS, '122-support-form.png') });
   await page.click('#sheet [data-sact=shareapp]'); await tick(100);
   ok((await calls(page)).some(c => /^share::Uruppika is a free salary and spending tracker for Android\..*https:\/\/sanjaymohan\.pages\.dev\/uruppika$/.test(c)), 'and the app can be passed on with its link', (await calls(page)).slice(-1));

@@ -23,7 +23,7 @@ const MOCK = (args) => {
     theme: () => args.theme || 'light',
     seed: () => seedText,
     langPack: n => { window.__nv.lang.push(n); return (args.lang !== false && typeof __LANG === 'object' && __LANG[n]) || ''; },   // which lists were asked for is kept, to see that only the language in use is read
-    info: () => JSON.stringify({ v: '1.40', nlc: !!st.nl, batt: st.batt === undefined ? args.batt !== false : !!st.batt, seen: args.seen || '', store: args.store || 'web', pkg: args.pkg || (args.store === 'play' ? 'app.uruppika' : 'app.tillpayday'), bd: args.bd === undefined ? '2026-12-01' : args.bd, ll: !!st.ll, tileAsk: true, sdk: 34, sms: st.sms, notif: st.notif, lock: !!st.lock, secure: args.secure !== false, nl: !!st.nl, bk: st.bk || { on: false, dir: '', at: 0, ok: false, msg: '' }, bkpw: !!st.bkpw }),
+    info: () => { window.__nv.infos = (window.__nv.infos || 0) + 1; return JSON.stringify({ v: '1.41', beat: args.beat || 0, up: args.up || 0, nlc: !!st.nl, batt: st.batt === undefined ? args.batt !== false : !!st.batt, seen: args.seen || '', store: args.store || 'web', pkg: args.pkg || (args.store === 'play' ? 'app.uruppika' : 'app.tillpayday'), bd: args.bd === undefined ? '2026-12-01' : args.bd, ll: !!st.ll, tileAsk: true, sdk: 34, sms: st.sms, notif: st.notif, lock: !!st.lock, secure: args.secure !== false, nl: !!st.nl, bk: st.bk || { on: false, dir: '', at: 0, ok: false, msg: '' }, bkpw: !!st.bkpw }); },
     notifs: () => JSON.stringify(st.nl ? st.notifs : []),
     notifsDone: upTo => { window.__nv.calls.push('notifsDone:' + upTo); st.notifs = st.notifs.filter(n => n.ts > +upTo); persist(); },
     notifLog: () => JSON.stringify(st.nlog),
@@ -47,7 +47,9 @@ const MOCK = (args) => {
     scan: (since, debug) => {
       const src = inbox(), arr = (debug ? src.debug : src.normal).filter(m => m.ts > +since);
       const max = Math.max(+since === Infinity ? 0 : +since, ...src.debug.map(m => m.ts));
-      return JSON.stringify({ granted: st.sms, msgs: st.sms ? arr : [], max: st.sms ? max : +since, seen: src.debug.length, err: '' });
+      // miss: bank messages that came while the phone had the app stopped, counted once as the phone side does
+      const miss = !debug && st.sms && !st.missTold ? (args.miss || 0) : 0; if (miss) { st.missTold = 1; persist(); }
+      return JSON.stringify({ granted: st.sms, msgs: st.sms ? arr : [], max: st.sms ? max : +since, seen: src.debug.length, miss, missAt: miss ? (args.missAt || 0) : 0, err: '' });
     },
     status: t => { st.status = t; persist(); }, quickTake: () => { const t = st.quick || ''; st.quick = ''; return t; },
     crash: () => args.crash || '',

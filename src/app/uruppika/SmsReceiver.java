@@ -19,6 +19,9 @@ public final class SmsReceiver extends BroadcastReceiver {
             for (SmsMessage p : parts) if (p != null && p.getDisplayMessageBody() != null) body.append(p.getDisplayMessageBody());
             long now = System.currentTimeMillis();
             Store store = new Store(ctx.getFilesDir());
+            // any SMS shows the phone lets the app hear them: the inbox check uses this time to tell a bank message that was missed
+            store.write("smsrun.txt", String.valueOf(now));
+            Heal.run(ctx);
             SmsParser.Txn t = Rules.apply(Rules.parse(store.read("fix.txt")), from, body.toString(), now, SmsParser.parse(from, body.toString(), now));
             if (t == null || t.type.equals("skip")) return;
             Logic.Status s = Logic.Status.parse(store.read("status.txt"));

@@ -14,6 +14,7 @@ import android.widget.RemoteViews;
 public final class DueWidget extends AppWidgetProvider {
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+        Heal.run(c);
         draw(c, m, ids);
     }
 

@@ -2,6 +2,57 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.41
+
+A tester asked why the app wanted to be left out of battery optimisation, and why names were cut. This version answers both.
+
+- **Nothing is asked of the battery settings** unless the phone was seen to stop the app.
+  - The app never held a battery permission; it only read the setting (`battOk()`) and, since 1.36, showed a "Battery" row in
+    "Is everything connected?" and a notice on Home as soon as alerts were read. Both are gone. The app keeps nothing running: Android
+    starts it when a bank SMS arrives (`SmsReceiver`), when a payment alert is posted (`NotifListener`) and at four inexact alarms a
+    day (`Alarms`). There is no service of its own, no wake lock and no job.
+  - **It puts itself right** (`Heal.java`). Whatever starts the app (an SMS, an alarm, a widget refresh, a restart of the phone, the
+    screen itself) sets the alarms again and asks Android to hand the alerts back if the phone had dropped them. At most once in six
+    hours while the app stays in memory; at once in an app that was stopped and started.
+  - **Alerts missed while stopped are read from the shade** (`NotifListener.catchUp()`). When Android hands the alerts back, what
+    was posted after the last alert taken in (`nlpost.txt`, `Logic.lateOk()`) and is still in the notification shade is read then,
+    at the time it was posted. One more than ten minutes old is logged without a note of its own. The page is told
+    (`MainActivity.poke()`, `TP.onLate()`) and reads again a moment later.
+  - **Two measures, and only they bring the subject up** (`bgMiss()`, `bgAlarm()`, `linkCallout()`, `bgSheet()`):
+    a bank message in the inbox that came more than a minute and a half after the SMS receiver last ran (`smsrun.txt`,
+    `Logic.smsMissed()`, counted by `SmsReader.scan()` as `miss`), and none of the daily alarms having run for 36 hours
+    (`beat.txt`, `armed.txt`, `info.beat`) on a phone that has itself been on that long (`info.up`), so a phone that was switched
+    off does not count. Home then says "Your phone stopped Uruppika for a while" with what was missed. "What can I do?" says how
+    the app runs, what still works with nothing changed (bank SMS are read from the inbox on opening, alerts from the shade), and
+    offers Android's page for the app as a choice; "Leave it as it is" is the first button. Put away, it stays away for thirty
+    days. The list in Settings gets a row for it only then, and that row never stands in the way of "Everything is connected".
+- **The listener does less** (`NotifListener.take()`): an ongoing notification (music, a download, a call) is let go at once, and
+  the settings it goes by are read again only when `status.txt` has changed (`Store.stamp()`). Until now every notification from
+  every app had that file read and parsed.
+- **The widgets wake the phone less**: Android refreshed each one every half hour (`updatePeriodMillis`), forty-eight times a day. They
+  are redrawn anyway when a spend is read and at each alarm, so that is now every six hours, and each refresh also runs `Heal`.
+- **One question to the phone for each draw of the screen** (`nvInfo()`, `render()` around `render0()`): six notices on Home each
+  asked the phone for its state, and each answer cost several files read. While a screen is drawn the first answer is kept.
+- **One answer for every payment waiting for the same payee** (`heldSameSet()`, `heldSameHtml()`, `A.heldsame`): after "Daily
+  spend" or "Not a spend" on one, the others to that payee are offered the same answer in one more tap, with the count and the
+  sum, and Undo. Not for a person each payment to whom is asked about, nor for cash withdrawals.
+- **Names in full** (`fullerName()`, `nameFull()`): the app keeps a payee's name up to 40 characters, and the parser never cut one;
+  a short name comes that way in the bank's SMS. When the payment app's alert for the same payment gives the name in full, and the
+  short one is its beginning, that payment shows the full name. The short one stays what the payee is known by (`it.w`), since the
+  bank's next message will say that; no other payment is renamed, since two names can begin alike. Where payments wait for a tap,
+  and where money that came in is listed, a long name takes two lines instead of ending in "…".
+- **Bank SMS for ₹500 or less** (`s27Callout()`): under the Reserve Bank's rule in force from 1 January 2027 a bank need not send
+  an SMS for a payment of ₹500 or less, and several large banks have told customers they will stop. The app has read payment apps'
+  and banks' app alerts since 1.35, and banks' emails through the mail app's notification. Between 20 December and 31 March Home
+  says so once to someone who relies on bank SMS and has app alerts or bank emails off, and offers what is missing. Settings and
+  the list now also say that Gmail often files bank mail under Updates, which sends no notification until that is turned on.
+- **Over the limit, said once**: the stamp on the note read "Over by ₹1,018" under a figure that said "₹1,018 over today". It
+  now reads "Over the limit".
+- The new wording is in Malayalam, Hindi and Tamil. A sentence that began "From 1 January…" was caught by the pattern for
+  "From {someone}", so it begins with "Banks…" instead.
+- Tests: `test/v141-test.js`; `LogicTest` covers `smsMissed()` and `lateOk()` (113 checks). The checks in `v136-test.js` and
+  `v139-test.js` that described the battery row now describe its absence.
+
 ## New in 1.40
 
 Most of this lives in one object, `core.x.more` (`normMore()`, read with `MO()`), and in one block of the page between the
