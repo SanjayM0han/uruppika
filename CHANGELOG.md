@@ -2,6 +2,41 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.43
+
+A walk through every screen in four languages, on a 360 px and a 320 px phone, found lines left in English, names cut short,
+small tap targets and a Spends log that slowed down with years of entries. This version puts those right. It adds no feature.
+
+- **Lines that had stayed in English** are in Malayalam, Hindi and Tamil: about ninety, among them notices on Home, the Bills
+  summary, account lines on Money, the loan plan, card lines, the date range of a report and several answers in Ask
+  (`tools/gen_ml.py` `_T43`, `P43`; `tools/lang/hi.json`, `ta.json`).
+- **One sentence at a time** (`mlFits()`). A pattern's open part may no longer hold the end of one sentence and the start of the
+  next. Before, a pattern written for one sentence could take in a whole answer of several, and leave it in English or half
+  translated.
+- **Long names are shown in full.** Accounts, cash, wallets, the two lists of what you have and what you owe, and the list for
+  choosing shortcuts wrap onto a second line (a third on a 320 px phone, where one Malayalam or Tamil word can fill a line).
+  A report's title and the credit score's "Other" chip are translated too.
+- **The Spends log is drawn a part at a time** (`logDays`, `logRows`): the latest 30 days, or fewer once 100 entries are on the
+  screen (never less than a week), with "Show earlier days" for 30 more. Search waits 150 ms after the last letter (`logQT`) and
+  builds only the 200 rows it shows. With years of entries the log opens in under half the time it took.
+- **Tap areas.** Chips, the days of a month, calendar days, tick-box lines, the rows of a bar list, the sum button and names that
+  open something take a tap a little outside their edges (`::before`), up to 40 px. Switch buttons are 40 px tall.
+  - The area is sized from inside the border, and is no taller than the padding of a row that scrolls sideways: a taller one
+    lets the row be pushed up and down.
+  - Two days of a month share the gap between them half and half.
+  - A link's extra area is mostly below it (8 px above, 12 px below), so it no longer takes the bottom edge of the field or row
+    above it. Links that stand one under another in the edit sheet are a finger apart.
+  - In a notice on Home, a link that drops under its button starts at the left edge, stands 6 px clear of the button and no
+    longer takes the button's lower part.
+- **The Source code button is gone** from About and support, with the address it opened. The GitHub profile under "Find me" stays.
+- What's new lists 1.43, then 1.42 for someone coming from 1.41 (`#wn-42`).
+
+Tests: `test/v143-test.js` (new) and `test/sweep.js` (new). The sweep opens about 105 screens, sheets and tools in each of
+English, Malayalam, Hindi and Tamil at 360 px, and Tamil at 320 px, with the made-up person of `test/sweep-data.js`. It fails on
+a script error, a missing screen, a page wider than the phone, text off the screen, a title cut short, a tap target under
+40 px (measured by where a tap really lands), a tap area that lies over the control beside it, a sideways row that can be
+pushed up and down, and English left in another language. `node test/sweep.js [en|ml|hi|ta|ta320]`.
+
 ## New in 1.42
 
 A design review branch (`ui/motion-and-shortcuts`) reworked Home, the top bar, the lists and the motion. This version brings it in,

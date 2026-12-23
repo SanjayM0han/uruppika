@@ -314,7 +314,8 @@ details.raw{margin:0 0 14px}
 details.raw summary{font-weight:600;cursor:pointer;padding:6px 0}
 .btn small{display:block;font-weight:400;font-size:14px;opacity:.8;margin-top:-2px}
 .btn.tall{min-height:62px;padding:8px 16px;text-align:left}
-.callout .link{margin-left:16px}
+.callout .btn.small:not(:last-child),.callout .link:not(:last-child){margin-right:16px}
+.callout .link{margin-top:8px}   /* in a long language the link drops under the button: it starts at the left edge, and stands clear of the button */
 .applist{list-style:none;margin:0;padding:0}
 .applist>li{border-bottom:1px solid var(--line)}
 .applist .pick{display:flex;align-items:center;gap:12px;padding:11px 0}
@@ -541,6 +542,7 @@ html[lang="ml"] .again::before{content:"വീണ്ടും"}
 .h2row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .h2row .link{font-size:14px;flex:none}
 .chips.short{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px;margin-top:8px}
+#mo-quick{margin-top:16px}   /* the link above it needs the room under it for a finger */
 .chip.sc{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface);border-color:transparent;min-width:0;min-height:46px;border-radius:12px;text-align:left;line-height:1.2}
 .chip.sc svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--ink-2)}
 .chip.sc span{min-width:0;overflow-wrap:anywhere}
@@ -598,7 +600,27 @@ html[lang="ml"] .again::before{content:"വീണ്ടും"}
 /* small controls keep their size and take a tap a little outside it, for a thumb that is not exact */
 .btn.small,button.link{position:relative}
 .btn.small::before{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
-button.link::before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+button.link::before{content:"";position:absolute;left:-8px;right:-8px;top:-8px;bottom:-12px}   /* a link stands close under what it belongs to, so most of its extra area is below it */
+/* 1.43: so do chips, the days of a month, tick-box lines, the rows of a bar list, the sum button and a name that opens something.
+   A switch is cut off at its own border, so its buttons are made a little taller instead. */
+.chip,.daygrid button,.barbtn,.goal-name,.check{position:relative}
+/* The area is measured from inside the border, so each figure here is the distance beyond the edge plus the border's width. */
+.chip::before{content:"";position:absolute;left:0;right:0;top:-4px;bottom:-4px}   /* just under 3 px beyond the edge, above and below */
+.chips:not(.wrap){padding-top:3px;padding-bottom:3px}   /* a row that scrolls sideways cuts off what stands above and below it, so it leaves those 3 px; an area taller than that would let the row be pushed up and down */
+.daygrid button::before{content:"";position:absolute;left:-4px;right:-4px;top:-4px;bottom:-4px}   /* half of the 6 px between two days */
+.calc-b::before{content:"";position:absolute;left:-2px;right:-2px;top:-2px;bottom:-2px}
+/* on a narrow phone the seven columns of a calendar leave each day under 40 px wide */
+.dcal button,.cal-c{position:relative}
+.dcal button::before{content:"";position:absolute;left:-3px;right:-3px;top:0;bottom:0}   /* half of the 4 px between two days */
+.cal-c::before{content:"";position:absolute;left:-2px;right:-2px;top:0;bottom:0}
+.barbtn::before{content:"";position:absolute;left:0;right:0;top:-2px;bottom:-2px}
+.goal-name::before{content:"";position:absolute;left:0;right:0;top:-9px;bottom:-9px}
+.check{z-index:0}
+.check::before{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px;z-index:-1}   /* behind the box and its words, so a tap on the box itself is still the box's own */
+.seg3 button{min-height:40px}
+.btn.small,.chip,.goal-name{min-width:40px}
+/* 1.43: a long name is shown on two lines, not cut after one: accounts, cash and wallets, and the list for choosing shortcuts */
+[data-act="acct"] .row-title,[data-act="cash"] .row-title,[data-act="wallet"] .row-title,[data-sact="pin"] .row-title,#nw-have .row-title,#nw-owe .row-title{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow-wrap:anywhere}
 /* the two buttons beside Log spend say what they are */
 .mic{align-content:center;gap:2px}
 .mic svg{width:20px;height:20px}
@@ -693,6 +715,7 @@ input::placeholder{opacity:1}
 .cat-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
 .cat-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
 .quick .chip,.jump .chip,.logf .chip,.held .chip,.inbox .chip,#w-cur .chip,#w-show .chip{min-height:44px;border-radius:14px}
+.quick .chip::before,.jump .chip::before,.logf .chip::before,.held .chip::before,.inbox .chip::before,#w-cur .chip::before,#w-show .chip::before{content:none}   /* tall enough as they are; an area around them would let their row be pushed up and down */
 .quick .chip{background:var(--paper);border-color:transparent;font-size:15px;font-weight:550}
 .quick .chip[aria-pressed=true],.jump .chip[aria-current]{background:var(--sel);color:var(--on-sel)}
 .quick .again .chip{background:none;border:1px dashed var(--line-2)}
@@ -1845,7 +1868,7 @@ function leaveTo(tab, seg){ closeSheet(); if (tab === 'cards' && seg) mnSeg = se
 function goUp(){ if (cur === 'plan' && plSeg !== 'tools') plSeg = 'tools'; else if (cur === 'settings' && setSec) setSec = ''; else return go(prevTab); render(); window.scrollTo(0, 0); }
 let draft = {amt:'', note:'', cat:null, manual:false, m:pm.m, k:pm.k};
 let lastCut = null;
-let logDays = 30, logQ = '', logF = 'all';
+let logDays = 30, logRows = 100, logQ = '', logF = 'all', logQT = 0;   // the log is drawn a part at a time: up to this many days, and no further once this many entries are on the screen
 let cardsAll = false, debitAll = false, rulesAll = false;
 let viewMonth = iso(today()).slice(0, 7);
 let thread = [], coachDraft = '', coachUsed = false, lastCoachLog = [], lastCoachUndo = null;
@@ -2169,25 +2192,28 @@ function vLog(){
     const ql = q.toLowerCase(), qn = bare(q);
     const found = f === 'in' ? [] : searchItems(q);
     const foundIn = f === 'out' ? [] : core.inc.filter(x => x.n.toLowerCase().indexOf(ql) > -1 || (/^\d+(\.\d+)?$/.test(qn) && String(x.a).indexOf(qn) === 0));
-    const all = found.map(it => ({d:it.d, t:it.t, a:it.a, html:spendRow(it)})).concat(foundIn.map(x => ({d:x.d, t:x.ts || 0, a:x.a, html:inRow(x)}))).sort((p, r) => p.d < r.d ? 1 : p.d > r.d ? -1 : r.t - p.t), shown = all.slice(0, 200);
+    const all = found.map(it => ({d:it.d, t:it.t, a:it.a, it})).concat(foundIn.map(x => ({d:x.d, t:x.ts || 0, a:x.a, x}))).sort((p, r) => p.d < r.d ? 1 : p.d > r.d ? -1 : r.t - p.t), shown = all.slice(0, 200);
     h += '<p class="muted" id="lg-n" style="margin-top:12px">' + (all.length ? all.length + (all.length === 1 ? ' entry, ' : ' entries, ') + (foundIn.length && found.length ? rs(sum(found.map(i => i.a))) + ' spent and ' + rs(sum(foundIn.map(i => i.a))) + ' in.' : rs(sum(all.map(i => i.a))) + ' in all.') : 'Nothing matches “' + esc(q) + '”.') + '</p>';
     let last = '';
     shown.forEach(e => {
       if (e.d !== last) { h += (last ? '</ul>' : '') + '<h3 class="day"><span>' + fmtDay(fromIso(e.d)) + yr(e.d) + '</span><span></span></h3><ul class="list">'; last = e.d; }
-      h += e.html;
+      h += e.it ? spendRow(e.it) : inRow(e.x);
     });
     if (last) h += '</ul>';
     if (all.length > shown.length) h += '<p class="hint">Showing the newest 200.</p>';
     return h;
   }
   if (!days.length) return h + '<p class="empty">' + (f === 'in' ? 'Nothing has come in yet.' : 'No spends yet.') + '</p>' + trash;
-  days.slice(0, logDays).forEach(di => {
+  let nDays = 0, nRows = 0;
+  for (const di of days) {
+    if (nDays >= logDays || (nRows >= logRows && nDays >= 7)) break;   // a week at the least, then as far as the entries allow
     const b = ix.byDay[di] || {items:[], others:[], total:0}, lim = limitFor(di), over = b.total - lim, ins = f === 'out' ? [] : (inBy[di] || []).slice().reverse(), inSum = sum(ins.map(x => x.a));
+    nDays++; nRows += (f === 'in' ? 0 : b.items.length + b.others.length) + ins.length;
     h += '<h3 class="day"><span>' + fmtDay(fromIso(di)) + yr(di) + '</span><span>' + (f === 'in' ? '<small class="in" style="margin-right:0">+' + rs(inSum) + '</small>'
         : (ins.length ? '<small class="in">+' + rs(inSum) + ' in</small>' : '') + (over > 0 ? '<small>' + rs(over) + ' over</small>' : '') + rs(b.total)) + '</span></h3>' +
       '<ul class="list">' + (f === 'in' ? '' : b.items.concat(b.others).map(spendRow).join('')) + ins.map(inRow).join('') + '</ul>';
-  });
-  if (days.length > logDays) h += '<div class="stack"><button class="btn quiet" data-act="more">Show earlier days</button></div>';
+  }
+  if (days.length > nDays) h += '<div class="stack"><button class="btn quiet" data-act="more">Show earlier days</button></div>';
   return h + trash;
 }
 
@@ -2390,11 +2416,19 @@ function mlDates(s, l){
     .replace(/\b(January|February|March|April|June|July|August|September|October|November|December)\b/g, m => ML_MONL[m]);
 }
 const ML_AUDIT = window.__mlAudit || null;   // tests only: every text is also worked out the long way, and any difference is noted
+/* Whether a pattern fits a text. A pattern is written for one sentence, with a name or a date in its open parts. When a text holds several
+   sentences, an open part must not swallow the sentences before it: "A. B. Rent (₹6,500): due today." is not a bill called "A. B. Rent". */
+const ML_SPAN = /[.?!]\s+(?=[A-Z₹$€£\d“])/;
+function mlFits(re, k){
+  const m = re.exec(k); if (!m) return false;
+  for (let i = 1; i < m.length; i++) if (m[i] && ML_SPAN.test(m[i])) return false;
+  return true;
+}
 function mlOne(k, L){
   const t = L.t[k]; if (t != null) return t;
   let out = null;
-  for (const p of L.p) { if (p[2] && k.indexOf(p[2]) < 0) continue; if (p[0].test(k)) { out = k.replace(p[0], p[1]); break; } }
-  if (ML_AUDIT) { let slow = null; for (const p of L.p) if (p[0].test(k)) { slow = k.replace(p[0], p[1]); break; } ML_AUDIT.n++; if (slow !== out) ML_AUDIT.bad.push(k); }
+  for (const p of L.p) { if (p[2] && k.indexOf(p[2]) < 0) continue; if (mlFits(p[0], k)) { out = k.replace(p[0], p[1]); break; } }
+  if (ML_AUDIT) { let slow = null; for (const p of L.p) if (mlFits(p[0], k)) { slow = k.replace(p[0], p[1]); break; } ML_AUDIT.n++; if (slow !== out) ML_AUDIT.bad.push(k); }
   return out;
 }
 /* A piece of text in the language of the screens (or the one given), or null to leave it. Several sentences are taken one by one, and all of them must be known.
@@ -3287,12 +3321,12 @@ function spendSheet(id, pre){
     '<div class="field"><label for="e-date">Date</label><input id="e-date" type="date" max="' + iso(today()) + '" value="' + it.d + '"></div>' +
     (core.x.tags.length ? '<div class="field"><label id="e-tl">Trip or event</label><div class="chips wrap" id="e-tags" role="group" aria-labelledby="e-tl"></div></div>' : '') +
     '<label class="check"><input type="checkbox" id="e-in"' + (it.o ? '' : ' checked') + '>Count it in my daily limit</label>' +
-    (it.o ? '' : '<p style="margin:0 0 16px"><button type="button" class="link" data-sact="lend">Part of this was for someone else</button></p><div id="e-lend" hidden>' + '<div class="field"><label for="e-lw">Who owes you?</label><input id="e-lw" autocomplete="off" maxlength="160" placeholder="Arun" value=""><p class="hint" id="e-lw-h">For several people, put commas between the names. They share the amount below equally. A figure after a name sets that person’s share: Arun 300, Rahul.</p></div>' + moneyField('How much of it', 'e-la', '', 'That part stays out of your spending and is listed under To get back.') + '<p style="margin:-6px 0 16px"><button type="button" class="link" data-sact="lshare">Share it equally with me</button></p></div>') +
+    (it.o ? '' : '<p style="margin:0 0 18px"><button type="button" class="link" data-sact="lend">Part of this was for someone else</button></p><div id="e-lend" hidden>' + '<div class="field"><label for="e-lw">Who owes you?</label><input id="e-lw" autocomplete="off" maxlength="160" placeholder="Arun" value=""><p class="hint" id="e-lw-h">For several people, put commas between the names. They share the amount below equally. A figure after a name sets that person’s share: Arun 300, Rahul.</p></div>' + moneyField('How much of it', 'e-la', '', 'That part stays out of your spending and is listed under To get back.') + '<p style="margin:-6px 0 16px"><button type="button" class="link" data-sact="lshare">Share it equally with me</button></p></div>') +
     (it.x === 'self' ? '<p class="hint" style="margin:0 0 16px">The same amount came into ' + (it.ti ? 'your account ending ' + esc(it.ti) : 'another of your accounts') + ' at about the same time, so this is taken as your own money moving and counts as neither a spend nor income. <button type="button" class="link" data-sact="unpair">It was not a transfer</button></p>' : '') +
     (it.r ? '<details class="raw"><summary>' + (it.nt ? 'The notification' : String(it.s || '')[0] === 'b' ? 'The bank app’s alert' : 'The bank SMS') + '</summary><p class="sms">' + esc(it.r) + '</p></details>' : '') +
     (f && core.x.biz.name && (!it.o || it.x === 'manual') ? '<button class="link" data-sact="tobiz" style="display:block;margin:0 0 14px">This was for ' + esc(core.x.biz.name) + '</button>' : '') +
-    (f && !it.o && !core.x.docs.some(d => d.it === id) ? '<button class="link" data-sact="keepbill" style="display:block;margin:0 0 14px">Keep its bill, for the warranty</button>' : '') +
-    (f && !it.h ? '<p id="e-more" style="margin:0 0 16px;display:flex;flex-wrap:wrap;gap:6px 18px">' + (canSplit(it) ? (it.sg && splitOf(it).length > 1 ? '<button type="button" class="link" data-sact="join">Join the split back into one</button>' : '<button type="button" class="link" data-sact="split">Split across categories</button>') : '') + (it.x !== 'lent' && !it.rp ? '<button type="button" class="link" data-sact="repeat">Repeat this spend</button>' : '') + '</p>' : '') +
+    (f && !it.o && !core.x.docs.some(d => d.it === id) ? '<button class="link" data-sact="keepbill" style="display:block;margin:0 0 18px">Keep its bill, for the warranty</button>' : '') +
+    (f && !it.h ? '<p id="e-more" style="margin:0 0 16px;display:flex;flex-wrap:wrap;gap:19px 18px">' + (canSplit(it) ? (it.sg && splitOf(it).length > 1 ? '<button type="button" class="link" data-sact="join">Join the split back into one</button>' : '<button type="button" class="link" data-sact="split">Split across categories</button>') : '') + (it.x !== 'lent' && !it.rp ? '<button type="button" class="link" data-sact="repeat">Repeat this spend</button>' : '') + '</p>' : '') +
     '<p class="err" id="s-err" role="alert"></p><div class="' + (f ? 'two' : '') + '">' + (f ? '<button class="btn danger" data-sact="del">Delete</button>' : '') + '<button class="btn" data-sact="save">' + (f ? 'Save changes' : 'Add spend') + '</button></div>', {
     tobiz(){ bizMove(id); },
     keepbill(){ docEditSheet('', {n:(it.n || catOf(it.c).name).slice(0, 40), d:it.d, a:it.a, it:id}); },
@@ -6271,7 +6305,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.42';
+const VER = '1.43';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -6478,7 +6512,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, 'Home has a new look: the day’s money is a note that shrinks as you spend, and shortcuts open from the top of every screen.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, 'More of the app is now in Malayalam, Hindi and Tamil, long names are shown in full, and the Spends log opens faster.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -6904,11 +6938,16 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li('More in your language', 'About ninety lines that had stayed in English are now in Malayalam, Hindi and Tamil: notices on Home, the Bills summary, Money, the loan plan and more.') +
+    li('Long names on two lines', 'Accounts, wallets and the list for choosing shortcuts show a long name on two lines, not cut after one.') +
+    li('A quicker Spends log', 'The log draws fewer days at first, and search waits until you pause typing. Both stay quick after years of entries.') +
+    li('Easier to tap', 'Chips, switches, tick boxes and calendar days take a tap a little outside their edges.') + '</ul>' +
+    (seen >= verNum('1.42') ? '' : '<h3 class="wn-h">Also new in 1.42</h3><ul class="checklist" id="wn-42" style="margin-bottom:16px">' +
     li('The day’s note', 'On Home the money for today is a note that is cut back as you spend. It turns amber when half is gone, and red when a fifth is left.') +
     li('Shortcuts on every screen', 'The lightning button at the top opens them: log a spend, add income or add a bill from wherever you are.') +
     li('Swipe to move', SWIPE_HINT) +
     li('Easier to read', 'The box for logging a spend is larger, with a picture on each category. Settings and Tools are grouped lists.') +
-    li('Small things', 'Settings says who made the app only once. Movement on screen stays off when your phone is set to reduce motion.') + '</ul>' +
+    li('Small things', 'Settings says who made the app only once. Movement on screen stays off when your phone is set to reduce motion.') + '</ul>') +
     (seen >= verNum('1.41') ? '' : '<h3 class="wn-h">Also new in 1.41</h3><ul class="checklist" id="wn-41" style="margin-bottom:16px">' +
     (NV ? li('No battery setting to change', 'Uruppika no longer asks to be left out of battery optimisation. It sets its reminders and its reading of alerts again by itself, and reads the alerts it missed from the notification shade.') : '') +
     (NV ? li('One answer for the same person', 'When several payments to one person are waiting for a tap, your answer for one can go to the rest in one more tap.') : '') +
@@ -8065,7 +8104,7 @@ function mandSheet(){
 const SCORE_SRC = ['CIBIL', 'Experian', 'Equifax', 'CRIF', 'Other'];
 function scoreSheet(){
   const ss = core.x.score, last = ss[ss.length - 1] || null, prev = ss.length > 1 ? ss[ss.length - 2] : null; let src = last ? last.s || 'CIBIL' : 'CIBIL';
-  const draw = () => { $('#sc-src').innerHTML = SCORE_SRC.map(s => '<button type="button" class="chip" data-sact="src" data-v="' + s + '" aria-pressed="' + (src === s) + '" data-keep>' + s + '</button>').join(''); };
+  const draw = () => { $('#sc-src').innerHTML = SCORE_SRC.map(s => '<button type="button" class="chip" data-sact="src" data-v="' + s + '" aria-pressed="' + (src === s) + '"' + (s === 'Other' ? '' : ' data-keep') + '>' + s + '</button>').join(''); };
   openSheet('Credit score', (last ? pcard('sc-now', 'Latest score', String(last.v), dayYear(fromIso(last.d)) + (last.s ? ', ' + esc(last.s) : '') + '.' + (prev ? ' ' + (last.v === prev.v ? 'The same as the time before.' : (last.v > prev.v ? 'Up ' : 'Down ') + Math.abs(last.v - prev.v) + ' from ' + prev.v + '.') : ''), (last.v - 300) / 600, false) +
     (ss.length > 1 ? '<ul class="list" id="sc-list" style="margin-top:12px">' + ss.slice().reverse().slice(0, 12).map(s => '<li class="flat"><span class="row-main"><span class="row-title">' + dayYear(fromIso(s.d)) + '</span><span class="row-meta" data-keep>' + esc(s.s) + '</span></span><span class="amt">' + s.v + '</span><button class="link" data-sact="drop" data-d="' + s.d + '">Remove</button></li>').join('') + '</ul>' : '') + '<h2>Note a new score</h2>'
     : '<p class="lede" style="margin-top:0">Type in your score each time you check it, and see which way it is going. The app cannot look it up.</p>') +
@@ -8636,7 +8675,8 @@ function rangeData(from, to){
 const rangeTitle = d => dayYear(fromIso(d.from)) + ' to ' + dayYear(fromIso(d.to));
 function rangeHtml(d){
   const tr = (a, b) => '<tr><td>' + a + '</td><td class="n">' + b + '</td></tr>', sec = (title, rows) => rows ? '<h3>' + title + '</h3><table>' + rows + '</table>' : '';
-  let h = '<h2 class="rp-t" data-keep>' + rangeTitle(d) + '</h2><p class="rp-s">Report from Uruppika, made on ' + fmtDay(today()) + '</p>';
+  const rt = rangeTitle(d);
+  let h = '<h2 class="rp-t"' + (/^\w{3} \d{1,2} \w{3} \d{4} to \w{3} \d{1,2} \w{3} \d{4}$/.test(rt) ? '' : ' data-keep') + '>' + rt + '</h2><p class="rp-s">Report from Uruppika, made on ' + fmtDay(today()) + '</p>';
   h += '<table class="rp-sum">' + tr('Spent from daily money', rs(d.spent)) + tr('A day, on average', rs(rw(d.spent / d.days))) + tr('Bills, card payments and other money out', rs(d.outSum)) + tr('Came in', rs(d.inn)) + '</table>';
   h += sec('Where it went', d.cats.map(x => tr(esc(x.cat.name) + ' <span class="rp-q">' + pct(x.total, d.spent) + ' · ' + x.n + (x.n === 1 ? ' spend' : ' spends') + '</span>', rs(x.total)) +
     subBreak(d.items.filter(i => catOf(i.c).id === x.cat.id), x.cat.id).filter(s => !s.none).map(s => tr('<span class="rp-q" style="margin-left:14px">' + esc(s.n) + '</span>', '<span class="rp-q">' + rs(s.total) + '</span>')).join('')).join(''));
@@ -9869,7 +9909,6 @@ function smsSheet(){
 }
 /* The privacy policy, in short, inside the app. The full text is a page on the website, opened in the browser. */
 const PRIVACY_URL = DEV.site + '/uruppika/privacy/';
-const SOURCE_URL = 'https://github.com/SanjayM0han/uruppika';
 function privacySheet(){
   const li = t => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + t + '</span></span></li>';
   openSheet('Privacy policy', '<p style="margin:0 0 12px">Uruppika has no internet access. What you enter and what it reads stay on this phone.</p>' +
@@ -9897,7 +9936,7 @@ function supportSheet(){
   openSheet('About and support', '<div class="devcard" id="sp-about"><span class="dev-n" data-keep>' + esc(DEV.name) + '</span><span class="dev-r">Developer of Uruppika</span></div>' +
     '<p id="sp-intro" style="margin:0 0 10px">I am a systems engineer from Kollam, Kerala, with an MCA in cybersecurity. My day job is keeping Linux servers, storage and networks running. I built Uruppika to make my own salary last till payday, and now share it with anyone who finds it useful.</p>' +
     '<p class="muted" style="margin:0 0 6px">It is free, with no ads and no login. Nothing leaves your phone unless you send it yourself.</p>' +
-    '<p style="margin:0 0 12px"><button class="link" id="sp-privacy" data-sact="privacy">Privacy policy</button><button class="link" id="sp-source" data-sact="source" style="margin-left:18px">Source code</button></p>' +
+    '<p style="margin:0 0 12px"><button class="link" id="sp-privacy" data-sact="privacy">Privacy policy</button></p>' +
     (DEV.upi ? '<div class="chai-card" id="sp-chai"><strong>Buy me a chai</strong><p>Uruppika stays free whether you do or not. If it has helped you, this is a way to say so.</p><button class="btn small" data-sact="chai">Buy me a chai</button></div>' : '') +
     (links.length ? '<h2>Find me</h2><ul class="list" id="sp-links">' + links.map(l => '<li><button class="row" data-sact="link" data-u="' + esc(l[3]) + '"><span class="row-main"><span class="row-title">' + l[1] + '</span><span class="row-meta" data-keep>' + esc(l[2]) + '</span></span></button></li>').join('') + '</ul>' : '') +
     (DEV.mail ? '<h2>Write to me</h2><div class="field"><label id="sp-tl">What is it about</label><div class="chips wrap" id="sp-topic" role="group" aria-labelledby="sp-tl"></div></div>' +
@@ -9908,7 +9947,7 @@ function supportSheet(){
     '<p class="hint" id="sp-lic" style="margin:14px 0 0">The QR reader: <span data-keep>jsQR, Apache License 2.0</span></p>', {
     init: draw, noFocus: true,
     input(){ const e = $('#s-err'); if (e && e.textContent) fail(''); },
-    link(el){ devOpen(el.dataset.u); }, privacy(){ privacySheet(); }, source(){ devOpen(SOURCE_URL); },
+    link(el){ devOpen(el.dataset.u); }, privacy(){ privacySheet(); },
     topic(el){ topic = el.dataset.v; draw(); }, chai(){ chaiSheet(); },
     send(){
       const msg = $('#sp-msg').value.trim(), name = $('#sp-name').value.replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -11563,7 +11602,7 @@ const A = {
   addgoal(){ goalSheet(null); }, editgoal(el){ goalSheet(el.dataset.id); }, addmoney(el){ addMoneySheet(el.dataset.id); },
   prevmonth(){ const p = viewMonth.split('-').map(Number), d = new Date(p[0], p[1] - 2, 1); viewMonth = iso(d).slice(0, 7); render(); },
   nextmonth(){ const p = viewMonth.split('-').map(Number), d = new Date(p[0], p[1], 1), k = iso(d).slice(0, 7); if (k <= iso(today()).slice(0, 7)) { viewMonth = k; render(); } },
-  more(){ logDays += 30; render(); },
+  more(){ logDays += 30; logRows += 200; render(); },
   erase(){ eraseSheet(); },
   autoask(){ core.auto.on = 1; touchCore(); if (nvInfo().sms) { core.auto.asked = 1; touchCore(); render(); autoScan(true); } else { try { NV.askSms(); } catch (e) {} } },
   autolater(){ core.auto.asked = 1; touchCore(); render(); toast('You can turn it on later in Settings.'); },
@@ -11652,7 +11691,7 @@ view.addEventListener('input', e => {
     draft.note = e.target.value;
     drawHint(); drawSmart();
     if (!draft.manual) { const g = guessCat(draft.note); draft.cat = g === 'other' ? null : g; $$('#q-chips .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.cat === draft.cat)); revealCategory(); }
-  } else if (id === 'lg-q') { logQ = e.target.value; render(); }
+  } else if (id === 'lg-q') { logQ = e.target.value; clearTimeout(logQT); logQT = setTimeout(() => { if (cur === 'spends') render(); }, 150); }
   else if (id === 'tl-q') { toolQ = e.target.value; toolFilter(); }
   else if (e.target.dataset.nf) {
     // turning it on says what will be read before Android's list opens

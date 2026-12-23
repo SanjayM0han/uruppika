@@ -96,7 +96,7 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   ok(hs.join('|') === 'Language · ഭാഷ · भाषा · மொழி|Currency|Solo, couple or family|How much to show|Text size|Auto-log from SMS|Notifications|Bank and payment apps|Privacy|Backup and export|Your data|Updates', 'the parts are in the new order', hs);
   const tabsTop = (await box(page, '.tabs')).top;
   ok((await box(page, '[data-act=currency]')).bottom < tabsTop && (await box(page, '[data-act=shsetup]')).bottom < tabsTop && (await box(page, '#set-simple')).bottom <= tabsTop, 'language, currency, who it is for and how much to show are on the first screen', [await box(page, '#set-simple'), tabsTop]);
-  ok(/^Made by Sanjay Mohan/.test(await txt(page, '#set-made')) && (await page.$$eval('#set-made .btn', b => b.map(e => e.textContent))).join('|') === 'Buy me a chai|About and support' && (await box(page, '#set-made')).top > (await box(page, '#set-h-data')).bottom, 'who made the app, the chai and the page about him come after the settings (since 1.42)', await txt(page, '#set-made'));
+  ok(/^Made by Sanjay Mohan/.test(await txt(page, '#set-made')) && (await page.$$eval('#set-made .btn', b => b.map(e => e.textContent))).join('|') === 'Buy me a chai|About and support' && (await box(page, '#set-made')).top > (await box(page, '#set-h-data')).bottom, 'who made the app, the chai and the page about him come after the settings (since 1.43)', await txt(page, '#set-made'));
   ok((await page.$$eval('#set-jump .chip', b => b.map(e => e.textContent))).join('|') === 'General|Auto-log|Notifications|Apps|Lock|Backup|Your data|Updates', 'a row of buttons names every part', await txt(page, '#set-jump'));
   const j0 = await box(page, '#set-jump');
   await page.click('#set-jump [data-to=set-h-backup]'); await tick(100);
@@ -120,7 +120,7 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   ok(await txt(page, '#sheet-title') === 'About and support' && (await box(page, '#sp-chai')).top < 500, 'About and support opens the page about him, with the chai in its first screen', await box(page, '#sp-chai'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await page.click('#set-new'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.42' && (await page.$$('#wn-list li')).length === 5 && await page.$('#wn-40') === null && await page.$('#wn-37') === null && await page.$('#wn-36') === null && await page.$('#wn-35') === null && await page.$('#wn-34') === null && await page.$('#wn-33') === null && await page.$('#wn-32') === null && await page.$('#wn-31') === null && await page.$('#wn-30') === null, 'What’s new can be opened again from the foot of Settings', await txt(page, '#sheet-title'));
+  ok(await txt(page, '#sheet-title') === 'New in 1.43' && (await page.$$('#wn-list li')).length === 4 && await page.$('#wn-40') === null && await page.$('#wn-37') === null && await page.$('#wn-36') === null && await page.$('#wn-35') === null && await page.$('#wn-34') === null && await page.$('#wn-33') === null && await page.$('#wn-32') === null && await page.$('#wn-31') === null && await page.$('#wn-30') === null, 'What’s new can be opened again from the foot of Settings', await txt(page, '#sheet-title'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await still(page); await page.screenshot({ path: path.join(SHOTS, '130-settings.png') });
   ok(!s.errs.length, 'no page errors', s.errs);
@@ -267,7 +267,7 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   await still(page); await page.screenshot({ path: path.join(SHOTS, '130-tools.png') });
   // the two reports at the top of the month
   await nav(page, 'month'); await tick(200);
-  ok((await page.$$eval('#mo-quick .chip', b => b.map(e => e.textContent.trim()))).join('|') === 'Report for December|Report for any dates' && (await box(page, '#mo-quick')).bottom < 420, 'the month view has its two reports near the top', await box(page, '#mo-quick'));
+  ok((await page.$$eval('#mo-quick .chip', b => b.map(e => e.textContent.trim()))).join('|') === 'Report for December|Report for any dates' && (await box(page, '#mo-quick')).bottom < 430, 'the month view has its two reports near the top', await box(page, '#mo-quick'));
   await page.click('#mo-quick [data-act=report]'); await tick(300);
   ok(await page.isVisible('#sheet') && /December/.test(await txt(page, '#sheet-title') + await txt(page, '#sheet-body')), 'the month’s report opens from there', await txt(page, '#sheet-title'));
   await page.click('.sheet-head [data-close]'); await tick(100);
