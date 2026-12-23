@@ -425,6 +425,8 @@ input[type=checkbox]{accent-color:var(--note)}
 .dcal button[aria-pressed="true"]{background:var(--sel);border-color:var(--sel);color:var(--on-sel)}
 .dcal button[aria-pressed="true"] i,.dcal button[aria-pressed="true"] b{color:var(--on-sel)}
 .bars .hint{margin-top:4px}
+.hint.tip{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:18px 0 0}
+.hint.tip .link{flex:none;min-width:28px;text-align:right}
 .flabel{display:block;font-weight:600;margin-bottom:6px}
 .daygrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .daygrid button{min-height:38px;padding:0;border:1.5px solid var(--line-2);border-radius:10px;background:transparent;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
@@ -459,6 +461,7 @@ html[lang="ml"] .again::before{content:"വീണ്ടും"}
 .sortbox,.inbox{margin:0 0 14px}
 .totals{margin:0 0 4px}
 .month-nav{margin:0 0 14px}
+.month-nav.sec{margin-top:28px}   /* where it stands as a section's heading, under something else */
 .month-nav h1{font-size:25px}
 .nav-b{width:40px;height:40px}
 .splitbar{height:34px}
@@ -487,6 +490,13 @@ html[lang="ml"] .again::before{content:"വീണ്ടും"}
 .msg{font-size:15px}
 .msg.you{background:var(--sel);color:var(--on-sel)}
 .toast{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+/* 1.44: what shows while the screen is pulled down to check messages. It follows the finger from under the top bar. */
+.pull{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);z-index:19;transform:translate(-50%,0);display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--on-ink);border-radius:20px;padding:8px 14px 8px 10px;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 6px 20px rgba(10,12,35,.25);pointer-events:none}
+.pull svg{width:18px;height:18px;flex:none;transition:transform .15s}
+.pull.ready svg{transform:rotate(180deg)}
+/* a spend that is held does not start a selection or the browser's own menu, and the day's note takes two taps as two taps */
+#view .row,.daily,#q-go,#q-again,#q-chips,.dcal{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.daily{touch-action:manipulation}
 .minor{font-family:inherit;font-stretch:100%;font-size:14px;font-weight:650;color:var(--ink-2);margin:20px 0 8px}
 .kb .tabs{display:none}
 .kb .app{padding-bottom:24px}
@@ -990,6 +1000,7 @@ body:has(.sheet:not([hidden])){overflow:hidden}
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="pull" id="pull" aria-hidden="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pull-say"></span></div>
 <div id="print" aria-hidden="true"></div>
 
 <script>
@@ -1729,8 +1740,11 @@ function repeats(){
     const g = by[key] || (by[key] = {n:it.n, a:it.a, m:it.m, k:it.k, c:it.c, cnt:0, last:0});
     g.cnt++; if (it.t > g.last) { g.last = it.t; g.c = it.c; }
   }
-  return Object.keys(by).map(k => by[k]).filter(g => g.cnt >= 2).sort((a, b) => b.cnt - a.cnt || b.last - a.last).slice(0, 4);
+  const off = {}; core.x.agx.forEach(x => { off[x.k] = x.t; });   // taken off the row by hand, and not logged since
+  return Object.keys(by).filter(k => by[k].cnt >= 2 && !(off[k] >= by[k].last)).map(k => Object.assign(by[k], {key:k})).sort((a, b) => b.cnt - a.cnt || b.last - a.last).slice(0, 4);
 }
+/* How a spend made again is paid: from the card or wallet the earlier one named, if that is still there. */
+function payOf(g){ const card = g.m === 'card' ? cardById(g.k) : null, wallet = g.m === 'wallet' ? walletById(g.k) : null; return {m:(g.m === 'card' && !card) || (g.m === 'wallet' && !wallet) ? 'upi' : g.m, k:card || wallet ? g.k : ''}; }
 const looksAsk = s => { s = String(s).toLowerCase().trim(); return /\?\s*$/.test(s) || /^(how|what|whats|what’s|where|when|why|which|who|can|could|will|would|should|do|does|did|am|is|are|show|tell|give|any)\b/.test(s); };
 /* What the entry row will do with what is typed in the note box while the amount box is empty: log it, ask it, or nothing. */
 function smartRead(){
@@ -1857,7 +1871,7 @@ function revertAlloc(alloc, key){
 }
 
 /* ---------- views ---------- */
-let cur = 'home', prevTab = 'home', spSeg = 'log', plSeg = 'tools', mnSeg = 'all', blSeg = 'list', calSel = '', setSec = '';
+let cur = 'home', prevTab = 'home', spSeg = 'log', plSeg = 'tools', mnSeg = 'all', blSeg = 'list', calSel = '', calMk = '', setSec = '';
 const TABS = ['home','spends','bills','cards','plan'];
 const VIEWS = TABS.concat(['settings']);
 const TITLE = {home:'Uruppika', spends:'Spends', bills:'Bills', cards:'Money', plan:'Tools', settings:'Settings'};
@@ -2150,7 +2164,7 @@ function vToday(){
 
   h += shHome();
   h += '<h2>Today’s spends</h2>';
-  if (rows.length) h += '<ul class="list">' + rows.map(spendRow).join('') + '</ul>';
+  if (rows.length) h += (core.x.hold ? '' : '<p class="hint tip" id="td-tip" style="margin:0 0 14px"><span>Press and hold a spend for quick changes.</span><button class="link" data-act="tipok">OK</button></p>') + '<ul class="list">' + rows.map(spendRow).join('') + '</ul>';
   else if (core.checkins[ti]) h += '<p class="empty">Marked as a no-spend day. <button class="link" data-act="uncheck">Undo</button></p>';
   else h += '<p class="empty">Nothing logged yet. <button class="link" data-act="nospend">Mark a no-spend day</button></p>';
 
@@ -2204,6 +2218,7 @@ function vLog(){
     return h;
   }
   if (!days.length) return h + '<p class="empty">' + (f === 'in' ? 'Nothing has come in yet.' : 'No spends yet.') + '</p>' + trash;
+  if (!core.x.hold && f !== 'in') h += '<p class="hint tip" id="lg-tip"><span>Press and hold a spend for quick changes.</span><button class="link" data-act="tipok">OK</button></p>';
   let nDays = 0, nRows = 0;
   for (const di of days) {
     if (nDays >= logDays || (nRows >= logRows && nDays >= 7)) break;   // a week at the least, then as far as the entries allow
@@ -2629,14 +2644,17 @@ function vBills(){
   return '<div class="seg3 segnav" role="group" aria-label="Show">' + BSEG.map(p => '<button data-act="bseg" data-bseg="' + p[0] + '" aria-pressed="' + (blSeg === p[0]) + '">' + p[1] + '</button>').join('') + '</div>' + (blSeg === 'cal' ? pCal() : pBills());
 }
 const kfmt = a => HIDE ? DOTS : CUR().g === 'en-IN' && a >= 100000 ? (a / 100000).toFixed(a % 100000 ? 1 : 0) + 'L' : CUR().g !== 'en-IN' && a >= 1000000 ? (a / 1000000).toFixed(a % 1000000 ? 1 : 0) + 'M' : a >= 1000 ? (a / 1000).toFixed(a % 1000 ? 1 : 0) + 'k' : String(a < 20 && !CUR().w && a % 1 ? Math.round(a * 10) / 10 : Math.round(a));
-/* Everything with a day, placed in the current calendar month: bills, EMIs, subscriptions, savings and card bills. */
-function calItems(){
-  const t = today(), y = t.getFullYear(), m = t.getMonth(), mk = iso(t).slice(0, 7), out = [];
+/* Everything with a day, placed in one calendar month: bills, EMIs, subscriptions, savings and card bills.
+   1.44: the month is this one unless another is asked for; the bills calendar can show the two that follow. */
+function calItems(mk0){
+  const t = today(), now = iso(t).slice(0, 7), mk = mk0 || now, y = +mk.slice(0, 4), m = +mk.slice(5) - 1, out = [];
+  const ahead = (y - t.getFullYear()) * 12 + m - t.getMonth();
   core.bills.forEach(b => {
     if (b.done) return;
     if (b.nd) { if (b.next && b.next.slice(0, 7) === mk) out.push({d:b.next, name:b.name, kind:billKind(b), amt:b.amount, paid:false, act:'paybill', id:b.id, icon:'bill', btn:'Mark paid'}); return; }
     if (!b.day || !billHits(b, m)) return;
-    out.push({d:iso(dayOn(y, m, b.day)), name:b.name, kind:billKind(b), amt:b.every > 1 ? b.amount : billAmt(b) || b.amount, paid:!!b.paid[mk], act:'paybill', id:b.id, icon:'bill', btn:'Mark paid'});
+    if (ahead > 0 && b.left > 0 && b.left < ahead + (b.paid[now] ? 0 : 1)) return;   // an EMI or chitty whose last payment comes before that month
+    out.push({d:iso(dayOn(y, m, b.day)), name:b.name, kind:billKind(b), amt:b.every > 1 ? b.amount : (mk === now ? billAmt(b) : billNext(b)) || b.amount, paid:!!b.paid[mk], act:'paybill', id:b.id, icon:'bill', btn:'Mark paid'});
   });
   core.goals.forEach(g => { if (g.day && g.monthly > 0 && (g.saved < g.target || (g.paid && g.paid[mk]))) out.push({d:iso(dayOn(y, m, g.day)), name:g.name, kind:'Savings', amt:g.monthly, paid:!!(g.paid && g.paid[mk]), act:'paygoal', id:g.id, icon:'save', btn:'Mark done'}); });
   core.cards.forEach(c => { if (c.kind !== 'credit') return; const cy = cardCycle(c); if (cy.dueDate && iso(cy.dueDate).slice(0, 7) === mk && cy.billed > 0) out.push({d:iso(cy.dueDate), name:c.name + ' bill', kind:'Card bill', amt:cy.billed, paid:cy.paid, act:'paycard', id:c.id, icon:'card', btn:'Mark paid'}); });
@@ -2644,28 +2662,32 @@ function calItems(){
   return out.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : b.amt - a.amt);
 }
 function pCal(){
-  const t = today(), y = t.getFullYear(), m = t.getMonth(), ti = iso(t), n = daysIn(y, m), items = calItems(), fr = freeNow(), payD = iso(dayOn(y, m, core.payday));
+  const t = today(), now = iso(t).slice(0, 7), last = keyBack(now, -2);
+  if (calMk && (calMk <= now || calMk > last)) calMk = '';
+  const mk = calMk || now, ahead = mk !== now, y = +mk.slice(0, 4), m = +mk.slice(5) - 1, ti = iso(t), n = daysIn(y, m), items = calItems(mk), fr = freeNow(), payD = iso(dayOn(y, m, core.payday));
   const by = {}; items.forEach(x => { (by[x.d] = by[x.d] || []).push(x); });
   let h = fr.places ? pcard('bl-free', fr.free >= 0 ? 'Free until payday' : 'Short until payday by', r0(Math.abs(fr.free)),
       'You have ' + r0(fr.have) + '. ' + (fr.due > 0 ? r0(fr.due) + ' is due before payday on ' + fmtDay(fr.end) : 'Nothing with a date is due before payday on ' + fmtDay(fr.end)) + (fr.daily > 0 ? ', and your daily money needs ' + r0(fr.daily) + ' more' : '') + '.', null, fr.free < 0)
     : pcard('bl-free', 'Due before payday', r0(fr.due), 'Up to ' + fmtDay(fr.end) + '. Add your balances under Money to see what that leaves free.', null, false);
   if (fr.undated) h += '<p class="hint">' + fr.undated + (fr.undated === 1 ? ' bill has' : ' bills have') + ' no due date, so ' + (fr.undated === 1 ? 'it is' : 'they are') + ' not counted or shown here. <button class="link" data-act="bseg" data-bseg="list">Set dates</button></p>';
-  h += '<h2>' + MONL[m] + ' ' + y + '</h2><div class="dcal" id="dcal">' + wkHead();
+  h += '<div class="month-nav sec" id="cal-nav"><button class="nav-b" data-act="calprev" aria-label="Previous month"' + (ahead ? '' : ' disabled') + '>‹</button><h2 class="first" style="margin:0" id="cal-mon">' + MONL[m] + ' ' + y + '</h2>' +
+    '<button class="nav-b" data-act="calnext" aria-label="Next month"' + (mk < last ? '' : ' disabled') + '>›</button></div><div class="dcal" id="dcal">' + wkHead();
   for (let i = (new Date(y, m, 1).getDay() + 6) % 7; i > 0; i--) h += '<span></span>';
   for (let d = 1; d <= n; d++) {
     const di = y + '-' + pad(m + 1) + '-' + pad(d), xs = by[di] || [], open = xs.filter(x => !x.paid), tot = sum((open.length ? open : xs).map(x => x.amt));
     const cls = (xs.length ? ' has' : '') + (xs.length && !open.length ? ' paid' : '') + (open.length && di < ti ? ' late' : '') + (di === payD ? ' pay' : '') + (di === ti ? ' now' : '');
     const label = d + ' ' + MON[m] + (di === payD ? ', payday' : '') + (xs.length ? ': ' + xs.map(x => x.name + ' ' + rs(x.amt) + (x.paid ? ', paid' : '')).join('; ') : '');
     h += xs.length || di === payD ? '<button data-act="calday" data-d="' + di + '" class="' + cls.trim() + '" aria-pressed="' + (calSel === di) + '" aria-label="' + esc(label) + '"><b>' + d + '</b><i>' + (xs.length ? kfmt(tot) : '') + '</i></button>'
-      : '<span class="e' + cls + '"><b>' + d + '</b><i></i></span>';
+      : '<span class="e' + cls + '" data-d="' + di + '"><b>' + d + '</b><i></i></span>';
   }
   h += '</div><p class="hint">Amounts are what falls due that day. Green is paid, a red edge is overdue, and the amber line marks payday.</p>';
   const row = x => '<li><div class="row">' + ico(x.icon) + '<span class="row-main"><span class="row-title">' + esc(x.name) + '</span><span class="row-meta' + (!x.paid && x.d < ti ? ' late' : '') + '">' + x.kind + ', ' + (x.paid ? 'paid' : lc1(dueLabel(diffDays(t, fromIso(x.d)), fromIso(x.d)))) + '</span></span><span class="amt">' + rs(x.amt) + '</span>' +
-    (x.paid ? '' : '<button class="btn small quiet" data-act="' + x.act + '" data-id="' + esc(x.id) + '">' + x.btn + '</button>') + '</div></li>';
+    (x.paid || ahead ? '' : '<button class="btn small quiet" data-act="' + x.act + '" data-id="' + esc(x.id) + '">' + x.btn + '</button>') + '</div></li>';   // a month that has not come cannot be marked paid
   const list = calSel ? (by[calSel] || []) : items;
-  h += '<h2>' + (calSel ? fmtDay(fromIso(calSel)) + (calSel === payD ? ', payday' : '') : 'This month, by date') + '</h2>';
+  h += '<h2>' + (calSel ? fmtDay(fromIso(calSel)) + (calSel === payD ? ', payday' : '') : ahead ? 'By date' : 'This month, by date') + '</h2>';
   h += list.length ? '<ul class="list" id="cal-list">' + list.map(row).join('') + '</ul>' : '<p class="empty">' + (calSel ? 'Nothing is due on this day.' : 'Nothing has a date yet. Give your bills, EMIs and savings a day and they appear here.') + '</p>';
   if (calSel) h += '<p class="sub more"><span></span><button class="link" data-act="calall">Show the whole month</button></p>';
+  else if (items.length && ahead) h += '<p class="sub" id="cal-sum"><span>' + rs(sum(items.filter(x => !x.paid).map(x => x.amt))) + ' to pay</span><span></span></p>';
   else if (items.length) h += '<p class="sub"><span>' + rs(sum(items.filter(x => !x.paid).map(x => x.amt))) + ' still to pay this month</span><span>' + rs(sum(items.filter(x => x.paid).map(x => x.amt))) + ' paid</span></p>';
   return h;
 }
@@ -2988,6 +3010,7 @@ function go(name, fromHash){
   const previous = view.hasAttribute('data-page') ? cur : null;
   cur = name;
   if (name === 'spends' || name === 'plan') viewMonth = iso(today()).slice(0, 7);
+  if (name === 'bills') calMk = '';
   render();
   window.scrollTo(0, 0);
   if (previous) showPage(previous, name);
@@ -2997,10 +3020,14 @@ $('#bar').addEventListener('click', e => {
   const el = e.target.closest('[data-nav]'); if (!el) return;
   if (el.dataset.nav === 'quick') launchSheet();
   else if (el.dataset.nav === 'ask') askSheet();
-  else if (el.dataset.nav === 'hide') { core.hide = core.hide ? 0 : 1; HIDE = !!core.hide; touchCore(); render(); toast(HIDE ? 'Amounts are hidden. Tap the eye again to show them.' : 'Amounts are showing.'); }
+  else if (el.dataset.nav === 'hide') toggleHide();
   else if (el.dataset.nav === 'settings') { setSec = ''; go('settings'); }
   else goUp();
 });
+
+/* 1.44: a tick under the finger when a gesture is taken. The phone's own setting for touch feedback decides whether it is felt. */
+function buzz(kind){ try { if (NV && NV.haptic) NV.haptic(kind || 'tick'); } catch (e) {} }
+function toggleHide(){ core.hide = core.hide ? 0 : 1; HIDE = !!core.hide; touchCore(); render(); toast(HIDE ? 'Amounts are hidden. Tap the eye again to show them.' : 'Amounts are showing.'); }
 
 /* ---------- toast + sheet ---------- */
 let toastTimer = 0;
@@ -3416,6 +3443,7 @@ function spendSheet(id, pre){
         const cd = m === 'card' && k && it.i ? cardById(k) : null;
         if (cd && !cd.last) { cd.last = it.i; for (const mk in months) { let hit = false; months[mk].items.forEach(x => { if (x.m === 'card' && !x.k && x.i === it.i) { x.k = cd.id; hit = true; } }); if (hit) touchMonth(mk); } touchCore(); }
       });
+      if (!f && pre && pre.home) draft = {amt:'', note:'', cat:null, manual:false, m:draft.m, k:draft.k};
       closeSheet(); render();
       toast(owers.length > 1 ? listOf(owers.map(o => o.w)) + ' owe you ' + rs(la) + ' in all. It’s under To get back on the Home tab.'
         : la > 0 ? lw + ' owes you ' + rs(la) + '. It’s under To get back on the Home tab.'
@@ -3429,6 +3457,147 @@ function spendSheet(id, pre){
     }
   });
 }
+/* 1.44: what a held spend offers. Each is one tap, and each can be undone from the line that confirms it.
+   A change of category does what saving the full form does: later spends with the same words, or to the same payee, follow it. */
+function quickSheet(id){
+  const f = findSpend(id); if (!f) return;
+  const it = f.it;
+  if (it.o || it.h) return A.edit({dataset:{id}});   // money moved, cash taken out or a loan to someone has its own sheet, and opens as a tap does
+  const now = catOf(it.c).id;
+  openSheet(it.n || catOf(it.c).name, '<p class="sub" id="qk-what" style="margin:0 0 16px"><span>' + rs(it.a) + '</span><span>' + fmtDay(fromIso(it.d)) + '</span></p>' +
+    '<div class="field"><label id="qk-cl">Category</label><div class="chips wrap" id="qk-chips" role="group" aria-labelledby="qk-cl">' +
+    cats().map(c => '<button type="button" class="chip" data-sact="cat" data-cat="' + esc(c.id) + '" aria-pressed="' + (c.id === now) + '"' + (c.own ? ' data-keep' : '') + '>' + esc(c.short) + '</button>').join('') + '</div></div>' +
+    '<div class="stack" style="margin-top:0"><button class="btn quiet" data-sact="again">Log it again today</button><button class="btn quiet" data-sact="open">Edit</button></div>' +
+    '<div class="stack"><button class="btn danger" data-sact="del">Delete</button></div>', {
+    noFocus:true,
+    cat(el){
+      const c = el.dataset.cat;
+      if (!c || c === now) return closeSheet();
+      const snapIt = clone(it), snapCore = clone(core);
+      batch(() => {
+        const p = {c};
+        if (it.sc && !subsOf(catOf(c).id).some(x => x.id === it.sc)) p.sc = undefined;   // a kind of Food is not a kind of Travel
+        if (it.n && guessCat(it.n) !== c) learnWords(it.n, c);
+        updateSpend(id, p);
+        if (it.w) { const wk = whoKey(it.w); if (wk) core.learn[wk] = it.pp ? {x:'person', p:it.pp} : {x:'spend', b:'', c, n:it.n}; }
+        touchCore();
+      });
+      closeSheet(); render(); buzz('done');
+      toast('Category changed.', () => { const g = findSpend(id); if (g) { months[g.k].items[g.i] = snapIt; touchMonth(g.k); } core = normCore(snapCore); touchCore(); render(); });
+    },
+    again(){
+      const made = addSpend(Object.assign({a:it.a, n:it.n, c:it.c, sc:it.sc}, payOf(it)));
+      closeSheet(); render(); buzz('done');
+      const cw = capWarn(made.c);
+      toast('Logged ' + rs(made.a) + (made.n ? ' for ' + made.n : '') + '.' + (cw ? ' ' + cw : ''), () => { removeSpend(made.id); render(); });
+    },
+    open(){ closeSheet(); spendSheet(id); },
+    del(){
+      const gone = removeSpend(id); toTrash(gone);
+      closeSheet(); render();
+      toast('Deleted ' + rs(gone.a) + '.', () => { undoTrash(gone); render(); });
+    }
+  });
+}
+/* ---------- 1.45: what a held finger opens elsewhere ---------- */
+/* A "Log again" chip: another amount or day before it is logged, a repeat that runs by itself, or off the row. */
+function againSheet(i){
+  const g = repeats()[i]; if (!g) return false;
+  let day = 0;   // days back
+  const amt = () => num($('#ag-a').value) > 0 ? num($('#ag-a').value) : g.a;
+  const draw = () => { $('#ag-days').innerHTML = [[0, 'Today'], [1, 'Yesterday']].map(x => '<button type="button" class="chip" data-sact="day" data-v="' + x[0] + '" aria-pressed="' + (day === x[0]) + '">' + x[1] + '</button>').join('') + '<button type="button" class="chip" data-sact="other">Another day</button>'; };
+  openSheet(g.n, moneyField('Amount', 'ag-a', g.a) +
+    '<div class="field"><label id="ag-dl">Day</label><div class="chips wrap" id="ag-days" role="group" aria-labelledby="ag-dl"></div></div>' +
+    '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="log">Log it</button>' +
+    '<div class="stack"><button class="btn quiet" data-sact="rep">Make it repeat by itself</button><button class="btn quiet" data-sact="off">Take it off this row</button></div>', {
+    init:draw, noFocus:true,
+    day(el){ day = +el.dataset.v; draw(); },
+    other(){ const a = amt(); closeSheet(); spendSheet('', Object.assign({a, n:g.n, c:g.c}, payOf(g))); },
+    log(){
+      const a = num($('#ag-a').value); if (!(a > 0)) return fail('Enter an amount above zero.');
+      const it = addSpend(Object.assign({a, n:g.n, c:g.c, d:iso(addDays(today(), -day))}, payOf(g)));
+      closeSheet(); render(); buzz('done');
+      const cw = day ? '' : capWarn(it.c);
+      toast('Logged ' + rs(a) + ' for ' + g.n + '.' + (cw ? ' ' + cw : ''), () => { removeSpend(it.id); render(); });
+    },
+    rep(){ const a = amt(); closeSheet(); repEdit('', Object.assign({n:g.n, a, c:g.c}, payOf(g))); },
+    off(){
+      core.x.agx = core.x.agx.filter(x => x.k !== g.key).concat([{k:g.key, t:Date.now()}]).slice(-40); touchCore(); closeSheet(); render();
+      toast('Taken off the row. It comes back when you log it again.', () => { core.x.agx = core.x.agx.filter(x => x.k !== g.key); touchCore(); render(); });
+    }
+  });
+}
+/* The Log spend button: what is typed, for yesterday or a day before. The full form opens with it, since the day has to be chosen. */
+function otherDay(){
+  const sm = smartRead(), one = sm && sm.kind === 'log' && sm.sp.length === 1 ? sm.sp[0] : null, note = cap(draft.note.trim());
+  const pre = one ? {a:one.a, n:one.n, c:one.c, m:one.m, k:one.k}
+    : {a:num(draft.amt) > 0 ? num(draft.amt) : '', n:note, c:draft.cat || (note ? guessCat(note) : null), m:draft.m === 'wallet' && !myWallets().length ? 'upi' : draft.m, k:draft.k};
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  spendSheet('', Object.assign(pre, {home:1}));   // home: saving it empties the boxes on Home
+}
+/* A bill: paid, changed or gone. */
+function billQuick(id){
+  const b = core.bills.find(x => x.id === id); if (!b) return false;
+  const du = billDue(b), plain = !b.chit && !b.sub;
+  openSheet(b.name, '<p class="sub" id="bq-what" style="margin:0 0 16px"><span>' + rs(b.done || b.every > 1 || b.nd ? b.amount : billAmt(b)) + '</span><span style="text-align:right">' + (b.done ? 'Finished' : dueText(du)) + '</span></p>' +
+    '<div class="stack" style="margin-top:0">' + (!b.done && (b.day || b.nd) && !du.paid ? '<button class="btn" data-sact="paid">Mark paid</button>' +
+      (plain && NV && NV.upiPay && core.x.upi[b.id] ? '<button class="btn quiet" data-sact="pay">Pay ' + rs(billAmt(b)) + ' by UPI</button>' : '') : '') +
+    '<button class="btn quiet" data-sact="open">Edit</button></div>' + (plain ? '<div class="stack"><button class="btn danger" data-sact="del">Delete</button></div>' : ''), {
+    noFocus:true,
+    paid(){ closeSheet(); buzz('done'); if (b.chit) chitPaySheet(id); else payBill(b); },
+    pay(){ closeSheet(); billPayUpi(b); },
+    open(){ closeSheet(); if (b.chit) chitSheet(id); else if (b.sub) subSheet(id); else billSheet(id); },
+    del(){
+      const snap = clone(core); core.bills = core.bills.filter(x => x.id !== id); delete core.x.upi[id]; touchCore(); closeSheet(); render();
+      toast('Deleted ' + b.name + '.', () => { core = normCore(snap); touchCore(); render(); });
+    }
+  });
+}
+/* Money that came in: salary or not, or not income at all. */
+function incQuick(id){
+  const x = core.inc.find(y => y.id === id); if (!x) return false;
+  openSheet(x.n, '<p class="sub" id="iq-what" style="margin:0 0 16px"><span>+' + rs(x.a) + '</span><span>' + fmtDay(fromIso(x.d)) + '</span></p>' +
+    '<div class="stack" style="margin-top:0"><button class="btn quiet" data-sact="sal">' + (x.s ? 'This is not my salary' : 'This is my salary') + '</button><button class="btn quiet" data-sact="open">Edit</button></div>' +
+    '<div class="stack"><button class="btn danger" data-sact="del">Not income</button></div>', {
+    noFocus:true,
+    sal(){
+      const snap = clone(core), was = x.s; x.s = was ? 0 : 1;
+      if (x.s && x.d >= iso(addDays(today(), -10)) && (!core.sal || x.d >= core.sal.d)) core.sal = {a:x.a, d:x.d};
+      if (!x.s && core.sal && core.sal.d === x.d && Math.abs(core.sal.a - x.a) < 0.005) core.sal = null;
+      touchCore(); closeSheet(); render(); buzz('done');
+      toast(x.s ? 'Marked as your salary.' : 'Saved.', () => { core = normCore(snap); touchCore(); render(); });
+    },
+    open(){ closeSheet(); incItemSheet(id); },
+    del(){
+      const snap = clone(core); dropIncome(id); touchCore(); closeSheet(); render();
+      toast('Taken out of your income.', () => { core = normCore(snap); touchCore(); render(); });
+    }
+  });
+}
+/* A bank account or a wallet: the figure it holds now, which is what is most often put right. */
+function balQuick(kind, id){
+  const ac = kind === 'acct' ? core.accts[id] : null, w = kind === 'wallet' ? core.wallets.find(x => x.id === id) : null;
+  if (!ac && !w) return false;
+  const cu = w ? walletCur(w) : '', name = ac ? acctName(id) : w.name;
+  openSheet(name, (ac ? '<p style="margin-bottom:14px" id="bq-say">' + acctSay(ac) + '</p>' : '') +
+    moneyField(ac ? 'Balance now' : 'Balance right now', 'bq-bal', ac ? (ac.u ? '' : ac.b) : Math.max(0, walletNow(w)), ac ? '' : 'A wallet goes down by itself when you log a spend as paid from it. Set it here after adding money to it. A bank account whose SMS states the balance is kept up to date by itself.') +
+    '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save">Save</button>' +
+    '<div class="stack">' + (ac && ac.ap && NV && NV.openApp ? '<button class="btn quiet" data-sact="app">Open the app</button>' : '') + '<button class="btn quiet" data-sact="open">Edit</button></div>', {
+    noFocus:true,
+    init(){ if (!cu) return; const sg = curOf(cu).s.trim(), box = $('#bq-bal').parentNode; box.className = 'money' + (sg.length > 1 ? ' code' : ''); box.firstChild.textContent = sg; },
+    save(){
+      const raw = bare($('#bq-bal').value).trim(), v = raw === '' ? NaN : +raw;
+      if (!(v >= 0)) return fail(ac ? 'Enter the balance as a number.' : 'Enter the balance. It can be 0.');
+      const snap = clone(core);
+      if (ac) { if (ac.u || Math.abs(v - ac.b) > 0.004) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); } }
+      else { w.b = cu ? rIn(v, w.cu) : num(raw); w.t = Date.now(); }
+      touchCore(); closeSheet(); render(); buzz('done');
+      toast(name + ' is now ' + (ac ? rs(ac.b) : walletShow(w)) + '.', () => { core = normCore(snap); touchCore(); render(); });
+    },
+    app(){ let ok = false; try { ok = !!NV.openApp(ac.ap); } catch (e) {} if (!ok) toast('That app isn’t on this phone.'); },
+    open(){ closeSheet(); if (ac) acctSheet(id); else walletSheet(id); }
+  });
+}
 function cashSheet(){
   const cn = cashNow();
   openSheet('Cash in hand', moneyField('Cash you have right now', 'ch-amt', cn.set ? Math.max(0, cn.v) : '', 'Count what’s in your wallet. From here on, ATM withdrawals add to it and spends logged as Cash take from it.') +
@@ -3439,6 +3608,13 @@ function cashSheet(){
     }
   });
 }
+function acctSay(ac){
+  const when = fmtDay(new Date(ac.t));
+  return ac.u ? 'The bank’s messages for this account don’t state the balance. Enter what it holds now, and each debit and credit after that moves it.'
+    : ac.e ? rs(ac.b) + ', worked out from its messages up to ' + when + '. The next message that states the balance sets it right.'
+    : ac.h ? rs(ac.b) + ', as you entered on ' + when + '. Each debit and credit after that moves it.'
+    : rs(ac.b) + (ac.p ? ', as the bank’s app said on ' : ', as a bank SMS stated on ') + when + '. It updates each time the bank sends a message with the balance.';
+}
 function acctSheet(id){
   const ac = core.accts[id]; if (!ac) return;
   // what its messages told of: debits kept as spends or as bills and transfers, and money that came in
@@ -3447,12 +3623,9 @@ function acctSheet(id){
   core.inc.forEach(x => { if (x.i === id) rows.push({d:x.d, t:x.ts || 0, a:x.a, n:x.n, out:0}); });
   rows.sort((x, y) => x.d < y.d ? 1 : x.d > y.d ? -1 : y.t - x.t);
   const mine = rows.filter(r => r.d.slice(0, 7) === mk), out = sum(mine.filter(r => r.out).map(r => r.a)), inn = sum(mine.filter(r => !r.out).map(r => r.a));
-  const when = fmtDay(new Date(ac.t)), apps = bankApps();
+  const apps = bankApps();
   let app = ac.ap && apps.some(a => a.p === ac.ap) ? ac.ap : guessApp(ac, apps);
-  openSheet(acctName(id), '<p style="margin-bottom:14px" id="ac-say">' + (ac.u ? 'The bank’s messages for this account don’t state the balance. Enter what it holds now, and each debit and credit after that moves it.'
-      : ac.e ? rs(ac.b) + ', worked out from its messages up to ' + when + '. The next message that states the balance sets it right.'
-      : ac.h ? rs(ac.b) + ', as you entered on ' + when + '. Each debit and credit after that moves it.'
-      : rs(ac.b) + (ac.p ? ', as the bank’s app said on ' : ', as a bank SMS stated on ') + when + '. It updates each time the bank sends a message with the balance.') + '</p>' +
+  openSheet(acctName(id), '<p style="margin-bottom:14px" id="ac-say">' + acctSay(ac) + '</p>' +
     (rows.length ? '<p class="lede" id="ac-flow">In ' + MONL[today().getMonth()] + ', ' + rs(out) + ' went out and ' + rs(inn) + ' came in.</p><ul class="list" id="ac-rows" style="margin-bottom:16px">' +
       rows.slice(0, 6).map(r => '<li><div class="row' + (r.out ? '' : ' in') + '"><span class="row-main"><span class="row-title">' + esc(r.n) + '</span><span class="row-meta">' + fmtDay(fromIso(r.d)) + '</span></span><span class="amt">' + (r.out ? '−' : '+') + rs(r.a) + '</span></div></li>').join('') + '</ul>' : '') +
     textField('Name', 'ac-name', ac.n, ac.bk ? ac.bk + ' savings' : 'Salary account', '') +
@@ -3714,7 +3887,7 @@ function billSheet(id, asEmi, pre){
   openSheet(b ? (emi ? 'Edit EMI' : 'Edit bill') : (emi ? 'Add an EMI or loan' : 'Add a bill'),
     textField('Name', 'b-name', b ? b.name : '', emi ? 'Phone EMI' : 'Rent', '') + moneyField(emi ? 'EMI each month' : 'Amount each time', 'b-amt', b ? b.amount : '') +
     (emi ? '' : repeatHtml('b', 'How often')) +
-    dayField('Paid on which day of the month', 'b-day', b && b.day ? b.day : '', 'With a day, it shows under what is due and you’re reminded before it.') +
+    dayField('Paid on which day of the month', 'b-day', b && b.day ? b.day : pre && pre.day ? pre.day : '', 'With a day, it shows under what is due and you’re reminded before it.') +
     (emi ? '<div class="two">' + textField('Payments left', 'b-left', b && b.left ? b.left : '', '9', 'numeric') + textField('Interest, % a year', 'b-rate', b && b.rate ? b.rate : '', '9.5', 'decimal') + '</div>' +
       moneyField('Balance left', 'b-bal', b && b.bal ? b.bal : pre && pre.bal ? pre.bal : '', 'Fill in the payments left, the balance, or both.') +
       moneyField('Extra you add each month', 'b-extra', b && b.extra ? b.extra : '', 'A part-payment on top of the EMI. It shortens the loan.') : '') +
@@ -3723,7 +3896,7 @@ function billSheet(id, asEmi, pre){
     (b && !b.done ? '<div class="stack" style="margin:0 0 16px">' + (NV && NV.upiPay && core.x.upi[b.id] && !billDue(b).paid ? '<button class="btn quiet" data-sact="pay">Pay ' + rs(billAmt(b)) + ' by UPI</button>' : '') +
       (NV && NV.calendar && billDue(b).date ? '<button class="btn quiet" data-sact="cal">Put it in my calendar</button>' : '') + '</div>' : '') +
     '<p class="err" id="s-err" role="alert"></p><div class="' + (b ? 'two' : '') + '">' + (b ? '<button class="btn danger" data-sact="del">Delete</button>' : '') + '<button class="btn" data-sact="save">' + (b ? 'Save changes' : (emi ? 'Add EMI' : 'Add bill')) + '</button></div>', {
-    init(){ if (!emi) { $('#b-nd').value = st.nd; $('#b-next').value = st.next; } draw(); },
+    init(){ if (!emi) { $('#b-nd').value = st.nd; $('#b-next').value = st.next; } draw(); if (pre && pre.day) refresh(); },
     input(e){ if (e.target.id === 'b-day') refresh(); },
     every(el){ st.rp = el.dataset.v; draw(); },
     mon(el){ st.mon = +el.dataset.v; draw(); },
@@ -6305,7 +6478,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.43';
+const VER = '1.45';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -6512,7 +6685,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, 'More of the app is now in Malayalam, Hindi and Tamil, long names are shown in full, and the Spends log opens faster.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, 'Press and hold now works in more places: the Log spend button, Log again, categories, bills, accounts and wallets.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -6934,14 +7107,28 @@ function reportSheet(mk){
 /* ---------- small things: text size, what is new, a reminder to a friend, a password on backups ---------- */
 const ZOOMS = ['', '1.12', '1.25'];
 function applyZoom(){ try { document.documentElement.style.zoom = ZOOMS[core.tz] || ''; } catch (e) {} }
+const canPull = () => !!(NV && ((core.auto.on && nvInfo().sms) || core.nf.on));   // pulling a screen down reads messages, so there must be some it may read
 function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li('Hold the Log spend button', 'It opens the full form with what you typed, set to yesterday, so a spend can go to another day.') +
+    li('Hold a Log again chip', 'Change the amount or the day before it is logged, make it repeat by itself, or take it off the row.') +
+    li('Hold a category', 'On Home, hold a category to see its month so far, and how it stands against its limit.') +
+    li('Hold a bill, or a day', 'A bill held gives Mark paid, Edit and Delete. A day held on the bills calendar adds a bill due that day.') +
+    li('Hold money in, an account or a wallet', 'Mark money that came in as salary or not income, or set what an account or wallet holds now.') +
+    li('Small things', 'The vibration under your finger is firmer. A tap on the tab you are on, when already at the top, goes back to its first view. A Log again chip for a wallet spend now takes it from the wallet.') + '</ul>' +
+    (seen >= verNum('1.44') ? '' : '<h3 class="wn-h">Also new in 1.44</h3><ul class="checklist" id="wn-44" style="margin-bottom:16px">' +
+    li('Press and hold a spend', 'Hold your finger on any spend to change its category in one tap, log it again today, or delete it.') +
+    (canPull() ? li('Pull down to check messages', 'On Home and in the Spends log, pull the screen down to read new bank SMS and app alerts right away.') : '') +
+    li('Swipe to change month', 'Swipe sideways on a month’s name or on its calendar to go to the month before or after.') +
+    li('The bills calendar looks ahead', 'It can now show the next two months, so you see what falls due after payday.') +
+    li('Double-tap to hide amounts', 'Double-tap the day’s note on Home to hide every amount, and again to show them.') + '</ul>') +
+    (seen >= verNum('1.43') ? '' : '<h3 class="wn-h">Also new in 1.43</h3><ul class="checklist" id="wn-43" style="margin-bottom:16px">' +
     li('More in your language', 'About ninety lines that had stayed in English are now in Malayalam, Hindi and Tamil: notices on Home, the Bills summary, Money, the loan plan and more.') +
     li('Long names on two lines', 'Accounts, wallets and the list for choosing shortcuts show a long name on two lines, not cut after one.') +
     li('A quicker Spends log', 'The log draws fewer days at first, and search waits until you pause typing. Both stay quick after years of entries.') +
-    li('Easier to tap', 'Chips, switches, tick boxes and calendar days take a tap a little outside their edges.') + '</ul>' +
+    li('Easier to tap', 'Chips, switches, tick boxes and calendar days take a tap a little outside their edges.') + '</ul>') +
     (seen >= verNum('1.42') ? '' : '<h3 class="wn-h">Also new in 1.42</h3><ul class="checklist" id="wn-42" style="margin-bottom:16px">' +
     li('The day’s note', 'On Home the money for today is a note that is cut back as you spend. It turns amber when half is gone, and red when a fifth is left.') +
     li('Shortcuts on every screen', 'The lightning button at the top opens them: log a spend, add income or add a bill from wherever you are.') +
@@ -7006,59 +7193,6 @@ function whatsNewSheet(){
         li('Shortcuts on Home', 'Under the box where you log a spend. Edit picks up to eight tools to keep there. A bank statement or a backup can be one of them.') +
     li('Find a tool', 'A box at the top of Tools. Type a word and only the tools with it stay.') +
     li('Buy me a chai', 'On a page of its own, with any amount you choose. It is at the top of Settings and at the foot of Home, where it can be put away.') + '</ul>') +
-    (seen >= verNum('1.29') ? '' : '<h3 class="wn-h">Also new in 1.29</h3><ul class="checklist" id="wn-29" style="margin-bottom:16px">' +
-    li('Hindi and Tamil', 'Under Settings, Language. The screens, the forms and the notifications can now be in Hindi or Tamil as well as Malayalam. Ask answers in English for now in those two.') + '</ul>') +
-    (seen >= verNum('1.28') ? '' : '<h3 class="wn-h">Also new in 1.28</h3><ul class="checklist" id="wn-28" style="margin-bottom:16px">' +
-    li('PDF bank statements', 'Under Settings, Backup and export. “Bring in a bank statement” now takes a PDF as well. A locked one opens with its password, which is used once and not kept. A PDF is harder to read than an Excel file, so check a few amounts before you add them.') + '</ul>') +
-    (seen >= verNum('1.27') ? '' : '<h3 class="wn-h">Also new in 1.27</h3><ul class="checklist" id="wn-27" style="margin-bottom:16px">' +
-    li('Shopping list', 'Under Tools. Write what to buy, tick it off in the shop and send the list on WhatsApp. Things in your price book give a rough total, and in Couple or Family the list goes along with your update.') + '</ul>') +
-    (seen >= verNum('1.26') ? '' : '<h3 class="wn-h">Also new in 1.26</h3><ul class="checklist" id="wn-26" style="margin-bottom:16px">' +
-    li('Bring in from another money app', 'Under Settings, Backup and export. The Excel or CSV export of another app goes in with its dates, amounts, notes and categories.') +
-    li('Price book', 'Under Tools. What milk, petrol or a gas cylinder costs you, and how your own prices have moved.') +
-    li('Donations', 'Under Tools. What you gave and to whom, with 80G receipts marked for tax time.') +
-    li('KSEB bill estimate', 'Under Tools. Read the meter and see the bill before it comes, and how close you are to the higher rate.') + '</ul>') +
-    (seen >= verNum('1.25') ? '' : '<h3 class="wn-h">Also new in 1.25</h3><ul class="checklist" id="wn-25" style="margin-bottom:16px">' +
-    li('Old or new tax regime', 'Under Tools. Which is cheaper for your salary in 2026-27, from your 80C and 80D tally and your other deductions.') +
-    li('Calculators', 'Under Tools. A loan’s EMI, a monthly SIP, a fixed deposit and a recurring deposit.') +
-    li('Gratuity and PF', 'Under Tools. What a job pays when it ends, by the rule in India, the UAE, Saudi Arabia, Qatar, Kuwait, Oman or Bahrain, and what your PF could grow to.') + '</ul>') +
-    (seen >= verNum('1.24') ? '' : '<h3 class="wn-h">Also new in 1.24</h3><ul class="checklist" id="wn-24" style="margin-bottom:16px">' +
-    li('Split a trip with friends', 'In a trip or event, “Split it with friends”. Say who was there and what each paid, and the app works out who owes whom, shared equally. The result goes to the group as a message.') +
-    li('A friend who has Uruppika', 'They can send their spends on the trip as a small file. Add it and their part is filled in for you.') + '</ul>') +
-    (seen >= verNum('1.23') ? '' : '<h3 class="wn-h">Also new in 1.23</h3><ul class="checklist" id="wn-23" style="margin-bottom:16px">' +
-    li('The basics, or everything', 'Under Settings, “How much to show”. The basics leave Home, Spends and Bills in the bar at the bottom. A new install shows everything.') +
-    li('Month card', 'Under Tools. A picture of your month with shares and counts and no amounts, to put on a status or a story.') + '</ul>') +
-    (seen >= verNum('1.22') ? '' : '<h3 class="wn-h">Also new in 1.22</h3><ul class="checklist" id="wn-22" style="margin-bottom:16px">' +
-    li('Needs, wants and savings', 'Under Tools. This month set against half for needs, three tenths for wants and a fifth kept, or a split of your own.') +
-    li('Emergency fund', 'Under Tools. How many months of essentials the money you have set aside would cover.') +
-    li('Renewals', 'Under Tools. Insurance, a passport, a licence or anything else with a date. Home tells you before it runs out.') +
-    li('Limits that carry over', 'In Monthly limits, tick “Carry what is left of a limit into the next month”.') +
-    li('About the developer', 'Under Settings. Who made Uruppika, how to write to him, and a way to say thanks.') + '</ul>') +
-    (seen >= verNum('1.21') ? '' : '<h3 class="wn-h">Also new in 1.21</h3><ul class="checklist" id="wn-21" style="margin-bottom:16px">' +
-    li('Solo, couple and family', 'Each person keeps their own Uruppika. Mark a spend as ours, send your update on WhatsApp, and add the one that comes back. Set it up under Settings.') +
-    li('Who owes whom', 'For two, the app adds up what each paid for the home and says who owes whom, shared equally or by a share you set.') +
-    li('A budget, goals and pocket money', 'A monthly budget for what is spent together, goals you save for together, and for a family, pocket money for each child.') +
-    li('Only what you mark leaves the phone', 'An update holds the spends marked as ours and nothing else, locked with a word you choose. The app still has no internet access.') + '</ul>') +
-    (seen >= verNum('1.20') ? '' : '<h3 class="wn-h">Also new in 1.20</h3><ul class="checklist" id="wn-20" style="margin-bottom:16px">' +
-    li('A sum in the amount box', 'Type 120+45, or tap the plus in the box, and the total goes in.') +
-    li('Sub-categories and split payments', 'A spend can take a sub-category, such as Fuel under Travel. In a spend, “Split across categories” divides one payment between them.') +
-    li('Repeating spends', 'Under Tools. Milk every day or the paper every month is added to the log by itself.') +
-    li('Money I owe', 'Under Tools. What you borrowed from a friend or the family, and what you have paid back.') +
-    li('A calendar, a ring and a report for any dates', 'Under Spends, Month. Tap a day of the calendar for its spends, see where the money went as a ring, and tap a category to open it. “Report for any dates” covers any two days.') + '</ul>') +
-    (seen >= verNum('1.19') ? '' : '<h3 class="wn-h">Also new in 1.19</h3><ul class="checklist" id="wn-19" style="margin-bottom:16px">' +
-    li('Other currencies', 'Under Settings, Currency. Dirhams, riyals, dinars, dollars, euros or pounds in place of the rupee, with their own grouping and coins.') +
-    li('A spend or an account in a second currency', 'In a spend, “It was paid in another currency” takes the amount and the rate. A wallet or an account can be kept in another currency and still count in what you have. A typed line such as “lunch 25 aed” works too.') +
-    li('Sent home', 'Under Tools. What you sent, what reached and the rate you got, added up by month and by year.') + '</ul>') +
-    (seen >= verNum('1.18') ? '' : '<h3 class="wn-h">Also new in 1.18</h3><ul class="checklist" id="wn-18" style="margin-bottom:16px">' +
-    li('Something else, for a payment that needs a tap', 'On Home, under each payment that needs a tap. Pick a ready answer such as sent home, a loan EMI, rent or money lent, or give it a name of your own and say how it counts. The next payment to the same payee goes the same way.') + '</ul>') +
-    (seen >= verNum('1.17') ? '' : '<h3 class="wn-h">Also new in 1.17</h3><ul class="checklist" id="wn-old" style="margin-bottom:16px">' +
-    li('Bring in a bank statement', 'Under Settings, Backup and export. An Excel or CSV file from your bank fills in months the messages did not cover. What is already logged is left out.') +
-    li('Say a spend', 'The microphone beside Log spend on Home. Say “chai 20 cash”, check what was heard, and log it.') +
-    li('Bills and warranties', 'Under Tools. Keep a photo of a bill and the date its warranty ends. You are told a month before.') +
-    li('Pay a bill by UPI', 'Give a bill its UPI ID and it gets a Pay button. Your UPI app opens with the amount filled in, and the bill is marked paid when the bank’s message arrives.') +
-    li('Bills in your calendar', 'In a bill, “Put it in my calendar” opens the phone’s calendar with the due date and how often it comes round.') +
-    li('On the lock screen and the pull-down panel', 'Under Settings, Notifications. “Left today” can stay on the lock screen, and a tile in the panel opens the app ready for a spend.') +
-    li('Family', 'Under Tools. Send each other the month as a small file, and see what the household spent together.') +
-    li('A viewer for a computer', 'Under Settings, Backup and export. One file that opens a backup in a computer’s browser, to read and print.') + '</ul>') +
     '<button class="btn" data-sact="ok">OK</button>', {
     noFocus: true,
     ok(){ if (core.ver !== VER) { core.ver = VER; touchCore(); } closeSheet(); render(); }
@@ -7388,7 +7522,7 @@ function normX(x){
   return {tags, gifts, tax, gold:{p:pos(gd.p), t:+gd.t || 0}, salAc:/^\d{3,6}$/.test(String(o.salAc || '')) ? String(o.salAc) : '',
     inv, pledges, veh, cb, mand, score, sal, wish, ch, rev, rent, lost, biz, wishOff:pos(o.wishOff), demo:o.demo ? 1 : 0, upi, paying:pg, docs, fam, me:txt(o.me, 30), kinds, home, subs, rep, owe, sh, nw, ef, ren, roll:o.roll ? 1 : 0, simple:o.simple ? 1 : 0, calc, pb, don, kseb, shop,
     pins:Array.isArray(o.pins) ? o.pins.filter((a, i, all) => typeof a === 'string' && /^[a-z]{2,14}(:[a-z]{2,10})?$/.test(a) && all.indexOf(a) === i).slice(0, 8) : null, nomade:o.nomade ? 1 : 0,
-    smsAt:pos(o.smsAt), nogap:o.nogap ? 1 : 0, gapFrom:pos(o.gapFrom), battSeen:pos(o.battSeen), bgN:Math.min(999, Math.floor(pos(o.bgN))), bgR:o.bgR ? 1 : 0, bgAt:pos(o.bgAt), bgBeat:pos(o.bgBeat), s27:o.s27 ? 1 : 0, qrp,
+    smsAt:pos(o.smsAt), nogap:o.nogap ? 1 : 0, gapFrom:pos(o.gapFrom), battSeen:pos(o.battSeen), bgN:Math.min(999, Math.floor(pos(o.bgN))), bgR:o.bgR ? 1 : 0, bgAt:pos(o.bgAt), bgBeat:pos(o.bgBeat), s27:o.s27 ? 1 : 0, hold:o.hold ? 1 : 0, agx:arr(o.agx).filter(x => x && typeof x.k === 'string' && +x.t > 0).map(x => ({k:x.k.slice(0, 120), t:+x.t})).slice(-40), qrp,
     stmtFor:/^\d{4}-\d{2}$/.test(String(o.stmtFor || '')) ? String(o.stmtFor) : '', bkOut:pos(o.bkOut), bkAsk:pos(o.bkAsk) || Date.now(), linkAt:pos(o.linkAt), linkNo:Math.min(9, Math.floor(pos(o.linkNo))), more:normMore(o.more)};
 }
 const monYear = d => MON[d.getMonth()] + ' ' + d.getFullYear();
@@ -8428,9 +8562,11 @@ function subsSheet(c0){
 function catMonthSheet(c, mk){
   const cat = catOf(c), items = (months[mk] ? months[mk].items : []).filter(i => !i.o && !i.h && catOf(i.c).id === cat.id).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.t - a.t);
   const total = sum(items.map(i => i.a)), sb = subBreak(items, cat.id), max = sb.length ? sb[0].total : 1;
-  openSheet(cat.name + ', ' + monthName(mk), '<p class="lede" style="margin-top:0">' + plural(items.length, 'spend', 'spends') + ', ' + rs(total) + ' in all.</p>' +
+  const cr = mk === iso(today()).slice(0, 7) ? capRows(mk).find(x => x.id === cat.id) : null;   // 1.45: its own limit for this month, if it has one
+  openSheet(cat.name + ', ' + monthName(mk), '<p class="lede" style="margin-top:0">' + (items.length ? plural(items.length, 'spend', 'spends') + ', ' + rs(total) + ' in all.' : 'Nothing spent on it this month.') + '</p>' +
+    (cr ? '<p class="hint" id="cm-cap" style="margin:-6px 0 16px">' + (cr.spent > cr.cap ? rs(cr.spent - cr.cap) + ' over its ' + rs(cr.cap) + ' limit for the month.' : rs(cr.cap - cr.spent) + ' left of its ' + rs(cr.cap) + ' limit for the month.') + '</p>' : '') +
     (sb.length ? '<h2>By sub-category</h2><ul class="bars" id="cm-subs">' + sb.map(x => '<li><div class="bar-top"><span' + (x.none ? '' : ' data-keep') + '>' + esc(x.n) + '<span class="pc">' + pct(x.total, total) + '</span></span><span class="amt">' + rs(x.total) + '</span></div><div class="track"><div class="fill" style="width:' + (x.total / max * 100).toFixed(1) + '%"></div></div></li>').join('') + '</ul>' : '') +
-    '<h2>Each spend</h2><ul class="list" id="cm-list">' + items.slice(0, 120).map(it => '<li><button class="row" data-sact="open" data-id="' + esc(it.id) + '"><span class="row-main"><span class="row-title" data-keep>' + esc(it.n || cat.name) + '</span><span class="row-meta">' + fmtDay(fromIso(it.d)) + (subName(it) ? ', ' + esc(subName(it)) : '') + '</span></span><span class="amt">' + rs(it.a) + '</span></button></li>').join('') + '</ul>' +
+    (items.length ? '<h2>Each spend</h2>' : '') + '<ul class="list" id="cm-list">' + items.slice(0, 120).map(it => '<li><button class="row" data-sact="open" data-id="' + esc(it.id) + '"><span class="row-main"><span class="row-title" data-keep>' + esc(it.n || cat.name) + '</span><span class="row-meta">' + fmtDay(fromIso(it.d)) + (subName(it) ? ', ' + esc(subName(it)) : '') + '</span></span><span class="amt">' + rs(it.a) + '</span></button></li>').join('') + '</ul>' +
     '<div class="stack"><button class="btn quiet" data-sact="subs">Change the sub-categories</button></div>', {
     noFocus: true,
     open(el){ spendSheet(el.dataset.id); }, subs(){ subsSheet(cat.id); }
@@ -11506,8 +11642,7 @@ const A = {
   },
   again(el){
     const g = repeats()[+el.dataset.i]; if (!g) return;
-    const card = g.m === 'card' ? cardById(g.k) : null;
-    const it = addSpend({a:g.a, n:g.n, c:g.c, m:g.m === 'card' && !card ? 'upi' : g.m, k:card ? g.k : ''});
+    const it = addSpend(Object.assign({a:g.a, n:g.n, c:g.c}, payOf(g)));   // 1.45: a wallet is kept too, so its balance goes down
     render();
     const cw = capWarn(it.c);
     toast('Logged ' + rs(g.a) + ' for ' + g.n + '.' + (cw ? ' ' + cw : ''), () => { removeSpend(it.id); render(); });
@@ -11527,7 +11662,9 @@ const A = {
   lang(el){ setLang(el.dataset.l); render(); },
   logf(el){ logF = el.dataset.f === 'in' ? 'in' : el.dataset.f === 'out' ? 'out' : 'all'; render(); },
   pseg(el){ plSeg = PSEG.some(p => p[0] === el.dataset.pseg) ? el.dataset.pseg : 'salary'; if (cur !== 'plan') return go('plan'); render(); window.scrollTo(0, 0); },
-  bseg(el){ blSeg = el.dataset.bseg === 'cal' ? 'cal' : 'list'; calSel = ''; render(); window.scrollTo(0, 0); },
+  bseg(el){ blSeg = el.dataset.bseg === 'cal' ? 'cal' : 'list'; calSel = ''; calMk = ''; render(); window.scrollTo(0, 0); },
+  calprev(){ const now = iso(today()).slice(0, 7), k = keyBack(calMk || now, 1); calMk = k <= now ? '' : k; calSel = ''; render(); },
+  calnext(){ const now = iso(today()).slice(0, 7), k = keyBack(calMk || now, -1); if (k <= keyBack(now, -2)) { calMk = k; calSel = ''; render(); } },
   calday(el){ calSel = calSel === el.dataset.d ? '' : el.dataset.d; render(); },
   calall(){ calSel = ''; render(); },
   getnew(){ try { NV.openSite(); } catch (e) { toast('Could not open the browser.'); } },
@@ -11580,6 +11717,7 @@ const A = {
   addpast(){ spendSheet(null); },
   nospend(){ core.checkins[iso(today())] = 1; touchCore(); render(); },
   uncheck(){ delete core.checkins[iso(today())]; touchCore(); render(); },
+  tipok(){ core.x.hold = 1; touchCore(); render(); },
   limit(){ limitSheet(); },
   split(){ splitSheet(); },
   mode(el){ draft.m = el.dataset.m; const hr = ruleFor(draft.note); draft.k = draft.m === 'card' ? (hr && !cardById(draft.k) ? hr.k : firstCard(draft.k)) : draft.m === 'wallet' ? firstWallet(draft.k) : draft.k; $('#q-pay').innerHTML = payHtml(draft.m, draft.k, 'data-act="mode"', 'data-act="pick"', false); drawHint(); drawSmart(); },
@@ -11684,6 +11822,14 @@ Object.assign(A, {
   bkpw(){ backupPwSheet(); }
 });
 view.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && A[el.dataset.act]) A[el.dataset.act](el); });
+/* 1.44: two taps on the day's note hide every amount, and two more show them: the eye, where the thumb already is. */
+let noteTap = {t:0, x:0, y:0};
+view.addEventListener('click', e => {
+  if (!e.target.closest || !e.target.closest('.daily') || e.target.closest('button,a,input,label')) { noteTap.t = 0; return; }
+  const now = Date.now();
+  if (now - noteTap.t < 340 && Math.abs(e.clientX - noteTap.x) < 40 && Math.abs(e.clientY - noteTap.y) < 40) { noteTap.t = 0; buzz('tick'); toggleHide(); }
+  else noteTap = {t:now, x:e.clientX, y:e.clientY};
+});
 view.addEventListener('input', e => {
   const id = e.target.id;
   if (id === 'q-amt') { draft.amt = e.target.value; drawSmart(); }
@@ -11797,7 +11943,7 @@ function showPage(from, to){
     document.activeElement.matches('input,textarea,select,[contenteditable]') || String(window.getSelection() || '').length > 0;
   document.addEventListener('touchstart', e => {
     start = null;
-    if (e.touches.length !== 1 || blocked()) return;
+    if (e.touches.length !== 1 || blocked() || monthNavOf(e.target)) return;   // a swipe on a month's name or its calendar changes the month
     const t = e.touches[0], up = nav.contains(e.target);
     if (t.clientX < 26 || t.clientX > innerWidth - 26) return;
     if (!up && (!view.contains(e.target) || !TABS.includes(cur) || deep() ||
@@ -11831,6 +11977,139 @@ function showPage(from, to){
     if (e.cancelable) e.preventDefault();
     target.click();
   }, {passive:false});
+})();
+
+/* ---------- 1.44: swipe a month's name, or the calendar under it, for the month before or after ----------
+   Every place that shows one month at a time has the same row: an arrow, the name, an arrow. A swipe taps the arrow
+   it points away from, so it can go exactly as far as the arrows can. */
+function monthNavOf(el){
+  if (!el || !el.closest) return null;
+  const n = el.closest('.month-nav'); if (n) return n;
+  const c = el.closest('.dcal'), p = c && c.previousElementSibling;
+  return p && p.classList.contains('month-nav') ? p : null;
+}
+(function monthGestures(){
+  let s = null;
+  document.addEventListener('touchstart', e => {
+    s = null;
+    if (e.touches.length !== 1 || document.body.classList.contains('kb')) return;
+    const nav = monthNavOf(e.target), t = e.touches[0];
+    if (!nav || t.clientX < 26 || t.clientX > innerWidth - 26) return;   // the edges belong to Android Back
+    s = {nav, x:t.clientX, y:t.clientY, id:t.identifier, time:e.timeStamp};
+  }, {passive:true});
+  document.addEventListener('touchmove', e => {
+    if (!s) return;
+    const t = e.touches[0];
+    if (e.touches.length !== 1 || t.identifier !== s.id) { s = null; return; }
+    const dx = Math.abs(t.clientX - s.x), dy = Math.abs(t.clientY - s.y);
+    if (dy > 14 && dy > dx) s = null;   // the page is being scrolled
+  }, {passive:true});
+  document.addEventListener('touchcancel', () => { s = null; }, {passive:true});
+  document.addEventListener('touchend', e => {
+    const g = s; s = null;
+    if (!g || e.touches.length || e.changedTouches.length !== 1 || e.timeStamp - g.time > 750 || !g.nav.isConnected) return;
+    const t = e.changedTouches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (t.identifier !== g.id || Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    const b = g.nav.querySelectorAll('.nav-b')[dx < 0 ? 1 : 0];
+    if (!b || b.disabled) return;
+    if (e.cancelable) e.preventDefault();   // no tap on the day the finger was lifted over
+    const inSheet = sheet.contains(b);
+    b.click(); buzz('tick');
+    const box = inSheet ? $('#sheet-body') : view;
+    if (motionOK() && box && box.animate) box.animate([{transform:'translateX(' + (dx < 0 ? 18 : -18) + 'px)', opacity:.35}, {transform:'none', opacity:1}], {duration:170, easing:'cubic-bezier(.2,.75,.22,1)'});
+  }, {passive:false});
+})();
+
+/* ---------- 1.44: press and hold a spend for the things most often done to one ----------
+   The finger stays where it is for half a second. Moving it, lifting it or scrolling is not a hold. The tap that the
+   lifted finger would make is swallowed, since by then the sheet is under it. */
+/* What a held finger opens, first match first. Each is the short way to something a tap also reaches. kb: also while the keyboard is up. */
+const HOLDS = [
+  ['#view button.row[data-act="edit"][data-id]', el => { if (!findSpend(el.dataset.id)) return false; if (!core.x.hold) { core.x.hold = 1; touchCore(); } quickSheet(el.dataset.id); }],
+  ['#q-again [data-act="again"]', el => againSheet(+el.dataset.i), 1],
+  ['#q-go', () => otherDay(), 1],
+  ['#q-chips .chip[data-act="cat"]', el => catMonthSheet(el.dataset.cat, iso(today()).slice(0, 7)), 1],
+  ['#view [data-act="editbill"][data-id]', el => billQuick(el.dataset.id)],
+  ['#view button.row[data-act="incitem"]', el => incQuick(el.dataset.id)],
+  ['#view button.row[data-act="acct"]', el => balQuick('acct', el.dataset.id)],
+  ['#view button.row[data-act="wallet"]', el => balQuick('wallet', el.dataset.id)],
+  ['#view button.row[data-act="cash"]', () => cashSheet()],
+  ['#dcal [data-d]', el => billSheet(null, false, {day:+el.dataset.d.slice(8)})]
+];
+(function holdGestures(){
+  let h = null, block = 0;
+  const drop = () => { if (h) { clearTimeout(h.timer); h = null; } };
+  document.addEventListener('touchstart', e => {
+    drop(); block = 0;
+    if (e.touches.length !== 1 || !sheet.hidden || !e.target.closest) return;
+    let el = null; const hold = HOLDS.find(x => (el = e.target.closest(x[0])));
+    if (!hold || (!hold[2] && document.body.classList.contains('kb'))) return;
+    const t = e.touches[0];
+    h = {x:t.clientX, y:t.clientY, scroll:window.scrollY, timer:setTimeout(() => {
+      const g = h; h = null;
+      if (!g || !sheet.hidden || !el.isConnected || Math.abs(window.scrollY - g.scroll) > 4) return;
+      if (hold[1](el) === false || sheet.hidden) return;   // nothing opened: the tap that follows is an ordinary one
+      block = Date.now(); buzz('hold');
+    }, 480)};
+  }, {passive:true});
+  document.addEventListener('touchmove', e => {
+    if (!h) return;
+    const t = e.touches[0];
+    if (!t || e.touches.length !== 1 || Math.abs(t.clientX - h.x) > 9 || Math.abs(t.clientY - h.y) > 9) drop();
+  }, {passive:true});
+  const lifted = () => { drop(); if (block) { const b = block; setTimeout(() => { if (block === b) block = 0; }, 350); } };
+  document.addEventListener('touchend', lifted, {passive:true});
+  document.addEventListener('touchcancel', lifted, {passive:true});
+  document.addEventListener('click', e => { if (block && Date.now() - block < 4000) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('contextmenu', e => { if (e.target.closest && HOLDS.some(x => e.target.closest(x[0]))) e.preventDefault(); });
+})();
+
+/* ---------- 1.44: pull Home or the Spends log down to check messages now ----------
+   Only from the very top of the page, and only when there is something to read: bank SMS or app alerts are switched on.
+   The phone never scrolls past the top by itself, so nothing has to be held back. */
+(function pullGestures(){
+  const el = $('#pull'), say = $('#pull-say');
+  let p = null;
+  const can = () => !!NV && sheet.hidden && !core.x.demo && !scanning && window.scrollY <= 0 && !document.body.classList.contains('kb') &&
+    (cur === 'home' || (cur === 'spends' && spSeg === 'log' && !logQ)) && canPull() && !inrWaits();
+  const end = () => { p = null; if (!el.hidden) { el.hidden = true; el.classList.remove('ready'); el.style.removeProperty('transform'); } };
+  document.addEventListener('touchstart', e => {
+    end();
+    if (e.touches.length !== 1 || !view.contains(e.target) || !can()) return;
+    const t = e.touches[0];
+    p = {x:t.clientX, y:t.clientY, id:t.identifier, on:false, ready:false};
+  }, {passive:true});
+  document.addEventListener('touchmove', e => {
+    if (!p) return;
+    const t = e.touches[0];
+    if (e.touches.length !== 1 || t.identifier !== p.id || window.scrollY > 0 || !sheet.hidden) return end();   // a sheet has opened under the finger: a spend was held
+    const dy = t.clientY - p.y, dx = Math.abs(t.clientX - p.x);
+    if (!p.on) {
+      if (dy < -6 || (dx > 14 && dx > dy)) return end();   // scrolling up, or a swipe sideways
+      if (dy < 18 || dy < dx * 1.5) return;
+      p.on = true;
+    }
+    if (dy <= 0) return end();
+    const d = Math.min(96, dy * .5), ready = d >= 56;
+    if (ready && !p.ready) buzz('tick');
+    if (ready !== p.ready || el.hidden) {   // the words are set when they change, not at every move of the finger
+      say.textContent = ready ? 'Release to check messages' : 'Pull to check messages';
+      el.classList.toggle('ready', ready); el.hidden = false;
+    }
+    p.ready = ready;
+    el.style.transform = 'translate(-50%,' + Math.round(d) + 'px)';
+  }, {passive:true});
+  document.addEventListener('touchcancel', end, {passive:true});
+  document.addEventListener('touchend', () => {
+    const go = p && p.on && p.ready;
+    end();
+    if (!go) return;
+    setTimeout(() => {   // after the indicator has gone from the screen
+      if (!sheet.hidden || scanning) return;
+      autoScan(true);
+      if ($('#toast').hidden && sheet.hidden) toast('Couldn’t read your messages.');
+    }, 30);
+  }, {passive:true});
 })();
 
 /* Keep dismissal on the same path as Back, including the unsaved changes prompt. */
@@ -11874,7 +12153,14 @@ $$('.tabs a').forEach(a => a.addEventListener('click', e => {
   if (a.dataset.tab === 'plan') { toolQ = ''; if (cur === 'plan' && plSeg !== 'tools') { plSeg = 'tools'; render(); window.scrollTo(0, 0); return; } plSeg = 'tools'; }
   if (cur === a.dataset.tab) {
     if (cur === 'plan' && $('#tl-q') && $('#tl-q').value) { $('#tl-q').value = ''; toolFilter(); }
-    window.scrollTo(0, 0);
+    if (window.scrollY > 0) { window.scrollTo(0, 0); buzz('tick'); return; }
+    // 1.45: already at the top, so back to the view the tab opens with
+    const mk = iso(today()).slice(0, 7);
+    if (cur === 'spends' && (spSeg !== 'log' || viewMonth !== mk)) { spSeg = 'log'; viewMonth = mk; }
+    else if (cur === 'bills' && (blSeg !== 'list' || calMk)) { blSeg = 'list'; calMk = ''; calSel = ''; }
+    else if (cur === 'cards' && mnSeg !== 'all') mnSeg = 'all';
+    else return;
+    render(); buzz('tick');
     return;
   }
   go(a.dataset.tab);
@@ -12291,7 +12577,7 @@ function plannerSheet(){
     const di = mk + '-' + pad(d), xs = by[di] || [], open = xs.filter(x => !x.paid), tot = sum(open.map(x => x.a || 0));
     const cls = (xs.length ? ' has' : '') + (xs.length && !open.length ? ' paid' : '') + (open.some(x => x.late) ? ' late' : '') + (di === payD ? ' pay' : '') + (di === ti ? ' now' : '');
     g += xs.length ? '<button data-sact="day" data-d="' + di + '" class="' + cls.trim() + '" aria-pressed="' + (plSel === di) + '" aria-label="' + esc(d + ': ' + xs.map(x => x.n).join(', ')) + '" data-keep><b>' + d + '</b><i>' + (tot > 0 ? kfmt(tot) : '•') + '</i></button>'
-      : '<span class="e' + cls + '"><b>' + d + '</b><i></i></span>';
+      : '<span class="e' + cls + '" data-d="' + di + '"><b>' + d + '</b><i></i></span>';
   }
   g += '</div>';
   const days = plSel ? [plSel] : Object.keys(by).sort().filter(d => mk !== now || d >= ti || by[d].some(x => x.late));

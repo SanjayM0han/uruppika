@@ -132,7 +132,32 @@ async function sweep(lang, width) {
   for (const a of HOME) await act('home', a, 'Home, ' + a);
   await tab('spends'); for (const s of ['log', 'month', 'year']) { await page.click('[data-act=seg][data-seg=' + s + ']'); await tick(350); await capture('Spends, ' + s); }
   for (const a of SPENDS) await act('spends', a, 'Spends, ' + a);
+  // 1.44: a spend held for half a second opens its quick sheet
+  await tab('spends'); await page.click('[data-act=seg][data-seg=log]'); await tick(350);
+  { const held = await page.evaluate(() => { const f = window.__st.files, plain = new Set(); for (const k in f) if (/^m-/.test(k)) JSON.parse(f[k]).items.forEach(i => { if (!i.o && !i.h) plain.add(i.id); });
+      const row = [...document.querySelectorAll('#view button.row[data-act=edit]')].find(r => plain.has(r.dataset.id)); if (!row || typeof Touch !== 'function') return false;
+      row.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = row.getBoundingClientRect(), t = new Touch({ identifier: 3, target: row, clientX: r.left + 80, clientY: r.top + r.height / 2 });
+      row.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [t], changedTouches: [t] }));
+      window.__lift = () => row.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], changedTouches: [t] })); return true; });
+    await tick(520); if (held) await page.evaluate(() => window.__lift()); await tick(400);
+    if (held && await page.$('#qk-chips')) await capture('Spends, a spend held'); else missing.push('Spends, a spend held'); }
+  // 1.45: what else can be held. Each opens a sheet of its own.
+  const holdOn = async (name, t, pre, sel) => { await tab(t); if (pre) { await page.click(pre, { timeout: 2000 }).catch(() => {}); await tick(300); }
+    const hit = await page.evaluate(sel => { const el = document.querySelector(sel); if (!el || typeof Touch !== 'function') return false;
+      el.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = el.getBoundingClientRect(), f = new Touch({ identifier: 4, target: el, clientX: r.left + Math.min(r.width / 2, 80), clientY: r.top + r.height / 2 });
+      el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [f], changedTouches: [f] }));
+      window.__lift = () => el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, touches: [], changedTouches: [f] })); return true; }, sel);
+    await tick(520); if (hit) await page.evaluate(() => window.__lift()); await tick(400);
+    if (hit && await page.$eval('#sheet', e => !e.hidden)) await capture(name); else missing.push(name); };
+  await holdOn('Home, a Log again chip held', 'home', '', '#q-again [data-act=again]');
+  await holdOn('Home, a category held', 'home', '', '#q-chips .chip[data-cat=food]');
+  await holdOn('Spends, money in held', 'spends', '[data-act=seg][data-seg=log]', '#view button.row[data-act=incitem]');
+  await holdOn('Bills, a bill held', 'bills', '[data-act=bseg][data-bseg=list]', '#view [data-act=editbill]');
+  await holdOn('Money, an account held', 'cards', '[data-act=mseg][data-mseg=all]', '#view button.row[data-act=acct]');
+  await holdOn('Money, a wallet held', 'cards', '[data-act=mseg][data-mseg=all]', '#view button.row[data-act=wallet]');
   await tab('bills'); for (const s of ['list', 'cal']) { await page.click('[data-act=bseg][data-bseg=' + s + ']'); await tick(350); await capture('Bills, ' + s); }
+  // 1.44: the calendar of the month after this one
+  { const nx = await page.$('#cal-nav [data-act=calnext]'); if (nx) { await nx.click(); await tick(350); await capture('Bills, cal, next month'); } else missing.push('Bills, cal, next month'); }
   for (const a of BILLS) await act('bills', a, 'Bills, ' + a);
   await tab('cards'); for (const s of ['all', 'cards', 'worth']) { await page.click('[data-act=mseg][data-mseg=' + s + ']'); await tick(350); await capture('Money, ' + s); }
   for (const a of MONEY) await act('cards', a, 'Money, ' + a);

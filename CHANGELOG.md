@@ -2,6 +2,77 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.45
+
+Press and hold, in more places. In 1.44 a held finger opened a quick sheet for a spend; now the same half second works on the
+things around it. Each hold is the short way to something a tap also reaches, and nothing is logged or deleted by a hold alone.
+
+- **One list of what can be held** (`HOLDS`, `holdGestures`): a selector and what it opens, first match first. The three on
+  Home's entry box also work with the keyboard up.
+- **A "Log again" chip** (`againSheet()`): its amount and the day (today, yesterday, or another day in the full form) before it
+  is logged; "Make it repeat by itself", which opens a repeating spend filled in; and "Take it off this row"
+  (`core.x.agx`, the chip's key and when it was taken off). A chip taken off comes back when that spend is logged again.
+  A tap still logs it at once.
+- **The Log spend button** (`otherDay()`): the full form with what is typed on Home, set to yesterday. A line such as
+  "chai 20 cash" in the note box is read as it would be for today. The boxes on Home are emptied only when the form is saved.
+- **A category chip** on Home opens that category's month (`catMonthSheet()`), which now says what is left of its own monthly
+  limit, or by how much it is over, and says so when nothing has been spent on it.
+- **A bill** (`billQuick()`): Mark paid, Pay by UPI where the bill has a UPI ID, Edit and Delete, with Undo for both changes.
+  A chitty or a subscription opens its own form from Edit and is not deleted from here.
+- **A day on the bills calendar** opens Add a bill with that day (`billSheet(null, false, {day})`). Empty days carry their
+  date too (`data-d`).
+- **Money that came in** (`incQuick()`): "This is my salary" or "This is not my salary" in one tap, Edit, and Not income.
+- **An account or a wallet** (`balQuick()`): the figure it holds now, to put right, with Undo; "Open the app" where the
+  account's bank app is known; Edit for the full form. Cash in hand opens its one box. What an account says of its balance
+  is written once (`acctSay()`).
+- **A tap on the tab that is open**, when already at the top, goes back to the view the tab opens with: the Log on Spends,
+  the list on Bills, All on Money. From further down it goes to the top, as before, now with a tick.
+- **The line about holding a spend** also shows above Today's spends on Home (`#td-tip`), until a spend has been held.
+- **A firmer tick** (`MainActivity.haptic`): the ordinary click for a tick, and the heavy click for a hold or a change made.
+  These are the two strongest effects a view may ask for without the VIBRATE permission. The phone's touch-feedback setting
+  still decides whether and how strongly it is felt.
+- **Fixed:** a "Log again" chip for a spend paid from a wallet logged it with no wallet, so the wallet's balance did not go
+  down (`payOf()`). Two messages of the wallet form were left in English ("… is now …", "Enter the balance. It can be 0.").
+- **What's new keeps the versions from 1.30 on.** The sections for 1.17 to 1.29 are gone from the page, and their wording
+  from the three language files (63 texts): the page stays under its 1.45 MB limit, and the language files are 41 KB smaller.
+  The full history is on the website's versions page.
+- What's new lists 1.45, then 1.44 for someone coming from 1.43 (`#wn-44`).
+
+Tests: `test/v145-test.js` (new) holds each of these with touch events. The sweep also opens the six new sheets.
+
+## New in 1.44
+
+Touch. Four gestures for things that took several taps, a bills calendar that looks ahead, and a light tick under the finger.
+Every gesture has a button that does the same, so nothing depends on finding one.
+
+- **Press and hold a spend** (`holdGestures`, `quickSheet()`). A finger kept still for 480 ms on a spend, on Home or in the
+  Spends log, opens a small sheet: its categories, with the spend's own marked, and Log it again today, Edit and Delete.
+  - A tap on a category moves the spend there, teaches the app the same as the edit form does, and offers Undo, which puts back
+    the spend and what was learnt.
+  - Moving the finger more than 9 px, lifting it or scrolling is not a hold. The tap the lifted finger would make is swallowed.
+  - Money that only moved, cash taken out and a loan to someone open their usual form, since they have no category to change.
+  - A line in the log says a spend can be held, until one has been (`core.x.hold`).
+- **Pull down to check messages** (`pullGestures`). On Home and in the Spends log, a pull from the top of the page reads new bank
+  SMS and app alerts, as "Check messages now" in Settings does. It needs bank SMS, with its permission, or app alerts to be on, and does nothing with
+  a sheet open, the keyboard up, a search typed in the log, or a currency rate still to be given.
+- **Swipe to change month** (`monthGestures`, `monthNavOf()`). A sideways swipe on a month's name, or on the calendar under it,
+  taps the arrow it points away from: the Month view of Spends, the bills calendar and the planner. It goes exactly as far as
+  the arrows do. A swipe that starts there no longer changes the tab.
+- **The bills calendar looks two months ahead** (`calMk`, `calItems(mk)`). Arrows and a month name stand over the calendar.
+  A month ahead lists what falls due in it, by date, with its total; bills can be marked paid only in the current month. An EMI
+  or chitty is not listed past its last payment, and a bill that comes every few months shows in its own months.
+- **Double-tap the day's note** on Home hides every amount, and again shows them: the eye, where the thumb already is.
+- **A tick under the finger** (`NV.haptic(kind)`, `MainActivity.haptic`): Android's own touch feedback for a hold, a month
+  change, a pull that has gone far enough and a quick change. It follows the phone's touch-feedback setting and needs no
+  permission.
+- **Messages that had stayed in English** are in Malayalam, Hindi and Tamil: 24 short ones, among them "Nothing new in your
+  messages.", "Backup restored." and the ones that say a screen could not be opened. "Deleted the goal." no longer comes out
+  half translated.
+- What's new lists 1.44, then 1.43 for someone coming from 1.42 (`#wn-43`).
+
+Tests: `test/v144-test.js` (new) makes each gesture with touch events, as a phone sends them. The sweep also opens the quick
+sheet and next month's bills calendar.
+
 ## New in 1.43
 
 A walk through every screen in four languages, on a 360 px and a 320 px phone, found lines left in English, names cut short,
