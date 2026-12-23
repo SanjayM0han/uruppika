@@ -36,7 +36,7 @@ const toastOf = async page => (await txt(page, '#toast')).replace(/Undo$/, '');
 const spends = page => page.evaluate(() => { const out = []; for (const k in window.__st.files) if (/^m-/.test(k)) JSON.parse(window.__st.files[k]).items.forEach(i => out.push(i)); return out; });
 const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringify(d); };
 // a phone that has answered every question, with nothing waiting on Home
-const DONE = f => withData(d => { d.core.ver = '1.45'; d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.nf = { on: 0, asked: 1 }; if (f) f(d); });
+const DONE = f => withData(d => { d.core.ver = '1.47'; d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.nf = { on: 0, asked: 1 }; if (f) f(d); });
 const rowsOf = page => page.$$eval('#lk-list .lk', e => e.map(r => r.dataset.k + ':' + r.dataset.ok + ':' + (r.querySelector('button') ? r.querySelector('button').textContent : r.querySelector('.lk-ok') ? 'OK' : '-')));
 const rowText = (page, k) => txt(page, '#lk-list .lk[data-k=' + k + '] .row-meta');
 // the phone hears from the bank: messages put in the inbox, then the app comes to the front
@@ -320,7 +320,7 @@ const sms = (k, ts, type, a, bal, extra) => Object.assign({ k, ts, from: 'VM-HDF
 
   console.log('D. what is new');
   s = await open(browser, { data: withData(d => { d.core.ver = '1.34'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; }) }); ({ page, tick } = s);
-  ok((await callouts(page)).indexOf('New in 1.45') > -1, 'someone coming from 1.34 sees a note about 1.38', await callouts(page));
+  ok((await callouts(page)).indexOf('New in 1.47') > -1, 'someone coming from 1.34 sees a note about 1.38', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(250);
   ok((await page.$$eval('#wn-36 .row-title', e => e.map(x => x.textContent))).slice(0, 3).join('|') === 'Scan to pay|Money that left with no message|Is everything connected?', 'What’s new lists the three under 1.36', await page.$$eval('#wn-36 .row-title', e => e.map(x => x.textContent)));
   ok((await page.$$eval('#wn-35 .row-title', e => e.map(x => x.textContent))).join('|') === 'It asks before closing|App alerts, from Home|Ready for fewer bank SMS|Everything from the start|Basics or everything, on Home|The code is public|Set up once more', 'and lists 1.35 under it, which no one was sent', await page.$$eval('#wn-35 .row-title', e => e.map(x => x.textContent)));

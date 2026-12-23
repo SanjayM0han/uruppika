@@ -30,7 +30,8 @@ The interface is one page, `web/index.html`, shown in a WebView with a little Ja
 | `src/app/uruppika/Logic.java` | Notification wording, "left today", reminders, the Sunday summary, the low-balance check. Pure Java, tested on the desktop. |
 | `src/app/uruppika/PayNotif.java` | Reads one payment-app notification and says whether it is a payment. Pure Java, tested on the desktop. |
 | `src/app/uruppika/NotifListener.java` | Receives notifications once the user allows it, and hands the payment apps' ones to `PayNotif`. |
-| `src/app/uruppika/Backup.java` | The weekly backup file, written to the chosen folder. |
+| `src/app/uruppika/Backup.java` | The weekly backup file, written to the chosen folder and read back. |
+| `src/app/uruppika/JsonCheck.java` | The check a backup passes before it is written: well-formed, and with a backup's outline. |
 | `src/app/uruppika/Rules.java` | The user's own corrections to how messages are read, applied as messages arrive. Pure Java, tested on the desktop. |
 | `src/app/uruppika/Crypt.java` | The password on a backup file. Pure Java, tested on the desktop. |
 | `src/app/uruppika/Sheets.java` | Reads a bank statement file (.xlsx, .xls, an HTML table, text) into rows. Pure Java, tested on the desktop. |
@@ -82,14 +83,17 @@ requires it for new apps; it still runs from Android 8 (API 26).
 
 ```
 javac --release 8 -d build/jvm src/app/uruppika/SmsParser.java src/app/uruppika/Logic.java src/app/uruppika/PayNotif.java src/app/uruppika/Tx.java \
-      src/app/uruppika/Rules.java src/app/uruppika/Crypt.java src/app/uruppika/Sheets.java src/app/uruppika/Pdf.java test/*.java
+      src/app/uruppika/Rules.java src/app/uruppika/Crypt.java src/app/uruppika/Sheets.java src/app/uruppika/Pdf.java \
+      src/app/uruppika/Store.java src/app/uruppika/JsonCheck.java test/*.java
 java -cp build/jvm ParserTest test/sms-cases.txt      # 132 sample bank messages
-java -cp build/jvm LogicTest                          # notification and reminder wording
+java -cp build/jvm LogicTest                          # notification and reminder wording, the widget's taps, which backups a day keeps
+java -cp build/jvm StoreTest                          # saves that are whole or not at all, a stopped save undone, the widget's list, a damaged file set aside (in a temporary folder)
+java -cp build/jvm JsonCheckTest test/json-cases.txt  # the check a backup passes before it is written, against 631 cases from tools/gen_json_cases.js
 java -cp build/jvm ExtraTest                          # balances, payment-app notifications, Sunday summary, low balance, statement files
 for f in inbox inbox-later inbox-13 inbox-13b inbox-13c inbox-14 inbox-15 inbox-15b inbox-15c inbox-16 inbox-17 inbox-17b inbox-18 inbox-18b inbox-19; do java -cp build/jvm ScanSim test/$f.txt > build/$f.json; done
 for f in stmt.xlsx stmt.xls stmt.csv table.xls; do java -cp build/jvm StmtSim test/files/$f > build/stmt-${f/./-}.json; done   # statement files as the phone reads them
 javac --release 8 -cp ../android-tools/android-33.jar -d build/jvm2 src/app/uruppika/Store.java src/app/uruppika/Backup.java \
-      src/app/uruppika/Logic.java src/app/uruppika/SmsParser.java src/app/uruppika/Crypt.java test/pkg/ComposeTool.java   # lets the page test restore a weekly backup file
+      src/app/uruppika/Logic.java src/app/uruppika/SmsParser.java src/app/uruppika/Crypt.java src/app/uruppika/JsonCheck.java test/pkg/ComposeTool.java   # lets the page test restore a weekly backup file
 node test/web-test.js                                 # the page, with a stand-in phone (needs Playwright)
 node test/cur-test.js                                 # currencies, a second currency and money sent home
 node test/v120-test.js                                # sums, sub-categories, splits, repeating spends, money I owe, the month view and reports
@@ -119,6 +123,9 @@ node test/v142-test.js                                # the day's note that shri
 node test/v143-test.js                                # lines that had stayed in English, long names in full, the Spends log a part at a time, tap areas, no Source code button
 node test/v144-test.js                                # touch: hold a spend, pull down to check messages, swipe a month, the bills calendar ahead, two taps on the day's note
 node test/v145-test.js                                # press and hold in more places: a Log again chip, Log spend, a category, a bill, a calendar day, money in, an account, a wallet
+node test/v146-test.js                                # the bills calendar ahead: a chitty after its last instalment, a day picked in a later month
+node test/v147-test.js                                # odd entries that do not stop the app, a file that cannot be read and the ways on, restore with entries left out, amounts, the widget's list
+node test/ledger-run.js                               # saves, restores, amounts, wallets, repeating spends and the widget under failure (builds and opens the pages of test/ledger-test.cjs)
 node test/ui-layout.js                                # Home, the forms, Settings, Tools, the swipes and reduced motion in four languages at four widths
 node test/sweep.js                                    # every screen, sheet and tool in four languages: English left over, cut titles, tap targets under 40 px, text off the screen
 ```

@@ -124,7 +124,7 @@ public final class Tx {
     private static final String[][] PART = {
         {"Overdue: ", "വൈകിയത്: "}, {"Due today: ", "ഇന്ന്: "}, {"Due tomorrow: ", "നാളെ: "},
         {"Today\u2019s limit ", "ഇന്നത്തെ പരിധി "}, {"Special days: ", "വിശേഷ ദിവസങ്ങൾ: "}, {" (today)", " (ഇന്ന്)"}, {" (tomorrow)", " (നാളെ)"}, {"To do: ", "ചെയ്യാനുള്ളത്: "}, {"Limits nearly used: ", "തീരാറായ പരിധികൾ: "},
-        {"Nothing is due.", "ഇന്ന് അടയ്ക്കാനൊന്നുമില്ല."}, {"Good morning", "സുപ്രഭാതം"}, {"Coming up", "വരാനുള്ളത്"}, {"Nothing due soon", "അടുത്തൊന്നും അടയ്ക്കാനില്ല"}, {" \u00b7 overdue", " \u00b7 വൈകി"}, {" \u00b7 today", " \u00b7 ഇന്ന്"}, {"Logged: ", "ചേർത്തു: "},
+        {"Couldn’t save the file.", "ഫയൽ സേവ് ചെയ്യാനായില്ല."}, {"Nothing is due.", "ഇന്ന് അടയ്ക്കാനൊന്നുമില്ല."}, {"Good morning", "സുപ്രഭാതം"}, {"Coming up", "വരാനുള്ളത്"}, {"Nothing due soon", "അടുത്തൊന്നും അടയ്ക്കാനില്ല"}, {" \u00b7 overdue", " \u00b7 വൈകി"}, {" \u00b7 today", " \u00b7 ഇന്ന്"}, {"Logged: ", "ചേർത്തു: "},
     };
     private static final String[] HI = {
         "$1 आज बाकी",
@@ -320,10 +320,10 @@ public final class Tx {
     };
     private static final String[][] PART_HI = {{"Overdue: ", "देर हो चुकी: "}, {"Due today: ", "आज: "}, {"Due tomorrow: ", "कल: "},
         {"Today\u2019s limit ", "आज की सीमा "}, {"Special days: ", "ख़ास दिन: "}, {" (today)", " (आज)"}, {" (tomorrow)", " (कल)"}, {"To do: ", "करना है: "}, {"Limits nearly used: ", "लगभग पूरी हुई सीमाएँ: "},
-        {"Nothing is due.", "आज कुछ बकाया नहीं।"}, {"Good morning", "सुप्रभात"}, {"Coming up", "आने वाले"}, {"Nothing due soon", "जल्द कुछ बकाया नहीं"}, {" \u00b7 overdue", " \u00b7 देर"}, {" \u00b7 today", " \u00b7 आज"}, {"Logged: ", "दर्ज: "}};
+        {"Couldn’t save the file.", "फ़ाइल सेव नहीं हो सकी।"}, {"Nothing is due.", "आज कुछ बकाया नहीं।"}, {"Good morning", "सुप्रभात"}, {"Coming up", "आने वाले"}, {"Nothing due soon", "जल्द कुछ बकाया नहीं"}, {" \u00b7 overdue", " \u00b7 देर"}, {" \u00b7 today", " \u00b7 आज"}, {"Logged: ", "दर्ज: "}};
     private static final String[][] PART_TA = {{"Overdue: ", "தாமதம்: "}, {"Due today: ", "இன்று: "}, {"Due tomorrow: ", "நாளை: "},
         {"Today\u2019s limit ", "இன்றைய வரம்பு "}, {"Special days: ", "சிறப்பு நாட்கள்: "}, {" (today)", " (இன்று)"}, {" (tomorrow)", " (நாளை)"}, {"To do: ", "செய்ய வேண்டியவை: "}, {"Limits nearly used: ", "முடியும் நிலையில் உள்ள வரம்புகள்: "},
-        {"Nothing is due.", "இன்று செலுத்த எதுவும் இல்லை."}, {"Good morning", "காலை வணக்கம்"}, {"Coming up", "வரவிருப்பவை"}, {"Nothing due soon", "விரைவில் செலுத்த எதுவும் இல்லை"}, {" \u00b7 overdue", " \u00b7 தாமதம்"}, {" \u00b7 today", " \u00b7 இன்று"}, {"Logged: ", "சேர்த்தது: "}};
+        {"Couldn’t save the file.", "கோப்பைச் சேமிக்க முடியவில்லை."}, {"Nothing is due.", "இன்று செலுத்த எதுவும் இல்லை."}, {"Good morning", "காலை வணக்கம்"}, {"Coming up", "வரவிருப்பவை"}, {"Nothing due soon", "விரைவில் செலுத்த எதுவும் இல்லை"}, {" \u00b7 overdue", " \u00b7 தாமதம்"}, {" \u00b7 today", " \u00b7 இன்று"}, {"Logged: ", "சேர்த்தது: "}};
     private static final Pattern[] RE = new Pattern[WHOLE.length];
     static { for (int i = 0; i < WHOLE.length; i++) RE[i] = Pattern.compile(WHOLE[i][0]); }
 

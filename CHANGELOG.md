@@ -2,6 +2,68 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.47
+
+Saving, restoring and backing up made safer. Built on the `fix/ledger-backup-and-wallets` branch, with its stricter checks
+reworked so that they can never lock a person out of their own data.
+
+**Saving**
+- A change is written whole or not at all (`Store.saveLedger`, `commitChanges()`). A spend, the month it goes in and the settings
+  that change with it are replaced together; a write that stops half-way is undone the next time the store is opened.
+- If the phone cannot save, the app says so, keeps what was typed on Home, and goes back to what is saved (`failedSave()`).
+  A save that fails where nothing was waiting to catch it (a switch, a gesture, a timer) is handled the same way, and is
+  no longer reported as a script error.
+- A tap on the widget stays on the phone's list until the spend it stands for has been saved (`quickPeek` and the `consumed`
+  part of `saveLedger`). A line on that list that cannot be read is left out, and no longer holds up the taps after it.
+
+**Amounts**
+- A sum that does not work out is refused: `500-600` used to log ₹5,00,600 and `10/0` ₹100 (`amountValue()`).
+- The harmless ways of writing an amount still read: `120+`, `500/-`, `Rs.500`, `120rs`, `1 200`, `+50`.
+
+**When a saved file cannot be read**
+- Changes pause, so the file is not written over, and a notice on every screen leads to three ways on: restore a backup,
+  save a backup of what can be read, or continue without the file (`storageSheet()`, `storageDrop()`).
+- Continuing moves the file aside under another name on the phone (`Store.setAside`, `bad-…​.txt`). It is never deleted,
+  except by "Erase all data".
+- Only a file that cannot be read pauses the app. An odd entry inside a readable file (no amount, a repeated id, a date
+  outside its month) loads as it always has.
+
+**Restore**
+- Before anything is replaced the sheet shows how many entries are in the app, how many the backup holds, how many it will
+  leave out because they cannot be read, and which months it would empty.
+- A backup damaged in its outline is refused. An odd entry is left out and counted; an entry dated in another month goes
+  to that month; the same entry twice is kept once.
+- The restore itself is one write: all of it, or none. Language, text size and hidden amounts take effect at once.
+- The sheet is now in Malayalam, Hindi and Tamil. It had never been translated.
+
+**Automatic backups**
+- Each backup is read back from its folder after it is written, and removed if it does not match (`Backup.write`).
+- A backup is not written when a month on the phone cannot be read, instead of silently leaving that month out.
+- The whole copy is checked for a backup's outline before it is written (`JsonCheck`, plain Java, tested against 631 cases).
+- A day keeps one copy and five days are kept (`Logic.backupDrops`), so tapping "Back up now" several times cannot push
+  out the older weeks.
+
+**Wallets**
+- A repeating spend and a spend logged again from the widget keep the wallet they are paid from.
+
+Tests: `test/v147-test.js`, `test/ledger-test.cjs` with `test/ledger-run.js`, `test/StoreTest.java`, `test/JsonCheckTest.java`
+(cases from `tools/gen_json_cases.js`), and more cases in `test/LogicTest.java`.
+
+## New in 1.46
+
+Two fixes on the bills calendar for the months ahead, both found in review of 1.44.
+
+- **A chitty is not listed after its last instalment** (`calItems()`). The cut-off for a month ahead read `b.left`, which
+  only an EMI keeps. A chitty counts its instalments itself (`chitInfo(b).left`), so it was listed, and counted in the
+  month's total, in every month ahead.
+- **A day picked in a later month does not stay picked** (`go()`). Coming back to Bills put the calendar on this month but
+  left the picked day alone, so the list under it was filtered to a date the calendar no longer showed and said nothing was
+  due. A day picked in this month is kept, as before.
+- What's new lists the two fixes, then 1.45 for someone coming from 1.44 (`#wn-45`). The note on Home names the fixes only to
+  someone who has seen 1.45, and what 1.45 brought to everyone else.
+
+Tests: `test/v146-test.js` (new).
+
 ## New in 1.45
 
 Press and hold, in more places. In 1.44 a held finger opened a quick sheet for a spend; now the same half second works on the

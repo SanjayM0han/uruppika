@@ -90,8 +90,17 @@ public class LogicTest {
         eq("due lines", String.join(" / ", Logic.dueLines(b0, "2026-12-18", 3)), "Broadband ₹600 · overdue / Rent ₹6,500 · 19 Dec / Bike EMI ₹2,400 · 5 Jan");
         eq("due lines when nothing is due", Logic.dueLines(Logic.Status.parse("day=2026-12-18\n"), "2026-12-18", 3)[0], "Nothing due soon");
         eq("two quick spends", b0.quick.size() + "," + b0.quick.get(1)[0], "2,Bus");
-        eq("a tap on the widget", Logic.quickLine(b0, 0, "Tea|15", 1000L), "1000|15|tea|cash||Tea");
+        eq("a tap on the widget", Logic.quickLine(b0, 0, "Tea|15|tea|cash|", 1000L), "1000|15|tea|cash||Tea");
+        eq("same name and amount but a different source", Logic.quickLine(b0, 0, "Tea|15|tea|wallet|w1", 1000L), null);
         eq("a tap that no longer matches", Logic.quickLine(b0, 0, "Chai|20", 1000L), null);
+        // 1.47: the widget's own "couldn't save" is in the person's language, and a day keeps one automatic backup
+        for (String l : new String[]{"ml", "hi", "ta"}) eq("the widget's save failure in " + l + " is not left in English", app.uruppika.Tx.say(Logic.Status.parse("lang=" + l + "\n"), "Couldn’t save the file.").matches(".*[A-Za-z]{3}.*"), false);
+        String P = "uruppika-auto-", made = P + "2026-12-23-1766500000000.json", day = P + "2026-12-23";
+        eq("a second backup the same day takes the place of the first", Logic.backupDrops(java.util.Arrays.asList(made, P + "2026-12-23-1766400000000.json", P + "2026-12-16.json"), made, day, 5), "[" + P + "2026-12-23-1766400000000.json]");
+        eq("an older, date-only copy of today goes too", Logic.backupDrops(java.util.Arrays.asList(P + "2026-12-23.json", made), made, day, 5), "[" + P + "2026-12-23.json]");
+        eq("five days are kept, the oldest going first", Logic.backupDrops(java.util.Arrays.asList(P + "2026-12-16-9.json", P + "2026-11-25.json", P + "2026-12-02.json", P + "2026-12-09-5.json", P + "2026-11-18.json", made), made, day, 5), "[" + P + "2026-11-18.json]");
+        eq("five taps in one day leave the older weeks alone", Logic.backupDrops(java.util.Arrays.asList(P + "2026-12-02.json", P + "2026-12-09.json", P + "2026-12-16.json", P + "2026-12-23-1.json", P + "2026-12-23-2.json", P + "2026-12-23-3.json", P + "2026-12-23-4.json", made), made, day, 5).toString(), "[" + P + "2026-12-23-1.json, " + P + "2026-12-23-2.json, " + P + "2026-12-23-3.json, " + P + "2026-12-23-4.json]");
+        eq("nothing to remove on the first backup", Logic.backupDrops(java.util.Arrays.asList(made), made, day, 5), "[]");
         eq("a tap past the list", Logic.quickLine(b0, 5, "Tea|15", 1000L), null);
         // a tap counts against today at once, and stops counting as pending when the page takes it over
         Logic.Status q0 = Logic.Status.parse("day=2026-12-18\ndaily=500\nspent=100\n");

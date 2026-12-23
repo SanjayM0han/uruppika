@@ -168,6 +168,18 @@ async function sweep(lang, width) {
   for (const s of SETTINGS) { await closeAll(); await page.click('[data-nav=settings]').catch(() => {}); await tick(300); const e = await page.$('[data-act=setsec][data-sec=' + s + ']'); if (!e) { missing.push('Settings, ' + s); continue; } await e.click(); await tick(350); await capture('Settings, ' + s); }
   await closeAll(); await page.click('[data-nav=settings]').catch(() => {}); await tick(300);
   const wn = await page.$('[data-act=whatsnew]'); if (wn) { await wn.click(); await tick(350); await capture('What’s new'); } else missing.push('What’s new');
+  // 1.47: a month that cannot be read. The notice on Home, the ways on from it, the question before continuing, and the sheet that asks before a restore.
+  await closeAll();
+  await page.evaluate(() => { window.__st.files['m-2026-11.json'] = '{"items":[{"id":"x1","d":"2026-11-0'; window.__persist(); });
+  await page.reload(); await page.waitForSelector('#view'); await tick(900);
+  if (await page.$('#storage-warning:not([hidden])')) {
+    await capture('Home, paused');
+    await page.click('#sw-go'); await tick(350); await capture('Paused, what to do');
+    await page.click('#sheet [data-sact=drop]'); await tick(350); await capture('Paused, continue?');
+    await closeAll();
+    await page.evaluate(t => { window.__nv.importText = t; window.TP.onImport(); }, JSON.stringify({ app: 'till-payday', v: 1, at: T, core: raw.core, months: { '2026-12': { items: [{ id: 'r1', d: '2026-12-08', t: 1, a: 90, c: 'food', n: 'Lunch', m: 'cash' }, { id: 'z1', d: '2026-12-02', a: 0 }, { id: 'z2', d: '2026-12-03', a: 0 }] } } }));
+    await tick(350); await capture('Restore this backup?');
+  } else missing.push('Home, paused');
   await browser.close();
   const list = k => { const seen = new Map(); out.forEach(s => (s[k] || []).forEach(x => { if (!seen.has(x)) seen.set(x, s.name); })); return [...seen].map(([x, w]) => w + ': ' + x); };
   ok(out.length >= 100 && !missing.length, tag + ': ' + out.length + ' screens, sheets and tools were opened, and none was missing', missing);

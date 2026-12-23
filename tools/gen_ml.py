@@ -1,6 +1,18 @@
 # Builds web/lang-keys.json and web/lang-<code>.json: the wording for the screens in Malayalam (written here) and in Hindi and Tamil (tools/lang/*.json). Whole strings in T, strings that carry amounts, dates or names as patterns in P.
 import json, os
 T = {
+"Some saved data could not be read. Changes are paused. Restore a complete backup in Settings.": "സേവ് ചെയ്ത ചില വിവരങ്ങൾ വായിക്കാനായില്ല. മാറ്റങ്ങൾ താൽക്കാലികമായി നിർത്തി. സെറ്റിംഗ്സിൽ നിന്ന് പൂർണ്ണ ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുക.",
+"Couldn’t save. Check storage and try again.": "സേവ് ചെയ്യാനായില്ല. ഫോണിൽ ഇടമുണ്ടോ എന്ന് നോക്കിയ ശേഷം വീണ്ടും ശ്രമിക്കുക.",
+"Check the amount or calculation.": "തുകയോ കണക്കോ പരിശോധിക്കുക.",
+"Restore failed. Your previous data was kept.": "പുനഃസ്ഥാപിക്കാനായില്ല. പഴയ വിവരങ്ങൾ നിലനിർത്തി.",
+"This backup has no expenses. Restoring it clears the current log.": "ഈ ബാക്കപ്പിൽ ചെലവുകളില്ല. പുനഃസ്ഥാപിച്ചാൽ ഇപ്പോഴത്തെ ചെലവുകൾ മായും.",
+"Months cleared": "മായുന്ന മാസങ്ങൾ",
+"Choose a wallet to resume this repeating spend.": "ആവർത്തിക്കുന്ന ചെലവ് വീണ്ടും തുടങ്ങാൻ വാലറ്റ് തിരഞ്ഞെടുക്കുക.",
+"Check the wallet on the pending spend.": "കാത്തിരിക്കുന്ന ചെലവിന്റെ വാലറ്റ് പരിശോധിക്കുക.",
+"Couldn’t read a widget entry. It is still queued.": "വിജറ്റിലെ ഒരു എൻട്രി വായിക്കാനായില്ല. അത് കാത്തിരിപ്പിലാണ്.",
+"Backup exceeds the 12 MB import limit.": "ബാക്കപ്പ് 12 MB പരിധിയിൽ കൂടുതലാണ്.",
+"Couldn’t read this file. The limit is 12 MB.": "ഈ ഫയൽ വായിക്കാനായില്ല. പരിധി 12 MB ആണ്.",
+"Backup stopped. Some saved data could not be read.": "ബാക്കപ്പ് നിർത്തി. സേവ് ചെയ്ത ചില വിവരങ്ങൾ വായിക്കാനായില്ല.",
 # navigation and switches
 "Home":"ഹോം", "Spends":"ചെലവുകൾ", "Bills":"ബില്ലുകൾ", "Money":"പണം", "Plan":"പ്ലാൻ", "Settings":"സെറ്റിംഗ്സ്", "Ask":"ചോദിക്കൂ",
 "Log":"ലോഗ്", "Month":"മാസം", "Calendar":"കലണ്ടർ", "Overview":"ചുരുക്കം", "Cards":"കാർഡുകൾ", "Salary":"ശമ്പളം", "Savings":"സമ്പാദ്യം", "Limits":"പരിധികൾ",
@@ -2494,6 +2506,78 @@ _GONE45 = [
  "Under Tools. Write what to buy, tick it off in the shop and send the list on WhatsApp. Things in your price book give a rough total, and in Couple or Family the list goes along with your update.",
 ]
 for _k in _GONE45: T.pop(_k, None)
+
+# ---- 1.46: two fixes on the bills calendar
+_T46 = {
+ "Two fixes on the bills calendar for the months ahead.":"വരുന്ന മാസങ്ങളുടെ ബിൽ കലണ്ടറിൽ രണ്ട് തിരുത്തലുകൾ.",
+ "Two fixes on the bills calendar":"ബിൽ കലണ്ടറിൽ രണ്ട് തിരുത്തലുകൾ",
+ "A chitty is no longer listed in months after its last instalment. A day picked in a later month no longer stays picked when you come back to Bills.":"അവസാന തവണ കഴിഞ്ഞുള്ള മാസങ്ങളിൽ ചിട്ടി ഇനി കാണിക്കില്ല. പിന്നീടുള്ള ഒരു മാസത്തിൽ തിരഞ്ഞെടുത്ത ദിവസം, ബില്ലുകളിലേക്ക് തിരികെ വരുമ്പോൾ തിരഞ്ഞെടുത്ത നിലയിൽ തുടരില്ല.",
+ "Also new in 1.45":"1.45-ൽ വന്നവയും",
+}
+for _k, _v in _T46.items(): T[_k] = _v
+P46 = [
+]
+P += [(_fill(src), out) for src, out in P46]
+_GONE46 = [
+]
+for _k in _GONE46: T.pop(_k, None)
+
+# ---- 1.47: saving, restoring and backing up made safer
+_T47 = {
+ "Some saved data could not be read. Changes are paused.":"സേവ് ചെയ്ത ചില വിവരങ്ങൾ വായിക്കാനായില്ല. മാറ്റങ്ങൾ താൽക്കാലികമായി നിർത്തി.",
+ "See what to do":"എന്ത് ചെയ്യാമെന്ന് കാണുക",
+ "Some saved data could not be read":"സേവ് ചെയ്ത ചില വിവരങ്ങൾ വായിക്കാനായില്ല",
+ "These could not be read:":"ഇവ വായിക്കാനായില്ല:",
+ "Settings, bills and cards":"സെറ്റിംഗ്സ്, ബില്ലുകൾ, കാർഡുകൾ",
+ "Everything else is as you left it. Nothing changes until you choose.":"ബാക്കിയെല്ലാം നിങ്ങൾ വിട്ടതുപോലെ തന്നെയുണ്ട്. നിങ്ങൾ തിരഞ്ഞെടുക്കുന്നതുവരെ ഒന്നും മാറില്ല.",
+ "Restore a backup":"ബാക്കപ്പ് തിരികെ കൊണ്ടുവരിക",
+ "Save a backup of the rest":"ബാക്കിയുള്ളതിന്റെ ബാക്കപ്പ് സേവ് ചെയ്യുക",
+ "Continue without these":"ഇവയില്ലാതെ തുടരുക",
+ "Continue without these?":"ഇവയില്ലാതെ തുടരണോ?",
+ "They will no longer be shown, and you can log spends again. The damaged files stay on this phone.":"ഇവ ഇനി കാണിക്കില്ല; ചെലവുകൾ വീണ്ടും ചേർക്കാം. കേടായ ഫയലുകൾ ഈ ഫോണിൽ തന്നെ സൂക്ഷിക്കും.",
+ "Settings, bills and cards start empty. Your spends are kept.":"സെറ്റിംഗ്സ്, ബില്ലുകൾ, കാർഡുകൾ എന്നിവ ആദ്യം മുതൽ തുടങ്ങും. നിങ്ങളുടെ ചെലവുകൾ നിലനിൽക്കും.",
+ "Keep paused":"നിർത്തിവെച്ച നിലയിൽ തുടരുക",
+ "Continue":"തുടരുക",
+ "Changes are on again.":"മാറ്റങ്ങൾ വീണ്ടും സേവ് ആകും.",
+ "The phone’s storage isn’t answering just now. Nothing has been changed.":"ഫോണിലെ സ്റ്റോറേജ് ഇപ്പോൾ പ്രതികരിക്കുന്നില്ല. ഒന്നും മാറ്റിയിട്ടില്ല.",
+ "Try again":"വീണ്ടും ശ്രമിക്കുക",
+ "File saved. It holds only what could be read.":"ഫയൽ സേവ് ചെയ്തു. വായിക്കാനായത് മാത്രമേ ഇതിലുള്ളൂ.",
+ "1 entry in this file can’t be read and will be left out.":"ഈ ഫയലിലെ 1 എൻട്രി വായിക്കാനാകില്ല; അത് ഒഴിവാക്കും.",
+ "Couldn’t read a widget entry, so it was left out.":"വിജറ്റിലെ ഒരു എൻട്രി വായിക്കാനായില്ല; അത് ഒഴിവാക്കി.",
+ "Safer saving, sums that are checked, and a restore that shows what it will change.":"കൂടുതൽ സുരക്ഷിതമായ സേവിംഗ്, പരിശോധിക്കുന്ന കണക്കുകൾ, എന്ത് മാറുമെന്ന് കാണിക്കുന്ന റീസ്റ്റോർ.",
+ "Saving that says when it fails":"സേവ് ആകാതിരുന്നാൽ അറിയിക്കും",
+ "A spend and the settings that go with it are saved together or not at all. If the phone can’t save, the app says so and keeps what you typed.":"ഒരു ചെലവും അതിനൊപ്പമുള്ള സെറ്റിംഗ്സും ഒന്നിച്ചു സേവ് ആകും, അല്ലെങ്കിൽ ഒന്നും സേവ് ആകില്ല. ഫോണിന് സേവ് ചെയ്യാനായില്ലെങ്കിൽ ആപ്പ് അത് പറയും; നിങ്ങൾ ടൈപ്പ് ചെയ്തത് നിലനിർത്തും.",
+ "Sums that don’t work out are refused":"ശരിയാകാത്ത കണക്കുകൾ സ്വീകരിക്കില്ല",
+ "An amount like 500-600 or 10/0 used to be read as a large number. Now you are asked to check it.":"500-600, 10/0 പോലുള്ള തുക മുൻപ് വലിയ സംഖ്യയായി വായിച്ചിരുന്നു. ഇപ്പോൾ അത് പരിശോധിക്കാൻ ആവശ്യപ്പെടും.",
+ "Restore shows what it will change":"റീസ്റ്റോർ എന്ത് മാറ്റുമെന്ന് കാണിക്കും",
+ "Before a backup replaces anything, you see how many entries are in the app, how many are in the backup, and which months it would empty.":"ബാക്കപ്പ് എന്തെങ്കിലും മാറ്റുന്നതിന് മുൻപ്, ആപ്പിൽ എത്ര എൻട്രികളുണ്ട്, ബാക്കപ്പിൽ എത്രയുണ്ട്, ഏതൊക്കെ മാസങ്ങൾ ശൂന്യമാകും എന്നിവ കാണാം.",
+ "Backups are read back":"ബാക്കപ്പുകൾ എഴുതിയ ശേഷം വീണ്ടും വായിച്ചു നോക്കും",
+ "Each automatic backup is read again from its folder after it is written. A day keeps one copy, and five days are kept.":"ഓരോ ഓട്ടോമാറ്റിക് ബാക്കപ്പും എഴുതിയ ശേഷം ഫോൾഡറിൽ നിന്ന് വീണ്ടും വായിച്ചു നോക്കും. ഒരു ദിവസത്തേക്ക് ഒരു കോപ്പി മാത്രം; അഞ്ച് ദിവസത്തേത് സൂക്ഷിക്കും.",
+ "If a saved file is damaged":"സേവ് ചെയ്ത ഫയൽ കേടായാൽ",
+ "Changes pause so it is not written over. You can restore a backup, save a backup of the rest, or continue without it.":"അതിനു മുകളിൽ എഴുതാതിരിക്കാൻ മാറ്റങ്ങൾ നിർത്തിവെക്കും. ബാക്കപ്പ് തിരികെ കൊണ്ടുവരാം, ബാക്കിയുള്ളതിന്റെ ബാക്കപ്പ് സേവ് ചെയ്യാം, അല്ലെങ്കിൽ അതില്ലാതെ തുടരാം.",
+ "Wallets on the widget and repeating spends":"വിജറ്റിലും ആവർത്തിക്കുന്ന ചെലവുകളിലും വാലറ്റ്",
+ "A spend logged from the widget, and one that repeats, keeps the wallet it is paid from.":"വിജറ്റിൽ നിന്ന് ചേർക്കുന്ന ചെലവും ആവർത്തിക്കുന്ന ചെലവും, പണം പോകുന്ന വാലറ്റ് നിലനിർത്തും.",
+ "Also new in 1.46":"1.46-ൽ വന്നവയും",
+ "Months it will empty":"മായുന്ന മാസങ്ങൾ",
+ "Restore this backup?":"ഈ ബാക്കപ്പ് തിരികെ കൊണ്ടുവരണോ?",
+ "Keep what I have":"ഇപ്പോഴുള്ളത് നിലനിർത്തുക",
+ "Restore":"തിരികെ കൊണ്ടുവരിക",
+ "It replaces everything in the app now.":"ഇത് ആപ്പിൽ ഇപ്പോഴുള്ളതെല്ലാം മാറ്റിസ്ഥാപിക്കും.",
+}
+for _k, _v in _T47.items(): T[_k] = _v
+P47 = [
+ ("^(\\d+) entries in this file can’t be read and will be left out\\.$", "ഈ ഫയലിലെ $1 എൻട്രികൾ വായിക്കാനാകില്ല; അവ ഒഴിവാക്കും."),
+ ("^Saved on (\\w{3} \\d{1,2} \\w{3}), with 1 entry, (\\d+) bills and (\\d+) cards\\.$", "സേവ് ചെയ്ത ദിവസം: $1. 1 എൻട്രി, $2 ബില്ലുകൾ, $3 കാർഡുകൾ."),
+ ("^Saved on (\\w{3} \\d{1,2} \\w{3}), with (\\d+) entries, (\\d+) bills and (\\d+) cards\\.$", "സേവ് ചെയ്ത ദിവസം: $1. $2 എൻട്രികൾ, $3 ബില്ലുകൾ, $4 കാർഡുകൾ."),
+ ("^In the app now: (\\d+)\\. In this backup: (\\d+)\\.$", "ആപ്പിൽ ഇപ്പോൾ: $1. ഈ ബാക്കപ്പിൽ: $2."),
+]
+P += [(_fill(src), out) for src, out in P47]
+_GONE47 = [
+ "Some saved data could not be read. Changes are paused. Restore a complete backup in Settings.",
+ "Couldn’t read a widget entry. It is still queued.",
+ "Months cleared",
+]
+for _k in _GONE47: T.pop(_k, None)
 
 _same = [k for k, v in T.items() if k.split(':', 1)[-1] == v]
 if _same: print('MAPS TO ITSELF', _same)
