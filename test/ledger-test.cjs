@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=process.cwd(),out=path.join(root,'build','uruppika-review');
 const get=p=>fs.readFileSync(path.join(root,p),'utf8');
 const mock=require(path.join(root,'test','mock.js')), sweep=require(path.join(root,'test','sweep-data.js'));
-const tests=['invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
+const tests=['damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
 const time=+new Date('2026-12-10T14:30:00+05:30');
 async function check(name){
  const $=s=>document.querySelector(s), click=s=>{if(!$(s)) throw Error('Missing '+s);$(s).click()};
@@ -25,6 +25,14 @@ async function check(name){
  const rejectMonth=(exception=false)=>{const save=window.TPNative.save;window.TPNative.save=(f,t)=>{if(f==='m-2026-12.json'){if(exception)throw Error('Simulated storage error');return false}return save(f,t)}};
  const orig=name==='damaged-month'?null:prev(), balance=summary();
  switch(name){
+ case 'damaged-restore':{
+    const fileName='m-2026-11.json',old=__st.files[fileName];
+    window.__nv.importText=JSON.stringify(valid());window.TP.onImport();
+    res(!$('#storage-warning').hidden&&$('#sheet-body').textContent.includes('2026-11')&&__st.files[fileName]===old,
+        'Show unreadable months before replacing them',$('#storage-warning').hidden);
+    click('#sheet [data-sact=go]');
+    res(file(fileName).items.length===0&&$('#storage-warning').hidden&&prev()===1,'Confirmed restore clears the broken file',prev());break;
+ }
  case 'invalid-backups':
   for(const [label,change] of [
    ['duplicate',x=>x.months['2026-12'].items.push({...x.months['2026-12'].items[0]})],
@@ -32,7 +40,8 @@ async function check(name){
    ['calendar date',x=>x.months['2026-12'].items[0].d='2026-12-32'],
    ['unknown version',x=>x.v=55],
    ['bad amount',x=>x.months['2026-12'].items[0].a='Infinity'],
-   ['bad core',x=>x.core.cards='damaged']
+   ['bad core',x=>x.core.cards='damaged'],
+   ['unknown core',x=>x.core={unrelated:true}]
   ]){
     const x=valid();change(x);restore(x);
     res(prev()===orig&&settings().daily!==900&&$('#sheet').hidden,'Reject '+label,[prev(),notice()]);
@@ -146,6 +155,7 @@ window.Date=class extends RealDate{constructor(...a){super(...(a.length?a:[stamp
 const testName=new URLSearchParams(location.search).get('case');
 const initData=(${fixtureFor.toString()})(testName,${JSON.stringify(sweep(time))},stamp);
 (${mock.toString()})({data:initData,theme:'light',store:'play',leave:true,inbox:{normal:[],bank:[],debug:[]}});
+if(testName==='damaged-restore')__st.files['m-2026-11.json']='{"items":[';
 if(testName==='damaged-month')__st.files['m-2026-12.json']='{"items":[{"id":"incomplete"';
 const errors=[];
 addEventListener('error',e=>errors.push(e.message+' '+e.lineno));

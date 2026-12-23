@@ -110,6 +110,26 @@ final class Backup {
             r.beginObject();
             while (r.hasNext()) {
                 String key = r.nextName();
+                if (key.equals("core")) {
+                    boolean known = false;
+                    r.beginObject();
+                    while (r.hasNext()) {
+                        String field = r.nextName();
+                        if (field.equals("v")) {
+                            int version = r.nextInt();
+                            if (version < 1 || version > 3) throw invalid();
+                            known = true;
+                            continue;
+                        }
+                        if (field.matches("daily|salary|bills|cards|cycles")) known = true;
+                        if (field.matches("cards|bills|wallets|inc|goals|cats") && r.peek() != JsonToken.BEGIN_ARRAY) throw invalid();
+                        if (field.matches("cycles|accts|x") && r.peek() != JsonToken.BEGIN_OBJECT) throw invalid();
+                        r.skipValue();
+                    }
+                    r.endObject();
+                    if (!known) throw invalid();
+                    continue;
+                }
                 if (!key.equals("months")) { r.skipValue(); continue; }
                 r.beginObject();
                 while (r.hasNext()) {

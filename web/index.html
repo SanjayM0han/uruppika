@@ -1314,7 +1314,8 @@ function checkMonth(k, m, ids){
   });
 }
 function checkCore(c){
-  if (!isObj(c) || !Object.keys(c).length || (c.v != null && ![1,2,3].includes(+c.v))) return false;
+  if (!isObj(c) || !['v','daily','salary','bills','cards','cycles'].some(k => k in c)) return false;
+  if (c.v != null && ![1,2,3].includes(+c.v)) return false;
   return ['cards','bills','wallets','inc','goals','cats'].every(k => !(k in c) || Array.isArray(c[k])) &&
     ['cycles','accts','x'].every(k => !(k in c) || isObj(c[k]));
 }
@@ -4806,7 +4807,7 @@ function appsSheet(){
   });
 }
 function backupText(){
-  if (storageBlocked) { toast('Changes are paused. Restore a complete backup in Settings.'); return ''; }
+  if (storageBlocked) { toast($('#storage-warning').textContent); return ''; }
   let text = JSON.stringify({app:'till-payday', v:1, at:Date.now(), core, months});
   if (NV.seal) { text = NV.seal(text); if (!text) { toast('Couldn’t lock the backup with your password, so nothing was saved.'); return ''; } }   // locked when a password is set
   if (new Blob([text]).size > 12000000) { toast('Backup exceeds the 12 MB import limit.'); return ''; }
@@ -4854,7 +4855,18 @@ function restoreFrom(text){
       if (o.core[k] && nc[k].length !== o.core[k].length) return bad();
   } catch (e) { return bad(); }
   const n = ids.size, before = sum(Object.keys(months).map(k => months[k].items.length));
-  const lost = Object.keys(months).filter(k => months[k].items.length && (!ms[k] || !ms[k].items.length));
+  // An unreadable file is absent from the in-memory ledger. Include it in the
+  // warning and in the confirmed replacement, or it will block the next launch.
+  const existing = new Set(Object.keys(months));
+  if (NV) {
+    try {
+      for (const name of String(NV.list() || '').split('\n')) {
+        const hit = /^m-(\d{4}-\d{2})\.json$/.exec(name);
+        if (hit && monthKey(hit[1])) existing.add(hit[1]);
+      }
+    } catch (e) { return toast('Restore failed. Your previous data was kept.'); }
+  }
+  const lost = Array.from(existing).filter(k => (!months[k] || months[k].items.length) && (!ms[k] || !ms[k].items.length));
   const warning = '<p><strong>' + before + ' → ' + n + '</strong></p>' +
     (!n ? '<p role="alert">This backup has no expenses. Restoring it clears the current log.</p>' : '') +
     (lost.length ? '<p>Months cleared</p><p>' + lost.map(esc).join(', ') + '</p>' : '');
@@ -4863,7 +4875,7 @@ function restoreFrom(text){
     noFocus: true,
     go(){
       const now = Date.now(), next = Object.assign({}, ms);
-      for (const k in months) if (!next[k]) next[k] = {items:[]};
+      for (const k of existing) if (!next[k]) next[k] = {items:[]};
       for (const k in next) next[k].updatedAt = now;
       nc.updatedAt = now;
       nc.x.docs.forEach(d => { d.p = docPhoto(d.id) ? 1 : 0; });
