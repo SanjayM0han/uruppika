@@ -30,7 +30,7 @@ const core = page => page.evaluate(() => JSON.parse(window.__st.files['core.json
 const tool = async (s, act) => { if (await s.page.isVisible('#sheet')) { await s.page.click('.sheet-head [data-close]'); await s.tick(300); } await s.page.click('a[data-tab=plan]'); await s.tick(200); await s.page.click('#tools-life [data-act=' + act + ']'); await s.tick(300); };
 const shut = async s => { if (await s.page.isVisible('#sheet')) { await s.page.click('.sheet-head [data-close]'); await s.tick(300); } };
 // a year of made-up months, so the Month view has a month before to compare with
-const yearData = () => { const d = JSON.parse(require('./year-data.js')(new Date('2026-12-10T14:30:00+05:30').getTime())); d.core.ver = '1.45'; return JSON.stringify(d); };
+const yearData = () => { const d = JSON.parse(require('./year-data.js')(new Date('2026-12-10T14:30:00+05:30').getTime())); d.core.ver = '1.47'; return JSON.stringify(d); };
 
 (async () => {
   const browser = await chromium.launch();

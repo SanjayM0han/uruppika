@@ -145,7 +145,7 @@ const words = a => a.map(x => x.replace(/[^A-Za-z' ]/g, '').trim()).sort().join(
     ok(await page.$('#wn-29') === null && L.also.test(await txt(page, '#sheet-body')) && (await page.$$('#wn-43 li')).length === 4 && (await page.$$('#wn-42 li')).length === 5 && (await page.$$('#wn-40 li')).length === 7 && (await page.$$('#wn-37 li')).length === 3 && (await page.$$('#wn-36 li')).length === 4 && (await page.$$('#wn-35 li')).length === 6 && (await page.$$('#wn-34 li')).length === 2 && (await page.$$('#wn-33 li')).length === 1 && (await page.$$('#wn-31 li')).length === 3 && (await page.$$('#wn-30 li')).length === 3 && !(await leftIn(page, '#sheet')).length, 'and the list of what is new is in it too', await leftIn(page, '#sheet'));
     await still(page); await page.screenshot({ path: path.join(SHOTS, '129-whatsnew-' + L.c + '.png') });
     await page.click('#sheet [data-sact=ok]'); await tick(200);
-    ok((await core(page)).ver === '1.45', 'seeing it is remembered');
+    ok((await core(page)).ver === '1.47', 'seeing it is remembered');
     const tabs = await page.$$eval('.tabs a:not([hidden])', a => a.map(x => x.textContent.trim()));
     ok(tabs.indexOf(L.spends) > -1 && tabs.indexOf(L.bills) > -1, 'the bar at the bottom', tabs);
     await page.fill('#q-note', 'chai 20 cash'); await tick(80);

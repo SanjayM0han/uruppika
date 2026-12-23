@@ -18,6 +18,13 @@ for code, _file, rng in SCRIPTS:
     # stated as "normal", these three were never used, and Malayalam, Hindi and Tamil were drawn in the phone's own font.
     css += '@font-face{font-family:"Anek Latin";font-style:normal;font-display:block;font-weight:100 800;font-stretch:75%% 125%%;src:url(font-%s.woff2) format("woff2");unicode-range:%s}' % (code, rng)
 html = open(os.path.join(HERE, 'web', 'index.html'), encoding='utf-8').read()
+# Keep source line numbers, licenses and embedded resources. Strip only standalone
+# JS explanations and section dividers from the single inline script before bundling.
+import re
+before, script = html.split('<script>', 1)
+script, after = script.split('</script>', 1)
+script = re.sub(r'(?m)^[ \t]*(?:// [^\n]*|/\* ---[^\n]*--- \*/)$', '', script)
+html = before + '<script>' + script + '</script>' + after
 assert html.count('/*FONTS*/') == 1
 html = html.replace('/*FONTS*/', css)
 # the wording in other languages stays out of the page: it only learns which languages there are, and reads one when it is first used

@@ -5,7 +5,7 @@ import android.content.Context;
 import java.io.InputStream;
 
 final class BuildInfo {
-    static final String VERSION = "1.45";
+    static final String VERSION = "1.47";
     /** The day this version was made, as the page shows it under Settings. Set with the version. */
     static final String BUILT = "2026-12-23";
     /** Where new versions are published. Opened in the browser from Settings; the app itself never goes online. */

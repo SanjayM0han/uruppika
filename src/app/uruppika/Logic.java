@@ -485,11 +485,33 @@ public final class Logic {
         return out.toArray(new String[0]);
     }
 
+    /**
+     * Of the automatic backups already in the folder, the ones to remove once the copy named `made` is safely written:
+     * any earlier copy of the same day (`day` is the start of its name, up to the date), then the oldest beyond `keep` in all.
+     * A name with only a date sorts before a timed copy of that date.
+     */
+    public static List<String> backupDrops(List<String> have, String made, String day, int keep) {
+        List<String> out = new ArrayList<String>(), rest = new ArrayList<String>();
+        for (String n : have) {
+            if (n.equals(made)) continue;
+            if (n.startsWith(day)) out.add(n); else rest.add(n);
+        }
+        java.util.Collections.sort(rest, new java.util.Comparator<String>() {
+            public int compare(String a, String b) { return a.replace(".json", "").compareTo(b.replace(".json", "")); }
+        });
+        for (int i = 0; i < rest.size() - (keep - 1); i++) out.add(rest.get(i));
+        return out;
+    }
+
+    public static String quickSignature(String[] q) {
+        return q[0] + "|" + q[1] + "|" + q[2] + "|" + q[3] + "|" + q[4];
+    }
+
     /** The line kept for a spend tapped on the widget (time|amount|category|way paid|card|name), or null when the tap no longer matches what the widget showed. */
     public static String quickLine(Status s, int i, String sig, long now) {
         if (i < 0 || i >= s.quick.size()) return null;
         String[] q = s.quick.get(i);
-        if (sig == null || !sig.equals(q[0] + "|" + q[1])) return null;
+        if (sig == null || !sig.equals(quickSignature(q))) return null;
         return now + "|" + q[1] + "|" + q[2] + "|" + q[3] + "|" + q[4] + "|" + q[0];
     }
 
