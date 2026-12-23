@@ -90,7 +90,8 @@ public class LogicTest {
         eq("due lines", String.join(" / ", Logic.dueLines(b0, "2026-12-18", 3)), "Broadband ₹600 · overdue / Rent ₹6,500 · 19 Dec / Bike EMI ₹2,400 · 5 Jan");
         eq("due lines when nothing is due", Logic.dueLines(Logic.Status.parse("day=2026-12-18\n"), "2026-12-18", 3)[0], "Nothing due soon");
         eq("two quick spends", b0.quick.size() + "," + b0.quick.get(1)[0], "2,Bus");
-        eq("a tap on the widget", Logic.quickLine(b0, 0, "Tea|15", 1000L), "1000|15|tea|cash||Tea");
+        eq("a tap on the widget", Logic.quickLine(b0, 0, "Tea|15|tea|cash|", 1000L), "1000|15|tea|cash||Tea");
+        eq("same name and amount but a different source", Logic.quickLine(b0, 0, "Tea|15|tea|wallet|w1", 1000L), null);
         eq("a tap that no longer matches", Logic.quickLine(b0, 0, "Chai|20", 1000L), null);
         eq("a tap past the list", Logic.quickLine(b0, 5, "Tea|15", 1000L), null);
         // a tap counts against today at once, and stops counting as pending when the page takes it over

@@ -1,5 +1,17 @@
 {
 "t": {
+"Some saved data could not be read. Changes are paused. Restore a complete backup in Settings.": "சேமித்த சில தரவுகளைப் படிக்க முடியவில்லை. மாற்றங்கள் நிறுத்தப்பட்டுள்ளன. அமைப்புகளில் முழுக் காப்புப்பிரதியை மீட்டெடுக்கவும்.",
+"Couldn’t save. Check storage and try again.": "சேமிக்க முடியவில்லை. சேமிப்பிடத்தைச் சரிபார்த்து மீண்டும் முயலவும்.",
+"Check the amount or calculation.": "தொகை அல்லது கணக்கைச் சரிபார்க்கவும்.",
+"Restore failed. Your previous data was kept.": "மீட்டெடுக்க முடியவில்லை. முந்தைய தரவு அப்படியே உள்ளது.",
+"This backup has no expenses. Restoring it clears the current log.": "இந்தக் காப்புப்பிரதியில் செலவுகள் இல்லை. மீட்டெடுத்தால் தற்போதைய செலவுகள் அழியும்.",
+"Months cleared": "அழிக்கப்படும் மாதங்கள்",
+"Choose a wallet to resume this repeating spend.": "இந்தச் செலவை மீண்டும் தொடங்க வாலட்டைத் தேர்ந்தெடுக்கவும்.",
+"Check the wallet on the pending spend.": "நிலுவைச் செலவின் வாலட்டைச் சரிபார்க்கவும்.",
+"Couldn’t read a widget entry. It is still queued.": "விட்ஜெட் பதிவைப் படிக்க முடியவில்லை. அது இன்னும் வரிசையில் உள்ளது.",
+"Backup exceeds the 12 MB import limit.": "காப்புப்பிரதி 12 MB வரம்பை மீறுகிறது.",
+"Couldn’t read this file. The limit is 12 MB.": "கோப்பைப் படிக்க முடியவில்லை. வரம்பு 12 MB.",
+"Backup stopped. Some saved data could not be read.": "காப்புப்பிரதி நிறுத்தப்பட்டது. சில தரவுகளைப் படிக்க முடியவில்லை.",
 "Home": "முகப்பு",
 "Spends": "செலவுகள்",
 "Bills": "பில்கள்",

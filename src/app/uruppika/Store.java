@@ -9,15 +9,20 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 /** Plain files in the app's private folder. Nothing here is readable by other apps. */
 public final class Store {
-    private static final Object LOCK = new Object();
+    static final Object LOCK = new Object();
     private final File dir;
 
     public Store(File filesDir) {
         dir = new File(filesDir, "data");
-        if (!dir.isDirectory()) dir.mkdirs();
+        synchronized (LOCK) {
+            if (!dir.isDirectory()) dir.mkdirs();
+            recover();
+        }
     }
 
     public static boolean okName(String n) { return n != null && n.matches("[a-z0-9][a-z0-9.-]{0,47}"); }
@@ -25,6 +30,7 @@ public final class Store {
     public String read(String name) {
         if (!okName(name)) return "";
         synchronized (LOCK) {
+            if (!recover()) throw new IllegalStateException("Storage needs recovery");
             File f = new File(dir, name);
             if (!f.isFile()) return "";
             FileInputStream in = null;
@@ -36,6 +42,8 @@ public final class Store {
                 while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
                 return new String(out.toByteArray(), StandardCharsets.UTF_8);
             } catch (IOException e) {
+                if (name.endsWith(".json") || name.equals("quick.txt") || name.equals("pending.txt") || name.equals("bkpw.txt"))
+                    throw new IllegalStateException("Cannot read " + name, e);
                 return "";
             } finally {
                 if (in != null) try { in.close(); } catch (IOException e) { /* ignore */ }
@@ -47,22 +55,146 @@ public final class Store {
     public boolean write(String name, String text) {
         if (!okName(name) || text == null) return false;
         synchronized (LOCK) {
-            File tmp = new File(dir, name + ".tmp"), f = new File(dir, name);
-            FileOutputStream out = null;
-            try {
-                out = new FileOutputStream(tmp);
+            return recover() && replace(name, text);
+        }
+    }
+
+    private boolean replace(String name, String text) {
+        File tmp = new File(dir, name + ".tmp"), f = new File(dir, name);
+        try {
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
                 out.write(text.getBytes(StandardCharsets.UTF_8));
                 out.getFD().sync();
-                out.close();
-                out = null;
-                if (tmp.renameTo(f)) return true;
-                f.delete();
-                return tmp.renameTo(f);
-            } catch (IOException e) {
-                return false;
-            } finally {
-                if (out != null) try { out.close(); } catch (IOException e) { /* ignore */ }
             }
+            // Never unlink the previous file to retry a failed rename.
+            return tmp.renameTo(f);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    // A complete undo directory is published before the first replacement. On process
+    // death each remaining file is restored once. No free disk space is needed to undo.
+    private boolean recover() {
+        File undo = new File(dir, ".undo");
+        if (!undo.exists()) return true;
+        File[] files = undo.listFiles();
+        if (files == null) return false;
+        for (File f : files) {
+            String name = f.getName();
+            boolean absent = name.startsWith("absent-");
+            if (absent) name = name.substring(7);
+            if (!okName(name)) return false;
+            File dest = new File(dir, name);
+            if (absent) {
+                if (dest.exists() && !dest.delete()) return false;
+                if (!f.delete()) return false;
+            } else if (!f.renameTo(dest)) return false;
+        }
+        return undo.delete();
+    }
+
+    private static boolean clearStage(File stage) {
+        if (!stage.exists()) return true;
+        File[] files = stage.listFiles();
+        if (files == null) return false;
+        for (File f : files) if (!f.delete()) return false;
+        return stage.delete();
+    }
+
+    // All readers and writers share LOCK, including other Store instances.
+    private boolean commit(Map<String,String> files) {
+        if (!recover()) return false;
+        if (files.isEmpty()) return true;
+        if (files.size() == 1) {
+            String name = files.keySet().iterator().next();
+            return replace(name, files.get(name));
+        }
+        File stage = new File(dir, ".stage"), undo = new File(dir, ".undo");
+        if (!clearStage(stage) || !stage.mkdir()) return false;
+        boolean active = false;
+        try {
+            byte[] buf = new byte[16384];
+            for (String name : files.keySet()) {
+                File src = new File(dir, name);
+                if (!src.exists()) {
+                    if (!new File(stage, "absent-" + name).createNewFile()) return false;
+                    continue;
+                }
+                try (FileInputStream in = new FileInputStream(src);
+                     FileOutputStream out = new FileOutputStream(new File(stage, name))) {
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    out.getFD().sync();
+                }
+            }
+            if (!stage.renameTo(undo)) return false;
+            active = true;
+            for (Map.Entry<String,String> e : files.entrySet()) {
+                if (!replace(e.getKey(), e.getValue())) return false;
+            }
+            if (!undo.renameTo(stage)) return false;
+            active = false;
+            return true;
+        } catch (IOException e) {
+            return false;
+        } finally {
+            if (active) recover();
+            clearStage(stage);
+        }
+    }
+
+    /** One name, tab, JSON per line. JSON.stringify escapes tabs and newlines.
+     * A widget pickup consumes only the exact queue prefix read by this page. */
+    public boolean saveLedger(String records, String consumed) {
+        synchronized (LOCK) {
+            Map<String,String> writes = new LinkedHashMap<String,String>();
+            if (records == null || records.isEmpty()) return false;
+            for (String line : records.split("\n")) {
+                int i = line.indexOf('\t');
+                if (i < 1) return false;
+                String name = line.substring(0, i), body = line.substring(i + 1);
+                if (!name.matches("core\\.json|m-\\d{4}-(0[1-9]|1[0-2])\\.json") ||
+                        !body.startsWith("{") || !body.endsWith("}") || writes.put(name, body) != null) return false;
+            }
+            if (consumed != null && !consumed.isEmpty()) {
+                String queue = read("quick.txt");
+                if (!queue.startsWith(consumed) || (!consumed.endsWith("\n") && !queue.equals(consumed))) return false;
+                String rest = queue.substring(consumed.length());
+                writes.put("quick.txt", rest);
+                writes.put("pending.txt", pending(rest, true));
+            }
+            return commit(writes);
+        }
+    }
+
+    private String pending(String queue, boolean keepScans) {
+        StringBuilder out = new StringBuilder();
+        if (keepScans) {
+            for (String line : read("pending.txt").split("\n")) {
+                if (!line.isEmpty() && !line.endsWith("|q")) out.append(line).append('\n');
+            }
+        }
+        for (String line : queue.split("\n")) {
+            String[] p = line.split("\\|", 6);
+            if (p.length == 6) out.append(p[0]).append('|').append(p[1]).append("|0|").append(p[5]).append("|q\n");
+        }
+        return out.toString();
+    }
+
+    public void clearScanned() {
+        synchronized (LOCK) { write("pending.txt", pending(read("quick.txt"), false)); }
+    }
+
+    public boolean enqueueQuick(String line) {
+        synchronized (LOCK) {
+            String queue = read("quick.txt");
+            if (!queue.isEmpty() && !queue.endsWith("\n")) queue += "\n";
+            queue += line + "\n";
+            Map<String,String> writes = new LinkedHashMap<String,String>();
+            writes.put("quick.txt", queue);
+            writes.put("pending.txt", pending(queue, true));
+            return commit(writes);
         }
     }
 
@@ -105,14 +237,16 @@ public final class Store {
 
     public boolean delete(String name) {
         if (!okName(name)) return false;
-        synchronized (LOCK) { return new File(dir, name).delete(); }
+        synchronized (LOCK) { return recover() && new File(dir, name).delete(); }
     }
 
     public String[] names() {
         synchronized (LOCK) {
+            if (!recover()) throw new IllegalStateException("Storage needs recovery");
             String[] all = dir.list();
+            if (all == null) throw new IllegalStateException("Cannot list saved data");
             List<String> out = new ArrayList<String>();
-            if (all != null) for (String n : all) if (!n.endsWith(".tmp")) out.add(n);
+            for (String n : all) if (okName(n) && !n.endsWith(".tmp")) out.add(n);
             String[] a = out.toArray(new String[0]);
             Arrays.sort(a);
             return a;

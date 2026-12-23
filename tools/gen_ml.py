@@ -1,6 +1,18 @@
 # Builds web/lang-keys.json and web/lang-<code>.json: the wording for the screens in Malayalam (written here) and in Hindi and Tamil (tools/lang/*.json). Whole strings in T, strings that carry amounts, dates or names as patterns in P.
 import json, os
 T = {
+"Some saved data could not be read. Changes are paused. Restore a complete backup in Settings.": "സേവ് ചെയ്ത ചില വിവരങ്ങൾ വായിക്കാനായില്ല. മാറ്റങ്ങൾ താൽക്കാലികമായി നിർത്തി. സെറ്റിംഗ്സിൽ നിന്ന് പൂർണ്ണ ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുക.",
+"Couldn’t save. Check storage and try again.": "സേവ് ചെയ്യാനായില്ല. ഫോണിൽ ഇടമുണ്ടോ എന്ന് നോക്കിയ ശേഷം വീണ്ടും ശ്രമിക്കുക.",
+"Check the amount or calculation.": "തുകയോ കണക്കോ പരിശോധിക്കുക.",
+"Restore failed. Your previous data was kept.": "പുനഃസ്ഥാപിക്കാനായില്ല. പഴയ വിവരങ്ങൾ നിലനിർത്തി.",
+"This backup has no expenses. Restoring it clears the current log.": "ഈ ബാക്കപ്പിൽ ചെലവുകളില്ല. പുനഃസ്ഥാപിച്ചാൽ ഇപ്പോഴത്തെ ചെലവുകൾ മായും.",
+"Months cleared": "മായുന്ന മാസങ്ങൾ",
+"Choose a wallet to resume this repeating spend.": "ആവർത്തിക്കുന്ന ചെലവ് വീണ്ടും തുടങ്ങാൻ വാലറ്റ് തിരഞ്ഞെടുക്കുക.",
+"Check the wallet on the pending spend.": "കാത്തിരിക്കുന്ന ചെലവിന്റെ വാലറ്റ് പരിശോധിക്കുക.",
+"Couldn’t read a widget entry. It is still queued.": "വിജറ്റിലെ ഒരു എൻട്രി വായിക്കാനായില്ല. അത് കാത്തിരിപ്പിലാണ്.",
+"Backup exceeds the 12 MB import limit.": "ബാക്കപ്പ് 12 MB പരിധിയിൽ കൂടുതലാണ്.",
+"Couldn’t read this file. The limit is 12 MB.": "ഈ ഫയൽ വായിക്കാനായില്ല. പരിധി 12 MB ആണ്.",
+"Backup stopped. Some saved data could not be read.": "ബാക്കപ്പ് നിർത്തി. സേവ് ചെയ്ത ചില വിവരങ്ങൾ വായിക്കാനായില്ല.",
 # navigation and switches
 "Home":"ഹോം", "Spends":"ചെലവുകൾ", "Bills":"ബില്ലുകൾ", "Money":"പണം", "Plan":"പ്ലാൻ", "Settings":"സെറ്റിംഗ്സ്", "Ask":"ചോദിക്കൂ",
 "Log":"ലോഗ്", "Month":"മാസം", "Calendar":"കലണ്ടർ", "Overview":"ചുരുക്കം", "Cards":"കാർഡുകൾ", "Salary":"ശമ്പളം", "Savings":"സമ്പാദ്യം", "Limits":"പരിധികൾ",

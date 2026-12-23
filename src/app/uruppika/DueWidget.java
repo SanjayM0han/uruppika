@@ -50,7 +50,7 @@ public final class DueWidget extends AppWidgetProvider {
                 String[] q = s.quick.get(i);
                 v.setViewVisibility(chips[i], View.VISIBLE);
                 v.setTextViewText(chips[i], "+ " + q[0] + " " + (s.hide ? "" : Logic.rs(Logic.d(q[1]))));
-                Intent tap = new Intent(c, QuickReceiver.class).setAction("app.uruppika.QUICK" + i).putExtra("i", i).putExtra("sig", q[0] + "|" + q[1]);
+                Intent tap = new Intent(c, QuickReceiver.class).setAction("app.uruppika.QUICK" + i).putExtra("i", i).putExtra("sig", Logic.quickSignature(q));
                 v.setOnClickPendingIntent(chips[i], PendingIntent.getBroadcast(c, 10 + i, tap, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             }
             for (int id : ids) m.updateAppWidget(id, v);

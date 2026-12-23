@@ -434,36 +434,25 @@ public final class MainActivity extends Activity {
         if (code == REQ_EXPORT) {
             boolean ok = false;
             if (uri != null) {
-                OutputStream out = null;
                 try {
-                    out = getContentResolver().openOutputStream(uri);
-                    if (out != null) { out.write(exportText.getBytes(StandardCharsets.UTF_8)); out.flush(); ok = true; }
-                } catch (Throwable e) {
-                    ok = false;
-                } finally {
-                    if (out != null) try { out.close(); } catch (Throwable e) { /* ignore */ }
-                }
+                    try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                        if (out == null) throw new java.io.IOException("No output stream");
+                        out.write(exportText.getBytes(StandardCharsets.UTF_8));
+                        out.flush();
+                    }
+                    ok = true;
+                } catch (Exception e) { ok = false; }
             }
             exportText = "";
             js("window.TP&&TP.onExport(" + ok + "," + (uri != null) + ")");
         } else if (code == REQ_IMPORT) {
             if (uri == null) return;
-            String text = "";
-            InputStream in = null;
-            try {
-                in = getContentResolver().openInputStream(uri);
-                if (in != null) {
-                    ByteArrayOutputStream buf = new ByteArrayOutputStream();
-                    byte[] b = new byte[16384];
-                    int n, total = 0;
-                    while ((n = in.read(b)) > 0 && total < 12000000) { buf.write(b, 0, n); total += n; }
-                    text = new String(buf.toByteArray(), StandardCharsets.UTF_8);
-                }
-            } catch (Throwable e) {
-                text = "";
-            } finally {
-                if (in != null) try { in.close(); } catch (Throwable e) { /* ignore */ }
+            byte[] dataBytes = readUri(uri, Backup.MAX_BYTES);
+            if (dataBytes == null) {
+                js("window.TP&&TP.onImportFail(true)");
+                return;
             }
+            String text = new String(dataBytes, StandardCharsets.UTF_8);
             importText = text;
             js("window.TP&&TP.onImport()");
         }
@@ -617,7 +606,7 @@ public final class MainActivity extends Activity {
             long from = 0;
             try { from = (long) Double.parseDouble(since); } catch (Throwable e) { /* from the start */ }
             String out = SmsReader.scan(MainActivity.this, from, debug);
-            if (!debug) { store.delete("pending.txt"); store.delete("bal.txt"); }
+            if (!debug) { store.clearScanned(); store.delete("bal.txt"); }
             return out;
         }
 
@@ -646,7 +635,7 @@ public final class MainActivity extends Activity {
             long max;
             try { max = (long) Double.parseDouble(upTo); } catch (Throwable e) { return; }
             store.dropUpTo("notif.txt", max);
-            store.delete("pending.txt");
+            store.clearScanned();
         }
 
         /** What banks' own apps reported in their notifications and the page has not logged yet, in the same shape as scanned SMS. */
@@ -702,7 +691,7 @@ public final class MainActivity extends Activity {
             long max;
             try { max = (long) Double.parseDouble(upTo); } catch (Throwable e) { return; }
             store.dropUpTo("bank.txt", max);
-            store.delete("pending.txt");
+            store.clearScanned();
             store.delete("bal.txt");
         }
 
@@ -791,14 +780,11 @@ public final class MainActivity extends Activity {
         public void backupNow() { backupInBackground(); }
 
         @JavascriptInterface
-        public String quickTake() {
-            String t = store.read("quick.txt");
-            if (t == null || t.length() == 0) return "";
-            store.delete("quick.txt");
-            // the page logs these now and counts them in what is spent, so they must stop counting as pending
-            String left = Logic.dropQuick(store.read("pending.txt"));
-            if (left.length() == 0) store.delete("pending.txt"); else store.write("pending.txt", left);
-            return t;
+        public String quickPeek() { return store.read("quick.txt"); }
+
+        @JavascriptInterface
+        public boolean saveLedger(String records, String consumed) {
+            return store.saveLedger(records, consumed);
         }
 
         /**

@@ -455,6 +455,7 @@ html[lang="ml"] .again::before{content:"വീണ്ടും"}
 .ico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .list>li.held .ico,.list>li.boxed .ico{background:var(--paper)}
 .day{margin:22px 0 0;font-size:15px}
+.storage-warning{padding:14px;border:2px solid currentColor;border-radius:14px;margin-bottom:12px}
 .callout{border-radius:6px 14px 14px 6px;margin:0 0 14px}
 .callout strong{font-size:17px}
 .callout p{font-size:15px}
@@ -942,6 +943,12 @@ body:has(.sheet:not([hidden])){overflow:hidden}
   .sheet-head h2{font-size:18px}
   #launch .h2row{gap:0 8px}
 }
+@container (max-width:316px) {
+  :lang(ml) .launch-grid, :lang(ta) .launch-grid { grid-template-columns:minmax(0,1fr) }
+  :lang(ml) .launch-grid button, :lang(ta) .launch-grid button {
+    flex-direction:row; align-items:center; min-height:56px; padding:9px 12px; font-size:15px
+  }
+}
 @media (prefers-reduced-motion:no-preference){
   .btn,.chip,.mic,.cat-toggle,.seg3 button,.launch-grid button,.ti,.bar-b svg{transition:transform .17s ease-out,background-color .15s ease,color .15s ease}
   .btn:active,.chip:active,.mic:active,.cat-toggle:active,.seg3 button:active,.launch-grid button:active,.tabs a:active .ti,.bar-b:active svg{transform:scale(.96);transition-duration:65ms;opacity:.9}
@@ -973,6 +980,7 @@ body:has(.sheet:not([hidden])){overflow:hidden}
   <button class="bar-b" id="bar-set" data-nav="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 12h3M13 12h7M4 17h11M21 17h-1"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="18" cy="17" r="2.2"/></svg></button>
 </div></header>
 <div class="app">
+  <div id="storage-warning" class="storage-warning" role="alert" hidden>Some saved data could not be read. Changes are paused. Restore a complete backup in Settings.</div>
   <main id="view" tabindex="-1"></main>
 </div>
 
@@ -1087,7 +1095,7 @@ const rs = n => { const c = CUR(); return HIDE ? c.s + DOTS : (n < 0 ? '−' : '
 const r2 = n => { const m = CUR().m; return Math.round(n * m) / m; };   // to the smallest coin
 const rw = n => CUR().w ? Math.round(n) : r2(n);                        // to a whole unit where one is small, as a rupee is
 const r0 = n => rs(rw(n));
-const num = v => { const c = calcOf(v); if (c != null) return r2(c); const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) ? r2(n) : 0; };   // "120+45" is 165
+const num = v => { const a = amountValue(v); return a == null ? 0 : a; };
 const pct = (a, b) => b > 0 ? Math.round(a / b * 100) + '%' : '0%';
 const dayWord = n => n === 1 ? '1 day' : n + ' days';
 const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
@@ -1292,23 +1300,54 @@ const dirty = new Set(), writing = new Set(), retried = {};
 let flushTimer = 0;
 
 let fresh = false;   // nothing stored yet: the app is being opened for the first time
+let storageBlocked = false;
+const SAVE_FAILED = new Error('Save failed');
+const monthKey = k => /^\d{4}-(0[1-9]|1[0-2])$/.test(k);
+function checkMonth(k, m, ids){
+  if (!monthKey(k) || !isObj(m) || !Array.isArray(m.items)) return false;
+  return m.items.every(i => {
+    if (!isObj(i) || !i.id || !['number','string'].includes(typeof i.id) || !String(i.id).trim() ||
+        ids.has(String(i.id)) || typeof i.d !== 'string' || i.d.slice(0, 7) !== k ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(i.d) || iso(fromIso(i.d)) !== i.d ||
+        !['number','string'].includes(typeof i.a) || !Number.isFinite(+i.a) || !(+i.a > 0)) return false;
+    ids.add(String(i.id)); return true;
+  });
+}
+function checkCore(c){
+  if (!isObj(c) || !Object.keys(c).length || (c.v != null && ![1,2,3].includes(+c.v))) return false;
+  return ['cards','bills','wallets','inc','goals','cats'].every(k => !(k in c) || Array.isArray(c[k])) &&
+    ['cycles','accts','x'].every(k => !(k in c) || isObj(c[k]));
+}
 function loadLocal(){
-  if (NV) return loadNative();
+  const ids = new Set();
   try {
+    if (NV) return loadNative(ids);
     const raw = localStorage.getItem(LS);
     if (!raw) { fresh = true; return; }
     const o = JSON.parse(raw);
-    if (o && o.core) core = normCore(o.core);
-    if (o && o.months) for (const k in o.months) if (/^\d{4}-\d{2}$/.test(k)) months[k] = normMonth(o.months[k]);
-  } catch (e) {}
+    if (!checkCore(o.core) || !isObj(o.months)) { storageBlocked = true; return; }
+    core = normCore(o.core);
+    for (const k in o.months) {
+      if (!checkMonth(k, o.months[k], ids)) storageBlocked = true;
+      else months[k] = normMonth(o.months[k]);
+    }
+  } catch (e) { storageBlocked = true; }
 }
-function loadNative(){
-  let names = [];
-  try { names = String(NV.list() || '').split('\n').filter(Boolean); } catch (e) {}
-  const read = n => { try { const t = NV.load(n); return t ? JSON.parse(t) : null; } catch (e) { return null; } };
-  if (names.indexOf('core.json') > -1) {
-    const c = read('core.json'); if (c) core = normCore(c);
-    names.forEach(n => { const m = /^m-(\d{4}-\d{2})\.json$/.exec(n); if (m) { const d = read(n); if (d) months[m[1]] = normMonth(d); } });
+function loadNative(ids){
+  const names = String(NV.list() || '').split('\n').filter(Boolean);
+  const files = names.filter(n => /^m-.*\.json$/.test(n));
+  if (names.includes('core.json') || files.length) {
+    const c = JSON.parse(NV.load('core.json'));
+    if (!checkCore(c)) { storageBlocked = true; return; }
+    core = normCore(c);
+    files.forEach(n => {
+      const k = n.slice(2, -5);
+      try {
+        const d = JSON.parse(NV.load(n));
+        if (checkMonth(k, d, ids)) months[k] = normMonth(d);
+        else storageBlocked = true;
+      } catch (e) { storageBlocked = true; }
+    });
     return;
   }
   // A build may carry starter data (assets/seed.json). It is read once, on the first run; without it the app starts empty.
@@ -1316,13 +1355,13 @@ function loadNative(){
   try { const t = NV.seed ? NV.seed() : ''; if (t) seed = JSON.parse(t); } catch (e) {}
   if (seed && isObj(seed.core)) {
     core = normCore(seed.core); core.ver = VER; months = {};
-    for (const k in seed.months || {}) if (/^\d{4}-\d{2}$/.test(k)) { months[k] = normMonth(seed.months[k]); nvSave('m-' + k); }
+    for (const k in seed.months || {}) if (/^\d{4}-\d{2}$/.test(k)) months[k] = normMonth(seed.months[k]);
   } else fresh = true;
   core.updatedAt = Date.now();
-  nvSave('core');
+  if (!writeLedger(['core', ...Object.keys(months).map(k => 'm-' + k)])) storageBlocked = true;
 }
 function pushStatus(){
-  if (!NV) return;
+  if (!NV || storageBlocked) return;
   try {
     const t = today(), ti = iso(t), day = index().byDay[ti], au = core.auto, clean = s => String(s).replace(/[|\n\r]/g, ' ').slice(0, 40);
     const amts = {}; unpaidBills().forEach(b => { amts[billAmt(b)] = 1; amts[b.amount] = 1; });
@@ -1354,13 +1393,50 @@ function pushStatus(){
   } catch (e) {}
 }
 let lastWeekTxt = null, lastFixTxt = null;
-function nvSave(id){ try { NV.save(id + '.json', JSON.stringify(bodyOf(id))); } catch (e) {} }
+// Persist the complete change before publishing status, clearing a draft or acknowledging a widget tap.
+function writeLedger(ids, consumed = ''){
+  try {
+    if (!NV) { localStorage.setItem(LS, JSON.stringify({core, months})); return true; }
+    const body = id => JSON.stringify(id === 'core' ? core : months[id.slice(2)]);
+    if (ids.length === 1 && !consumed) return NV.save(ids[0] + '.json', body(ids[0])) === true;
+    return NV.saveLedger(ids.map(id => id + '.json\t' + body(id)).join('\n'), consumed) === true;
+  } catch (e) { return false; }
+}
+function guardSave(fn){
+  try { return fn(); } catch (e) { if (e !== SAVE_FAILED) throw e; }
+}
+function failedSave(){
+  // Discard uncommitted mutations, including cursors. Keep the Home draft intact.
+  idx = null; core = defCore(); months = {}; fresh = false;
+  loadLocal();
+  HIDE = !!core.hide;
+  $('#storage-warning').hidden = !storageBlocked;
+  if (!sheet.hidden) closeSheet();
+  toast(storageBlocked ? 'Some saved data could not be read. Changes are paused. Restore a complete backup in Settings.' : 'Couldn’t save. Check storage and try again.');
+  throw SAVE_FAILED;
+}
+function commitChanges(ids, consumed = ''){
+  if (!ids.length) return;
+  if (storageBlocked || !writeLedger(ids, consumed)) failedSave();
+  if (NV) { pushStatus(); return; }
+  if (!col || cloudOff) return;
+  ids.forEach(id => dirty.add(id));
+  setSync('saving');
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(flush, 500);
+}
 function loadPm(){ try { const o = JSON.parse(localStorage.getItem(LS + '.pm') || 'null'); if (o && (o.m === 'upi' || o.m === 'cash' || o.m === 'card' || o.m === 'wallet')) return {m:o.m, k:String(o.k || '')}; } catch (e) {} return {m:'upi', k:''}; }
 let batching = null;
-function batch(fn){ if (batching) return fn(); batching = new Set(); let out; try { out = fn(); } finally { const ids = batching; batching = null; ids.forEach(markDirty); } return out; }
+function batch(fn, consumed = ''){
+  if (batching) return fn();
+  const ids = batching = new Set();
+  let out;
+  try { out = fn(); } finally { batching = null; }
+  commitChanges(Array.from(ids), consumed);
+  return out;
+}
 function savePm(){ try { localStorage.setItem(LS + '.pm', JSON.stringify(pm)); } catch (e) {} }
 let pm = loadPm();
-function saveLocal(){ try { localStorage.setItem(LS, JSON.stringify({core, months})); } catch (e) {} }
 function setSync(s){ syncState = s; const el = $('#sync'); if (el) el.textContent = syncText(); }
 function syncText(){
   return ({
@@ -1375,13 +1451,7 @@ function syncText(){
 function markDirty(id){
   idx = null;
   if (batching) { batching.add(id); return; }
-  if (NV) { nvSave(id); pushStatus(); return; }
-  saveLocal();
-  if (!col || cloudOff) return;
-  dirty.add(id);
-  setSync('saving');
-  clearTimeout(flushTimer);
-  flushTimer = setTimeout(flush, 500);
+  commitChanges([id]);
 }
 function touchCore(){ core.updatedAt = Date.now(); markDirty('core'); }
 function touchMonth(k){ months[k].updatedAt = Date.now(); markDirty('m-' + k); }
@@ -1748,11 +1818,11 @@ function payOf(g){ const card = g.m === 'card' ? cardById(g.k) : null, wallet = 
 const looksAsk = s => { s = String(s).toLowerCase().trim(); return /\?\s*$/.test(s) || /^(how|what|whats|what’s|where|when|why|which|who|can|could|will|would|should|do|does|did|am|is|are|show|tell|give|any)\b/.test(s); };
 /* What the entry row will do with what is typed in the note box while the amount box is empty: log it, ask it, or nothing. */
 function smartRead(){
-  const text = draft.note.trim(); if (!text || num(draft.amt) > 0) return null;
+  const text = draft.note.trim(); if (!text || String(draft.amt || '').trim()) return null;
   if (looksAsk(text)) return {kind:'ask', q:text};
   if (!amountsIn(text).length) return null;
   const sp = parseSpends(text); if (!sp.length) return null;
-  sp.forEach(x => { if (x.dflt) { x.m = draft.m; x.k = draft.m === 'card' ? draft.k : ''; } if (draft.manual && draft.cat) x.c = draft.cat; delete x.dflt; });
+  sp.forEach(x => { if (x.dflt) { x.m = draft.m; x.k = draft.m === 'wallet' ? firstWallet(draft.k) : draft.m === 'card' ? draft.k : ''; } if (draft.manual && draft.cat) x.c = draft.cat; delete x.dflt; });
   if (sp.some(x => x.need)) return {kind:'fx', sp:sp.filter(x => x.need)};
   return {kind:'log', sp};
 }
@@ -2506,6 +2576,12 @@ function mlStop(){
 }
 function setLang(l){
   core.lang = langPack(l) ? l : 'en'; touchCore();
+  applyPreferences();
+}
+function applyPreferences(){
+  HIDE = !!core.hide;
+  applyZoom();
+  if (core.lang !== 'en' && !langPack(core.lang)) core.lang = 'en';
   document.documentElement.lang = core.lang;
   mlStop();   // back to the English underneath, then into the language chosen
   LANG = core.lang === 'en' ? null : langPack(core.lang);
@@ -2956,7 +3032,7 @@ const RENDER = {home:vToday, spends:vSpends, bills:pBills, cards:vMoney, plan:vP
 RENDER.bills = vBills;
 const view = $('#view');
 function render0(){
-  try { if (!batching && nwSnap()) touchCore(); } catch (e) {}
+  try { if (!storageBlocked && !batching && nwSnap()) touchCore(); } catch (e) {}
   const a = document.activeElement, fid = a && a.id && view.contains(a) ? a.id : null;
   let sel = null; try { if (fid && a.selectionStart != null) sel = [a.selectionStart, a.selectionEnd]; } catch (e) {}
   const t = today();
@@ -3035,7 +3111,7 @@ function toast(msg, undo){
   const el = $('#toast');
   el.textContent = '';
   const s = document.createElement('span'); s.textContent = msg; el.appendChild(s);
-  if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { el.hidden = true; undo(); }; el.appendChild(b); }
+  if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { el.hidden = true; guardSave(undo); }; el.appendChild(b); }
   el.hidden = false;
   if (motionOK() && el.animate) el.animate([{transform:'translate(-50%,8px)',opacity:.45},{transform:'translate(-50%,0)',opacity:1}], {duration:170,easing:'ease-out'});
   clearTimeout(toastTimer);
@@ -3126,14 +3202,14 @@ sheet.addEventListener('click', e => {
     return;
   }
   const el = e.target.closest('[data-sact]');
-  if (el && SH && SH[el.dataset.sact]) SH[el.dataset.sact](el);
+  if (el && SH && SH[el.dataset.sact]) guardSave(() => SH[el.dataset.sact](el));
 });
 sheet.addEventListener('input', e => { if (SH && SH.input) SH.input(e); });
 sheet.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (leaveOpen()) leaveHide(); else leaveAsk(); }
   else if (leaveOpen()) return;
-  else if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.dataset.enter && SH && SH[e.target.dataset.enter]) { e.preventDefault(); SH[e.target.dataset.enter](); }
-  else if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && SH && SH.save) { e.preventDefault(); SH.save(); }
+  else if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.dataset.enter && SH && SH[e.target.dataset.enter]) { e.preventDefault(); guardSave(() => SH[e.target.dataset.enter]()); }
+  else if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && SH && SH.save) { e.preventDefault(); guardSave(() => SH.save()); }
 });
 function fail(msg){ const e = $('#s-err'); if (e) e.textContent = msg; }
 const moneyField = (label, id, val, hint) => '<div class="field"><label for="' + id + '" id="' + id + '-l">' + label + '</label><span class="' + moneyCls() + '"><span aria-hidden="true">' + curSign() + '</span><input id="' + id + '" inputmode="decimal" autocomplete="off" value="' + esc(val) + '">' + calcBtn + '</span>' + (hint ? '<p class="hint" id="' + id + '-h">' + hint + '</p>' : '') + '</div>';
@@ -4523,6 +4599,7 @@ function notifSummary(r){
   return p.join(' ');
 }
 function autoScan(force){
+  if (storageBlocked) return;
   if (!NV || scanning || core.x.demo) return;
   if (!sheet.hidden && !force) return;
   if (inrWaits()) { pushStatus(); return; }   // nothing is read, so nothing is lost: the scan picks up from the same place once the rate is given
@@ -4729,8 +4806,10 @@ function appsSheet(){
   });
 }
 function backupText(){
+  if (storageBlocked) { toast('Changes are paused. Restore a complete backup in Settings.'); return ''; }
   let text = JSON.stringify({app:'till-payday', v:1, at:Date.now(), core, months});
   if (NV.seal) { text = NV.seal(text); if (!text) { toast('Couldn’t lock the backup with your password, so nothing was saved.'); return ''; } }   // locked when a password is set
+  if (new Blob([text]).size > 12000000) { toast('Backup exceeds the 12 MB import limit.'); return ''; }
   return text;
 }
 function backupNow(){
@@ -4761,22 +4840,43 @@ function restoreFrom(text){
   if (o && o.app === 'uruppika-shared') return shOpen(text);
   if (o && o.app === 'uruppika-trip') return tripOpen(text);
   if (!o && String(text || '').indexOf(FAM_MARK) > -1) return famPaste(text);
-  if (!o || o.app !== 'till-payday' || !isObj(o.core)) return toast('That file isn’t a backup from this app.');
-  const nc = normCore(o.core), ms = {};
-  if (isObj(o.months)) for (const k in o.months) if (/^\d{4}-\d{2}$/.test(k)) ms[k] = normMonth(o.months[k]);
-  const n = sum(Object.keys(ms).map(k => ms[k].items.length));
-  openSheet('Restore this backup?', '<p style="margin-bottom:16px">Saved on ' + fmtDay(new Date(+o.at || Date.now())) + ', with ' + n + (n === 1 ? ' entry, ' : ' entries, ') + nc.bills.length + ' bills and ' + nc.cards.length + ' cards. It replaces everything in the app now.</p>' +
+  const bad = () => toast('That file isn’t a backup from this app.');
+  if (!o || o.app !== 'till-payday' || (o.v != null && o.v !== 1) || !checkCore(o.core) || !isObj(o.months)) return bad();
+  let nc;
+  const ms = {}, ids = new Set();
+  try {
+    for (const k of Object.keys(o.months)) {
+      if (!checkMonth(k, o.months[k], ids)) return bad();
+      ms[k] = normMonth(o.months[k]);
+    }
+    nc = normCore(o.core);
+    for (const k of ['bills','cards','wallets','inc','goals','cats'])
+      if (o.core[k] && nc[k].length !== o.core[k].length) return bad();
+  } catch (e) { return bad(); }
+  const n = ids.size, before = sum(Object.keys(months).map(k => months[k].items.length));
+  const lost = Object.keys(months).filter(k => months[k].items.length && (!ms[k] || !ms[k].items.length));
+  const warning = '<p><strong>' + before + ' → ' + n + '</strong></p>' +
+    (!n ? '<p role="alert">This backup has no expenses. Restoring it clears the current log.</p>' : '') +
+    (lost.length ? '<p>Months cleared</p><p>' + lost.map(esc).join(', ') + '</p>' : '');
+  openSheet('Restore this backup?', warning + '<p style="margin-bottom:16px">Saved on ' + fmtDay(new Date(+o.at || Date.now())) + ', with ' + n + (n === 1 ? ' entry, ' : ' entries, ') + nc.bills.length + ' bills and ' + nc.cards.length + ' cards. It replaces everything in the app now.</p>' +
     '<div class="two"><button class="btn quiet" data-close>Keep what I have</button><button class="btn" data-sact="go">Restore</button></div>', {
     noFocus: true,
     go(){
-      batch(() => {
-        const now = Date.now(), old = Object.keys(months);
-        months = {};
-        for (const k in ms) { months[k] = ms[k]; months[k].updatedAt = now; markDirty('m-' + k); }
-        old.forEach(k => { if (!months[k]) { months[k] = {items:[], updatedAt:now}; markDirty('m-' + k); } });
-        core = nc; core.updatedAt = now; markDirty('core');
-        core.x.docs.forEach(d => { d.p = docPhoto(d.id) ? 1 : 0; });
-      });
+      const now = Date.now(), next = Object.assign({}, ms);
+      for (const k in months) if (!next[k]) next[k] = {items:[]};
+      for (const k in next) next[k].updatedAt = now;
+      nc.updatedAt = now;
+      nc.x.docs.forEach(d => { d.p = docPhoto(d.id) ? 1 : 0; });
+      const oldCore = core, oldMonths = months;
+      core = nc; months = next; idx = null;
+      if (!writeLedger(['core', ...Object.keys(next).map(k => 'm-' + k)])) {
+        core = oldCore; months = oldMonths;
+        return toast('Restore failed. Your previous data was kept.');
+      }
+      storageBlocked = false; $('#storage-warning').hidden = true;
+      applyPreferences();
+      draft = {amt:'', note:'', cat:null, manual:false, m:'upi', k:''};
+      pushStatus();
       thread = []; coachUsed = false; lastCut = null;
       closeSheet(); render(); toast('Backup restored.');
     }
@@ -8460,20 +8560,25 @@ function reviewSheet(mk){
 
 /* ---------- sums in an amount box ---------- */
 /* "120+45", "500-45", "3*40", "250/2": × and ÷ first, then + and − from left to right. Anything that is not a sum gives null. */
-function calcOf(v){
-  const s = String(v == null ? '' : v).replace(/[x×]/gi, '*').replace(/÷/g, '/').replace(/[^0-9.+\-*\/]/g, '');
-  const tk = s.match(/\d+\.?\d*|\.\d+|[+\-*\/]/g) || [], nums = [], ops = [];
-  tk.forEach(t => {
-    if (/^[+\-*\/]$/.test(t)) { if (nums.length > ops.length) ops.push(t); else if (ops.length) ops[ops.length - 1] = t; }
-    else if (nums.length === ops.length) nums.push(parseFloat(t));
-  });
-  ops.length = Math.max(0, Math.min(ops.length, nums.length - 1));
-  if (!ops.length) return null;
-  const n2 = [nums[0]], o2 = [];
-  ops.forEach((o, i) => { const b = nums[i + 1], j = n2.length - 1; if (o === '*') n2[j] *= b; else if (o === '/') n2[j] = b ? n2[j] / b : NaN; else { o2.push(o); n2.push(b); } });
-  let r = n2[0]; o2.forEach((o, i) => { r = o === '+' ? r + n2[i + 1] : r - n2[i + 1]; });
-  return isFinite(r) && r >= 0 ? r : null;
+// A malformed expression must never fall back to concatenating its digits.
+function amountValue(v, expressionOnly){
+  const s = String(v == null ? '' : v).trim().replace(SIGN_RE, '').replace(/[x×]/gi, '*').replace(/÷/g, '/').replace(/−/g, '-');
+  const parts = s.split(/([+*\/-])/);
+  if (expressionOnly && parts.length < 3) return null;
+  let total = 0, term = 0;
+  for (let i = 0; i < parts.length; i += 2) {
+    const token = parts[i].trim();
+    if (!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d*)?|\.\d+)$/.test(token)) return null;
+    const n = Number(token.replace(/,/g, '')), op = parts[i - 1];
+    if (!Number.isFinite(n) || (op === '/' && n === 0)) return null;
+    if (op === '*') term *= n;
+    else if (op === '/') term /= n;
+    else { total += term; term = op === '-' ? -n : n; }
+  }
+  const value = total + term;
+  return value >= 0 && Number.isFinite(r2(value)) ? r2(value) : null;
 }
+function calcOf(v){ return amountValue(v, true); }
 /* The + button in an amount box, the answer shown under the box while a sum is typed, and the sum replaced by its answer when the box is left. */
 const calcBtn = '<button type="button" class="calc-b" data-calc aria-label="Add another amount">+</button>';
 function calcShow(inp){
@@ -8645,16 +8750,35 @@ function repNext(r){
 }
 const repWhen = r => r.ev === 'd' ? 'Every day' : r.ev === 'w' ? 'Every ' + DOWL[r.on] : 'Every month on the ' + nth(r.on);
 /* Adds what is due. Called when the app opens and when it comes back to the front. */
-function repRun(){
-  if (core.x.demo) return 0;
-  let n = 0, tot = 0; const ti = iso(today());
-  core.x.rep.forEach(r => {
-    if (r.off || !(r.a > 0)) return;
-    const due = repDue(r);
-    due.forEach(d => { addSpend(Object.assign({a:r.a, n:r.n, c:r.c, sc:r.sc || undefined, d, t:d === ti ? Date.now() : fromIso(d).getTime() + 12 * 3600000, m:r.m, k:r.k, rp:r.id}, r.o ? {o:1, x:'manual'} : {})); n++; tot += r.a; });
-    if (due.length) r.last = due[due.length - 1];
+function repRun(edited = false){
+  if (storageBlocked) return 0;
+  if (core.x.demo) { if (edited) touchCore(); return 0; }
+  let n = 0, tot = 0, changed = edited;
+  const ti = iso(today());
+  batch(() => {
+    core.x.rep.forEach(r => {
+      if (r.off || !(r.a > 0)) return;
+      const due = repDue(r);
+      if (!due.length) return;
+      // Old rules could have no wallet ID. Only infer a wallet if there is exactly one.
+      if (r.m === 'wallet' && !r.k && myWallets().length === 1) r.k = firstWallet('');
+      if (r.m === 'wallet' && !walletById(r.k)) {
+        r.off = 1; changed = true;
+        setTimeout(() => toast('Choose a wallet to resume this repeating spend.'), 600); return;
+      }
+      for (const d of due) {
+        const month = months[d.slice(0, 7)];
+        if (month && month.items.some(it => it.rp === r.id && it.d === d)) continue;
+        addSpend(Object.assign({a:r.a, n:r.n, c:r.c, sc:r.sc || undefined, d,
+          t:d === ti ? Date.now() : fromIso(d).getTime() + 12 * 3600000,
+          m:r.m, k:r.k, rp:r.id}, r.o ? {o:1, x:'manual'} : {}));
+        n++; tot += r.a;
+      }
+      r.last = due[due.length - 1]; changed = true;
+    });
+    if (changed) touchCore();
   });
-  if (n) { touchCore(); setTimeout(() => toast(n === 1 ? 'Added a repeating spend of ' + rs(tot) + '.' : 'Added ' + n + ' repeating spends, ' + rs(tot) + ' in all.'), 400); }
+  if (n) setTimeout(() => toast(n === 1 ? 'Added a repeating spend of ' + rs(tot) + '.' : 'Added ' + n + ' repeating spends, ' + rs(tot) + ' in all.'), 400);
   return n;
 }
 function repSheet(){
@@ -8693,7 +8817,7 @@ function repEdit(id, pre){
     ev(el){ ev = el.dataset.v; if (ev === 'w' && !(on >= 0 && on <= 6)) on = today().getDay(); draw(); },
     dow(el){ on = +el.dataset.v; draw(); },
     cat(el){ cat = el.dataset.cat; touched = true; draw(); },
-    mode(el){ m = el.dataset.m; if (m !== 'card') k = ''; else if (!k) { const c = core.cards[0]; k = c ? c.id : ''; } pay(); },
+    mode(el){ m = el.dataset.m; k = m === 'wallet' ? firstWallet(k) : m === 'card' ? firstCard(k) : ''; pay(); },
     pick(el){ k = el.dataset.k; pay(); },
     save(){
       const n = $('#rp-n').value.replace(/\s+/g, ' ').trim().slice(0, 40), a = num($('#rp-a').value), from = $('#rp-from').value, dom = parseInt($('#rp-dom').value, 10);
@@ -8702,10 +8826,10 @@ function repEdit(id, pre){
       if (ev === 'm' && !(dom >= 1 && dom <= 31)) return fail('Enter a date from 1 to 31.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return fail('Pick the day it starts.');
       const c = cat || guessCat(n), r = x || {id:newId(), last:''};
-      Object.assign(r, {n, a, c, sc:guessSub(c, n), ev, on:ev === 'm' ? dom : ev === 'w' ? on : 0, m, k:m === 'card' ? k : '', o:$('#rp-in').checked ? 0 : 1, from, off:x && $('#rp-off').checked ? 1 : 0});
+      Object.assign(r, {n, a, c, sc:guessSub(c, n), ev, on:ev === 'm' ? dom : ev === 'w' ? on : 0, m, k:m === 'wallet' ? firstWallet(k) : m === 'card' ? k : '', o:$('#rp-in').checked ? 0 : 1, from, off:x && $('#rp-off').checked ? 1 : 0});
       if (!x) core.x.rep.push(r);
-      core.x = normX(core.x); touchCore();
-      const added = repRun();
+      core.x = normX(core.x);
+      const added = repRun(true);
       closeSheet(); render(); repSheet();
       if (!added) toast(x ? 'Saved changes.' : n + ' will be added ' + repWhen(r).toLowerCase() + '.');
     },
@@ -11620,7 +11744,7 @@ const A = {
       spendSheet('', {n:x.n, c:x.c, d:x.d, m:x.m, k:x.k, fxc:fp[0], fa:fp[1]}); return;
     }
     if (sm && sm.kind === 'log') {
-      const made = sm.sp.map(x => addSpend(x)), tot = sum(made.map(x => x.a));
+      const made = batch(() => sm.sp.map(x => addSpend(x))), tot = sum(made.map(x => x.a));
       draft = {amt:'', note:'', cat:null, manual:false, m:draft.m, k:draft.k};
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       render();
@@ -11629,10 +11753,15 @@ const A = {
       return;
     }
     const a = num(draft.amt), inp = $('#q-amt');
+    if (inp.value.trim() && amountValue(inp.value) == null) {
+      inp.focus(); toast('Check the amount or calculation.'); return;
+    }
     if (!(a > 0)) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); inp.focus(); toast('Enter an amount first.'); return; }
-    if (draft.manual && draft.cat && draft.note.trim() && guessCat(draft.note) !== draft.cat) { learnWords(draft.note, draft.cat); touchCore(); }
     const dm = draft.m === 'wallet' && !myWallets().length ? 'upi' : draft.m, dk = dm === 'wallet' ? firstWallet(draft.k) : draft.k;
-    const it = addSpend({a, n:cap(draft.note.trim()), c:draft.cat || guessCat(draft.note), m:dm, k:dk});
+    const it = batch(() => {
+      if (draft.manual && draft.cat && draft.note.trim() && guessCat(draft.note) !== draft.cat) { learnWords(draft.note, draft.cat); touchCore(); }
+      return addSpend({a, n:cap(draft.note.trim()), c:draft.cat || guessCat(draft.note), m:dm, k:dk});
+    });
     pm = {m:dm, k:dm === 'card' || dm === 'wallet' ? dk : pm.k}; savePm();
     draft = {amt:'', note:'', cat:null, manual:false, m:pm.m, k:pm.k};
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -11821,7 +11950,7 @@ Object.assign(A, {
   tz(el){ core.tz = clamp(parseInt(el.dataset.v, 10) || 0, 0, 2); touchCore(); applyZoom(); render(); },
   bkpw(){ backupPwSheet(); }
 });
-view.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && A[el.dataset.act]) A[el.dataset.act](el); });
+view.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && A[el.dataset.act]) guardSave(() => A[el.dataset.act](el)); });
 /* 1.44: two taps on the day's note hide every amount, and two more show them: the eye, where the thumb already is. */
 let noteTap = {t:0, x:0, y:0};
 view.addEventListener('click', e => {
@@ -11874,7 +12003,7 @@ view.addEventListener('change', e => {
 });
 view.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
-  if (e.target.id === 'q-amt' || e.target.id === 'q-note') { e.preventDefault(); A.log(); }
+  if (e.target.id === 'q-amt' || e.target.id === 'q-note') { e.preventDefault(); guardSave(() => A.log()); }
 });
 /* All shortcuts open an existing form or tool. No gesture logs money. */
 const SWIPE_HINT = 'Swipe sideways to change tabs. Swipe up on the bottom bar for shortcuts. Pull a sheet down by its title to close it.';
@@ -12166,7 +12295,7 @@ $$('.tabs a').forEach(a => a.addEventListener('click', e => {
   go(a.dataset.tab);
 }));
 window.addEventListener('hashchange', () => go((location.hash || '').replace('#', ''), true));
-document.addEventListener('visibilitychange', () => { if (!document.hidden && sheet.hidden) { repRun(); render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && sheet.hidden) { guardSave(repRun); render(); } });
 /* While the keyboard is up the screen is much shorter: put the tab bar away so it doesn't ride on top of the keyboard. */
 let fullH = window.innerHeight, fullW = window.innerWidth;
 window.addEventListener('resize', () => {
@@ -12179,8 +12308,8 @@ window.addEventListener('resize', () => {
 if (NV) {
   window.TP = {
     onLate(){ setTimeout(() => { if (!document.hidden) autoScan(false); }, 4100); },
-    onResume(){ const waited = nfWait; bgAlarm(); render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); if (nfWait) { nfWait = false; if (core.nf.on && nvInfo().nl) toast('Reading bank and payment app alerts is on.'); } autoScan(false); takeAction(); if (waited && sheet.hidden) linkReturn(); },
-    onAction(){ takeAction(); },
+    onResume(){ guardSave(() => { if (storageBlocked) return; const waited = nfWait; bgAlarm(); render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); if (nfWait) { nfWait = false; if (core.nf.on && nvInfo().nl) toast('Reading bank and payment app alerts is on.'); } autoScan(false); takeAction(); if (waited && sheet.hidden) linkReturn(); }); },
+    onAction(){ guardSave(takeAction); },
     onBackup(ok, msg){ render(); if (ok) toast(msg ? 'Backup saved.' : 'The backup is up to date.'); else if (msg) toast(msg); },
     onBack(){ if (!sheet.hidden) { if (leaveOpen()) leaveHide(); else leaveAsk(); return true; } if (deep()) { goUp(); return true; } if (cur === 'settings') { go(prevTab); return true; } if (cur !== 'home') { go('home'); return true; } return false; },
     onPerm(kind, ok, rationale){
@@ -12197,7 +12326,7 @@ if (NV) {
     },
     onLock(ok, tried){ render(); toast(ok ? (nvInfo().lock ? 'App lock is on.' : 'App lock is off.') : tried ? 'Not turned on, because unlocking didn’t go through.' : 'Set a screen lock on the phone first.'); },
     onImport(){ let t = ''; try { t = NV.takeImport(); } catch (e) {} restoreFrom(t); },
-    onImportFail(){ toast('Couldn’t open the file picker.'); },
+    onImportFail(read){ toast(read ? 'Couldn’t read this file. The limit is 12 MB.' : 'Couldn’t open the file picker.'); },
     onVoice(text, ok){ heard(text, ok); },
     onTile(r){ tileDone(r); },
     onStatement(){ stmtTake(); },
@@ -12804,18 +12933,33 @@ function nameFull(it, other){
 
 
 /* ---------- 1.40, with the phone: two spends for the widget to offer, and what was tapped there while the app was shut ---------- */
-function statusQuick(L){ const clean = s => String(s).replace(/[|;\n\r]/g, ' ').slice(0, 30); L.push('quick=' + repeats().slice(0, 2).map(g => clean(g.n) + '|' + g.a + '|' + catOf(g.c).id + '|' + (g.m || 'cash') + '|' + (g.m === 'card' ? g.k || '' : '')).join(';')); }
+function statusQuick(L){ const clean = s => String(s).replace(/[|;\n\r]/g, ' ').slice(0, 30); L.push('quick=' + repeats().slice(0, 2).map(g => clean(g.n) + '|' + g.a + '|' + catOf(g.c).id + '|' + (g.m || 'cash') + '|' + (g.m === 'card' || g.m === 'wallet' ? g.k || '' : '')).join(';')); }
 function quickTake(){
-  if (!NV || !NV.quickTake) return 0;
-  let t = ''; try { t = String(NV.quickTake() || ''); } catch (e) {}
-  let n = 0, tot = 0;
-  batch(() => { t.split('\n').forEach(line => {
-    const p = line.split('|'); if (p.length < 6) return;
-    const ts = +p[0], a = r2(+p[1]), card = p[3] === 'card' ? cardById(p[4]) : null; if (!(ts > 0) || !(a > 0)) return;
-    addSpend({d:iso(new Date(ts)), t:ts, a, n:p.slice(5).join(' ').slice(0, 60), c:catOf(p[2]).id, m:p[3] === 'card' && !card ? 'upi' : /^[a-z]{2,8}$/.test(p[3]) ? p[3] : 'cash', k:card ? p[4] : ''}); n++; tot += a;
-  }); });
-  if (n) { render(); pushStatus(); toast('Logged from the widget: ' + rs(tot)); }
-  return n;
+  if (storageBlocked || !NV || !NV.quickPeek) return 0;
+  let t;
+  try { t = String(NV.quickPeek() || ''); } catch (e) { return 0; }
+  if (!t) return 0;
+  const entries = [];
+  for (const line of t.split('\n')) {
+    if (!line) continue;
+    const p = line.split('|'), ts = +p[0], a = r2(+p[1]);
+    if (p.length < 6 || !(ts > 0) || !Number.isFinite(ts) || !(a > 0) || !Number.isFinite(a)) {
+      toast('Couldn’t read a widget entry. It is still queued.'); return 0;
+    }
+    const pay = payOf({m:p[3], k:p[4]});
+    // An old widget may have sent a wallet spend without an ID. Keep ambiguous entries for review.
+    if (p[3] === 'wallet' && !pay.k) {
+      pay.m = 'wallet';
+      if (!p[4] && myWallets().length === 1) pay.k = firstWallet('');
+      else pay.h = 1;
+    }
+    entries.push(Object.assign({d:iso(new Date(ts)), t:ts, a, n:p.slice(5).join(' ').slice(0, 60), c:catOf(p[2]).id}, pay));
+  }
+  if (!entries.length) return 0;
+  batch(() => entries.forEach(addSpend), t);
+  render();
+  toast(entries.some(i => i.h) ? 'Check the wallet on the pending spend.' : 'Logged from the widget: ' + rs(sum(entries.map(i => i.a))));
+  return entries.length;
 }
 /* ---------- 1.40, the gaps filled: what the phone side needs to say when a monthly limit is nearly used, and the month on Home ---------- */
 let lastCapMap = null;
@@ -12866,15 +13010,12 @@ function takeAction(){
 }
 loadLocal();
 if (fresh) { core = normCore(core); core.ver = VER; }
-repRun();
-HIDE = !!core.hide;
-applyZoom();
+$('#storage-warning').hidden = !storageBlocked;
+applyPreferences();
+if (!storageBlocked) guardSave(repRun);
 go(fresh ? 'home' : (location.hash || '').replace('#', '') || 'home', true);
 if (fresh) welcomeSheet();
-document.documentElement.lang = core.lang;
-LANG = core.lang === 'en' ? null : langPack(core.lang);
-if (LANG) mlStart(); else if (core.lang !== 'en') core.lang = 'en';
-if (NV) { pushStatus(); if (bgAlarm()) render(); setTimeout(() => { autoScan(false); takeAction(); }, 350); }
+if (NV && !storageBlocked) { pushStatus(); if (bgAlarm()) render(); setTimeout(() => guardSave(() => { autoScan(false); takeAction(); }), 350); }
 })();
 </script>
 </body>

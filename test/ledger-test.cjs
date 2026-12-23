@@ -1,0 +1,178 @@
+// Uruppika 1.45 functional checks. Run from a clean checkout after python3 tools/assemble.py
+// node test/ledger-test.cjs
+// Serve build/uruppika-review/public locally, then open index.html in Chrome.
+// Uses only test/sweep-data, dummy storage and the project's own phone bridge mock.
+const fs=require('node:fs'),path=require('node:path');
+const root=process.cwd(),out=path.join(root,'build','uruppika-review');
+const get=p=>fs.readFileSync(path.join(root,p),'utf8');
+const mock=require(path.join(root,'test','mock.js')), sweep=require(path.join(root,'test','sweep-data.js'));
+const tests=['invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
+const time=+new Date('2026-12-10T14:30:00+05:30');
+async function check(name){
+ const $=s=>document.querySelector(s), click=s=>{if(!$(s)) throw Error('Missing '+s);$(s).click()};
+ const set=(s,v)=>{const e=$(s);if(!e)throw Error('Missing '+s);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));};
+ const file=n=>JSON.parse(window.__st.files[n]), money=()=>file('m-2026-12.json').items, settings=()=>file('core.json');
+ const prev=()=>money().length,last=()=>money().slice(-1)[0],notice=()=>$('#toast').hidden?'':$('#toast').textContent;
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms)), summary=()=>$('.hero-num').textContent;
+ const rows=[], res=(ok,what,actual)=>rows.push([!!ok,what,actual]);
+ const log=(v,n='Tea')=>{set('#q-amt',v);set('#q-note',n);click('#q-go')};
+ const touch=(target,kind,x=125,y=220)=>{const t=new Touch({identifier:91,clientX:x,clientY:y,target});
+ target.dispatchEvent(new TouchEvent(kind,{bubbles:true,cancelable:true,touches:['touchend','touchcancel'].includes(kind)?[]:[t],changedTouches:[t]}))};
+ const hold=async s=>{const t=$(s);touch(t,'touchstart');await sleep(570);touch(t,'touchend');t.click();await sleep(390)};
+ const restore=o=>{window.__nv.importText=JSON.stringify(o);window.TP.onImport();if($('#sheet [data-sact=go]')&&!$('#sheet').hidden)click('#sheet [data-sact=go]')};
+ const valid=()=>({app:'till-payday',v:1,at:Date.now(),core:{...settings(),daily:900},months:{'2026-12':{items:[{id:'restored1',d:'2026-12-10',t:Date.now(),c:'food',a:90,n:'Sample',m:'cash'}]}}});
+ const readWallet=()=>{click('[data-tab=cards]');return $('[data-act=wallet][data-id=w1]')?.textContent.replace(/\s+/g,' ')};
+ const rejectMonth=(exception=false)=>{const save=window.TPNative.save;window.TPNative.save=(f,t)=>{if(f==='m-2026-12.json'){if(exception)throw Error('Simulated storage error');return false}return save(f,t)}};
+ const orig=name==='damaged-month'?null:prev(), balance=summary();
+ switch(name){
+ case 'invalid-backups':
+  for(const [label,change] of [
+   ['duplicate',x=>x.months['2026-12'].items.push({...x.months['2026-12'].items[0]})],
+   ['month mismatch',x=>x.months['2026-12'].items[0].d='2026-11-12'],
+   ['calendar date',x=>x.months['2026-12'].items[0].d='2026-12-32'],
+   ['unknown version',x=>x.v=55],
+   ['bad amount',x=>x.months['2026-12'].items[0].a='Infinity'],
+   ['bad core',x=>x.core.cards='damaged']
+  ]){
+    const x=valid();change(x);restore(x);
+    res(prev()===orig&&settings().daily!==900&&$('#sheet').hidden,'Reject '+label,[prev(),notice()]);
+  }break;
+ case 'empty-warning':{
+    const x=valid();x.months={};window.__nv.importText=JSON.stringify(x);window.TP.onImport();
+    res(!$('#sheet').hidden&&$('#sheet-body').textContent.includes('no expenses')&&prev()===orig,'Warn before clearing the entire log',prev());break;
+ }
+ case 'wallet-second':{
+    click('#q-pay [data-m=wallet]');click('#q-pay [data-k=w2]');log('','chai 20');
+    res(last().k==='w2'&&readWallet().includes('640'),'Selected second wallet is preserved',last().k);break;
+ }
+ case 'save-retry':{
+    const save=TPNative.save;rejectMonth();log('83','Juice');
+    res($('#q-amt').value==='83'&&$('#q-note').value==='Juice'&&prev()===orig,'Failed log keeps the draft',prev());
+    TPNative.save=save;click('#q-go');res(prev()===orig+1&&last().a===83,'Retry creates a single spend',prev());break;
+ }
+ case 'widget-replay':{
+    const save=TPNative.save;rejectMonth();window.__st.quick=[Date.now(),18,'travel','cash','','Bus'].join('|');TP.onAction();
+    TPNative.save=save;TP.onAction();TP.onAction();
+    res(prev()===orig+1&&last().a===18&&!__st.quick,'Failed widget pickup is retried only once',prev());break;
+ }
+ case 'amount-groups':{
+    for(const [value,expected] of [['1,200-200',1000],['1,00,000',100000],['3*2.5',7.5],['12+',null],['1,,2',null],['3**4',null]]){
+      const n=prev();log(value,'Tea 60');const got=n===prev()?null:last().a;
+      res(got===expected,'Grouped or incomplete input '+value,got);
+      if(n!==prev()) click('#toast button');
+    }break;
+ }
+ case 'restore-cancel':
+  window.__nv.importText=JSON.stringify(valid());window.TP.onImport();click('#sheet [data-close]');
+  res(prev()===orig&&settings().daily!==900&&balance===summary(),'Cancel restore keeps all entries and settings',[prev(),summary()]);break;
+ case 'restore-syntax':
+  window.__nv.importText='{"app":"till-payday","core":';window.TP.onImport();
+  res(prev()===orig&&$('#sheet').hidden&&notice().includes('backup'),'Syntactically broken JSON is rejected',[prev(),notice()]);break;
+ case 'wallet-again':
+  click('#q-again [data-act=again]');{const i=last(),w=readWallet();res(prev()===orig+1&&i.k==='w1'&&w.includes('620'),'One tap on Log again keeps wallet',[i.k,w])}break;
+ case 'wallet-yesterday':
+  click('#q-pay [data-m=wallet]');set('#q-amt','20');await hold('#q-go');click('#sheet [data-sact=save]');
+  {const i=last(),w=readWallet();res(prev()===orig+1&&i.k==='w1'&&w.includes('620')&&i.d==='2026-12-09','Backdating from Home keeps wallet',[i.k,i.d,w])}break;
+ case 'amounts':
+  for(const [value,expected] of [['45+5',50],['100-25',75],['20+8*5',60],['12/4',3],['10/0',null],['25-50',null],['-100',null],['1.2.3',null],['42',42],['0',null]]){
+   const n=prev();$('#q-amt').focus();set('#q-amt',value);$('#q-note').focus();set('#q-note','Coffee');click('#q-go');const got=prev()===n?null:last().a;
+   res(got===expected,'Amount '+value+' should '+(expected===null?'be rejected':'equal '+expected),got);
+   if(prev()>n&&$('#toast button'))click('#toast button');
+  }break;
+ case 'wallet-basic':case 'wallet-note':
+  click('#q-pay [data-m=wallet]');
+  if(name==='wallet-basic')log('20');else log('','chai 20');
+  {const item=last(),w=readWallet();res(prev()===orig+1&&item.m==='wallet'&&item.k==='w1'&&w.includes('620'),'Wallet 640 minus 20 = 620',[item.m,item.k,w])}break;
+ case 'wallet-repeat':
+  click('[data-tab=plan]');click('[data-act=repeats]');click('#sheet [data-sact=add]');set('#rp-n','Tea');set('#rp-a','20');click('#rp-pay [data-m=wallet]');click('#sheet [data-sact=save]');
+  {const r=settings().x.rep.slice(-1)[0],i=last();click('.sheet-head .x');const w=readWallet();res(r.k==='w1'&&i.k==='w1'&&w.includes('620'),'Repeating spend keeps selected wallet',[r.m,r.k,i.k,w])}break;
+ case 'wallet-widget':
+  {const str=window.__st.status.split('\n').find(v=>v.startsWith('quick=')).slice(6).split(';').map(x=>x.split('|')).find(x=>x[3]==='wallet');
+  if(!str)throw Error('Missing simulated widget entry');
+  const [n,a,c,m,k]=str;window.__st.quick=[Date.now(),a,c,m,k,n].join('|');TP.onAction();
+  const i=last(),w=readWallet();res(k==='w1'&&i.k==='w1'&&w.includes('620'),'Widget round trip preserves wallet',[str,i.k,w])}break;
+ case 'write-denied':case 'throw-save':
+  rejectMonth(name==='throw-save');log('89');res(!notice().includes('Logged')&&prev()===orig&&balance===summary(),'Failed save never claims success or changes balance',[notice(),orig,prev(),balance,summary()]);break;
+ case 'restore-missing-months':case 'restore-invalid-month':
+  {const x=valid();if(name==='restore-missing-months')delete x.months;else x.months['2026-12']={items:'incomplete'};
+  restore(x);res(prev()===orig&&settings().daily!==900,'Invalid backup cannot replace existing data',[orig,prev(),notice()])}break;
+ case 'restore-partial-write':
+  rejectMonth();restore(valid());res((prev()===1&&last().id==='restored1')||(prev()===orig&&settings().daily!==900&&!notice().includes('Backup restored')),'Restore commits fully or preserves existing ledger',[settings().daily,orig,prev(),notice()]);break;
+ case 'baseline-restore':
+  restore(valid());res(prev()===1&&last().id==='restored1'&&settings().daily===900,'Valid full restore',[prev(),summary()]);break;
+ case 'restore-preferences':
+  {const x=valid();Object.assign(x.core,{lang:'ml',tz:2,hide:1});restore(x);
+  res(settings().hide===1&&summary().includes('•••')&&$('#bar-hide').getAttribute('aria-pressed')==='true','Restore applies hidden amounts immediately',[settings().hide,summary(),$('#bar-hide').getAttribute('aria-pressed')]);
+  res(settings().lang==='ml'&&document.documentElement.lang==='ml'&&document.documentElement.style.zoom==='1.25','Restore applies language and size immediately',[settings().lang,document.documentElement.lang,document.documentElement.style.zoom])}break;
+ case 'damaged-month':
+  {const f='m-2026-12.json',prior=__st.files[f];log('31');res(__st.files[f]===prior||Object.values(__st.files).includes(prior),'Unreadable month is protected or quarantined',[prior.length,__st.files[f].length,notice()])}break;
+ case 'repeat-retry':
+  {const v=money().filter(i=>i.rp==='milk'&&i.d==='2026-12-10');res(v.length===1,'A restart after writing the month but before updating the repeat marker is idempotent',v.map(i=>[i.n,i.d,i.a]))}break;
+ case 'widget-retry':
+  rejectMonth();window.__st.quick=[Date.now(),18,'travel','cash','','Bus'].join('|');TP.onAction();
+  res(prev()>orig||__st.quick.length>0,'Widget log remains queued when persistence fails',[orig,prev(),__st.quick,notice()]);break;
+ case 'hold-log':
+  set('#q-amt','39');await hold('#q-go');
+  res(prev()===orig&&$('#e-amt')?.value==='39'&&$('#e-date')?.value==='2026-12-09','Hold Log spend opens yesterday, no auto-save',[prev(),$('#e-amt')?.value,$('#e-date')?.value]);break;
+ case 'hold-cancel':
+  {const e=$('#q-go');touch(e,'touchstart');touch(e,'touchmove',164);await sleep(560);touch(e,'touchcancel');res($('#sheet').hidden&&prev()===orig,'Moving the finger cancels a hold',prev())}break;
+ case 'hold-wallet':
+  click('[data-tab=cards]');await hold('[data-act=wallet][data-id=w1]');set('#bq-bal','725');click('#sheet [data-sact=save]');
+  res(settings().wallets[0].b===725,'Change wallet from quick sheet',settings().wallets[0].b);click('#toast button');res(settings().wallets[0].b===640,'Undo wallet correction',settings().wallets[0].b);break;
+ case 'long-gap':
+  {const all=Object.keys(__st.files).filter(k=>/^m-.*json$/.test(k)).flatMap(k=>file(k).items).filter(i=>i.rp==='milk');
+  res(all.length===63&&settings().x.rep[0].last==='2026-12-10','Current 62-day lookback plus today after 90 due days', [all.length,all.map(i=>i.d).sort()[0],settings().x.rep[0].last])}break;
+ case 'limit-undo':
+  log('19');click('#toast button');res(prev()===orig&&summary()===balance,'Undo a saved expense restores count and amount',[orig,prev(),balance,summary()]);break;
+ }
+ return rows;
+}
+function fixtureFor(name,source,now){
+ const d=JSON.parse(source);Object.assign(d.core,{ver:'1.45',lang:'en',tz:0,hide:0,auto:{on:0,asked:1},nf:{on:0,asked:1}});d.core.x={...d.core.x,bkAsk:now,s27:1,rep:[]};
+ const month=d.months['2026-12'];
+ if(name==='wallet-second')d.core.wallets.push({...d.core.wallets[0],id:'w2',name:'Wallet 2'});
+ if(['wallet-again','wallet-widget'].includes(name))month.items=[1,2,3,4,5].map(j=>({id:'juice'+j,d:'2026-12-06',t:now-4*86400000-j*2000,a:20,n:'Juice',c:'food',m:'wallet',k:'w1'}));
+ if(name==='repeat-retry'||name==='long-gap'){
+ const gap=name==='long-gap';
+ d.core.x.rep=[{id:'milk',n:'Milk',a:35,c:'grocery',m:'cash',ev:'d',from:gap?'2026-09-12':'2026-12-10',last:gap?'2026-09-11':''}];
+ if(!gap)month.items.push({id:'existingMilk',d:'2026-12-10',t:now-3000,a:35,n:'Milk',c:'grocery',m:'cash',rp:'milk'});
+ }
+ return JSON.stringify(d);
+}
+const runner=`
+window.name='';
+const RealDate=Date; const stamp=${time};
+window.Date=class extends RealDate{constructor(...a){super(...(a.length?a:[stamp]))}static now(){return stamp}};
+const testName=new URLSearchParams(location.search).get('case');
+const initData=(${fixtureFor.toString()})(testName,${JSON.stringify(sweep(time))},stamp);
+(${mock.toString()})({data:initData,theme:'light',store:'play',leave:true,inbox:{normal:[],bank:[],debug:[]}});
+if(testName==='damaged-month')__st.files['m-2026-12.json']='{"items":[{"id":"incomplete"';
+const errors=[];
+addEventListener('error',e=>errors.push(e.message+' '+e.lineno));
+addEventListener('load',async()=>{
+ try{const rows=await (${check.toString()})(testName);parent.postMessage({testName,rows,errors},'*')}
+ catch(e){parent.postMessage({testName,rows:[],errors:[...errors,e.message+' '+String(e.stack).slice(0,180)]},'*')}
+});
+`;
+const page=get('assets/index.html');
+fs.mkdirSync(path.join(out,'public'),{recursive:true});
+const write=(p,s)=>fs.writeFileSync(path.join(out,p),s);
+write('public/suite.js',runner);
+write('public/test.html',page.replace('<title>Uruppika</title>','<title>Uruppika</title><script src="./suite.js"></script>'));
+for(const l of ['ml','hi','ta'])fs.copyFileSync('assets/font-'+l+'.woff2',path.join(out,'public/font-'+l+'.woff2'));
+write('public/index.html',`<!doctype html><meta charset="utf-8"><title>Uruppika regression checks</title>
+<style>body{font:15px system-ui;color:#192342;margin:24px}p{margin:5px 0}iframe{position:fixed;right:0;top:0;border:0;width:390px;height:800px}main{max-width:calc(100vw - 435px)}.bad{color:#912e16}.ok{color:#12604a}</style>
+<h2>Uruppika 1.45 · functional checks</h2><strong></strong><main></main>
+<script>const cases=${JSON.stringify(tests)};let active,passed=0,failed=0,errors=0;
+function line(s,ok){const p=document.createElement('p');p.className=ok?'ok':'bad';p.textContent=s;document.querySelector('main').append(p)}
+function next(){
+ if(active)active.remove();
+ document.querySelector('strong').textContent=(cases.length?'Running':'Finished')+' · '+passed+' passed · '+failed+' failed · '+errors+' harness errors';
+ if(!cases.length)return;
+ active=document.createElement('iframe');active.src='test.html?case='+cases.shift();document.body.append(active);
+}
+addEventListener('message',e=>{if(e.source!==active.contentWindow||!e.data.rows)return;const a=e.data;
+for(const [ok,what,got] of a.rows){if(ok)passed++;else failed++;line((ok?'PASS ':'FAIL ')+a.testName+' | '+what+' | '+JSON.stringify(got),ok)}
+for(const err of a.errors){errors++;line('ERROR '+a.testName+' '+err,false)}next()});
+next();</script>`);
+console.log('Generated '+out);

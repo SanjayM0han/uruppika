@@ -52,7 +52,18 @@ const MOCK = (args) => {
       return JSON.stringify({ granted: st.sms, msgs: st.sms ? arr : [], max: st.sms ? max : +since, seen: src.debug.length, miss, missAt: miss ? (args.missAt || 0) : 0, err: '' });
     },
     haptic: k => { window.__nv.calls.push('haptic:' + k); },
-    status: t => { st.status = t; persist(); }, quickTake: () => { const t = st.quick || ''; st.quick = ''; return t; },
+    status: t => { st.status = t; persist(); }, quickPeek: () => st.quick || '',
+    saveLedger: (records, consumed) => {
+      if (consumed && !st.quick.startsWith(consumed)) return false;
+      const before = { ...st.files };
+      try {
+        for (const line of records.split('\n')) {
+          const i = line.indexOf('\t');
+          if (i < 0 || !window.TPNative.save(line.slice(0, i), line.slice(i + 1))) throw Error('Save failed');
+        }
+      } catch (e) { st.files = before; persist(); return false; }
+      st.quick = st.quick.slice(consumed.length); persist(); return true;
+    },
     crash: () => args.crash || '',
     clearCrash: () => { window.__nv.calls.push('clearCrash'); },
     copy: t => { window.__nv.copied = t; },

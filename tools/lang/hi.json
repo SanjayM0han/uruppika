@@ -1,5 +1,17 @@
 {
 "t": {
+"Some saved data could not be read. Changes are paused. Restore a complete backup in Settings.": "कुछ सहेजा हुआ डेटा पढ़ा नहीं जा सका। बदलाव रोक दिए गए हैं। सेटिंग्स में पूरा बैकअप बहाल करें।",
+"Couldn’t save. Check storage and try again.": "सहेजा नहीं जा सका। स्टोरेज जाँचें और फिर कोशिश करें।",
+"Check the amount or calculation.": "राशि या हिसाब जाँचें।",
+"Restore failed. Your previous data was kept.": "बैकअप बहाल नहीं हुआ। पुराना डेटा रखा गया है।",
+"This backup has no expenses. Restoring it clears the current log.": "इस बैकअप में कोई खर्च नहीं है। बहाल करने पर मौजूदा खर्च मिट जाएँगे।",
+"Months cleared": "मिटने वाले महीने",
+"Choose a wallet to resume this repeating spend.": "यह खर्च फिर शुरू करने के लिए वॉलेट चुनें।",
+"Check the wallet on the pending spend.": "लंबित खर्च का वॉलेट जाँचें।",
+"Couldn’t read a widget entry. It is still queued.": "विजेट की एक एंट्री पढ़ी नहीं गई। वह अभी भी कतार में है।",
+"Backup exceeds the 12 MB import limit.": "बैकअप 12 MB की सीमा से बड़ा है।",
+"Couldn’t read this file. The limit is 12 MB.": "फ़ाइल पढ़ी नहीं गई। सीमा 12 MB है।",
+"Backup stopped. Some saved data could not be read.": "बैकअप रुक गया। कुछ डेटा पढ़ा नहीं जा सका।",
 "Home": "होम",
 "Spends": "खर्च",
 "Bills": "बिल",

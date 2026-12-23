@@ -80,10 +80,17 @@ requires it for new apps; it still runs from Android 8 (API 26).
 
 ## Test
 
+To check saves, backup validation, amounts, wallets and repeating spends with synthetic data, run
+`python3 tools/assemble.py`, then `node test/ledger-test.cjs`. Serve the generated files with
+`python3 -m http.server 8080 --bind 127.0.0.1 --directory build/uruppika-review/public`.
+Open <http://127.0.0.1:8080/> in Chrome and wait for the final pass, failure and harness error counts.
+This uses the phone bridge mock. The Java storage test below writes to a temporary directory.
+
 ```
 javac --release 8 -d build/jvm src/app/uruppika/SmsParser.java src/app/uruppika/Logic.java src/app/uruppika/PayNotif.java src/app/uruppika/Tx.java \
-      src/app/uruppika/Rules.java src/app/uruppika/Crypt.java src/app/uruppika/Sheets.java src/app/uruppika/Pdf.java test/*.java
+      src/app/uruppika/Rules.java src/app/uruppika/Crypt.java src/app/uruppika/Sheets.java src/app/uruppika/Pdf.java src/app/uruppika/Store.java test/*.java
 java -cp build/jvm ParserTest test/sms-cases.txt      # 132 sample bank messages
+java -cp build/jvm StoreTest                          # atomic writes, crash recovery and widget acknowledgments
 java -cp build/jvm LogicTest                          # notification and reminder wording
 java -cp build/jvm ExtraTest                          # balances, payment-app notifications, Sunday summary, low balance, statement files
 for f in inbox inbox-later inbox-13 inbox-13b inbox-13c inbox-14 inbox-15 inbox-15b inbox-15c inbox-16 inbox-17 inbox-17b inbox-18 inbox-18b inbox-19; do java -cp build/jvm ScanSim test/$f.txt > build/$f.json; done

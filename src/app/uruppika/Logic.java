@@ -485,11 +485,15 @@ public final class Logic {
         return out.toArray(new String[0]);
     }
 
+    public static String quickSignature(String[] q) {
+        return q[0] + "|" + q[1] + "|" + q[2] + "|" + q[3] + "|" + q[4];
+    }
+
     /** The line kept for a spend tapped on the widget (time|amount|category|way paid|card|name), or null when the tap no longer matches what the widget showed. */
     public static String quickLine(Status s, int i, String sig, long now) {
         if (i < 0 || i >= s.quick.size()) return null;
         String[] q = s.quick.get(i);
-        if (sig == null || !sig.equals(q[0] + "|" + q[1])) return null;
+        if (sig == null || !sig.equals(quickSignature(q))) return null;
         return now + "|" + q[1] + "|" + q[2] + "|" + q[3] + "|" + q[4] + "|" + q[0];
     }
 
