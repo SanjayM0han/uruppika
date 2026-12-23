@@ -23,6 +23,7 @@ import android.provider.MediaStore;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -798,6 +799,25 @@ public final class MainActivity extends Activity {
             String left = Logic.dropQuick(store.read("pending.txt"));
             if (left.length() == 0) store.delete("pending.txt"); else store.write("pending.txt", left);
             return t;
+        }
+
+        /**
+         * A short tick under the finger when a gesture is taken: "hold" for a press and hold, "done" for something finished,
+         * anything else for a light tick. It is the view's own touch feedback, so it follows the phone's setting for touch
+         * feedback and needs no permission.
+         */
+        @JavascriptInterface
+        public void haptic(final String kind) {
+            ui(new Runnable() {
+                @Override
+                public void run() {
+                    if (web == null) return;
+                    // 1.45: firmer. A tick is Android's ordinary click, and a hold or a change made is its heavy click:
+                    // the two strongest effects a view may ask for without the VIBRATE permission.
+                    int c = "tick".equals(kind) ? HapticFeedbackConstants.VIRTUAL_KEY : HapticFeedbackConstants.LONG_PRESS;
+                    try { web.performHapticFeedback(c); } catch (Throwable e) { }
+                }
+            });
         }
 
         @JavascriptInterface

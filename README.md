@@ -117,6 +117,8 @@ node test/v140-lang.js                                # every new 1.40 screen in
 node test/v141-test.js                                # nothing asked of the battery unless a stop was measured, one answer for the same payee, the January notice, names in full
 node test/v142-test.js                                # the day's note that shrinks and changes colour, the date beside four buttons, tab labels, the shortcuts sheet, Settings said once
 node test/v143-test.js                                # lines that had stayed in English, long names in full, the Spends log a part at a time, tap areas, no Source code button
+node test/v144-test.js                                # touch: hold a spend, pull down to check messages, swipe a month, the bills calendar ahead, two taps on the day's note
+node test/v145-test.js                                # press and hold in more places: a Log again chip, Log spend, a category, a bill, a calendar day, money in, an account, a wallet
 node test/ui-layout.js                                # Home, the forms, Settings, Tools, the swipes and reduced motion in four languages at four widths
 node test/sweep.js                                    # every screen, sheet and tool in four languages: English left over, cut titles, tap targets under 40 px, text off the screen
 ```
