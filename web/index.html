@@ -4882,19 +4882,21 @@ function restoreFrom(text){
   const bad = () => toast('That file isn’t a backup from this app.');
   if (!o || o.app !== 'till-payday' || (o.v != null && o.v !== 1) || !checkCore(o.core) || (o.months != null && !isObj(o.months))) return bad();
   /* 1.47: what is damaged in its outline is refused. An entry the app could never show (no id, no real date, no amount) is left out and
-     counted, and the count is shown before anything is replaced. Each entry goes to the month of its own date; the same entry twice is
-     kept once, and two different entries under one id both stay. */
-  let nc, left = 0;
-  const ms = {}, ids = new Map();
+     counted, and the count is shown before anything is replaced. Each entry goes to the month of its own date. The same entry twice
+     is kept once, and only when every field of it is the same: two entries under one id that differ in anything both stay. */
+  let nc, left = 0, n = 0;
+  const ms = {}, seen = new Map();
   try {
     const src = o.months || {};
     for (const k of Object.keys(src)) {
       if (!monthFileOk(src[k])) return bad();
       for (const i of src[k].items || []) {
         if (!isObj(i) || i.id == null || !String(i.id).trim() || typeof i.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(i.d) || iso(fromIso(i.d)) !== i.d || !Number.isFinite(+i.a) || !(+i.a > 0)) { left++; continue; }
-        let it = i; const was = ids.get(String(i.id));
-        if (was) { if (was.d === i.d && +was.a === +i.a && String(was.n || '') === String(i.n || '')) { left++; continue; } it = Object.assign({}, i, {id:newId()}); }
-        ids.set(String(it.id), it);
+        let it = i; const key = String(i.id), sig = JSON.stringify(normItem(Object.assign({}, i, {id:key}))), had = seen.get(key);
+        if (!had) seen.set(key, [sig]);
+        else if (had.includes(sig)) { left++; continue; }
+        else { had.push(sig); it = Object.assign({}, i, {id:newId()}); }
+        n++;
         const mk = it.d.slice(0, 7);
         (ms[mk] || (ms[mk] = {items:[]})).items.push(it);
       }
@@ -4903,7 +4905,7 @@ function restoreFrom(text){
     nc = normCore(o.core);
     for (const k of ['bills','cards','wallets','inc','goals','cats']) if (Array.isArray(o.core[k])) left += Math.max(0, o.core[k].length - nc[k].length);
   } catch (e) { return bad(); }
-  const n = ids.size, before = sum(Object.keys(months).map(k => months[k].items.length));
+  const before = sum(Object.keys(months).map(k => months[k].items.length));
   // An unreadable file is absent from the in-memory ledger. Include it in the
   // warning and in the confirmed replacement, or it will block the next launch.
   const existing = new Set(Object.keys(months));

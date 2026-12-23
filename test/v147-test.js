@@ -125,17 +125,19 @@ const CUT = '{"items":[{"id":"nov1","d":"2026-11-0';
     it.push({ id: 'bad1', d: '2026-12-32', t: 1, a: 10, c: 'food', n: 'No such day', m: 'cash' });                  // no such date: left out
     it.push(Object.assign({}, it[0]));                                                                              // the same entry twice: kept once
     it.push({ id: 'r2', d: '2026-12-09', t: 3, a: 55, c: 'travel', n: 'Auto', m: 'cash' });                         // another entry under a used id: kept, with an id of its own
+    it.push(Object.assign({}, it[1], { m: 'cash' }));                                                               // the same day, amount and name under a used id, but paid another way: a different entry, kept
+    it.push(Object.assign({}, it[1], { m: 'cash' }));                                                               // and that one a second time: kept once
     it.push({ id: 's1', d: '2026-11-20', t: 1, a: 70, c: 'food', n: 'Dated in November', m: 'cash' });              // goes to the month of its date
     o.core.inc = (o.core.inc || []).concat([{ id: 'i0', d: '2026-12-01', a: 0, n: 'Refund' }]);                     // an income line of nothing: left out
   }));
-  ok(await sheetTitle(page) === 'Restore this backup?' && await txt(page, '#rs-left') === '4 entries in this file can’t be read and will be left out.' && /^In the app now: \d+\. In this backup: 4\.$/.test(await txt(page, '#rs-count')),
+  ok(await sheetTitle(page) === 'Restore this backup?' && await txt(page, '#rs-left') === '5 entries in this file can’t be read and will be left out.' && /^In the app now: \d+\. In this backup: 5\.$/.test(await txt(page, '#rs-count')),
     'the backup is offered, with how many entries it will leave out and how many it holds', [await txt(page, '#rs-left'), await txt(page, '#rs-count')]);
   const dec0 = (await items(page, '2026-12')).length;
   ok(dec0 > 4 && JSON.parse((await files(page))['core.json']).daily !== 900, 'nothing is replaced before the answer');
   await page.click('#sheet [data-sact=go]'); await tick(400);
   let dec = await items(page, '2026-12'), nov = await items(page, '2026-11');
-  ok(dec.length === 3 && dec.map(i => i.n).sort().join('|') === 'Auto|Lunch|Tea' && new Set(dec.map(i => i.id)).size === 3 && nov.length === 1 && nov[0].n === 'Dated in November' && JSON.parse((await files(page))['core.json']).daily === 900 && await toast(page) === 'Backup restored.' && !s.errs.length,
-    'restored: three spends in December each with its own id, the stray one in November, and the settings', [dec.map(i => [i.id, i.n]), nov.map(i => i.n), s.errs]);
+  ok(dec.length === 4 && dec.map(i => i.n + ':' + i.m).sort().join('|') === 'Auto:cash|Lunch:cash|Tea:cash|Tea:upi' && new Set(dec.map(i => i.id)).size === 4 && nov.length === 1 && nov[0].n === 'Dated in November' && JSON.parse((await files(page))['core.json']).daily === 900 && await toast(page) === 'Backup restored.' && !s.errs.length,
+    'restored: four spends in December each with its own id (the two teas paid differently both there), the stray one in November, and the settings', [dec.map(i => [i.id, i.n]), nov.map(i => i.n), s.errs]);
   ok(!JSON.parse((await files(page))['core.json']).inc.some(x => x.id === 'i0'), 'the income line of nothing is not there');
   await s.ctx.close();
   await offer(BK(o => { o.months['2026-12'].items.push({ id: 'z1', d: '2026-12-02', t: 1, a: 0, c: 'food', n: 'Nothing', m: 'cash' }); }));
