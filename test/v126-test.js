@@ -102,7 +102,7 @@ const APP2 = ['account;category;currency;amount;payment_type;note;date', 'Cash;G
 
   console.log('B. the price book');
   await nav(page, 'tools'); await tick(150);
-  ok((await page.$$('#tools-track li')).length === 17 && /Price book\s*What your regular buys cost, and how that moves\s*Donations\s*What you gave, with 80G receipts marked/.test(await txt(page, '#tools-track')), 'Tools has the price book and donations', await txt(page, '#tools-track'));
+  ok((await page.$$('#tools-track li')).length === 22 && /Price book\s*What your regular buys cost, and how that moves\s*Donations\s*What you gave, with 80G receipts marked/.test(await txt(page, '#tools-track')), 'Tools has the price book and donations', await txt(page, '#tools-track'));
   await page.click('#view [data-act=pricebook]'); await tick(300);
   ok(await txt(page, '#sheet-title') === 'Price book' && /a litre of milk or petrol, a gas cylinder, a kilo of rice/.test(await txt(page, '#sheet-body')), 'the empty book says what it is for');
   await page.click('#sheet [data-sact=add]'); await tick(250); await page.click('#sheet [data-sact=save]'); await tick(100);

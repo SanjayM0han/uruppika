@@ -75,7 +75,7 @@ const unsealed = t => { const raw = Buffer.from(t.replace('Uruppika update: URUP
 
   console.log('A. the list');
   await nav(page, 'tools'); await tick(150);
-  ok(/Shopping list\s*What to buy, to tick off or send/.test(await txt(page, '#tools-track')) && (await page.$$('#tools-track li')).length === 17, 'Tools has the shopping list', await txt(page, '#tools-track'));
+  ok(/Shopping list\s*What to buy, to tick off or send/.test(await txt(page, '#tools-track')) && (await page.$$('#tools-track li')).length === 22, 'Tools has the shopping list', await txt(page, '#tools-track'));
   await page.click('#view [data-act=shoplist]'); await tick(300);
   ok(await txt(page, '#sheet-title') === 'Shopping list' && /Write what to buy, tick things off in the shop, and send the list to whoever is going\./.test(await txt(page, '#sl-none')), 'an empty list says what it is for');
   await page.click('#sheet [data-sact=add]'); await tick(100);

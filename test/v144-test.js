@@ -36,7 +36,7 @@ const calls = (page, kind) => page.evaluate(k => window.__nv.calls.filter(c => c
 const saved = page => page.evaluate(() => { const f = window.__st.files, months = {}; for (const k in f) if (/^m-/.test(k)) months[k.slice(2, 9)] = JSON.parse(f[k]); return { core: JSON.parse(f['core.json']), months }; });
 const latin = (t, names) => ((names || []).reduce((s, n) => s.split(n).join(' '), t).replace(/Uruppika|UPI|SMS|EMI|Android|Gmail|Drive|WhatsApp|Google|PDF|ATM|PIN|QR/g, ' ').match(/[A-Za-z]{3,}/g) || []);
 // the made-up person of the sweep, with bank SMS and app alerts on and this version seen
-const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.47'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 2 * 3600000;
+const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.48'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 2 * 3600000;
   d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1, hold: 1 }); if (f) f(d); return JSON.stringify(d); };
 // One finger: each step is [kind, right, down] from the middle of the element (or from the point given).
 const touch = (page, sel, steps, o) => page.evaluate(([sel, steps, o]) => {
@@ -62,9 +62,9 @@ const item = async (page, id) => { const s = await saved(page); for (const k in 
   console.log('A. What’s new, and the version');
   const TITLES = 'Press and hold a spend|Pull down to check messages|Swipe to change month|The bills calendar looks ahead|Double-tap to hide amounts';
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.43'; }) }); ({ page, tick } = s);
-  ok((await callouts(page)).indexOf('New in 1.47') > -1, 'someone coming from 1.43 is told on Home that there is something new', await callouts(page));
+  ok((await callouts(page)).indexOf('New in 1.48') > -1, 'someone coming from 1.43 is told on Home that there is something new', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(300);
-  ok(await sheetTitle(page) === 'New in 1.47' && (await page.$$eval('#wn-44 li .row-title', e => e.map(x => x.textContent))).join('|') === TITLES && await page.$('#wn-43') === null,
+  ok(await sheetTitle(page) === 'New in 1.48' && (await page.$$eval('#wn-44 li .row-title', e => e.map(x => x.textContent))).join('|') === TITLES && await page.$('#wn-43') === null,
     'under what 1.45 brought, What’s new still lists the five things of 1.44, and does not repeat 1.43 to someone who has seen it', await page.$$eval('#wn-44 li .row-title', e => e.map(x => x.textContent)));
   await s.ctx.close();
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.42'; }) }); ({ page, tick } = s);
@@ -74,14 +74,14 @@ const item = async (page, id) => { const s = await saved(page); for (const k in 
   await s.ctx.close();
   s = await open(browser, { data: DATA() }); ({ page, tick } = s);
   await page.click('[data-nav=settings]'); await tick(300);
-  ok((await callouts(page)).indexOf('New in 1.47') < 0 && /Uruppika 1\.47/.test(await txt(page, '#view')) && !s.errs.length, 'someone who has seen this version is not told again, and Settings names it', s.errs);
+  ok((await callouts(page)).indexOf('New in 1.48') < 0 && /Uruppika 1\.48/.test(await txt(page, '#view')) && !s.errs.length, 'someone who has seen this version is not told again, and Settings names it', s.errs);
   await s.ctx.close();
   for (const lang of ['ml', 'hi', 'ta']) {
     s = await open(browser, { data: DATA(d => { d.core.ver = '1.42'; d.core.lang = lang; }) }); ({ page, tick } = s);
-    const note = await page.$$eval('.callout', e => e.filter(x => /1\.47/.test(x.textContent)).map(x => x.textContent).join(' '));
+    const note = await page.$$eval('.callout', e => e.filter(x => /1\.48/.test(x.textContent)).map(x => x.textContent).join(' '));
     await page.click('[data-act=whatsnew]'); await tick(300);
     const wn = await txt(page, '#wn-44'), wn43 = await txt(page, '#wn-43');
-    ok(/1\.47/.test(note) && !latin(note).length && !latin(wn).length && !latin(wn43).length && wn.length > 200 && !s.errs.length, lang + ': the note on Home and What’s new are in the language', latin(note + ' ' + wn + ' ' + wn43));
+    ok(/1\.48/.test(note) && !latin(note).length && !latin(wn).length && !latin(wn43).length && wn.length > 200 && !s.errs.length, lang + ': the note on Home and What’s new are in the language', latin(note + ' ' + wn + ' ' + wn43));
     await s.ctx.close();
   }
 

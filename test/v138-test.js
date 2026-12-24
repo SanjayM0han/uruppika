@@ -37,7 +37,7 @@ const shared = page => page.evaluate(() => window.__nv.shared || null);
 const callouts = page => page.$$eval('.callout strong', e => e.map(x => x.textContent.trim()));
 const toastOf = async page => (await txt(page, '#toast')).replace(/Undo$/, '');
 const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringify(d); };
-const DONE = f => withData(d => { d.core.ver = '1.47'; d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.nf = { on: 0, asked: 1 }; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW }); if (f) f(d); });
+const DONE = f => withData(d => { d.core.ver = '1.48'; d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.nf = { on: 0, asked: 1 }; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW }); if (f) f(d); });
 const USED = f => DONE(d => {
   for (let i = 0; i < 12; i++) d.months['2026-12'].items.push({ id: 'u' + i, d: '2026-12-1' + (i % 8), t: Date.parse('2026-12-1' + (i % 8) + 'T12:00:00+05:30') + i * 1000, a: 20 + i, c: 'food', n: 'Tea ' + i, m: 'upi', k: '' });
   if (f) f(d);
@@ -129,7 +129,7 @@ const latin = t => (t.replace(/Uruppika|UPI|SMS|EMI|Rent|Emergency Fund|Gold SIP
 
   console.log('C. the fonts for Malayalam, Hindi and Tamil: files of their own, fetched only when used, and really used');
   const html = fs.readFileSync(path.join(ROOT, 'assets', 'index.html'), 'utf8');
-  ok(Buffer.byteLength(html) < 1450000 && ['ml', 'hi', 'ta'].every(c => html.indexOf('src:url(font-' + c + '.woff2)') > 0 && fs.statSync(path.join(ROOT, 'assets', 'font-' + c + '.woff2')).size > 40000), 'the page is under 1.45 MB, with the three fonts beside it', Buffer.byteLength(html));
+  ok(Buffer.byteLength(html) < 1560000 && ['ml', 'hi', 'ta'].every(c => html.indexOf('src:url(font-' + c + '.woff2)') > 0 && fs.statSync(path.join(ROOT, 'assets', 'font-' + c + '.woff2')).size > 40000), 'the page is under 1.56 MB, with the three fonts beside it', Buffer.byteLength(html));
   s = await open(browser, { data: DONE() }); ({ page, tick } = s);
   await page.waitForTimeout(300);
   ok(s.fonts.length === 0 && (await page.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').length)) === 2, 'a phone kept in English fetches none of them', s.fonts);
@@ -245,9 +245,9 @@ const latin = t => (t.replace(/Uruppika|UPI|SMS|EMI|Rent|Emergency Fund|Gold SIP
 
   console.log('E. what is new');
   s = await open(browser, { data: withData(d => { d.core.ver = '1.37'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; }) }); ({ page, tick } = s);
-  ok((await page.$$eval('.callout', e => e.map(x => x.textContent).join(' '))).indexOf('New in 1.47') >= 0, 'someone coming from 1.37 is told there is something new', await callouts(page));
+  ok((await page.$$eval('.callout', e => e.map(x => x.textContent).join(' '))).indexOf('New in 1.48') >= 0, 'someone coming from 1.37 is told there is something new', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.47' && (await page.$$eval('#wn-38 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Back up to Google Drive|More answers in Hindi and Tamil|Its own letters for each language|The statement, from the notice|One payment, counted once' && await page.$('#wn-37') === null,
+  ok(await txt(page, '#sheet-title') === 'New in 1.48' && (await page.$$eval('#wn-38 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Back up to Google Drive|More answers in Hindi and Tamil|Its own letters for each language|The statement, from the notice|One payment, counted once' && await page.$('#wn-37') === null,
     'What’s new lists the five things 1.38 brought under the newest, and nothing older', await page.$$eval('#wn-38 li .row-title', e => e.map(x => x.textContent)));
   await page.waitForTimeout(500); await page.screenshot({ path: path.join(SHOTS, '138-whatsnew.png') });
   await s.ctx.close();

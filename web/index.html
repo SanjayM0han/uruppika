@@ -713,8 +713,12 @@ button.link::before{content:"";position:absolute;left:-8px;right:-8px;top:-8px;b
 .stamp{display:inline-block;font-size:14px;font-weight:650;margin:6px 0 2px;border:1px solid;padding:3px 10px;border-radius:9px}
 .daily .sub{align-items:center;color:inherit;gap:4px 12px;flex-wrap:wrap;font-size:15px;line-height:1.3;font-weight:550;min-height:44px;padding:2px 0}
 .daily .sub span{overflow-wrap:anywhere}
-.daily .link{margin-left:auto;min-height:26px;color:inherit;font-weight:650}
-.daily .link::before{top:-9px;bottom:-9px}
+.daily .link{margin-left:auto;min-height:30px;color:inherit;font-weight:650}
+/* Two links share this line: what was spent, at the left, and Change limit, at the right. In a long language the second
+   drops under the first, so each one's extra tap area reaches away from the other: up for the first, down for the second. */
+.daily .link::before{left:-6px;right:-6px;top:-2px;bottom:-9px}
+.daily .link.spent{margin-left:0;text-align:left;font-weight:550}
+.daily .link.spent::before{top:-9px;bottom:-2px}
 .mh-line{margin:0}
 .mhome{width:100%;border:0;border-radius:0 0 20px 20px;background:none;text-align:left;min-height:48px;padding:8px 18px;gap:6px;color:var(--ink-2);line-height:1.25}
 .mhome b{margin-left:auto;color:var(--ink);text-align:right}
@@ -904,6 +908,7 @@ body:has(.sheet:not([hidden])){overflow:hidden}
   #q-pay .seg3:has(button:nth-child(4)){grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
   .daily .sub{display:block;padding:9px 0}
   .daily .link{display:block;margin:8px 0 0 auto}
+  .daily .link.spent{margin:0 auto 0 0}
 }
 /* Allow the localized credit limit status to move below the figure, never past the edge. */
 #mn-util{grid-template-columns:minmax(0,1fr)}
@@ -2318,7 +2323,7 @@ function vToday(){
   h += '<p class="hero' + (left < 0 ? ' is-over' : '') + '"><span class="hero-num' + (heroLen > 6 ? ' long' : heroLen > 4 ? ' mid' : '') + '">' + (curSign().length > 1 ? '<small class="hero-code">' + CUR().s + '</small>' + heroTxt.slice(CUR().s.length) : heroTxt) + '</span> <span class="hero-tail">' + (left < 0 ? 'over today' : 'left today') + '</span></p>';
   h += '</div><div class="note" role="img" aria-label="' + rs(day.total) + ' spent of ' + rs(limit) + ' today">' +
     (left < 0 ? '<span class="stamp">Over the limit</span>' : (left === 0 ? '<span class="stamp">Limit reached</span>' : '')) + '</div>';
-  h += '<p class="sub"><button type="button" class="link" data-act="btday">' + rs(day.total) + ' spent of ' + rs(limit) + '</button><button class="link" data-act="limit">Change limit</button></p></div>';
+  h += '<p class="sub"><button type="button" class="link spent" data-act="btday">' + rs(day.total) + ' spent of ' + rs(limit) + '</button><button class="link" data-act="limit">Change limit</button></p></div>';
   h += homeHealth() + '</div>';
 
   const goMore = (NV && NV.voice ? '<button type="button" class="mic" data-act="voice" aria-label="Say it"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg><small>Speak</small></button>' : '') +
@@ -6724,7 +6729,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.47';
+const VER = '1.48';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -6931,7 +6936,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, verNum(core.ver) >= verNum('1.45') ? 'Safer saving, sums that are checked, and a restore that shows what it will change.' : 'Press and hold now works in more places: the Log spend button, Log again, categories, bills, accounts and wallets.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, 'See what a spend leaves before you log it, ten new tools, and a receipt reader that works with no internet.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -7361,12 +7366,20 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li('See what a spend leaves you', 'As you type an amount on Home, you see what would be left today and until payday. Another day logs it for a different date.') +
+    li('Three tools to plan with', 'Budget recovery spreads a day you overspent over the next 3, 5 or 7 days. Flexible limits give weekends their own limit. Salary delay shows what happens if payday slips.') +
+    li('Five tools to keep track', 'Pending refunds, Reconcile account, Spending detective, Round-up savings and Card optimiser are under Tools.') +
+    li('Read a receipt with no internet', 'Take a photo of a receipt in English and the shop, date and total are read on the phone. You check them before anything is saved.') +
+    li('Travel mode', 'Type amounts in the currency of the place you are in. They are saved in your own currency at the rate you set.') +
+    li('A bill that leaves on payday', 'Home did not open when a bill left your salary account on payday and the balance was smaller than the bill. It opens now, and the warning shows all that is needed that day.') +
+    li('The shortcut on the app’s icon does more', 'Hold the app’s icon: the shortcut that asked a question now also logs a spend or scans a receipt.') + '</ul>' +
+    (seen >= verNum('1.47') ? '' : '<h3 class="wn-h">Also new in 1.47</h3><ul class="checklist" id="wn-47" style="margin-bottom:16px">' +
     li('Saving that says when it fails', 'A spend and the settings that go with it are saved together or not at all. If the phone can’t save, the app says so and keeps what you typed.') +
     li('Sums that don’t work out are refused', 'An amount like 500-600 or 10/0 used to be read as a large number. Now you are asked to check it.') +
     li('Restore shows what it will change', 'Before a backup replaces anything, you see how many entries are in the app, how many are in the backup, and which months it would empty.') +
     li('Backups are read back', 'Each automatic backup is read again from its folder after it is written. A day keeps one copy, and five days are kept.') +
     li('If a saved file is damaged', 'Changes pause so it is not written over. You can restore a backup, save a backup of the rest, or continue without it.') +
-    li('Wallets on the widget and repeating spends', 'A spend logged from the widget, and one that repeats, keeps the wallet it is paid from.') + '</ul>' +
+    li('Wallets on the widget and repeating spends', 'A spend logged from the widget, and one that repeats, keeps the wallet it is paid from.') + '</ul>') +
     (seen >= verNum('1.46') ? '' : '<h3 class="wn-h">Also new in 1.46</h3><ul class="checklist" id="wn-46" style="margin-bottom:16px">' +
     li('Two fixes on the bills calendar', 'A chitty is no longer listed in months after its last instalment. A day picked in a later month no longer stays picked when you come back to Bills.') + '</ul>') +
     (seen >= verNum('1.45') ? '' : '<h3 class="wn-h">Also new in 1.45</h3><ul class="checklist" id="wn-45" style="margin-bottom:16px">' +
@@ -7831,9 +7844,15 @@ function forecastFor(k, daily, delay=0, salaryAccount="", spanDelay=delay){
   const ix = index(), rows = [], pts = [], keep = ac.m || 0; let bal = ac.b, min = {v:bal, i:0}, first = null;
   for (let i = 0; i <= days; i++) {
     if (useDaily) { const di = iso(addDays(t, i)), lim = limitFor(di), day = ix.byDay[di]; bal -= i === 0 ? Math.max(0, lim - (day ? day.total : 0)) : lim; }
-    ev.filter(e => e.i === i).forEach(e => { bal += e.a; rows.push({d:addDays(t, i), n:e.n, a:e.a, bal:r2(bal), late:e.late, sal:e.sal}); if (bal < min.v) min = {v:bal, i}; if (!first && bal + 0.005 < keep) first = {v:r2(bal), i, d:addDays(t,i)}; });
-    if (bal < min.v) min = {v:bal, i};
-    if (!first && bal + 0.005 < keep) first = {v:r2(bal), i, d:addDays(t, i)};
+    /* low: the least the account holds that day, after each thing that leaves or comes in and at the day's end. What
+       leaves is taken before what comes in, so a bill that goes out on payday is counted against the balance the salary
+       has not reached yet. The first day it runs short is told with that lowest point, which is what has to be added
+       to cover everything leaving that day. */
+    let low = Infinity;
+    ev.filter(e => e.i === i).forEach(e => { bal += e.a; rows.push({d:addDays(t, i), n:e.n, a:e.a, bal:r2(bal), late:e.late, sal:e.sal}); if (bal < low) low = bal; });
+    if (bal < low) low = bal;
+    if (low < min.v) min = {v:low, i};
+    if (!first && low + 0.005 < keep) first = {v:r2(low), i, d:addDays(t, i)};
     pts.push(r2(bal));
   }
   return {k, ac, rows, pts, days, min:{v:r2(min.v), d:addDays(t, min.i), i:min.i}, end:r2(bal), keep, short:min.v + 0.005 < keep ? r2(keep - min.v) : 0, first, daily:useDaily, isMain, salHere:salAc === k, pay};
@@ -10369,7 +10388,8 @@ function supportSheet(){
       '<div class="field"><label for="sp-msg">Your message</label><textarea id="sp-msg" rows="5" maxlength="2000"></textarea><p class="hint">This opens your mail app with the message written. Nothing is sent until you press send there, and the app adds only its version number.</p></div>' +
       '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="send">Write the email</button>' : '') +
     '<h2>Pass it on</h2><div class="stack"><button class="btn quiet" data-sact="shareapp">Share Uruppika with a friend</button></div>' +
-    '<p class="hint" id="sp-lic" style="margin:14px 0 0">The QR reader: <span data-keep>jsQR, Apache License 2.0</span></p>', {
+    '<p class="hint" id="sp-lic" style="margin:14px 0 0">The QR reader: <span data-keep>jsQR, Apache License 2.0</span></p>' +
+    '<p class="hint" id="sp-lic2" style="margin:4px 0 0">The receipt reader: <span data-keep>Tesseract, Apache License 2.0</span></p>', {
     init: draw, noFocus: true,
     input(){ const e = $('#s-err'); if (e && e.textContent) fail(''); },
     link(el){ devOpen(el.dataset.u); }, privacy(){ privacySheet(); },
@@ -12261,8 +12281,7 @@ function showPage(from, to){
     if (t.clientX < 26 || t.clientX > innerWidth - 26) return;
     if (!up && (!view.contains(e.target) || !TABS.includes(cur) || deep() ||
       e.target.closest('input,select,textarea,label,a,button:not(.row),.chips,.jump,.seg3,.segnav,.daygrid,canvas,[contenteditable]'))) return;
-    const row = !up && e.target.closest('button.row[data-act="edit"][data-id]');
-    start = {up, row, x:t.clientX, y:t.clientY, id:t.identifier, time:e.timeStamp, page:cur, scroll:window.scrollY};
+    start = {up, x:t.clientX, y:t.clientY, id:t.identifier, time:e.timeStamp, page:cur, scroll:window.scrollY};
   }, {passive:true});
   document.addEventListener('touchmove', e => {
     if (!start) return;
@@ -12285,15 +12304,6 @@ function showPage(from, to){
       return;
     }
     if (deep() || Math.abs(dx) < Math.max(58, Math.min(96, innerWidth * .18)) || Math.abs(dx) < Math.abs(dy) * 1.8) return;
-    if (s.row && s.row.isConnected) {
-      const record = findSpend(s.row.dataset.id);
-      if (!record) return;
-      if (e.cancelable) e.preventDefault();
-      const it = record.it;
-      buzz('tick');
-      if (dx < 0 || it.o || it.h) return quickSheet(it.id);
-      return spendSheet('',Object.assign({a:it.a,n:it.n,c:it.c,sc:it.sc,d:iso(today())},payOf(it)));
-    }
     const tabs = $$('.tabs a:not([hidden])'), i = tabs.findIndex(a => a.dataset.tab === cur);
     const target = tabs[i + (dx < 0 ? 1 : -1)];
     if (i < 0 || !target) return;

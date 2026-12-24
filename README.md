@@ -72,9 +72,11 @@ reward rules, travel currency or refund reminders selected. The new settings liv
   Check the converted value before logging. The home currency stays unchanged.
 - Scan an English receipt or paste its text, correct the fields, then review the single spend before saving.
   Item lines are for checking only. Camera and image picker access use the existing photo bridge.
-- Swipe a regular spend right for a repeat draft or left for actions. Hold the daily balance for details.
+- Hold a spend for its actions, which include **Track a refund**. A sideways swipe on a spend changes tab, as
+  anywhere else. Hold the daily balance, or tap the line under it, for the day in figures.
   Double-tap a scrolled tab to go to the top, swipe a monthly chart to change months, or long-press the
-  Android app icon and choose **Quick actions**. Existing pinned Ask intents remain supported.
+  Android app icon and choose **Quick actions**. That shortcut keeps the id it had as Ask, so one already
+  pinned to a home screen goes on working.
 
 Run `python3 tools/assemble.py` before `node test/ledger-run.js`. The test page generates a sample
 receipt in memory and runs the bundled engine. On Android also check camera return, low-memory recovery,
@@ -155,6 +157,7 @@ node test/v144-test.js                                # touch: hold a spend, pul
 node test/v145-test.js                                # press and hold in more places: a Log again chip, Log spend, a category, a bill, a calendar day, money in, an account, a wallet
 node test/v146-test.js                                # the bills calendar ahead: a chitty after its last instalment, a day picked in a later month
 node test/v147-test.js                                # odd entries that do not stop the app, a file that cannot be read and the ways on, restore with entries left out, amounts, the widget's list
+node test/v148-test.js                                # the forecast on payday, swipes on a spend, the preview, the money tools and what they save, a receipt read from text and from a photo, travel mode
 node test/ledger-run.js                               # saves, restores, amounts, wallets, repeating spends and the widget under failure (builds and opens the pages of test/ledger-test.cjs)
 node test/ui-layout.js                                # Home, the forms, Settings, Tools, the swipes and reduced motion in four languages at four widths
 node test/sweep.js                                    # every screen, sheet and tool in four languages: English left over, cut titles, tap targets under 40 px, text off the screen

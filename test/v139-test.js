@@ -39,8 +39,8 @@ const overflow = page => page.evaluate(() => document.documentElement.scrollWidt
 const box = (page, sel) => page.$eval(sel, e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, width: r.width }; });
 const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringify(d); };
 // The sample is someone who has put Home's card away. NEWISH is the same data with the card still to answer.
-const DONE = f => withData(d => { d.core.ver = '1.47'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW }); if (f) f(d); });
-const NEWISH = f => withData(d => { d.core.ver = '1.47'; d.core.x = { bkAsk: NOW }; if (f) f(d); });
+const DONE = f => withData(d => { d.core.ver = '1.48'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW }); if (f) f(d); });
+const NEWISH = f => withData(d => { d.core.ver = '1.48'; d.core.x = { bkAsk: NOW }; if (f) f(d); });
 const rowsOf = page => page.$$eval('#lk-list .lk', e => e.map(r => r.dataset.k + ':' + r.dataset.ok + ':' + (r.querySelector('button') ? r.querySelector('button').textContent : r.querySelector('.lk-ok') ? 'OK' : '-')));
 const cardOf = page => page.$$eval('#setup .setup-l li', e => e.map(r => r.dataset.k + ':' + r.dataset.ok + ':' + (r.querySelector('.tk').classList.contains('ok') ? 'tick' : 'ring')));
 const latin = t => (t.replace(/Uruppika|UPI|SMS|EMI|Android|Ramu Stores|Bazaar|Tea Point|Google Drive|Drive/g, ' ').match(/[A-Za-z]{3,}/g) || []);
@@ -326,16 +326,16 @@ const WN = 'Is everything connected, on Home|Basics or Everything, in one line|P
 
   console.log('G. what is new');
   s = await open(browser, { data: DONE(d => { d.core.ver = '1.38'; }) }); ({ page, tick } = s);
-  ok(/New in 1\.47\s*Press and hold now works in more places: the Log spend button, Log again, categories, bills, accounts and wallets\./.test(await txt(page, '.need')), 'someone coming from 1.38 is told what changed', (await txt(page, '.need')).slice(0, 140));
+  ok(/New in 1\.48\s*See what a spend leaves before you log it, ten new tools, and a receipt reader that works with no internet\./.test(await txt(page, '.need')), 'someone coming from 1.38 is told what changed', (await txt(page, '.need')).slice(0, 140));
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.47' && (await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent))).join('|') === WN && await page.$('#wn-38') === null, 'What’s new lists the five things of 1.39 under the newest, and nothing older', await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent)));
+  ok(await txt(page, '#sheet-title') === 'New in 1.48' && (await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent))).join('|') === WN && await page.$('#wn-38') === null, 'What’s new lists the five things of 1.39 under the newest, and nothing older', await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent)));
   await page.waitForTimeout(300); await page.screenshot({ path: path.join(SHOTS, '139-whatsnew.png') });
   await page.click('#sheet [data-sact=ok]'); await tick(250);
-  ok((await core(page)).ver === '1.47' && !/New in 1\.47/.test(await txt(page, '#view')), 'once seen, it does not come back');
+  ok((await core(page)).ver === '1.48' && !/New in 1\.48/.test(await txt(page, '#view')), 'once seen, it does not come back');
   await s.ctx.close();
   s = await open(browser, { data: DONE(d => { d.core.ver = '1.37'; }) }); ({ page, tick } = s);
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok((await page.$$eval('.wn-h', e => e.map(x => x.textContent))).join('|') === 'Also new in 1.46|Also new in 1.45|Also new in 1.44|Also new in 1.43|Also new in 1.42|Also new in 1.41|Also new in 1.40|Also new in 1.39|Also new in 1.38' && (await page.$$('#wn-38 li')).length === 5 && (await page.$$('#wn-40 li')).length === 7, 'someone coming from 1.37 is shown what 1.38 brought as well', await page.$$eval('.wn-h', e => e.map(x => x.textContent)));
+  ok((await page.$$eval('.wn-h', e => e.map(x => x.textContent))).join('|') === 'Also new in 1.47|Also new in 1.46|Also new in 1.45|Also new in 1.44|Also new in 1.43|Also new in 1.42|Also new in 1.41|Also new in 1.40|Also new in 1.39|Also new in 1.38' && (await page.$$('#wn-38 li')).length === 5 && (await page.$$('#wn-40 li')).length === 7, 'someone coming from 1.37 is shown what 1.38 brought as well', await page.$$eval('.wn-h', e => e.map(x => x.textContent)));
   await s.ctx.close();
   s = await open(browser, { native: false, data: DONE(d => { d.core.ver = '1.38'; }) }); ({ page, tick } = s);
   if (await page.isVisible('#sheet')) { await page.fill('#w-daily', '250'); await page.click('[data-sact=save]'); await tick(300); }
