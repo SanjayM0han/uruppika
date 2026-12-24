@@ -560,7 +560,7 @@ html[lang="ml"] .again::before{content:"വീണ്ടും"}
   #print .report{font-size:12pt}
 }
 /* 1.30: Settings' row of jumps, the card about who made the app, Home's shortcuts, the chai page */
-.jump{position:sticky;top:calc(52px + env(safe-area-inset-top,0px));z-index:6;display:flex;gap:8px;overflow-x:auto;margin:-12px -16px 12px;padding:8px 16px;background:var(--paper);border-bottom:1px solid var(--line);scrollbar-width:none}
+.jump{position:sticky;top:calc(64px + env(safe-area-inset-top,0px));z-index:6;display:flex;gap:8px;overflow-x:auto;margin:-12px -16px 12px;padding:8px 16px;background:var(--paper);border-bottom:1px solid var(--line);scrollbar-width:none}
 .jump::-webkit-scrollbar{display:none}
 .jump .chip{background:var(--surface);border-color:transparent}
 .made{background:var(--surface);border-radius:14px;padding:14px 16px;display:grid;gap:10px;margin:0 0 4px}
@@ -669,8 +669,7 @@ button.link::before{content:"";position:absolute;left:-8px;right:-8px;top:-8px;b
 .dup .btn.small{width:100%;min-height:42px;font-size:15px;white-space:normal}
 #mo-dups{grid-column:1/-1}
 #mo-dups b{margin-left:auto;min-width:24px;height:24px;border-radius:12px;background:var(--note);color:var(--note-ink);display:grid;place-items:center;font-size:13px;padding:0 6px}
-/* The day's note. The coloured face is the money still left today: it is cut back from the right as the day
-   is spent, and a pale stub with a dashed outline stays behind. Only the face and its seal are cut, never the words. */
+/* Home and navigation surfaces */
 .budget,.quick,.pcard,#view>.totals,#set-list,#view>.list[id^="tools-"]{
   background:var(--surface);border-radius:20px;box-shadow:0 2px 6px rgba(10,16,46,.045),inset 0 0 0 1px var(--line)
 }
@@ -679,23 +678,8 @@ button.link::before{content:"";position:absolute;left:-8px;right:-8px;top:-8px;b
   position:relative;isolation:isolate;overflow:hidden;border-radius:20px;padding:16px 18px 4px;color:#201C33;--focus:#1A275D;
   background-color:var(--stub,#F8EFD8);background-image:repeating-linear-gradient(118deg,rgba(59,39,0,.06) 0 1px,transparent 1px 7px)
 }
-.daily::after{content:"";position:absolute;inset:6px;z-index:-2;border:1.5px dashed rgba(59,39,0,.3);border-radius:15px;pointer-events:none}
-.note-bg{position:absolute;inset:0;z-index:-1;pointer-events:none;--left:calc(100% - var(--cut,0%));--lean:min(24px,var(--left))}
-/* The cut leans, like a torn note, so its edge never reads as part of a digit. The rim is the paper's edge. */
-.note-face,.note-rim{position:absolute;inset:0;transition:clip-path .55s cubic-bezier(.2,.8,.2,1)}
-.note-rim{background:rgba(110,66,0,.42);clip-path:polygon(0 0,calc(var(--left) + var(--lean) + 2px) 0,calc(var(--left) + 2px) 100%,0 100%)}
-.note-face{
-  overflow:hidden;clip-path:polygon(0 0,calc(var(--left) + var(--lean)) 0,var(--left) 100%,0 100%);
-  background:radial-gradient(ellipse at 70% 120%,#ffa51c66,transparent 65%),linear-gradient(112deg,#ffe194,#ffca4b 63%,#ffbb2f);box-shadow:inset 0 1px 1px #fff7
-}
-/* Half of the day's money gone: amber. A fifth or less left: red. */
-.daily.is-half .note-face{background:radial-gradient(ellipse at 70% 120%,#ff6f1455,transparent 65%),linear-gradient(112deg,#ffd49a,#ffa94a 63%,#ff9428)}
-.daily.is-low,.daily.is-out{background-color:var(--stub-low,#FBE8DF)}
-.daily.is-low .note-rim{background:rgba(125,42,23,.4)}
-.daily.is-low .note-face{background:linear-gradient(112deg,#ffc3ad,#ff8f6e 60%,#f66d50)}
-.daily.is-low .note-seal{color:#7d2a17}
-.daily.is-over{background:linear-gradient(110deg,#ffdfcf,#ffab94);color:#601F23}
-.daily.is-over::after{border-color:rgba(96,31,35,.28)}
+.note-bg{pointer-events:none;--left:calc(100% - var(--cut,0%))}
+.note-face{position:absolute;inset:0}
 .daily-head{display:flex;align-items:center;min-height:84px;padding-right:86px}
 .hero{display:flex;flex-direction:column-reverse;min-width:0;line-height:1.12;gap:4px;overflow-wrap:anywhere}
 .hero-num{font-size:clamp(56px,17vw,76px);font-weight:760;font-stretch:82%;line-height:.98;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
@@ -704,12 +688,6 @@ button.link::before{content:"";position:absolute;left:-8px;right:-8px;top:-8px;b
 .hero-code{font-size:.44em;letter-spacing:0;vertical-align:.72em}
 .hero-tail{font-size:17px;font-weight:600}
 .hero-tail::first-letter{text-transform:uppercase}
-.note-seal{
-  position:absolute;right:27px;top:26px;display:grid;place-items:center;width:64px;height:64px;
-  border:2px solid;border-radius:50%;color:#73420b;font-size:37px;font-weight:650;
-  background:linear-gradient(138deg,#fff5,#fff1 55%,#b4650914);box-shadow:0 0 0 3px #fff5,0 0 0 4px currentColor,inset 0 1px 4px #fff6
-}
-.note-seal.code{font-size:18px}
 .stamp{display:inline-block;font-size:14px;font-weight:650;margin:6px 0 2px;border:1px solid;padding:3px 10px;border-radius:9px}
 .daily .sub{align-items:center;color:inherit;gap:4px 12px;flex-wrap:wrap;font-size:15px;line-height:1.3;font-weight:550;min-height:44px;padding:2px 0}
 .daily .sub span{overflow-wrap:anywhere}
@@ -868,12 +846,9 @@ body:has(.sheet:not([hidden])){overflow:hidden}
   .tabs-in a{font-size:12px}
   .brand{font-stretch:78%;font-size:21px}
   #top-date{margin:0 3px 0 6px}
-  .note-seal{width:46px;height:46px;font-size:28px;right:20px;top:35px}
-  .note-seal.code{font-size:14px}
   .daily{padding-inline:14px}
   .daily-head{padding-right:62px}
   .hero-num.long{font-size:29px}
-  .daily:has(.hero-num.long) .note-seal{display:none}
   .daily:has(.hero-num.long) .daily-head{padding-right:0}
   .daily .sub{font-size:14px}
   .quick{padding:10px}
@@ -897,7 +872,6 @@ body:has(.sheet:not([hidden])){overflow:hidden}
 @container (max-width:280px){
   .bar-b{width:42px}
   .tabs-in a{font-size:11.5px}
-  .note-seal{display:none}
   .hero-num{font-size:48px}
   .daily-head{min-height:0;padding-right:0}
   .streak{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
@@ -916,8 +890,6 @@ body:has(.sheet:not([hidden])){overflow:hidden}
 #mn-util .cap-r{max-width:100%;white-space:normal;overflow-wrap:anywhere;margin-left:auto}
 #mn-util .amt{white-space:normal}
 
-/* Fine linework on the note is decorative. */
-.engraving{position:absolute;width:356%;height:356%;pointer-events:none;fill:none;stroke:currentColor;stroke-width:.8;opacity:.4;z-index:-1;-webkit-mask-image:radial-gradient(circle,transparent 24%,#000 25%,#0005 48%,transparent 65%)}
 .hero-num{position:relative;letter-spacing:-.035em}
 .daily .link{text-underline-offset:3px}
 .budget,.quick{box-shadow:0 4px 16px #080e270a,inset 0 0 0 1px var(--line)}
@@ -1006,13 +978,14 @@ body:has(.sheet:not([hidden])){overflow:hidden}
 .demo-strip{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:0 0 8px;padding:5px 10px 5px 14px;line-height:1.25;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow-wrap:anywhere}
 .demo-strip strong{font-size:15px;font-stretch:85%}
 .demo-strip button{flex:none;max-width:48%;min-height:44px;padding:5px 8px;border:0;border-radius:11px;font-size:14px;line-height:1.25;font-weight:630;color:var(--ink);background:var(--paper)}
+/*UI_CSS*/
 </style>
 </head>
 <body>
 <header class="bar" id="bar"><div class="bar-in">
   <button class="bar-b back" id="bar-back" data-nav="back" aria-label="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <span class="brand" id="bar-title">Uruppika</span>
-  <span id="top-date"></span>
+  <svg id="brand-symbol" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true" hidden><rect width="32" height="32" rx="11" fill="#1A1F4B"/><path d="M8 9v8a8 8 0 0 0 16 0v-2M13 9v8a3 3 0 0 0 6 0v-2" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/><circle cx="21.5" cy="9" r="3.6" fill="#F5B730"/></svg>
+  <div class="title-holder"><span class="brand" id="bar-title">Uruppika</span><span id="top-date"></span></div>
   <button class="bar-b" id="bar-quick" data-nav="quick" aria-label="Shortcuts" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13h7l-.6 9L20 10.5h-7z"/></svg></button>
   <button class="bar-b" id="bar-hide" data-nav="hide" aria-label="Hide amounts" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/><path class="slash" d="M4.5 4.5l15 15"/></svg></button>
   <button class="bar-b" data-nav="ask" aria-label="Ask a question"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-7L8 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M9.5 10a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.7-.9 1.2M12 15.6h.01" stroke-width="1.5"/></svg></button>
@@ -1024,7 +997,7 @@ body:has(.sheet:not([hidden])){overflow:hidden}
 </div>
 
 <nav class="tabs" aria-label="Sections"><div class="tabs-in">
-  <a href="#home" data-tab="home"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg></span><span>Home</span></a>
+  <a href="#home" data-tab="home"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7.5 9 7.5v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg></span><span>Home</span></a>
   <a href="#spends" data-tab="spends"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></svg></span><span>Spends</span></a>
   <a href="#bills" data-tab="bills"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-2.5-1.6-2 1.6-1.5-1.6-1.5 1.6-2-1.6L6 20.5zM9 8h6M9 12h6"/></svg></span><span>Bills</span></a>
   <a href="#cards" data-tab="cards"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6H18v3M4 7.5V17a1.5 1.5 0 0 0 1.5 1.5H20V9H5.5A1.5 1.5 0 0 1 4 7.5zM16.5 13.7h.01"/></svg></span><span>Money</span></a>
@@ -2058,12 +2031,12 @@ const TABS = ['home','spends','bills','cards','plan'];
 const VIEWS = TABS.concat(['settings']);
 const TITLE = {home:'Uruppika', spends:'Spends', bills:'Bills', cards:'Money', plan:'Tools', settings:'Settings'};
 /* Two places have a second level: the three plan pages under Tools, and each part of Settings under its list. The arrow in the bar goes up one. */
-const deep = () => (cur === 'plan' && plSeg !== 'tools') || (cur === 'settings' && !!setSec);
+const deep = () => (cur === 'plan' && (plSeg !== 'tools' || !!activeGroup || !!toolQ.trim())) || (cur === 'settings' && !!setSec);
 /* From a sheet that can only say where to go next: close it and go there. */
 function leaveTo(tab, seg){ closeSheet(); if (tab === 'cards' && seg) mnSeg = seg; if (tab === 'bills') blSeg = 'list'; if (cur === tab) { render(); window.scrollTo(0, 0); } else go(tab); }
-function goUp(){ if (cur === 'plan' && plSeg !== 'tools') plSeg = 'tools'; else if (cur === 'settings' && setSec) setSec = ''; else return go(prevTab); render(); window.scrollTo(0, 0); }
+function goUp(){ if (cur === 'plan' && plSeg !== 'tools') plSeg = 'tools'; else if (cur === 'plan' && deep()) return showDirectory(); else if (cur === 'settings' && setSec) setSec = ''; else return go(prevTab); render(); window.scrollTo(0, 0); }
 let draft = {amt:'', note:'', cat:null, manual:false, m:pm.m, k:pm.k};
-let lastCut = null;
+let lastCut = null, lastSky = null;
 let logDays = 30, logRows = 100, logQ = '', logF = 'all', logQT = 0;   // the log is drawn a part at a time: up to this many days, and no further once this many entries are on the screen
 let cardsAll = false, debitAll = false, rulesAll = false;
 let viewMonth = iso(today()).slice(0, 7);
@@ -2274,15 +2247,12 @@ function againHtml(){
   const rp = repeats(); if (!rp.length) return '';
   return '<div class="chips again" id="q-again" role="group" aria-label="Log again">' + rp.map((g, i) => '<button type="button" class="chip" data-act="again" data-i="' + i + '">' + esc(g.n) + ' ' + rs(g.a) + '</button>').join('') + '</div>';
 }
-// Radiating lines like the engraving on a banknote, shared by all currencies.
-const engraving = '<svg aria-hidden="true" class="engraving" viewBox="-120 -120 240 240">' +
-  Array.from({length:30}, (_, i) => '<ellipse rx="109" ry="43" transform="rotate(' + (i * 6) + ')"/>').join('') + '</svg>';
 function vToday(){
   const t = today(), ti = iso(t), ix = index();
   const day = ix.byDay[ti] || {total:0, items:[], others:[]}, rows = day.items.concat(day.others);
   const limit = limitFor(ti), left = limit - day.total;
   const cut = Math.round(clamp(day.total / limit * 100, 0, 100) * 10) / 10;
-  const ci = cycle(), st = streakNow(), heroTxt = rs(Math.abs(left)), heroLen = heroTxt.length - (curSign().length > 1 ? 3 : 0);
+  const ci = cycle(), heroTxt = rs(Math.abs(left)), heroLen = heroTxt.length - (curSign().length > 1 ? 3 : 0);
   if (draft.m === 'card') draft.k = firstCard(draft.k);
   let h = '';
   if (crashText) h += callout('The app closed unexpectedly last time', 'Copy the error report so the problem can be found and fixed.', 'Copy report', 'copycrash', 'Dismiss', 'nocrash');
@@ -2293,7 +2263,7 @@ function vToday(){
   const asks = setup ? setup + qrCallout() : (nfCallout() || s27Callout()) + qrCallout() + linkCallout();
   // The connection prompt should never push the balance or manual entry off the first screen.
   const reminders = smsOffer + (asks || (crashText || core.x.demo ? '' : careCallout()));
-  let need = budgetTools.refundNotice() + alertsHtml() + heldHtml() + creditsHtml();
+  let need = alertsHtml() + heldHtml() + budgetTools.refundNotice() + creditsHtml();
   if (NV && inrWaits() && ((core.auto.on && nvInfo().sms) || core.nf.on) && !core.x.demo) need += callout('Rupee bank messages are waiting for a rate', 'Bank messages are read in rupees. Say what a rupee comes to in your currency, and each rupee payment is logged at that rate.', 'Give the rate', 'inrrate');
   const due = oweOpen().filter(o => o.by && o.by <= iso(addDays(today(), 3))).sort((a, b) => a.by < b.by ? -1 : 1)[0];
   if (due) need += callout('You owe ' + esc(due.w) + ' ' + rs(oweLeft(due)), (due.by < iso(today()) ? 'It was to be given back by ' : 'It is to be given back by ') + fmtDay(fromIso(due.by)) + '.', 'See it', 'owe');
@@ -2306,30 +2276,27 @@ function vToday(){
     ? callout('Give your salary a plan', 'Enter your payday and what you have. Bills and savings get set aside first, and you get a daily limit that lasts until the next payday.', 'Set up salary', 'split')
     : callout(ci.dayNo === 1 ? 'It’s payday' : 'Payday was ' + fmtDay(ci.start), 'Split this month’s salary before any of it gets spent.', 'Split salary', 'split');
 
-  let dots = '', logged7 = 0;
-  for (let i = 6; i >= 0; i--) {
-    const di = iso(addDays(t, -i)), b = ix.byDay[di], ck = checked(di);
-    if (ck) logged7++;
-    dots += '<span class="dot ' + (ck ? (b && b.total > limitFor(di) ? 'over' : 'ok') : 'none') + '"></span>';
-  }
-  h += '<div class="streak"><span class="streak-say"><span>' + (st ? '<b>' + st + '-day streak</b>' + (checked(ti) ? '' : ', log today to keep it') : 'No streak yet. Log today to start one.') + '</span> ' +
-    '<span class="dots" role="img" aria-label="Logged on ' + logged7 + ' of the last 7 days">' + dots + '</span></span>' + simpleHome() + '</div>' + chLine();
+  /* The streak is in the last seven days (weekPanel); the switch keeps its line at the foot of Home. */
+  const streakLine = '<div class="streak">' + simpleHome() + '</div>' + chLine();
 
-  // gold while more than half of the day's money is left, amber below that, red at a fifth or less
   const stage = left < 0 ? ' is-over' : left === 0 ? ' is-out' : left <= limit * .2 ? ' is-low' : left <= limit * .5 ? ' is-half' : '';
-  h += '<div class="budget"><div class="daily' + stage + '">' +
-    '<div class="note-bg" aria-hidden="true" style="--cut:' + cut + '%">' + (cut > 0 && cut < 100 ? '<span class="note-rim"></span>' : '') + '<div class="note-face" id="note-face" data-cut="' + cut + '"><span class="note-seal' + (curSign().length > 1 ? ' code' : '') + '">' + engraving + curSign() + '</span></div>' +
-    '</div><div class="daily-head">';
+  /* How far the sun has gone down, from 0 to 1: the share of today's money that is spent. With amounts hidden it keeps to
+     its stage's place, so the picture says no more than the card's colour already does. */
+  const sunset = HIDE ? (left <= 0 ? 1 : left <= limit * .2 ? .85 : left <= limit * .5 ? .6 : .2) : Math.round(cut || 0) / 100;
+  h += '<div class="budget"><div class="daily' + stage + '" data-sky="' + sunset + '|' + stage.trim() + '" style="--set:' + sunset + '">' +
+    landscape() + '<div class="daily-head">';
   h += '<p class="hero' + (left < 0 ? ' is-over' : '') + '"><span class="hero-num' + (heroLen > 6 ? ' long' : heroLen > 4 ? ' mid' : '') + '">' + (curSign().length > 1 ? '<small class="hero-code">' + CUR().s + '</small>' + heroTxt.slice(CUR().s.length) : heroTxt) + '</span> <span class="hero-tail">' + (left < 0 ? 'over today' : 'left today') + '</span></p>';
   h += '</div><div class="note" role="img" aria-label="' + rs(day.total) + ' spent of ' + rs(limit) + ' today">' +
     (left < 0 ? '<span class="stamp">Over the limit</span>' : (left === 0 ? '<span class="stamp">Limit reached</span>' : '')) + '</div>';
+  h += '<div class="note-bg' + (HIDE ? ' masked' : '') + '" aria-hidden="true" style="--cut:' + (HIDE ? 0 : cut) + '%"><div class="note-face" id="note-face" data-cut="' + (HIDE ? 0 : cut) + '"></div></div>';
   h += '<p class="sub"><button type="button" class="link spent" data-act="btday">' + rs(day.total) + ' spent of ' + rs(limit) + '</button><button class="link" data-act="limit">Change limit</button></p></div>';
-  h += homeHealth() + '</div>';
+  h += '</div>';
 
+  const cardHint = hintHtml();
   const goMore = (NV && NV.voice ? '<button type="button" class="mic" data-act="voice" aria-label="Say it"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg><small>Speak</small></button>' : '') +
     (qrCan() ? '<button type="button" class="mic" data-act="scanpay" id="q-qr" aria-label="Scan a code to pay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 19.5v.5M19.5 14h.5"/></svg><small>Scan</small></button>' : '');
   const travel = travelCode();
-  h += '<div class="quick">' + (travel ? '<button type="button" class="link bt-travel" data-act="bttravel"><span>Travel mode</span><b>' + travel + ' → ' + core.cur + '</b></button>' : '') + '<div class="quick-row">' +
+  h += homeActions(travel) + '<div class="quick" id="spend-editor"' + (editorOpen ? '' : ' hidden') + '>' + (travel ? '<button type="button" class="link bt-travel" data-act="bttravel"><span>Travel mode</span><b>' + travel + ' → ' + core.cur + '</b></button>' : '') + '<div class="quick-row">' +
     '<label class="' + (travel ? 'money code' : moneyCls()) + '"><span aria-hidden="true">' + (travel || curSign()) + '</span><input id="q-amt" enterkeyhint="done" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="' + (travel ? 'Amount in ' + travel : core.cur === 'INR' ? 'Amount in rupees' : 'Amount') + '" value="' + esc(draft.amt) + '">' + calcBtn + '</label>' +
     '<input id="q-note" enterkeyhint="done" autocomplete="off" maxlength="80" placeholder="' + (travel ? 'What was it for?' : 'What for, or “chai 20 cash”') + '" aria-label="' + (travel ? 'What was it for?' : 'What was it for. You can also type the amount here, or ask a question') + '"  value="' + esc(draft.note) + '"></div>' +
     '<p class="smart" id="q-smart" role="status" hidden></p>' +
@@ -2344,24 +2311,29 @@ function vToday(){
     '<div class="cat-row"><div class="chips" id="q-chips" role="group" aria-label="Category">' + chipsHtml(draft.cat, 'data-act="cat"') + '</div>' +
     '<button class="cat-toggle" data-act="allcats" aria-controls="q-chips" aria-label="Category" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>' +
     '<div class="pay" id="q-pay">' + payHtml(draft.m, draft.k, 'data-act="mode"', 'data-act="pick"', false) + '</div>' +
-    '<p class="hint" id="q-hint" style="margin-top:0"' + (hintHtml() ? '' : ' hidden') + '>' + hintHtml() + '</p>' +
+    '<p class="hint" id="q-hint" style="margin-top:0"' + (cardHint ? '' : ' hidden') + '>' + cardHint + '</p>' +
     (goMore ? '<div class="go-row' + (NV && NV.voice && qrCan() ? ' three' : '') + '"><button class="btn" data-act="log" id="q-go">Log spend</button>' + goMore + '</div>' : '<button class="btn" data-act="log" id="q-go">Log spend</button>') + againHtml() + '</div>';
   const hm = homeMore();   // with the other notices, below the figure for today and the box to log a spend
-  if (reminders || need || hm) h += '<div class="need">' + reminders + need + hm + '</div>';
-  h += shortHome();
+  if (reminders || need || hm) h += noticeDrawer(reminders + need + hm);
+  h += weekPanel(t, ix);
+  let extras = '';
+  /* The newest first. A friend's share of a split spend is saved a moment after the spend itself, so it is placed just under it. */
+  const latest = r => r.x === 'lent' ? r.t - 60 : r.t;
 
   const nt = noticed();
-  if (nt.length) h += '<h2>Noticed</h2><ul class="list" id="noticed">' + nt.map(x => '<li><div class="row"><span class="row-main"><span class="row-text">' + esc(x.text) + '</span></span><button class="btn small quiet" data-act="seenit" data-id="' + esc(x.id) + '">OK</button></div></li>').join('') + '</ul>';
+  if (nt.length) extras += '<h2>Noticed</h2><ul class="list" id="noticed">' + nt.map(x => '<li><div class="row"><span class="row-main"><span class="row-text">' + esc(x.text) + '</span></span><button class="btn small quiet" data-act="seenit" data-id="' + esc(x.id) + '">OK</button></div></li>').join('') + '</ul>';
 
-  h += shHome();
-  h += '<h2>Today’s spends</h2>';
-  if (rows.length) h += (core.x.hold ? '' : '<p class="hint tip" id="td-tip" style="margin:0 0 14px"><span>Press and hold a spend for quick changes.</span><button class="link" data-act="tipok">OK</button></p>') + '<ul class="list">' + rows.map(spendRow).join('') + '</ul>';
+  extras += shHome();
+  h += '<div class="h2row today-title"><h2>Today’s spends</h2><button class="link" data-act="allspends">' + uiWord('View all') + '</button></div>';
+  if (rows.length) h += (core.x.hold ? '' : '<p class="hint tip" id="td-tip" style="margin:0 0 14px"><span>Press and hold a spend for quick changes.</span><button class="link" data-act="tipok">OK</button></p>') + '<ul class="list today-list">' + rows.slice().sort((a, b) => latest(b) - latest(a)).slice(0, 3).map(spendRow).join('') + '</ul>';
   else if (core.checkins[ti]) h += '<p class="empty">Marked as a no-spend day. <button class="link" data-act="uncheck">Undo</button></p>';
   else h += '<p class="empty">Nothing logged yet. <button class="link" data-act="nospend">Mark a no-spend day</button></p>';
 
-  h += moneyHtml();
-  h += '<h2>Coming up</h2><ul class="list">';
-  dueItems().filter(x => x.inDays <= 7).forEach(x => {
+  if (rows.length > 3) h += '<button class="link day-more" data-act="spday" data-d="' + ti + '">' + uiWord('All today') + ' (' + rows.length + ')</button>';
+  h += shortHome() + extras;
+  const soon = dueItems().filter(x => x.inDays <= 7);
+  h += '<details class="fold" id="upcoming"><summary><span>Coming up</span><b>' + (soon.length || fmtDay(ci.end)) + '</b></summary><ul class="list">';
+  soon.forEach(x => {
     h += '<li><div class="row">' + ico(x.act === 'paycard' ? 'card' : x.act === 'paygoal' ? 'save' : 'bill') + '<span class="row-main"><span class="row-title">' + esc(x.name) + '</span><span class="row-meta' + (x.inDays < 0 ? ' late' : '') + '">' + x.text + '</span></span>' +
       '<span class="amt">' + rs(x.amt) + '</span><button class="btn small quiet" data-act="' + x.act + '" data-id="' + esc(x.id) + '">' + (x.btn || 'Mark paid') + '</button></div></li>';
   });
@@ -2371,7 +2343,9 @@ function vToday(){
     h += '<li><div class="row"><span class="row-main"><span class="row-title">Daily money left</span><span class="row-meta">' + (ml >= 0 ? r0(Math.floor(ml / ci.daysLeft)) + ' a day until payday' : 'overspent for this cycle') + '</span></span><span class="amt">' + rs(ml) + '</span></div></li>';
   }
   h += '</ul>';
-  return h + thoughtHtml() + madeHome();
+  const accounts = moneyHtml();
+  h += '</details>' + (accounts ? '<details class="fold" id="my-accounts"><summary>Money</summary>' + accounts + '</details>' : '');
+  return h + streakLine + thoughtHtml() + madeHome();
 }
 
 function vLog(){
@@ -3167,26 +3141,35 @@ function render0(){
   const hb = $('#bar-hide'); if (hb) { hb.setAttribute('aria-pressed', String(HIDE)); hb.setAttribute('aria-label', HIDE ? 'Show amounts' : 'Hide amounts'); }
   view.dataset.page = cur;
   view.innerHTML = RENDER[cur]();
+  prepareInterface();
   view.dataset.sec = cur === 'settings' ? (setSec || 'list') : '';   // which page of Settings this is
   $$('.tabs a').forEach(x => { x.hidden = simpleOn() && (x.dataset.tab === 'cards' || x.dataset.tab === 'plan'); if (x.dataset.tab === cur) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   if (fid) { const n = document.getElementById(fid); if (n) { n.focus({preventScroll:true}); try { if (sel) n.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
   if (cur === 'home') {
     const f = $('#note-face'), target = f.dataset.cut;
-    if (lastCut !== null && lastCut !== target && motionOK()) {
+    if (!HIDE && lastCut !== null && lastCut !== target && motionOK()) {
       const figure = $('.hero-num');
       if (figure && figure.animate && !HIDE) figure.animate([{transform:'translateY(4px)',opacity:.7},{transform:'none',opacity:1}], {duration:220,easing:'ease-out'});
       const bg = f.parentNode;
       bg.style.setProperty('--cut', lastCut + '%');
       requestAnimationFrame(() => requestAnimationFrame(() => bg.style.setProperty('--cut', target + '%')));
     }
-    lastCut = target;
+    lastCut = HIDE ? null : target;
+    /* The sun and the sky move from where they were to where they are now, with the bar. */
+    const card = f.closest('.daily'), sky = card.dataset.sky;
+    if (lastSky !== null && lastSky !== sky && motionOK()) {
+      const was = lastSky.split('|'), now = sky.split('|');
+      card.style.setProperty('--set', was[0]); card.dataset.from = was[1] || 'day';
+      requestAnimationFrame(() => requestAnimationFrame(() => { card.style.setProperty('--set', now[0]); delete card.dataset.from; }));
+    }
+    lastSky = sky;
     drawSmart();
     if (draft.cat) requestAnimationFrame(revealCategory);
     requestAnimationFrame(fitDate);
   }
   if (cur === 'plan' && plSeg === 'tools') {
-    if (toolQ) setTimeout(toolFilter, 0);   // after the words are in the language on screen
-    else scheduleToolPosition();
+    toolFilter();
+    if (toolQ && LANG) setTimeout(toolFilter, 0);   // after translation
   }
 }
 /* Beside four buttons the date gives way in steps: all of it, then without the weekday, then nothing. */
@@ -3482,7 +3465,7 @@ function welcomeSheet(){
       resetPlans(); core.daily = v; if (raw) core.payday = pd;
       core.x.simple = $('#w-show [data-v="1"]').getAttribute('aria-pressed') === 'true' ? 1 : 0;
       touchCore(); closeSheet(); render();
-      if (NV && linkBad()) { linkFirst = true; linkSheet(); } else toast('You’re set: ' + rs(v) + ' a day. Log your first spend here.');
+      if (NV && linkBad()) { linkFirst = true; linkSheet(); } else { toggleEntry(true); toast('You’re set: ' + rs(v) + ' a day. Log your first spend here.'); }
     }
   });
 }
@@ -3643,7 +3626,7 @@ function spendSheet(id, pre){
         const cd = m === 'card' && k && it.i ? cardById(k) : null;
         if (cd && !cd.last) { cd.last = it.i; for (const mk in months) { let hit = false; months[mk].items.forEach(x => { if (x.m === 'card' && !x.k && x.i === it.i) { x.k = cd.id; hit = true; } }); if (hit) touchMonth(mk); } touchCore(); }
       });
-      if (!f && pre && pre.home) draft = {amt:'', note:'', cat:null, manual:false, m:draft.m, k:draft.k};
+      if (!f && pre && pre.home) { editorOpen = false; draft = {amt:'', note:'', cat:null, manual:false, m:draft.m, k:draft.k}; }
       closeSheet(); render();
       toast(owers.length > 1 ? listOf(owers.map(o => o.w)) + ' owe you ' + rs(la) + ' in all. It’s under To get back on the Home tab.'
         : la > 0 ? lw + ' owes you ' + rs(la) + '. It’s under To get back on the Home tab.'
@@ -5028,7 +5011,7 @@ function restoreFrom(text){
       applyPreferences();
       draft = {amt:'', note:'', cat:null, manual:false, m:'upi', k:''};
       pushStatus();
-      thread = []; coachUsed = false; lastCut = null;
+      thread = []; coachUsed = false; lastCut = null; lastSky = null;
       closeSheet(); render(); toast('Backup restored.');
     }
   });
@@ -5068,7 +5051,18 @@ function ruleFor(text){
   return null;
 }
 function hintHtml(){
-  const r = ruleFor(draft.note), c = r && cardById(r.k); if (!c) return '';
+  const rule = ruleFor(draft.note), amount = homeAmount().a;
+  if (amount && toolsState().rewards.length) {
+    const best = budgetTools.rankCards(amount, draft.cat || guessCat(draft.note))[0];
+    if (best && best.gain > 0) {
+      const on = draft.m === 'card' && draft.k === best.c.id;
+      return '<button type="button" class="link" data-act="btcard">Best estimated reward</button> · <span data-keep>' +
+        esc(best.c.name) + '</span> · ' + rs(best.gain) +
+        (on ? '' : ' <button class="link" data-act="userule" data-k="' + esc(best.c.id) + '">Use it</button>');
+    }
+    if (rule && toolsState().rewards.some(r => r.card === rule.k)) return '';
+  }
+  const r = rule, c = r && cardById(r.k); if (!c) return '';
   const on = draft.m === 'card' && draft.k === c.id;
   return 'Best card for this: ' + esc(c.name) + (r.note ? ', ' + esc(lc1(r.note)) : '') + '.' + (on ? '' : ' <button class="link" data-act="userule" data-k="' + esc(c.id) + '">Use it</button>');
 }
@@ -6729,7 +6723,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.48';
+const VER = '1.49';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -6936,7 +6930,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, 'See what a spend leaves before you log it, ten new tools, and a receipt reader that works with no internet.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, 'A simpler Home, Tools in categories with a search box, and a new icon.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -7366,13 +7360,21 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li('A simpler Home', 'Home opens with what is left today, three buttons and your last seven days. The sun on the card goes down as the day’s money is spent. Tap Log spend to open the box where a spend is typed. Notices, upcoming bills and accounts open when you tap them.') +
+    li('The last seven days', 'A bar for each day shows what was spent. Tap a day to see its spends.') +
+    li('Tools in categories', 'Tools opens with a search box and eight categories. Tap the star beside a tool to keep it on Home.') +
+    li('Quick buttons on Spends, Bills and Money', 'Scan a receipt from Spends, see automatic payments from Bills, and check a balance from Money.') +
+    li('The best card as you type', 'With a reward rule saved for a card, Home shows which card gives the most back for the amount you type.') +
+    li('Only the days you logged', 'Spending detective and Budget recovery leave out days with nothing logged. A receipt in another currency asks you to check its total.') +
+    li('A new icon', 'Uruppika has a new icon. On Android 13 and later it can take the colours of your home screen.') + '</ul>' +
+    (seen >= verNum('1.48') ? '' : '<h3 class="wn-h">Also new in 1.48</h3><ul class="checklist" id="wn-48" style="margin-bottom:16px">' +
     li('See what a spend leaves you', 'As you type an amount on Home, you see what would be left today and until payday. Another day logs it for a different date.') +
     li('Three tools to plan with', 'Budget recovery spreads a day you overspent over the next 3, 5 or 7 days. Flexible limits give weekends their own limit. Salary delay shows what happens if payday slips.') +
     li('Five tools to keep track', 'Pending refunds, Reconcile account, Spending detective, Round-up savings and Card optimiser are under Tools.') +
     li('Read a receipt with no internet', 'Take a photo of a receipt in English and the shop, date and total are read on the phone. You check them before anything is saved.') +
     li('Travel mode', 'Type amounts in the currency of the place you are in. They are saved in your own currency at the rate you set.') +
     li('A bill that leaves on payday', 'Home did not open when a bill left your salary account on payday and the balance was smaller than the bill. It opens now, and the warning shows all that is needed that day.') +
-    li('The shortcut on the app’s icon does more', 'Hold the app’s icon: the shortcut that asked a question now also logs a spend or scans a receipt.') + '</ul>' +
+    li('The shortcut on the app’s icon does more', 'Hold the app’s icon: the shortcut that asked a question now also logs a spend or scans a receipt.') + '</ul>') +
     (seen >= verNum('1.47') ? '' : '<h3 class="wn-h">Also new in 1.47</h3><ul class="checklist" id="wn-47" style="margin-bottom:16px">' +
     li('Saving that says when it fails', 'A spend and the settings that go with it are saved together or not at all. If the phone can’t save, the app says so and keeps what you typed.') +
     li('Sums that don’t work out are refused', 'An amount like 500-600 or 10/0 used to be read as a large number. Now you are asked to check it.') +
@@ -9486,7 +9488,7 @@ function wipeAll(){
   core = normCore(defCore()); core.updatedAt = Date.now();
   for (const k in months) { months[k] = {items:[], updatedAt:Date.now()}; markDirty('m-' + k); }
   markDirty('core');
-  thread = []; coachUsed = false; lastCut = null;
+  thread = []; coachUsed = false; lastCut = null; lastSky = null;
 }
 function demoStart(){
   const t = today(), now = Date.now(), cs = cycleStart(t, 1), day = n => iso(addDays(t, -n));
@@ -11131,10 +11133,10 @@ function chaiSheet(){
 /* Every tool as the Tools list names it, read off that list so the two cannot drift apart, and a few things from Settings that are worth a shortcut. */
 let toolCatKey = '', toolCatVal = null, toolQ = '';
 function toolCat(){
-  const key = [core.cur, core.x.fam.length ? 1 : 0, core.x.biz.name || '', today().getFullYear(), NV && NV.pickStatement ? 1 : 0, NV ? 1 : 0].join('|');
+  const key = [core.lang, core.cur, core.x.fam.length ? 1 : 0, core.x.biz.name || '', today().getFullYear(), NV && NV.pickStatement ? 1 : 0, NV ? 1 : 0].join('|');
   if (toolCatVal && key === toolCatKey) return toolCatVal;
   const d = document.createElement('div'), out = []; let g = '';
-  d.innerHTML = pTools();
+  d.innerHTML = groupedTools();
   d.querySelectorAll('h2, button.row[data-act]').forEach(e => {
     if (e.tagName === 'H2') { g = e.textContent; return; }
     const sv = e.querySelector('.ico svg'), ti = e.querySelector('.row-title'), pg = e.dataset.pseg || '';
@@ -11166,13 +11168,13 @@ function pinsSheet(){
   const keep = () => { core.x.pins = pins.slice(); touchCore(); render(); };
   let g = '', list = '';
   toolCat().forEach(t => {
-    if (t.g !== g) { list += (g ? '</ul>' : '') + '<h2>' + t.g + '</h2><ul class="list">'; g = t.g; }
-    list += '<li><button class="row" data-sact="pin" data-a="' + t.key + '" aria-pressed="' + (pins.indexOf(t.key) > -1) + '"><span class="tick" aria-hidden="true"></span><span class="row-main"><span class="row-title">' + t.title + '</span></span></button></li>';
+    if (t.g !== g) { list += (g ? '</ul></details>' : '') + '<details class="fold"><summary>' + esc(t.g) + '</summary><ul class="list">'; g = t.g; }
+    list += '<li data-en="' + esc(t.title.replace(/<[^>]+>/g,'')) + '"><button class="row" data-sact="pin" data-a="' + t.key + '" aria-pressed="' + (pins.indexOf(t.key) > -1) + '"><span class="tick" aria-hidden="true"></span><span class="row-main"><span class="row-title">' + t.title + '</span></span></button></li>';
   });
-  openSheet('Shortcuts on Home', '<p class="muted" style="margin:0 0 4px">Tick up to ' + PIN_MAX + ' to keep on Home, under the box where you log a spend.</p>' +
-    '<p class="hint" id="pn-n" aria-live="polite" style="margin-top:6px"></p><p class="err" id="s-err" role="alert"></p><div id="pn-list">' + list + '</ul></div>' +
+  openSheet('Shortcuts on Home', '<p class="muted" style="margin:0 0 4px">Tick up to ' + PIN_MAX + ' to keep on Home, under today’s spends.</p>' +
+    '<p class="hint" id="pn-n" aria-live="polite" style="margin-top:6px"></p><p class="err" id="s-err" role="alert"></p><div class="field"><input type="search" id="pn-search" maxlength="40" placeholder="Find a tool" aria-label="Find a tool"></div><p class="empty" id="pn-none" hidden>No tool has that word in it.</p><div id="pn-list">' + list + '</ul></details></div>' +
     '<div class="stack" style="margin-top:20px"><button class="btn" data-sact="done">Done</button><button class="btn quiet" data-sact="usual">Back to the usual four</button></div>', {
-    init: count, noFocus: true,
+    init(){ count(); $('#pn-search').addEventListener('input', filterPins); }, noFocus: true,
     pin(el){
       const a = el.dataset.a, i = pins.indexOf(a);
       if (i > -1) pins.splice(i, 1);
@@ -11183,45 +11185,6 @@ function pinsSheet(){
     done(){ closeSheet(); }
   });
 }
-/* The box at the top of the Tools list. It hides the rows that do not have the word, in the language on screen or in English. */
-function toolFilter(){
-  const q = toolQ.trim().toLowerCase(); let any = false;
-  $$('#view ul.list[id^="tools-"]').forEach(ul => {
-    let n = 0;
-    Array.prototype.forEach.call(ul.children, li => { const hit = !q || (li.textContent + ' ' + (li.dataset.en || '')).toLowerCase().indexOf(q) > -1; li.hidden = !hit; if (hit) n++; });
-    ul.hidden = !n;
-    const hd = ul.previousElementSibling; if (hd && hd.tagName === 'H2') hd.hidden = !n;
-    if (n) any = true;
-  });
-  const none = $('#tl-none'); if (none) none.hidden = any || !q;
-  const jr = $('#tl-jump'); if (jr) jr.hidden = !!q;
-  if (!q) scheduleToolPosition();
-}
-// Follow the visible tools group even when the user scrolls instead of tapping a jump.
-let toolFrame = 0;
-function scheduleToolPosition(){
-  if (toolFrame || cur !== 'plan' || plSeg !== 'tools' || toolQ) return;
-  toolFrame = requestAnimationFrame(() => {
-    toolFrame = 0;
-    const row = $('#tl-jump');
-    if (!row || row.hidden) return;
-    const bounds = row.getBoundingClientRect(), links = $$('#tl-jump button');
-    let active = links[0];
-    for (const link of links) {
-      const head = document.getElementById(link.dataset.to);
-      if (head && head.getBoundingClientRect().top <= bounds.bottom + 12) active = link;
-    }
-    if (window.scrollY > 0 && window.innerHeight + window.scrollY >= document.body.getBoundingClientRect().height - 2) active = links[links.length - 1];
-    if (active.hasAttribute('aria-current')) return;
-    links.forEach(link => link.removeAttribute('aria-current'));
-    active.setAttribute('aria-current', 'location');
-    const rect = active.getBoundingClientRect();
-    if (rect.left < bounds.left || rect.right > bounds.right) {
-      row.scrollLeft += (rect.left - bounds.left + (rect.width - bounds.width) / 2) * row.offsetWidth / bounds.width;
-    }
-  });
-}
-window.addEventListener('scroll', scheduleToolPosition, { passive:true });
 /* Settings is long. This takes the page to one of its parts, clear of the title and the row of buttons that stay in place. */
 function jumpTo(id){
   if (id === 'top') return window.scrollTo(0, 0);
@@ -11275,7 +11238,7 @@ function linkSheet(){
       (r.ok ? '<span class="lk-ok">OK</span>' : '') + '</div></li>').join('') + '</ul>' +
     '<p class="hint" style="margin:14px 0 16px">All of this is read on the phone. Nothing is sent anywhere.</p><button class="btn quiet" data-close id="lk-done">' + (linkFirst && left ? 'I’ll do the rest later' : 'Done') + '</button>', {
     noFocus:true,
-    closed(){ if (!linkFirst) return; linkFirst = false; toast('You’re set: ' + rs(core.daily) + ' a day. Log your first spend here.'); },
+    closed(){ if (!linkFirst) return; linkFirst = false; toggleEntry(true); toast('You’re set: ' + rs(core.daily) + ' a day. Log your first spend here.'); },
     // SMS: what will be read is said first, and Android is asked only after Agree
     lksms(){ linkFrom(); if (!nvInfo().sms) { core.auto.on = 1; touchCore(); return smsSheet(); } A.autoask(); if (!sheet.hidden && $('#lk-list')) linkSheet(); },
     lknf(){ linkFrom(); if (core.nf.on) A.nlopen(); else nfSheet(); },
@@ -11624,80 +11587,76 @@ function otherSheet(id, pre){
 
 /* ---------- Plan, Tools ---------- */
 function toolRow(act, icon, title, meta, amt){ return '<li data-en="' + esc(String(title).replace(/<[^>]+>/g, '')) + '"><button class="row" data-act="' + act + '">' + ico(icon) + '<span class="row-main"><span class="row-title">' + title + '</span><span class="row-meta">' + meta + '</span></span>' + (amt ? '<span class="amt">' + amt + '</span>' : '') + '</button></li>'; }
-function pTools(){
+function groupedTools(){
   const f = billAcct() && core.accts[billAcct()] && !core.accts[billAcct()].u ? forecastFor(billAcct(), true) : null, debts = debtList(), yb = yearlyRows(), wv = waiverRows(), open = wv.filter(r => !r.y.done);
   const t = today(), di = iso(t), live = tagById(tagFor(di)), yr = t.getFullYear(), y = String(yr), gy = core.x.gifts.filter(g => g.d.slice(0, 4) === y), tx = taxRows();
   const ws = wishOpen(), iv = invSum(), pl = core.x.pledges, vs = core.x.veh, v1 = vs.map(v => ({v, i:vehInfo(v)})).filter(x => x.i.kmpl)[0], cbY = cbRows(yr), mn = core.x.mand.filter(m => !m.hide && m.st === 'on'), idle = mn.filter(mandIdle);
   const sc = core.x.score[core.x.score.length - 1], bz = core.x.biz, bm = bz.name ? bizSum(bz.e.filter(e => e.d.slice(0, 7) === di.slice(0, 7))) : null, lm = lastMonth(), sal = salRows(), chl = chLive(), won = chWon(), lost = core.x.lost, ln = Object.keys(lost.c).length + Object.keys(lost.a).length + lost.x.filter(x => x.no).length;
-  let h = '<div class="field" style="margin:0 0 14px"><input id="tl-q" type="search" enterkeyhint="search" autocomplete="off" maxlength="30" placeholder="Find a tool" aria-label="Find a tool" value="' + esc(toolQ) + '"></div>' +
-    '<div class="jump mid" id="tl-jump" role="group" aria-label="Jump to">' + [['yours', 'Your plan'], ['plan', 'Plan ahead'], ['track', 'Keep track'], ['life', 'Days and habits'], ['calc', 'Work it out'], ['back', 'Look back'], ['papers', 'Papers'], ['app', 'The app']].map(x => '<button type="button" class="chip" data-act="jump" data-to="tools-h-' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
-    '<p class="empty" id="tl-none" hidden>No tool has that word in it.</p>' +
-    '<h2 class="first" id="tools-h-yours">Your plan</h2><ul class="list" id="tools-yours">' +
+  let h = toolSection('track',
+    toolRow('btreceipt', 'bill', 'Scan receipt', 'Read a receipt offline and review it') +
+    toolRow('shoplist', 'shop', 'Shopping list', shopOpen().length ? plural(shopOpen().length, 'thing', 'things') + ' to buy' : 'What to buy, to tick off or send') +
+    toolRow('repeats', 'bill', 'Repeating spends', core.x.rep.length ? plural(core.x.rep.filter(r => !r.off).length, 'spend adds itself', 'spends add themselves') : 'Milk every day, the paper every month') +
+    toolRow('btrefunds', 'xfer', 'Pending refunds', 'Check what is due back') +
+    toolRow('pricebook', 'shop', 'Price book', core.x.pb.length ? plural(core.x.pb.length, 'thing', 'things') + ' watched' : 'What your regular buys cost, and how that moves') +
+    toolRow('wish', 'shop', 'Wishlist', ws.length ? plural(ws.length, 'thing', 'things') + ' waiting, ' + rs(sum(ws.map(w => w.a))) + ' in all' : 'Give a want some days before you buy it') +
+    toolRow('donations', 'lent', 'Donations', (() => { const fy = fyOf(today()), r = core.x.don.filter(x => donIn(fy, x.d)); return r.length ? rs(r2(sum(r.map(x => x.a)))) + ' given this year' : 'What you gave, with 80G receipts marked'; })()));
+  h += toolSection('yours',
     planRow('salary', 'wallet', 'Salary plan', 'This salary split into bills, savings and a daily limit') +
     planRow('savings', 'save', 'Savings goals', 'What you are putting aside, and how far each goal is') +
-    planRow('limits', 'own', 'Monthly limits', 'A cap for each kind of spend, and what is left of it') + '</ul>' +
-    '<h2 id="tools-h-plan">Plan ahead</h2><ul class="list" id="tools-plan">' +
+    planRow('limits', 'own', 'Monthly limits', 'A cap for each kind of spend, and what is left of it') +
     toolRow('btrecover', 'save', 'Budget recovery', 'Spread today’s overage over 3, 5 or 7 days') +
     toolRow('btweek', 'own', 'Flexible limits', 'Different limits for weekdays and weekends') +
     toolRow('btdelay', 'bank', 'Salary delay', 'See what changes if payday slips') +
-    toolRow('btcard', 'card', 'Card optimiser', 'Compare cashback before a purchase') +
     toolRow('btround', 'save', 'Round-up savings', 'Put spare change towards a goal') +
     toolRow('forecast', 'bank', 'Balance forecast', f ? (f.short ? 'Runs short on ' + fmtDay(f.first.d) : 'Lowest ' + rs(f.min.v) + ' on ' + fmtDay(f.min.d)) : 'Your account day by day until payday') +
-    toolRow('whatif', 'xfer', 'What if', 'Try a new EMI, a rent change or a raise') +
-    toolRow('debts', 'bill', 'Which debt first', debts.length ? plural(debts.length, 'loan', 'loans') + ', ' + rs(sum(debts.map(d => d.bal))) + ' left' : 'The order that costs the least interest') +
     toolRow('yearly', 'save', 'Yearly costs', yb.length ? r0(Math.ceil(sum(yb.map(r => r.monthly)) / 10) * 10) + ' a month covers ' + plural(yb.length, 'bill', 'bills') : 'Spread insurance and fees over the months') +
-    toolRow('waivers', 'card', 'Fee waivers', wv.length ? (open.length ? plural(open.length, 'card', 'cards') + ' still to reach, next by ' + fmtDay(open[0].end) : 'All reached for this card year') : 'What each card needs to waive its fee') +
-    toolRow('wish', 'shop', 'Wishlist', ws.length ? plural(ws.length, 'thing', 'things') + ' waiting, ' + rs(sum(ws.map(w => w.a))) + ' in all' : 'Give a want some days before you buy it') +
-    toolRow('efund', 'save', 'Emergency fund', (() => { const i = efInfo(); return i.set && i.ess.a > 0 ? efMonths(i.months) + ' of essentials covered, aiming for ' + core.x.ef.t : 'How many months you could live on what is set aside'; })()) + '</ul>';
-  h += '<h2 id="tools-h-track">Keep track</h2><ul class="list" id="tools-track">' +
-    toolRow('btreceipt', 'bill', 'Scan receipt', 'Read a receipt offline and review it') +
-    toolRow('btrefunds', 'xfer', 'Pending refunds', 'Check what is due back') +
+    toolRow('whatif', 'xfer', 'What if', 'Try a new EMI, a rent change or a raise') +
+    toolRow('efund', 'save', 'Emergency fund', (() => { const i = efInfo(); return i.set && i.ess.a > 0 ? efMonths(i.months) + ' of essentials covered, aiming for ' + core.x.ef.t : 'How many months you could live on what is set aside'; })()));
+  h += toolSection('plan',
     toolRow('btcheck', 'bank', 'Reconcile account', 'Check against your bank balance') +
+    toolRow('btcard', 'card', 'Card optimiser', 'Compare cashback before a purchase') +
+    toolRow('cashback', 'refund', 'Cashback and rewards', cbY.list.length ? rs(cbY.total) + ' in ' + y : 'What your bank and cards gave back') +
+    toolRow('mandates', 'xfer', 'Automatic payments', mn.length ? plural(mn.length, 'payee', 'payees') + (idle.length ? ', ' + idle.length + ' not used for three months' : '') : 'Who can take money by themselves') +
+    toolRow('waivers', 'card', 'Fee waivers', wv.length ? (open.length ? plural(open.length, 'card', 'cards') + ' still to reach, next by ' + fmtDay(open[0].end) : 'All reached for this card year') : 'What each card needs to waive its fee') +
+    toolRow('score', 'card', 'Credit score', sc ? sc.v + ' on ' + dayYear(fromIso(sc.d)) : 'Note it each time you check it') +
+    toolRow('owe', 'lent', 'Money I owe', oweOpen().length ? rs(oweTotal()) + ' still to give back' : 'Borrowed from a friend or the family') +
+    toolRow('debts', 'bill', 'Which debt first', debts.length ? plural(debts.length, 'loan', 'loans') + ', ' + rs(sum(debts.map(d => d.bal))) + ' left' : 'The order that costs the least interest') +
+    toolRow('pledges', 'own', 'Gold loans', pl.length ? rs(sum(pl.map(p => pledgeInfo(p).close))) + ' would close ' + (pl.length === 1 ? 'it today' : 'all ' + pl.length + ' today') : 'Interest and renewal dates of pledged gold'));
+  h += toolSection('back',
+    toolRow('range', 'bill', 'Report for any dates', 'What was spent between any two days') +
     toolRow('btdetect', 'question', 'Spending detective', 'Find out which spending rose this week') +
+    toolRow('review', 'bill', 'Month-end review', MONL[+lm.slice(5) - 1] + (core.x.rev[lm] ? ', looked at' : ', not looked at yet')) +
+    toolRow('monthcard', 'fun', 'Month card', 'A picture of the month to share, with no amounts on it') +
+    toolRow('yearcard', 'fun', y + ' in review', 'The year on one card, to keep or to send') +
+    toolRow('salhist', 'bank', 'Salary history', sal.length ? rs(sal[sal.length - 1].a) + ' since ' + monthName(sal[sal.length - 1].d) : 'Each raise, and the parts of your payslip') +
+    toolRow('needs', 'own', 'Needs, wants and savings', (() => { const d = nwMonth(iso(today()).slice(0, 7)); return d.inn > 0 && d.n ? Math.round(d.needs / d.inn * 100) + '% needs, ' + Math.round(d.wants / d.inn * 100) + '% wants so far this month' : 'This month set against half, three tenths and a fifth'; })()));
+  h += toolSection('family',
     toolRow('bttravel', 'travel', 'Travel mode', travelCode() ? travelCode() + ' → ' + core.cur : 'Enter foreign amounts on Home') +
     toolRow('tags', 'travel', 'Trips and events', live ? esc(live.n) + ' is on now' : core.x.tags.length ? plural(core.x.tags.length, 'saved', 'saved') : 'What a trip or a festival came to') +
     toolRow('senthome', 'xfer', 'Sent home', homeYear(yr).n ? rs(homeYear(yr).sent) + ' in ' + y : 'What you sent, what reached and the rate') +
-    toolRow('owe', 'lent', 'Money I owe', oweOpen().length ? rs(oweTotal()) + ' still to give back' : 'Borrowed from a friend or the family') +
-    toolRow('repeats', 'bill', 'Repeating spends', core.x.rep.length ? plural(core.x.rep.filter(r => !r.off).length, 'spend adds itself', 'spends add themselves') : 'Milk every day, the paper every month') +
-    toolRow('gifts', 'lent', 'Gift register', gy.length ? 'Given ' + rs(sum(gy.filter(g => g.k === 'g').map(g => g.a))) + ', received ' + rs(sum(gy.filter(g => g.k === 'r').map(g => g.a))) + ' this year' : 'Gifts at weddings and housewarmings') +
-    toolRow('tax', 'own', 'Tax-saving tally', tx.rows.length ? '80C ' + r0(tx.tot.c) + ' of ' + r0(tx.lim.c) + ', 80D ' + r0(tx.tot.d) + ' of ' + r0(tx.lim.d) : '80C and 80D payments this financial year') +
-    toolRow('invest', 'save', 'Investments', iv.n ? plural(iv.n, 'holding', 'holdings') + ', ' + rs(iv.inv) + ' put in' : 'Mutual funds, shares, PF and NPS', iv.n ? r0(iv.v) : '') +
-    toolRow('pledges', 'own', 'Gold loans', pl.length ? rs(sum(pl.map(p => pledgeInfo(p).close))) + ' would close ' + (pl.length === 1 ? 'it today' : 'all ' + pl.length + ' today') : 'Interest and renewal dates of pledged gold') +
-    toolRow('vehicles', 'travel', 'Vehicles', vs.length ? (v1 ? '<span data-keep>' + esc(v1.v.n) + '</span>: ' + v1.i.kmpl.toFixed(1) + ' km a litre' : plural(vs.length, 'vehicle', 'vehicles') + ' saved') : 'Mileage, service and insurance dates') +
-    toolRow('mandates', 'xfer', 'Automatic payments', mn.length ? plural(mn.length, 'payee', 'payees') + (idle.length ? ', ' + idle.length + ' not used for three months' : '') : 'Who can take money by themselves') +
-    toolRow('cashback', 'refund', 'Cashback and rewards', cbY.list.length ? rs(cbY.total) + ' in ' + y : 'What your bank and cards gave back') +
-    toolRow('score', 'card', 'Credit score', sc ? sc.v + ' on ' + dayYear(fromIso(sc.d)) : 'Note it each time you check it') +
-    toolRow('shoplist', 'shop', 'Shopping list', shopOpen().length ? plural(shopOpen().length, 'thing', 'things') + ' to buy' : 'What to buy, to tick off or send') +
-    toolRow('pricebook', 'shop', 'Price book', core.x.pb.length ? plural(core.x.pb.length, 'thing', 'things') + ' watched' : 'What your regular buys cost, and how that moves') +
-    toolRow('donations', 'lent', 'Donations', (() => { const fy = fyOf(today()), r = core.x.don.filter(x => donIn(fy, x.d)); return r.length ? rs(r2(sum(r.map(x => x.a)))) + ' given this year' : 'What you gave, with 80G receipts marked'; })()) +
     toolRow('together', 'lent', 'Together', core.x.sh.mode === 'couple' ? 'The two of you: who paid what, and who owes whom' : core.x.sh.mode === 'family' ? 'The family: what is spent together, a budget and pocket money' : 'Share some spends with your partner or family') +
     (core.x.fam.length ? toolRow('family', 'lent', 'Family', core.x.fam.length ? plural(new Set(core.x.fam.map(f => f.who.toLowerCase())).size, 'person', 'people') + ' sent their month' : 'The household’s month, from files you send each other') : '') +
-    toolRow('biz', 'wallet', bz.name ? '<span data-keep>' + esc(bz.name) + '</span>' : 'A second book', bm ? (bm.n ? (bm.net < 0 ? 'A loss of ' : 'A profit of ') + rs(Math.abs(bm.net)) + ' this month' : 'Nothing noted this month') : 'Income and costs of a side business') + '</ul>';
-  h += toolsMore();
-  h += '<h2 id="tools-h-calc">Work it out</h2><ul class="list" id="tools-calc">' +
-    (core.cur === 'INR' ? toolRow('regime', 'own', 'Old or new tax regime', 'Which is cheaper for your salary this year') : '') +
+    toolRow('gifts', 'lent', 'Gift register', gy.length ? 'Given ' + rs(sum(gy.filter(g => g.k === 'g').map(g => g.a))) + ', received ' + rs(sum(gy.filter(g => g.k === 'r').map(g => g.a))) + ' this year' : 'Gifts at weddings and housewarmings') +
+    toolRow('vehicles', 'travel', 'Vehicles', vs.length ? (v1 ? '<span data-keep>' + esc(v1.v.n) + '</span>: ' + v1.i.kmpl.toFixed(1) + ' km a litre' : plural(vs.length, 'vehicle', 'vehicles') + ' saved') : 'Mileage, service and insurance dates'));
+  h += toolSection('calc',
     toolRow('calcs', 'bank', 'Calculators', 'EMI, SIP, fixed and recurring deposits') +
-    toolRow('gratuity', 'save', 'Gratuity', 'What a job pays when it ends, in India or the Gulf') +
+    toolRow('invest', 'save', 'Investments', iv.n ? plural(iv.n, 'holding', 'holdings') + ', ' + rs(iv.inv) + ' put in' : 'Mutual funds, shares, PF and NPS', iv.n ? r0(iv.v) : '') +
+    toolRow('tax', 'own', 'Tax-saving tally', tx.rows.length ? '80C ' + r0(tx.tot.c) + ' of ' + r0(tx.lim.c) + ', 80D ' + r0(tx.tot.d) + ' of ' + r0(tx.lim.d) : '80C and 80D payments this financial year') +
+    (core.cur === 'INR' ? toolRow('regime', 'own', 'Old or new tax regime', 'Which is cheaper for your salary this year') : '') +
     (core.cur === 'INR' ? toolRow('pf', 'save', 'PF estimate', 'What your provident fund could grow to') : '') +
-    (core.cur === 'INR' ? toolRow('kseb', 'bill', 'KSEB bill estimate', 'From the meter reading, before the bill comes') : '') + '</ul>';
-  h += '<h2 id="tools-h-back">Look back</h2><ul class="list" id="tools-back">' +
-    toolRow('review', 'bill', 'Month-end review', MONL[+lm.slice(5) - 1] + (core.x.rev[lm] ? ', looked at' : ', not looked at yet')) +
-    toolRow('yearcard', 'fun', y + ' in review', 'The year on one card, to keep or to send') +
-    toolRow('monthcard', 'fun', 'Month card', 'A picture of the month to share, with no amounts on it') +
-    toolRow('salhist', 'bank', 'Salary history', sal.length ? rs(sal[sal.length - 1].a) + ' since ' + monthName(sal[sal.length - 1].d) : 'Each raise, and the parts of your payslip') +
-    toolRow('challenges', 'tea', 'Challenges', chl.length ? esc(chName(chl[0].c)) + (won ? ', ' + won + ' won' : '') : won ? plural(won, 'challenge won', 'challenges won') : 'A no-spend weekend, or 52 weeks of saving') +
-    toolRow('range', 'bill', 'Report for any dates', 'What was spent between any two days') +
-    toolRow('needs', 'own', 'Needs, wants and savings', (() => { const d = nwMonth(iso(today()).slice(0, 7)); return d.inn > 0 && d.n ? Math.round(d.needs / d.inn * 100) + '% needs, ' + Math.round(d.wants / d.inn * 100) + '% wants so far this month' : 'This month set against half, three tenths and a fifth'; })()) + '</ul>';
-  h += '<h2 id="tools-h-papers">Papers</h2><ul class="list" id="tools-papers">' +
-    toolRow('rent', 'bill', 'Rent receipts', core.x.rent.land && core.x.rent.amt > 0 ? rs(core.x.rent.amt) + ' a month, signed by the landlord' : 'For your employer, for HRA') +
-    toolRow('lost', 'phone', 'Lost-phone sheet', ln ? plural(ln, 'number', 'numbers') + ' saved' : 'Who to call if your phone or wallet is lost') +
+    (core.cur === 'INR' ? toolRow('kseb', 'bill', 'KSEB bill estimate', 'From the meter reading, before the bill comes') : '') +
+    toolRow('gratuity', 'save', 'Gratuity', 'What a job pays when it ends, in India or the Gulf'));
+  h += toolSection('life',
+    toolRow('challenges', 'tea', 'Challenges', chl.length ? esc(chName(chl[0].c)) + (won ? ', ' + won + ' won' : '') : won ? plural(won, 'challenge won', 'challenges won') : 'A no-spend weekend, or 52 weeks of saving') + toolsMore());
+  h += toolSection('papers',
     toolRow('docs', 'shop', 'Bills and warranties', core.x.docs.length ? plural(core.x.docs.length, 'bill', 'bills') + ' kept' + (docsDue().length ? ', ' + docsDue().length + ' ending soon' : '') : 'A photo of the bill, and when the warranty ends') +
-    toolRow('renewals', 'bill', 'Renewals', core.x.ren.length ? plural(core.x.ren.length, 'date', 'dates') + ' kept' + (renDue().length ? ', ' + renDue().length + ' coming up' : '') : 'Insurance, passport, licence and other dates') + '</ul>';
-  /* the app itself, so that nothing is reached only through the small icon at the top */
-  h += '<h2 id="tools-h-app">The app</h2><ul class="list" id="tools-app">' +
+    toolRow('rent', 'bill', 'Rent receipts', core.x.rent.land && core.x.rent.amt > 0 ? rs(core.x.rent.amt) + ' a month, signed by the landlord' : 'For your employer, for HRA') +
+    toolRow('renewals', 'bill', 'Renewals', core.x.ren.length ? plural(core.x.ren.length, 'date', 'dates') + ' kept' + (renDue().length ? ', ' + renDue().length + ' coming up' : '') : 'Insurance, passport, licence and other dates') +
+    toolRow('lost', 'phone', 'Lost-phone sheet', ln ? plural(ln, 'number', 'numbers') + ' saved' : 'Who to call if your phone or wallet is lost') +
+    toolRow('biz', 'wallet', bz.name ? '<span data-keep>' + esc(bz.name) + '</span>' : 'A second book', bm ? (bm.n ? (bm.net < 0 ? 'A loss of ' : 'A profit of ') + rs(Math.abs(bm.net)) + ' this month' : 'Nothing noted this month') : 'Income and costs of a side business') +
     toolRow('opensettings', 'other', 'Settings', 'Language, currency, auto-log, lock and backup') +
     toolRow('support', 'own', 'About and support', 'Who made Uruppika, and how to reach him') +
-    (UPD ? toolRow('getnew', 'refund', 'Get the latest version', verAge() || 'Opens the download page in your browser') : '') + '</ul>';
+    (UPD ? toolRow('getnew', 'refund', 'Get the latest version', verAge() || 'Opens the download page in your browser') : ''));
   return h;
 }
 function planRow(seg, icon, title, meta){ return '<li data-en="' + esc(title) + '"><button class="row" data-act="pseg" data-pseg="' + seg + '">' + ico(icon) + '<span class="row-main"><span class="row-title">' + title + '</span><span class="row-meta">' + meta + '</span></span></button></li>'; }
@@ -11941,6 +11900,7 @@ const A = {
     }
     if (sm && sm.kind === 'log') {
       const made = batch(() => sm.sp.map(x => addSpend(x))), tot = sum(made.map(x => x.a));
+      editorOpen = false;
       draft = {amt:'', note:'', cat:null, manual:false, m:draft.m, k:draft.k};
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       render();
@@ -11962,6 +11922,7 @@ const A = {
     pm = {m:dm, k:dm === 'card' || dm === 'wallet' ? dk : pm.k}; savePm();
     // Blurring a calculation dispatches one last input event. Clear the draft after it.
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    editorOpen = false;
     draft = {amt:'', note:'', cat:null, manual:false, m:pm.m, k:pm.k};
     render();
     const cw = capWarn(it.c);
@@ -12039,7 +12000,7 @@ const A = {
   pickapps(){ appsSheet(); },
   bknow(){ try { NV.backupNow(); toast('Backing up…'); } catch (e) { toast('Couldn’t start the backup.'); } },
   bkpick(){ try { NV.pickBackupFolder(); } catch (e) { toast('Couldn’t open the folder picker.'); } },
-  cat(el){ draft.cat = draft.cat === el.dataset.cat ? null : el.dataset.cat; draft.manual = !!draft.cat; $$('#q-chips .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.cat === draft.cat)); expandCategories(false); drawSmart(); },
+  cat(el){ draft.cat = draft.cat === el.dataset.cat ? null : el.dataset.cat; draft.manual = !!draft.cat; $$('#q-chips .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.cat === draft.cat)); expandCategories(false); drawSmart(); drawHint(); },
   edit(el){ const f = findSpend(el.dataset.id); if (f && f.it.x === 'lent') lentSheet(el.dataset.id); else spendSheet(el.dataset.id); },
   addpast(){ spendSheet(null); },
   nospend(){ core.checkins[iso(today())] = 1; touchCore(); render(); },
@@ -12159,11 +12120,12 @@ view.addEventListener('click', e => {
 });
 view.addEventListener('input', e => {
   const id = e.target.id;
-  if (id === 'q-amt') { draft.amt = e.target.value; drawSmart(); }
+  if (id === 'q-amt') { draft.amt = e.target.value; drawSmart(); drawHint(); }
   else if (id === 'q-note') {
     draft.note = e.target.value;
-    drawHint(); drawSmart();
+    drawSmart();
     if (!draft.manual) { const g = guessCat(draft.note); draft.cat = g === 'other' ? null : g; $$('#q-chips .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.cat === draft.cat)); revealCategory(); }
+    drawHint();
   } else if (id === 'lg-q') { logQ = e.target.value; clearTimeout(logQT); logQT = setTimeout(() => { if (cur === 'spends') render(); }, 150); }
   else if (id === 'tl-q') { toolQ = e.target.value; toolFilter(); }
   else if (e.target.dataset.nf) {
@@ -12236,6 +12198,7 @@ function launchSheet(){
           try { history.pushState(null, '', '#home'); } catch (e) { location.hash = 'home'; }
           go('home', true);
         }
+        toggleEntry(true);
         const amount = $('#q-amt');
         amount.scrollIntoView({block:'center'}); amount.focus({preventScroll:true});
       }
@@ -12490,7 +12453,7 @@ $$('.tabs a').forEach(a => a.addEventListener('click', e => {
   tappedTab = null;
   if (e.detail && cur === a.dataset.tab && window.scrollY > 0) { tappedTab=a; tabScrollTime=e.timeStamp; }
   /* the Tools tab always opens the list of tools, also when tapped from one of its plan pages */
-  if (a.dataset.tab === 'plan') { toolQ = ''; if (cur === 'plan' && plSeg !== 'tools') { plSeg = 'tools'; render(); window.scrollTo(0, 0); return; } plSeg = 'tools'; }
+  if (a.dataset.tab === 'plan') { activeGroup = ''; toolQ = ''; if (cur === 'plan') { plSeg = 'tools'; render(); window.scrollTo(0, 0); return; } plSeg = 'tools'; }
   if (cur === a.dataset.tab) {
     if (cur === 'plan' && $('#tl-q') && $('#tl-q').value) { $('#tl-q').value = ''; toolFilter(); }
     if (window.scrollY > 0) { window.scrollTo(0, 0); buzz('tick'); return; }
@@ -12522,7 +12485,7 @@ if (NV) {
     onResume(){ guardSave(() => { if (storageBlocked) return; const waited = nfWait; bgAlarm(); render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); if (nfWait) { nfWait = false; if (core.nf.on && nvInfo().nl) toast('Reading bank and payment app alerts is on.'); } autoScan(false); takeAction(); if (waited && sheet.hidden) linkReturn(); }); },
     onAction(){ guardSave(takeAction); },
     onBackup(ok, msg){ render(); if (ok) toast(msg ? 'Backup saved.' : 'The backup is up to date.'); else if (msg) toast(msg); },
-    onBack(){ if (!sheet.hidden) { if (leaveOpen()) leaveHide(); else leaveAsk(); return true; } if (deep()) { goUp(); return true; } if (cur === 'settings') { go(prevTab); return true; } if (cur !== 'home') { go('home'); return true; } return false; },
+    onBack(){ if (!sheet.hidden) { if (leaveOpen()) leaveHide(); else leaveAsk(); return true; } if (cur === 'home' && editorOpen) { toggleEntry(false); return true; } if (deep()) { goUp(); return true; } if (cur === 'settings') { go(prevTab); return true; } if (cur !== 'home') { go('home'); return true; } return false; },
     onPerm(kind, ok, rationale){
       if (kind !== 'sms') { render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); return; }
       core.auto.asked = 1; touchCore();
@@ -12570,7 +12533,7 @@ Object.assign(A, {
   efund(){ efundSheet(); }, needs(){ nwMk = ''; needsSheet(); }, renewals(){ renSheet(); }, support(){ supportSheet(); },
   chai(){ chaiSheet(); }, pins(){ pinsSheet(); }, jump(el){ jumpTo(el.dataset.to); },
   opensettings(){ setSec = ''; go('settings'); }, setsec(el){ setSec = SET_SECS.indexOf(el.dataset.sec) > -1 ? el.dataset.sec : ''; render(); window.scrollTo(0, 0); },
-  alltools(){ plSeg = 'tools'; toolQ = ''; if (cur === 'plan') render(); else go('plan'); },
+  alltools(){ if (cur === 'plan' && plSeg === 'tools') return showDirectory(); plSeg = 'tools'; activeGroup = ''; toolQ = ''; if (cur === 'plan') render(); else go('plan'); },
   nomade(){ core.x.nomade = 1; touchCore(); render(); toast('Put away. It stays at the top of Settings.', () => { core.x.nomade = 0; touchCore(); render(); }); },
   docs(){ docsSheet(); }, family(){ famMonth = ''; familySheet(); }, together(){ shMk = ''; togetherSheet(); }, shsetup(){ shSetup(); },
   voice(){ try { NV.voice(core.lang === 'ml' ? 'ml-IN' : 'en-IN'); } catch (e) { toast('This phone has no speech service to use.'); } },
@@ -12970,7 +12933,7 @@ function boardSheet(){
 /* ---------- the rows under Tools ---------- */
 function toolsMore(){
   const m = MO(), dl = daysList(), td = todoOpen(), due = todoDue(), hl = habLeft(), ch = mChall(iso(today()).slice(0, 7)), won = badges().length;
-  return '<h2 id="tools-h-life">Days and habits</h2><ul class="list" id="tools-life">' +
+  return (
     toolRow('planner', 'bill', 'Planner', 'A calendar of bills, special days, to-dos and trips') +
     toolRow('days', 'fun', 'Special days', dl.length ? cnt(dl.length, 'day saved', 'days saved') : 'Birthdays and anniversaries, with a gift budget') +
     toolRow('todo', 'own', 'Money to-dos', td.length ? cnt(td.length, 'thing to do', 'things to do') + (due.length ? ', <span data-keep>' + due.length + '</span> <span>for today</span>' : '') : 'Fees to pay and forms to send, each with a date') +
@@ -12981,7 +12944,7 @@ function toolsMore(){
     (shOn() ? toolRow('board', 'lent', 'Family board', 'A note with your update, and a streak together') : '') +
     toolRow('tod', 'fun', 'Truth or dare', 'A money game for two, or for the family') +
     toolRow('toss', 'fun', 'Toss', 'Let a coin choose between two things') +
-    toolRow('thoughtsw', 'tea', 'Thought for the day', m.thought ? 'Shown at the foot of Home' : 'Off') + '</ul>';
+    toolRow('thoughtsw', 'tea', 'Thought for the day', m.thought ? 'Shown at the foot of Home' : 'Off'));
 }
 const swMore = (key, label, sub) => '<label class="switch"><span>' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span><input type="checkbox" data-more="' + key + '"' + (MO()[key] ? ' checked' : '') + '></label>';
 document.addEventListener('change', e => { const k = e.target && e.target.dataset && e.target.dataset.more; if (['brief', 'shLog', 'thought', 'capN', 'dayN', 'todoN', 'habN'].indexOf(k) < 0) return; MO()[k] = e.target.checked ? 1 : 0; touchCore(); pushStatus(); });
@@ -13220,6 +13183,7 @@ function takeAction(){
   if (a === 'cash') draft.m = 'cash';
   cur = 'home'; render(); window.scrollTo(0, 0);
   try { if (location.hash !== '#home') location.hash = 'home'; } catch (e) {}
+  toggleEntry(true);
   setTimeout(() => { const i = $('#q-amt'); if (i) i.focus(); }, 150);
 }
 /*BUDGET_TOOLS*/

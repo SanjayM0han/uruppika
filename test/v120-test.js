@@ -144,7 +144,7 @@ const dayItems = async (page, d) => (await month(page, d.slice(0, 7))).items.fil
 
   console.log('D. repeating spends');
   await nav(page, 'tools'); await tick(200);
-  ok(/Repeating spends\s*Milk every day, the paper every month/.test(await txt(page, '#tools-track')) && /Money I owe\s*Borrowed from a friend or the family/.test(await txt(page, '#tools-track')), 'Tools has the two new rows', (await txt(page, '#tools-track')).slice(0, 300));
+  ok(/Repeating spends\s*Milk every day, the paper every month/.test(await txt(page, '#tools-track')) && /Money I owe\s*Borrowed from a friend or the family/.test(await txt(page, '#tools-plan')), 'Tools has the two new rows', (await txt(page, '#tools-track')).slice(0, 300));
   await page.click('[data-act=repeats]'); await tick(250); await page.click('#sheet [data-sact=add]'); await tick(250);
   await page.click('#sheet [data-sact=save]'); await tick(60);
   ok(await txt(page, '#s-err') === 'Say what it is.', 'a repeating spend needs a name', await txt(page, '#s-err'));
@@ -241,7 +241,7 @@ const dayItems = async (page, d) => (await month(page, d.slice(0, 7))).items.fil
   ok(await overflow(page) === 0, 'nothing runs off the side of the screen');
   await nav(page, 'settings'); await tick(150); await page.click('[data-act=lang][data-l=ml]'); await tick(300);
   await nav(page, 'tools'); await tick(250);
-  ok(/ആവർത്തിക്കുന്ന ചെലവുകൾ/.test(await txt(page, '#tools-track')) && /ഞാൻ കൊടുക്കാനുള്ളത്\s*₹3,000 തിരികെ കൊടുക്കാനുണ്ട്/.test(await txt(page, '#tools-track')), 'Tools names them in Malayalam', (await txt(page, '#tools-track')).slice(0, 400));
+  ok(/ആവർത്തിക്കുന്ന ചെലവുകൾ/.test(await txt(page, '#tools-track')) && /ഞാൻ കൊടുക്കാനുള്ളത്\s*₹3,000 തിരികെ കൊടുക്കാനുണ്ട്/.test(await txt(page, '#tools-plan')), 'Tools names them in Malayalam', (await txt(page, '#tools-track')).slice(0, 400));
   await nav(page, 'log'); await tick(250);
   ok(/Shirt\s*ഷോപ്പിംഗ്, വസ്ത്രം, UPI/.test(await txt(page, '#view')) || /വസ്ത്രം/.test(await txt(page, '#view')), 'a sub-category is in Malayalam in the log', (await txt(page, '#view')).slice(0, 500));
   await nav(page, 'month'); await tick(250);

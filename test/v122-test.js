@@ -94,7 +94,7 @@ const still = async page => { await page.clock.runFor(700); await page.waitForTi
   const split = (items, over) => { let n = 0, w = 0; items.forEach(i => { if (i.h || (i.o && SKIP[i.x])) return; const a = i.a - (i.rf || 0); if (!(a > 0)) return; if ((i.o && i.x === 'bill') || ((over && over[i.c]) || DEF[i.c] || 'w') === 'n') n += a; else w += a; }); return { n, w }; };
   let sp = split(dec);
   await nav(page, 'tools'); await tick(150);
-  ok((await page.$$('#tools-plan li')).length === 12 && (await page.$$('#tools-back li')).length === 7 && (await page.$$('#tools-papers li')).length === 4, 'Tools has the three new rows');
+  ok(await page.$('#tools-yours [data-act=efund]') !== null && await page.$('#tools-back [data-act=needs]') !== null && await page.$('#tools-papers [data-act=renewals]') !== null, 'Tools has the three new rows');
   ok(new RegExp('Needs, wants and savings\\s*' + Math.round(sp.n / 42000 * 100) + '% needs, ' + Math.round(sp.w / 42000 * 100) + '% wants so far this month').test(await txt(page, '#tools-back')), 'Tools gives the split so far', await txt(page, '#tools-back'));
   await page.click('#view [data-act=needs]'); await tick(250);
   ok(await txt(page, '#sheet-title') === 'Needs, wants and savings' && /No income is logged for this month, so your salary of ₹42,000 is used\./.test(await txt(page, '#nw-in')), 'with no income logged the salary is used', await txt(page, '#nw-in'));
@@ -116,7 +116,7 @@ const still = async page => { await page.clock.runFor(700); await page.waitForTi
 
   console.log('C. an emergency fund');
   await nav(page, 'tools'); await tick(150);
-  ok(/Emergency fund\s*How many months you could live on what is set aside/.test(await txt(page, '#tools-plan')), 'Tools says what it is for', await txt(page, '#tools-plan'));
+  ok(/Emergency fund\s*How many months you could live on what is set aside/.test(await txt(page, '#tools-yours')), 'Tools says what it is for', await txt(page, '#tools-yours'));
   await page.click('#view [data-act=efund]'); await tick(250);
   ok(await txt(page, '#sheet-title') === 'Emergency fund' && /Money to live on if your income stops for a while\./.test(await txt(page, '#sheet-body')) && await page.getAttribute('#ef-goals [data-id=g1]', 'aria-pressed') === 'true' && await page.getAttribute('#ef-goals [data-id=g2]', 'aria-pressed') === 'false', 'a goal named for emergencies is picked to begin with', await txt(page, '#sheet-body'));
   await page.click('#sheet [data-sact=save]'); await tick(150);
@@ -131,7 +131,7 @@ const still = async page => { await page.clock.runFor(700); await page.waitForTi
   await page.fill('#ef-have', '30000'); await page.click('#sheet [data-sact=save]'); await tick(300);
   ok(/It would cover\s*3 months\s*₹30,000 set aside, against ₹10,000 of essentials a month\. That is the 3 months you aim for\./.test(await txt(page, '#ef-card')), 'and it says when the aim is reached', await txt(page, '#ef-card'));
   await nav(page, 'tools'); await tick(150);
-  ok(/Emergency fund\s*3 months of essentials covered, aiming for 3/.test(await txt(page, '#tools-plan')), 'Tools gives the cover', await txt(page, '#tools-plan'));
+  ok(/Emergency fund\s*3 months of essentials covered, aiming for 3/.test(await txt(page, '#tools-yours')), 'Tools gives the cover', await txt(page, '#tools-yours'));
 
   console.log('D. renewals');
   ok(/Renewals\s*Insurance, passport, licence and other dates/.test(await txt(page, '#tools-papers')), 'Tools says what Renewals keeps');
@@ -180,7 +180,7 @@ const still = async page => { await page.clock.runFor(700); await page.waitForTi
   ok(await txt(page, '#s-err') === 'Write a line or two first.', 'an empty message is not sent', await txt(page, '#s-err'));
   await page.click('#sp-topic [data-v="An idea"]'); await page.fill('#sp-name', 'Anu'); await page.fill('#sp-msg', 'Please add a dark red theme & more.'); await page.click('#sheet [data-sact=send]'); await tick(100);
   c = (await calls(page)).filter(q => /^open:mailto:/.test(q)).pop() || '';
-  ok(c.indexOf('open:mailto:sanjaymohan237@gmail.com?subject=Uruppika%3A%20An%20idea&body=') === 0 && decodeURIComponent(c.split('&body=')[1]) === 'Please add a dark red theme & more.\n\nAnu\nUruppika 1.48', 'the mail app gets his address, the subject and the message, with only the version added', c);
+  ok(c.indexOf('open:mailto:sanjaymohan237@gmail.com?subject=Uruppika%3A%20An%20idea&body=') === 0 && decodeURIComponent(c.split('&body=')[1]) === 'Please add a dark red theme & more.\n\nAnu\nUruppika 1.49', 'the mail app gets his address, the subject and the message, with only the version added', c);
   await still(page); await page.screenshot({ path: path.join(SHOTS, '122-support-form.png') });
   await page.click('#sheet [data-sact=shareapp]'); await tick(100);
   ok((await calls(page)).some(c => /^share::Uruppika is a free salary and spending tracker for Android\..*https:\/\/sanjaymohan\.pages\.dev\/uruppika$/.test(c)), 'and the app can be passed on with its link', (await calls(page)).slice(-1));

@@ -2665,6 +2665,33 @@ _GONE48 = [
 ]
 for _k in _GONE48: T.pop(_k, None)
 
+# ---- 1.49: the simpler Home, Tools in categories and the new icon
+_T49 = {
+ "A simpler Home, Tools in categories with a search box, and a new icon.":"ലളിതമായ ഹോം, തിരയാവുന്ന വിഭാഗങ്ങളായി ടൂളുകൾ, പുതിയ ഐക്കൺ.",
+ "A simpler Home":"ലളിതമായ ഹോം",
+ "Home opens with what is left today, three buttons and your last seven days. The sun on the card goes down as the day’s money is spent. Tap Log spend to open the box where a spend is typed. Notices, upcoming bills and accounts open when you tap them.":"ഹോം തുറക്കുമ്പോൾ ഇന്ന് ബാക്കിയുള്ളതും മൂന്ന് ബട്ടണുകളും കഴിഞ്ഞ ഏഴ് ദിവസവും കാണാം. കാർഡിലെ സൂര്യൻ ഇന്നത്തെ പണം ചെലവാകുന്നതനുസരിച്ച് താഴും. ചെലവ് ടൈപ്പ് ചെയ്യാനുള്ള ബോക്സ് തുറക്കാൻ ‘ചെലവ് ചേർക്കുക’ തൊടൂ. അറിയിപ്പുകളും വരാനുള്ള ബില്ലുകളും അക്കൗണ്ടുകളും തൊടുമ്പോൾ തുറക്കും.",
+ "The last seven days":"കഴിഞ്ഞ ഏഴ് ദിവസം",
+ "A bar for each day shows what was spent. Tap a day to see its spends.":"ഓരോ ദിവസവും ചെലവായത് ഒരു ബാറായി കാണാം. ഒരു ദിവസത്തിൽ തൊട്ടാൽ അന്നത്തെ ചെലവുകൾ കാണാം.",
+ "Tools in categories":"ടൂളുകൾ വിഭാഗങ്ങളായി",
+ "Tools opens with a search box and eight categories. Tap the star beside a tool to keep it on Home.":"ടൂളുകൾ തുറക്കുമ്പോൾ തിരയാനുള്ള ബോക്സും എട്ട് വിഭാഗങ്ങളും കാണാം. ഒരു ടൂൾ ഹോമിൽ വയ്ക്കാൻ അതിനടുത്തുള്ള നക്ഷത്രത്തിൽ തൊടൂ.",
+ "Quick buttons on Spends, Bills and Money":"ചെലവുകൾ, ബില്ലുകൾ, പണം എന്നിവയിൽ പെട്ടെന്നുള്ള ബട്ടണുകൾ",
+ "Scan a receipt from Spends, see automatic payments from Bills, and check a balance from Money.":"ചെലവുകളിൽ നിന്ന് രസീത് വായിക്കാം, ബില്ലുകളിൽ നിന്ന് തനിയെ പോകുന്ന പേയ്മെന്റുകൾ കാണാം, പണത്തിൽ നിന്ന് ബാലൻസ് ഒത്തുനോക്കാം.",
+ "The best card as you type":"ടൈപ്പ് ചെയ്യുമ്പോൾ തന്നെ മികച്ച കാർഡ്",
+ "With a reward rule saved for a card, Home shows which card gives the most back for the amount you type.":"ഒരു കാർഡിന് ആനുകൂല്യ വ്യവസ്ഥ സേവ് ചെയ്തിട്ടുണ്ടെങ്കിൽ, ടൈപ്പ് ചെയ്യുന്ന തുകയ്ക്ക് ഏറ്റവും കൂടുതൽ തിരികെ തരുന്ന കാർഡ് ഹോം കാണിക്കും.",
+ "Only the days you logged":"ചെലവ് ചേർത്ത ദിവസങ്ങൾ മാത്രം",
+ "Spending detective and Budget recovery leave out days with nothing logged. A receipt in another currency asks you to check its total.":"‘ചെലവ് പരിശോധന’യും ‘ചെലവ് ക്രമീകരണ’വും ഒന്നും ചേർക്കാത്ത ദിവസങ്ങളെ ഒഴിവാക്കും. മറ്റൊരു കറൻസിയിലുള്ള രസീതാണെങ്കിൽ ആകെ തുക പരിശോധിക്കാൻ പറയും.",
+ "A new icon":"പുതിയ ഐക്കൺ",
+ "Uruppika has a new icon. On Android 13 and later it can take the colours of your home screen.":"ഉറുപ്പികയ്ക്ക് പുതിയ ഐക്കൺ. Android 13 മുതൽ അതിന് നിങ്ങളുടെ ഹോം സ്ക്രീനിന്റെ നിറങ്ങൾ സ്വീകരിക്കാനാകും.",
+ "Also new in 1.48":"1.48-ൽ വന്നവയും",
+ "Tick up to 8 to keep on Home, under today’s spends.":"ഹോമിൽ, ഇന്നത്തെ ചെലവുകൾക്കു താഴെ വയ്ക്കാൻ 8 എണ്ണം വരെ ടിക്ക് ചെയ്യൂ.",
+}
+for _k, _v in _T49.items(): T[_k] = _v
+_GONE49 = [
+ "See what a spend leaves before you log it, ten new tools, and a receipt reader that works with no internet.",
+ "Tick up to 8 to keep on Home, under the box where you log a spend.",
+]
+for _k in _GONE49: T.pop(_k, None)
+
 _same = [k for k, v in T.items() if k.split(':', 1)[-1] == v]
 if _same: print('MAPS TO ITSELF', _same)
 

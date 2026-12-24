@@ -119,7 +119,7 @@ const budgetTools = (() => {
     const excess = r2(daySpent(d)-limitFor(d));
     if (future.length) {
       const past = Object.keys(p.cuts).filter(k => k >= p.start && k < d);
-      const actual = r2(sum(past.map(k => Math.min(p.cuts[k], Math.max(0,normalLimit(k)-daySpent(k))))));
+      const actual = r2(sum(past.filter(checked).map(k => Math.min(p.cuts[k], Math.max(0,normalLimit(k)-daySpent(k))))));
       return show('Budget recovery',panel(stat('Original overage',rs(p.over)) + stat('Recovered on completed days',rs(actual)) +
         stat('Normal limits resume',fmtDay(addDays(fromIso(future[future.length-1]),1)))) +
         panel(future.map(k => stat(fmtDay(fromIso(k)),rs(limitFor(k)))).join('')) + stack(button('stop','Stop recovery','',true)),
@@ -188,20 +188,21 @@ const budgetTools = (() => {
   }
 
   const credit = () => core.cards.filter(c => c.kind === 'credit');
+  function rankCards(a,cat){
+    const p = toolsState(), spend = entries();
+    return credit().map(c => {
+      const rule = p.rewards.find(x => x.card === c.id);
+      if (!rule) return {c, gain:0};
+      const used = r2(sum(spend.filter(i => i.m === 'card' && i.k === c.id && (!rule.cat || i.c === rule.cat)).map(i=>i.a))*rule.rate/100);
+      const room = rule.cap ? Math.max(0,r2(rule.cap-used)) : Infinity;
+      const gain = validAmount(a) && (!rule.cat || cat === rule.cat) ? r2(Math.min(a*rule.rate/100,room)) : 0;
+      return {c,rule,room,gain};
+    }).sort((x,y) => y.gain-x.gain);
+  }
   function compareCards(){
-    const cards = credit(), p = toolsState();
-    if (!cards.length) return show('Card optimiser',hint('Add a credit card to compare rewards.')+stack(button('add','Add a card')),{add(){cardSheet(null);}});
-    const spend = entries();
+    if (!credit().length) return show('Card optimiser',hint('Add a credit card to compare rewards.')+stack(button('add','Add a card')),{add(){cardSheet(null);}});
     const draw = () => {
-      const a = amount('bt-purchase'), cat = val('bt-category');
-      const rows = cards.map(c => {
-        const rule = p.rewards.find(x => x.card === c.id);
-        if (!rule) return {c, gain:0};
-        const used = r2(sum(spend.filter(i => i.m === 'card' && i.k === c.id && (!rule.cat || i.c === rule.cat)).map(i=>i.a))*rule.rate/100);
-        const room = rule.cap ? Math.max(0,r2(rule.cap-used)) : Infinity;
-        const gain = validAmount(a) && (!rule.cat || cat === rule.cat) ? r2(Math.min(a*rule.rate/100,room)) : 0;
-        return {c,rule,room,gain};
-      }).sort((x,y) => y.gain-x.gain);
+      const rows = rankCards(amount('bt-purchase'),val('bt-category'));
       $('#bt-ranks').innerHTML = rows.map(({c,rule,room,gain},i)=>panel(
         stat('<span data-keep>' + esc(c.name) + '</span>', rule ? rs(gain) : '—') +
         (gain > 0 && gain === rows[0].gain ? '<b class="bt-good">Best estimated reward</b>' : '') +
@@ -211,7 +212,7 @@ const budgetTools = (() => {
     };
     show('Card optimiser',hint('Estimates use your rules and logged purchases this calendar month. Check exclusions with your bank.') +
       moneyField('Purchase amount','bt-purchase',homeAmount().a||'') +
-      select('Category','bt-category',cats().map(c=>[c.id,c.name]),draft.cat || 'food') +
+      select('Category','bt-category',cats().map(c=>[c.id,c.name]),draft.cat || (draft.amt ? guessCat(draft.note) : 'food')) +
       '<div id="bt-ranks"></div>', {init:draw,input:draw,rule(el){rewardRule(el.dataset.v,val('bt-purchase'),val('bt-category'));}});
   }
   function rewardRule(id,purchase,category){
@@ -273,10 +274,10 @@ const budgetTools = (() => {
   }
   function detective(){
     const data = new Map(), t = today(), ix=index();
-    let baseline = false;
+    let logged = 0;
     for(let n=0;n<35;n++){
       const d=iso(addDays(t,-n)), b=ix.byDay[d];
-      if(n>=7 && checked(d)) baseline=true;
+      if(n>=7 && checked(d)) logged++;
       if (!b) continue;
       for(const i of b.items){
         if(!eligible(i)) continue;
@@ -287,12 +288,15 @@ const budgetTools = (() => {
         else row.last+=i.a;
       }
     }
-    const rows=Array.from(data.values()).map(r=>Object.assign(r,{avg:r2(r.last/4),gap:r2(r.now-r.last/4)}))
-      .filter(r=>r.gap>=T(50)&&r.now>=r.avg*1.25&&r.top).sort((a,b)=>b.gap-a.gap);
-    const enough=baseline && Object.keys(months).some(m=>m<=iso(addDays(t,-34)).slice(0,7));
+    // Normalize only over recorded dates. Explicit no-spend check-ins count as zero.
+    const rows=Array.from(data.values()).map(r=>{
+      const avg=logged ? r2(r.last*7/logged) : 0;
+      return Object.assign(r,{avg,gap:r2(r.now-avg)});
+    }).filter(r=>r.gap>=T(50)&&r.now>=r.avg*1.25&&r.top).sort((a,b)=>b.gap-a.gap);
+    const enough=logged===28;
     show('Spending detective',hint('Last 7 days against the weekly average of the previous 28. Only recorded spending counts.') +
-      (!enough?hint('There may be gaps in the earlier weeks.'): '') +
-      (!baseline ? hint('Log more days to compare spending.') : !rows.length ? hint('No large increases this week.') :
+      (!enough?hint(uiWord('Recorded days') + ' · ' + logged + '/28. ' + uiWord('Missing days are excluded.')): '') +
+      (!logged ? hint('Log more days to compare spending.') : !rows.length ? hint('No large increases this week.') :
         rows.map(r=>panel(stat(esc(r.cat.name),'+'+rs(r.gap),true)+stat('Last 7 days',rs(r.now))+stat('Weekly average',rs(r.avg))+
           stat('Largest spend',named(r.top)+' · '+rs(r.top.a)) + button('review','Review',r.top.id,true))).join('')),
       {review(el){spendSheet(el.dataset.v);}});
@@ -385,7 +389,7 @@ const budgetTools = (() => {
         stop(){if(draft.amt)return fail('Clear the amount on Home first.');p.travel='';saved();}
       });
   }
-  return {breakdown,weekend,recovery,delay,compareCards,refundSheet,refundEdit,refundNotice,detective,reconcile,roundups,travel};
+  return {breakdown,weekend,recovery,delay,rankCards,compareCards,refundSheet,refundEdit,refundNotice,detective,reconcile,roundups,travel};
 })();
 function travelCode(){
   const c=toolsState().travel;

@@ -120,7 +120,7 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   ok(await txt(page, '#sheet-title') === 'About and support' && (await box(page, '#sp-chai')).top < 500, 'About and support opens the page about him, with the chai in its first screen', await box(page, '#sp-chai'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await page.click('#set-new'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.48' && (await page.$$('#wn-list li')).length === 7 && await page.$('#wn-40') === null && await page.$('#wn-37') === null && await page.$('#wn-36') === null && await page.$('#wn-35') === null && await page.$('#wn-34') === null && await page.$('#wn-33') === null && await page.$('#wn-32') === null && await page.$('#wn-31') === null && await page.$('#wn-30') === null, 'What’s new can be opened again from the foot of Settings', await txt(page, '#sheet-title'));
+  ok(await txt(page, '#sheet-title') === 'New in 1.49' && (await page.$$('#wn-list li')).length === 7 && await page.$('#wn-40') === null && await page.$('#wn-37') === null && await page.$('#wn-36') === null && await page.$('#wn-35') === null && await page.$('#wn-34') === null && await page.$('#wn-33') === null && await page.$('#wn-32') === null && await page.$('#wn-31') === null && await page.$('#wn-30') === null, 'What’s new can be opened again from the foot of Settings', await txt(page, '#sheet-title'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await still(page); await page.screenshot({ path: path.join(SHOTS, '130-settings.png') });
   ok(!s.errs.length, 'no page errors', s.errs);
@@ -175,7 +175,7 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   s = await open(browser, {}); page = s.page; tick = s.tick;
   ok((await chips(page)).join('|') === 'Shopping list|Trips and events|Report for any dates|Bring in a bank statement', 'Home starts with the usual four', await chips(page));
   const sb = await box(page, '#home-short'), qb = await box(page, '.quick');
-  ok(sb.top > qb.bottom && (await page.$$eval('#view h2', e => e.map(x => x.textContent.trim()))).indexOf('Shortcuts') < (await page.$$eval('#view h2', e => e.map(x => x.textContent.trim()))).indexOf('Today’s spends'), 'they sit under the box where a spend is logged, before the day’s spends', [qb, sb]);
+  ok(sb.top > qb.bottom && (await page.$$eval('#view h2', e => e.map(x => x.textContent.trim()))).indexOf('Shortcuts') > (await page.$$eval('#view h2', e => e.map(x => x.textContent.trim()))).indexOf('Today’s spends'), 'they sit under the day’s spends', [qb, sb]);
   await page.click('#home-short [data-act=shoplist]'); await tick(250);
   ok(await txt(page, '#sheet-title') === 'Shopping list', 'a shortcut opens its tool', await txt(page, '#sheet-title'));
   await page.click('.sheet-head [data-close]'); await tick(100);
@@ -250,7 +250,7 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   await nav(page, 'tools'); await tick(200);
   const n0 = (await toolsShown(page)).length;
   await page.fill('#tl-q', 'tax'); await tick(100);
-  ok((await toolsShown(page)).join('|') === 'Tax-saving tally|Old or new tax regime' && (await heads(page)).join('|') === 'Keep track|Work it out' && await page.isHidden('#tl-none'), 'a word leaves only the tools with it, under their headings', [await toolsShown(page), await heads(page)]);
+  ok((await toolsShown(page)).join('|') === 'Tax-saving tally|Old or new tax regime' && (await heads(page)).join('|') === 'Calculators' && await page.isHidden('#tl-none'), 'a word leaves only the tools with it, under their heading', [await toolsShown(page), await heads(page)]);
   await page.fill('#tl-q', 'INSURANCE'); await tick(100);
   ok((await toolsShown(page)).length >= 2 && (await toolsShown(page)).indexOf('Yearly costs') > -1 && (await toolsShown(page)).indexOf('Renewals') > -1, 'the line under the name counts too, in capitals or not', await toolsShown(page));
   await page.fill('#tl-q', 'zzzz'); await tick(100);
@@ -261,13 +261,13 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   await page.click('.sheet-head [data-close]'); await tick(200);
   ok(await page.inputValue('#tl-q') === 'gold' && (await toolsShown(page)).join('|') === 'Gold loans', 'and the word is still there on the way back', await toolsShown(page));
   await page.fill('#tl-q', ''); await tick(100);
-  ok((await toolsShown(page)).length === n0 && n0 >= 38 && (await heads(page)).length === 8, 'emptying the box brings all of them back', [(await toolsShown(page)).length, n0]);
+  ok((await toolsShown(page)).length === n0 && n0 >= 38 && (await heads(page)).filter(h => h !== 'Shortcuts' && h !== 'Browse by category').length === 8, 'emptying the box brings all of them back', [(await toolsShown(page)).length, n0]);
   await page.fill('#tl-q', 'kseb'); await tick(60); await nav(page, 'home'); await tick(100); await page.click('a[data-tab=plan]'); await tick(250);
   ok(await page.inputValue('#tl-q') === '' && (await toolsShown(page)).length === n0, 'coming back to Tools opens the whole list, not the last search');
   await still(page); await page.screenshot({ path: path.join(SHOTS, '130-tools.png') });
   // the two reports at the top of the month
   await nav(page, 'month'); await tick(200);
-  ok((await page.$$eval('#mo-quick .chip', b => b.map(e => e.textContent.trim()))).join('|') === 'Report for December|Report for any dates' && (await box(page, '#mo-quick')).bottom < 430, 'the month view has its two reports near the top', await box(page, '#mo-quick'));
+  ok((await page.$$eval('#mo-quick .chip', b => b.map(e => e.textContent.trim()))).join('|') === 'Report for December|Report for any dates' && (await box(page, '#mo-quick')).bottom < 450, 'the month view has its two reports near the top', await box(page, '#mo-quick'));
   await page.click('#mo-quick [data-act=report]'); await tick(300);
   ok(await page.isVisible('#sheet') && /December/.test(await txt(page, '#sheet-title') + await txt(page, '#sheet-body')), 'the month’s report opens from there', await txt(page, '#sheet-title'));
   await page.click('.sheet-head [data-close]'); await tick(100);

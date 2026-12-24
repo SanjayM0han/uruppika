@@ -30,7 +30,7 @@ const core = page => page.evaluate(() => JSON.parse(window.__st.files['core.json
 const tool = async (s, act) => { if (await s.page.isVisible('#sheet')) { await s.page.click('.sheet-head [data-close]'); await s.tick(300); } await s.page.click('a[data-tab=plan]'); await s.tick(200); await s.page.click('#tools-life [data-act=' + act + ']'); await s.tick(300); };
 const shut = async s => { if (await s.page.isVisible('#sheet')) { await s.page.click('.sheet-head [data-close]'); await s.tick(300); } };
 // a year of made-up months, so the Month view has a month before to compare with
-const yearData = () => { const d = JSON.parse(require('./year-data.js')(new Date('2026-12-10T14:30:00+05:30').getTime())); d.core.ver = '1.48'; return JSON.stringify(d); };
+const yearData = () => { const d = JSON.parse(require('./year-data.js')(new Date('2026-12-10T14:30:00+05:30').getTime())); d.core.ver = '1.49'; return JSON.stringify(d); };
 
 (async () => {
   const browser = await chromium.launch();
@@ -38,9 +38,9 @@ const yearData = () => { const d = JSON.parse(require('./year-data.js')(new Date
 
   console.log('The new part of Tools');
   await p.click('a[data-tab=plan]'); await s.tick(200);
-  const rows = await p.$$eval('#tools-life [data-act]', e => e.map(x => x.dataset.act));
-  ok(JSON.stringify(rows) === JSON.stringify(['planner', 'days', 'todo', 'habits', 'yearch', 'mood', 'memories', 'tod', 'toss', 'thoughtsw']), 'Days and habits lists its ten tools (no family board when solo)', rows);
-  ok((await txt(p, '#tl-jump')).indexOf('Days and habits') > -1, 'and it has a jump chip');
+  const rows = await p.$$eval('#tools-life button.row[data-act]', e => e.map(x => x.dataset.act));
+  ok(JSON.stringify(rows) === JSON.stringify(['challenges', 'planner', 'days', 'todo', 'habits', 'yearch', 'mood', 'memories', 'tod', 'toss', 'thoughtsw']), 'Daily planner lists Challenges and the ten tools (no family board when solo)', rows);
+  ok((await txt(p, '#tl-jump')).indexOf('Daily planner') > -1, 'and it has a button among the groups');
   await p.fill('#tl-q', 'habit'); await s.tick(200);
   ok(await p.isVisible('#tools-life [data-act=habits]') && !(await p.isVisible('#tools-life [data-act=toss]')), 'Find a tool finds Money habits');
   await p.fill('#tl-q', ''); await s.tick(200);
