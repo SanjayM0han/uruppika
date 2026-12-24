@@ -183,21 +183,23 @@ Object.assign(A, {
 function landscape(){
   return '<svg class="backwaters" aria-hidden="true" viewBox="0 0 360 176" preserveAspectRatio="xMaxYMid slice">' +
     '<defs>' +
-    '<linearGradient id="lagoon" x2="0" y2="1"><stop stop-color="#328378"/><stop offset=".54" stop-color="#f6cc84"/><stop offset=".56" stop-color="#6eaf93"/><stop offset="1" stop-color="#07584e"/></linearGradient>' +
-    '<linearGradient id="haze"><stop offset=".24" stop-color="#074b42"/><stop offset=".6" stop-color="#074b42" stop-opacity=".57"/><stop offset=".85" stop-color="#075044" stop-opacity="0"/></linearGradient>' +
-    '<linearGradient id="shore" x2="0" y2="1"><stop offset=".54" stop-color="#003d37" stop-opacity="0"/><stop offset=".87" stop-color="#003d37" stop-opacity=".9"/></linearGradient>' +
-    '<g id="coconut" fill="#043e38"><path d="M0 0Q-12-43-34-69Q-10-45 6 0Z"/>' +
+    '<linearGradient id="lagoon" x2="0" y2="1"><stop stop-color="#ffbb35"/><stop offset=".54" stop-color="#ffecac"/><stop offset=".56" stop-color="#ffe392"/><stop offset="1" stop-color="#ffbd39"/></linearGradient>' +
+    '<linearGradient id="haze"><stop offset=".32" stop-color="white" stop-opacity="0"/><stop offset=".65" stop-color="white"/></linearGradient>' +
+    '<linearGradient id="shore" x2="0" y2="1"><stop offset=".56" stop-color="white"/><stop offset=".74" stop-color="white" stop-opacity="0"/></linearGradient>' +
+    '<mask id="scene-left"><rect width="360" height="176" fill="url(#haze)"/></mask>' +
+    '<mask id="scene-base"><rect width="360" height="176" fill="url(#shore)"/></mask>' +
+    '<g id="coconut" fill="#75411c"><path d="M0 0Q-12-43-34-69Q-10-45 6 0Z"/>' +
     '<path transform="translate(-34 -69)" d="M0 0Q-13-23-35-11L-20-9l-3-3Q-10-10 0 0Q-27-13-39 8L-27 3l-1-2 9 1-2-3Q-8-2 0 0Q-25 3-23 26l8-13-1-2 6-2V7L0 1Q-11 13 2 25L1 10l-2 1L0 1Q20 2 23 21l3-9Q23-6 0 0Q14-7 27 1l-1-3 10 8Q30-19 0 0Q10-16 24-15Q15-23 7-15Z"/></g></defs>' +
-    '<path fill="url(#lagoon)" d="M0 0h360v176H0z"/><circle cx="267" cy="61" r="34" fill="#ffe39b" opacity=".17"/><circle cx="267" cy="61" r="24" fill="#ffe5a2"/>' +
-    '<path fill="#509583" d="M80 77q23-19 60-6t48-2q18-13 46 3t49 1q20-13 43 1l34-7v32H80z"/>' +
-    '<path fill="#287b6d" d="M125 65q44-16 76 6t69 12q15-6 30-1t60-9v25H125z"/>' +
-    '<path fill="#075a50" d="M0 73q92-30 144-1t98 18l15 7H0ZM275 96q20-6 43-6t42-14v20z"/>' +
-    '<g stroke-linecap="round" fill="none"><path stroke="#ffe8ab" opacity=".8" d="M240 98h48m-39 3h26m-37 3h21m2 2h19m-27 3h10m-25 5h34m-17 4h9"/>' +
-    '<path stroke="#14665c" d="M180 102h53m48 2h36m-117 6h37m40 1h47m-94 12h36"/>' +
-    '<path stroke="#0d4944" stroke-width="1.5" d="M215 36q6-1 8 4 1-5 6-6m-2-5q4 0 6 3 1-3 5-4m-27 18q4-1 6 2 1-4 5-4"/></g>' +
-    '<path fill="#063e38" d="M201 105q18 6 49 0l-7 5h-33zM218 106q-2-7 3-8h12q4 0 5 8z"/>' +
-    '<path stroke="#0a4b44" d="m211 99 9 14"/><use href="#coconut" transform="translate(356 103) scale(.99)"/><use href="#coconut" transform="translate(328 101) scale(.62)"/>' +
-    '<path fill="#063e38" d="M360 86q-9 9-30 7t-48 10l78 9z"/><path fill="url(#haze)" d="M0 0h360v176H0z"/><path fill="url(#shore)" d="M0 0h360v176H0z"/></svg>';
+    '<g mask="url(#scene-left)"><g mask="url(#scene-base)"><path fill="url(#lagoon)" d="M0 0h360v176H0z"/><circle cx="267" cy="61" r="34" fill="#fff0ab" opacity=".32"/><circle cx="267" cy="61" r="24" fill="#fff9db"/>' +
+    '<path fill="#f2ac49" d="M80 77q23-19 60-6t48-2q18-13 46 3t49 1q20-13 43 1l34-7v32H80z"/>' +
+    '<path fill="#df8633" d="M125 65q44-16 76 6t69 12q15-6 30-1t60-9v25H125z"/>' +
+    '<path fill="#b56427" d="M0 73q92-30 144-1t98 18l15 7H0ZM275 96q20-6 43-6t42-14v20z"/>' +
+    '<g stroke-linecap="round" fill="none"><path stroke="#fff8d3" opacity=".8" d="M240 98h48m-39 3h26m-37 3h21m2 2h19m-27 3h10m-25 5h34m-17 4h9"/>' +
+    '<path stroke="#e29b3c" d="M180 102h53m48 2h36m-117 6h37m40 1h47m-94 12h36"/>' +
+    '<path stroke="#7c4b20" stroke-width="1.5" d="M215 36q6-1 8 4 1-5 6-6m-2-5q4 0 6 3 1-3 5-4m-27 18q4-1 6 2 1-4 5-4"/></g>' +
+    '<path fill="#75411c" d="M201 105q18 6 49 0l-7 5h-33zM218 106q-2-7 3-8h12q4 0 5 8z"/>' +
+    '<path stroke="#6f411f" d="m211 99 9 14"/><use href="#coconut" transform="translate(356 103) scale(.99)"/><use href="#coconut" transform="translate(328 101) scale(.62)"/>' +
+    '<path fill="#75411c" d="M360 86q-9 9-30 7t-48 10l78 9z"/></g></g></svg>';
 }
 function entryLabel(){
   return editorOpen ? uiWord('Close entry') : draft.amt || draft.note ? uiWord('Resume spend') : 'Log spend';
