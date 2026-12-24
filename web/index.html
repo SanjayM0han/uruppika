@@ -80,6 +80,25 @@ input[type=month],input[type=date]{min-width:0}
 .yr-s{grid-column:1 / -1;font-size:13px;color:var(--ink-2)}
 .yr-f{margin:10px 0 0;font-size:12px;color:var(--ink-2);text-align:right}
 @media print{ #print .yrcard{border-color:#999;background:#fff} }
+.bt{overflow-wrap:anywhere}
+.bt-box{margin:12px 0;padding:12px 14px;border:1px solid var(--line-2);border-radius:16px;background:var(--surface)}
+.bt-line{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;margin:6px 0;font-size:16px}
+.bt-line strong{font-variant-numeric:tabular-nums}
+.bt-low{color:var(--over)}
+.bt-good{color:var(--save)}
+.bt-select{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);display:block;width:100%;min-height:48px;border:1.5px solid var(--line-2);border-radius:12px;padding:6px 12px}
+.bt .btn{height:auto;white-space:normal;line-height:1.25;min-height:48px;padding:10px}
+.bt .bt-stack,.bt .bt-hint,.bt .bt-box>.btn{margin:12px 0}
+.bt .bt-box>.btn:last-child{margin-bottom:0}
+.bt-launch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.bt-launch button{display:flex;gap:8px;align-items:center;min-height:52px;background:var(--surface);color:var(--ink);border:1px solid var(--line-2);border-radius:12px;padding:8px;font:inherit;text-align:left;overflow-wrap:anywhere}
+.bt-launch svg{width:20px;flex:none}
+:lang(ml) .bt-launch,:lang(ta) .bt-launch{grid-template-columns:1fr}
+.bt-travel{display:flex;justify-content:space-between;width:100%;margin:0 0 8px}
+.bt input[type=file]{font:inherit;font-size:14px;width:100%;min-height:48px}
+.bt .err:empty{margin:0}
+.bt .field{min-width:0}
+@media(prefers-reduced-motion:no-preference){.bt-box{animation:bt-in .17s ease-out}@keyframes bt-in{from{opacity:.72;transform:translateY(3px)}}}
 </style>
 <style>
 :root{
@@ -1295,7 +1314,7 @@ function normItem(i){
   if (i.nt) o.nt = 1;
   if (i.sr) o.sr = 'a';
   if (i.fe) o.fe = 1;
-  if (i.fx) { o.fx = String(i.fx).slice(0, 16); if (i.fq) o.fq = 1; }
+  if (i.fx) { o.fx = String(i.fx).slice(0, 32); if (i.fq) o.fq = 1; }
   if (i.hm) o.hm = 1;   // money sent home
   if (i.sc) o.sc = String(i.sc).slice(0, 24);   // its sub-category
   if (i.sg) o.sg = String(i.sg).slice(0, 24);   // part of a split payment: the id of the spend it started as
@@ -1391,6 +1410,7 @@ function pushStatus(){
     L.push('cur=' + core.cur, 'hide=' + (core.hide ? 1 : 0), 'cats=' + topCats().map(c => c.id + '|' + clean(LANG ? mlText(c.name) || c.name : c.name).replace(/;/g, ' ')).join(';'));
     const usual = core.salary > 0 ? core.salary : core.sal ? core.sal.a : 0;
     if (usual > 0) { const sw = salaryWait(); L.push('salwait=' + iso(sw ? sw.date : cycle().end) + '|' + usual); }
+    statusLimits(L);
     statusMore(L);
     NV.status(L.join('\n'));
     // how the user said some messages are to be read, for the phone side to follow as they arrive
@@ -1565,7 +1585,7 @@ function cycle(pd){
   for (let d = from; d <= t; d = addDays(d, 1)) { const b = ix.byDay[iso(d)]; if (b) spent += b.total; }
   return {start, end, key, rec, from, span:diffDays(from, end), dayNo:diffDays(start, t) + 1, elapsed:diffDays(from, t) + 1, daysLeft:diffDays(t, end), spent, money: rec ? rec.salary - rec.bills - rec.savings : null};
 }
-function limitFor(di){
+function baseLimitFor(di){
   const curKey = iso(cycleStart(today()));
   if (di >= curKey) return (core.cycles[curKey] && core.cycles[curKey].daily) || core.daily;
   let best = null;
@@ -1692,7 +1712,7 @@ function haveNow(){
 /* What is spare until payday: what is held, less everything with a date before payday, less the daily money still to be spent. */
 function freeNow(){
   const ci = cycle(), hv = haveNow(), items = dueItems().filter(x => x.amt > 0 && x.inDays < ci.daysLeft), due = sum(items.map(x => x.amt));
-  const tb = index().byDay[iso(today())], daily = Math.max(0, ci.rec ? ci.money - ci.spent : core.daily * ci.daysLeft - (tb ? tb.total : 0));
+  const tb = index().byDay[iso(today())], daily = Math.max(0, ci.rec ? ci.money - ci.spent : limitsTotal(today(),ci.daysLeft) - (tb ? tb.total : 0));
   return {have:hv.have, places:hv.places, due, items, daily, free:r2((hv.have - due - daily)), end:ci.end, undated:undated().length};
 }
 function setCardPaid(c, on){
@@ -1874,7 +1894,7 @@ const looksAsk = s => { s = String(s).toLowerCase().trim(); return /\?\s*$/.test
 function smartRead(){
   const text = draft.note.trim(); if (!text || String(draft.amt || '').trim()) return null;
   if (looksAsk(text)) return {kind:'ask', q:text};
-  if (!amountsIn(text).length) return null;
+  if (travelCode() || !amountsIn(text).length) return null;
   const sp = parseSpends(text); if (!sp.length) return null;
   sp.forEach(x => { if (x.dflt) { x.m = draft.m; x.k = draft.m === 'wallet' ? firstWallet(draft.k) : draft.m === 'card' ? draft.k : ''; } if (draft.manual && draft.cat) x.c = draft.cat; delete x.dflt; });
   if (sp.some(x => x.need)) return {kind:'fx', sp:sp.filter(x => x.need)};
@@ -1887,7 +1907,7 @@ function drawSpendPreview(sm){
     box.hidden = true;
     return;
   }
-  const amount = sm ? r2(sum(sm.sp.map(x => x.a))) : num(draft.amt);
+  const amount = sm ? r2(sum(sm.sp.map(x => x.a))) : homeAmount().a;
   if (!Number.isFinite(amount) || amount <= 0) { box.hidden = true; return; }
   const day = index().byDay[ti], limit = limitFor(ti), spent = (day ? day.total : 0) + amount;
   const left = r2(limit - spent), ci = cycle();
@@ -1978,7 +1998,7 @@ function monthForecast(){
   const t = today(), y = t.getFullYear(), m = t.getMonth(), day = t.getDate(), dim = daysIn(y, m);
   const spent = rangeTotal(new Date(y, m, 1), t), avg = avgDaily(14), pace = avg != null ? avg : day >= 3 ? spent / day : null;
   if (pace == null) return null;
-  return {total:spent + pace * (dim - day), spent, pace, limit:limitFor(iso(t)) * dim, left:dim - day};
+  return {total:spent + pace * (dim - day), spent, pace, limit:limitsTotal(new Date(y,m,1),dim), left:dim - day};
 }
 function toTrash(it){ core.trash.push({it:clone(it), at:Date.now()}); core.trash = core.trash.slice(-30); [it.s, it.q].forEach(k => { if (k) core.smsSkip.push(k); }); core.smsSkip = core.smsSkip.slice(-400); touchCore(); }
 /* A loan month by month. extra is added to each payment from the month numbered extraFrom (0 is this month). */
@@ -2268,7 +2288,7 @@ function vToday(){
   const asks = setup ? setup + qrCallout() : (nfCallout() || s27Callout()) + qrCallout() + linkCallout();
   // The connection prompt should never push the balance or manual entry off the first screen.
   const reminders = smsOffer + (asks || (crashText || core.x.demo ? '' : careCallout()));
-  let need = alertsHtml() + heldHtml() + creditsHtml();
+  let need = budgetTools.refundNotice() + alertsHtml() + heldHtml() + creditsHtml();
   if (NV && inrWaits() && ((core.auto.on && nvInfo().sms) || core.nf.on) && !core.x.demo) need += callout('Rupee bank messages are waiting for a rate', 'Bank messages are read in rupees. Say what a rupee comes to in your currency, and each rupee payment is logged at that rate.', 'Give the rate', 'inrrate');
   const due = oweOpen().filter(o => o.by && o.by <= iso(addDays(today(), 3))).sort((a, b) => a.by < b.by ? -1 : 1)[0];
   if (due) need += callout('You owe ' + esc(due.w) + ' ' + rs(oweLeft(due)), (due.by < iso(today()) ? 'It was to be given back by ' : 'It is to be given back by ') + fmtDay(fromIso(due.by)) + '.', 'See it', 'owe');
@@ -2298,14 +2318,15 @@ function vToday(){
   h += '<p class="hero' + (left < 0 ? ' is-over' : '') + '"><span class="hero-num' + (heroLen > 6 ? ' long' : heroLen > 4 ? ' mid' : '') + '">' + (curSign().length > 1 ? '<small class="hero-code">' + CUR().s + '</small>' + heroTxt.slice(CUR().s.length) : heroTxt) + '</span> <span class="hero-tail">' + (left < 0 ? 'over today' : 'left today') + '</span></p>';
   h += '</div><div class="note" role="img" aria-label="' + rs(day.total) + ' spent of ' + rs(limit) + ' today">' +
     (left < 0 ? '<span class="stamp">Over the limit</span>' : (left === 0 ? '<span class="stamp">Limit reached</span>' : '')) + '</div>';
-  h += '<p class="sub"><span>' + rs(day.total) + ' spent of ' + rs(limit) + '</span><button class="link" data-act="limit">Change limit</button></p></div>';
+  h += '<p class="sub"><button type="button" class="link" data-act="btday">' + rs(day.total) + ' spent of ' + rs(limit) + '</button><button class="link" data-act="limit">Change limit</button></p></div>';
   h += homeHealth() + '</div>';
 
   const goMore = (NV && NV.voice ? '<button type="button" class="mic" data-act="voice" aria-label="Say it"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg><small>Speak</small></button>' : '') +
     (qrCan() ? '<button type="button" class="mic" data-act="scanpay" id="q-qr" aria-label="Scan a code to pay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 19.5v.5M19.5 14h.5"/></svg><small>Scan</small></button>' : '');
-  h += '<div class="quick"><div class="quick-row">' +
-    '<label class="' + moneyCls() + '"><span aria-hidden="true">' + curSign() + '</span><input id="q-amt" enterkeyhint="done" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="' + (core.cur === 'INR' ? 'Amount in rupees' : 'Amount') + '" value="' + esc(draft.amt) + '">' + calcBtn + '</label>' +
-    '<input id="q-note" enterkeyhint="done" autocomplete="off" maxlength="80" placeholder="What for, or “chai 20 cash”" aria-label="What was it for. You can also type the amount here, or ask a question" value="' + esc(draft.note) + '"></div>' +
+  const travel = travelCode();
+  h += '<div class="quick">' + (travel ? '<button type="button" class="link bt-travel" data-act="bttravel"><span>Travel mode</span><b>' + travel + ' → ' + core.cur + '</b></button>' : '') + '<div class="quick-row">' +
+    '<label class="' + (travel ? 'money code' : moneyCls()) + '"><span aria-hidden="true">' + (travel || curSign()) + '</span><input id="q-amt" enterkeyhint="done" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="' + (travel ? 'Amount in ' + travel : core.cur === 'INR' ? 'Amount in rupees' : 'Amount') + '" value="' + esc(draft.amt) + '">' + calcBtn + '</label>' +
+    '<input id="q-note" enterkeyhint="done" autocomplete="off" maxlength="80" placeholder="' + (travel ? 'What was it for?' : 'What for, or “chai 20 cash”') + '" aria-label="' + (travel ? 'What was it for?' : 'What was it for. You can also type the amount here, or ask a question') + '"  value="' + esc(draft.note) + '"></div>' +
     '<p class="smart" id="q-smart" role="status" hidden></p>' +
     '<div class="spend-preview" id="q-preview" hidden>' +
       '<div class="preview-result" role="status" aria-atomic="true">' +
@@ -2401,7 +2422,7 @@ function vMonth(){
   const p = viewMonth.split('-').map(Number), y = p[0], m = p[1] - 1, n = daysIn(y, m), t = today(), ix = index();
   const curKey = iso(t).slice(0, 7);
   let total = 0, within = 0, logged = 0, cal = '';
-  const weeks = [], dayCols = [];
+  const weeks = [], dayCols = [], dayLimits = [];
   for (let d = 1; d <= n; d++) {
     const di = viewMonth + '-' + pad(d), date = new Date(y, m, d), b = ix.byDay[di], tot = b ? b.total : 0;
     const ck = checked(di), st = date > t ? 'future' : !ck ? 'none' : tot > limitFor(di) ? 'over' : 'ok';
@@ -2410,6 +2431,7 @@ function vMonth(){
     total += tot;
     if (d === 1 || date.getDay() === 1) weeks.push({from:d, to:d, total:0});
     const w = weeks[weeks.length - 1]; w.to = d; w.total += tot;
+    dayLimits.push(limitFor(di));
     dayCols.push({l:d === 1 || d % 5 === 0 ? String(d) : '', v:[date > t ? 0 : tot], t:d + ' ' + MON[m] + ': ' + rs(tot), cls:st === 'over' ? 'over' : '', now:di === iso(t)});
     cal += '<button class="cal-c" data-act="spday" data-d="' + di + '"' + (date > t ? ' disabled' : '') + '><span class="cal-d ' + st + (di === iso(t) ? ' now' : '') + '" aria-label="' + d + ' ' + MON[m] + ': ' + (st === 'future' ? 'ahead' : st === 'none' ? 'not logged' : rs(tot) + (st === 'over' ? ', over the limit' : ', within the limit')) + '">' + d + '</span><small class="cal-a">' + (tot > 0 && !HIDE && date <= t ? kfmt(tot) : '') + '</small></button>';
   }
@@ -2431,7 +2453,7 @@ function vMonth(){
   const dupN = dupMonth(viewMonth).length;
   h += '<div class="chips wrap short" id="mo-quick"><button type="button" class="chip sc" data-act="report"><svg viewBox="0 0 24 24">' + ICON.bill + '</svg><span>Report for ' + MONL[m] + '</span></button><button type="button" class="chip sc" data-act="range"><svg viewBox="0 0 24 24">' + ICON.bill + '</svg><span>Report for any dates</span></button>' +
     (dupN ? '<button type="button" class="chip sc" data-act="dups" id="mo-dups"><svg viewBox="0 0 24 24">' + ICON.dup + '</svg><span>Possible duplicates</span><b data-keep>' + dupN + '</b></button>' : '') + '</div>';
-  if (total > 0) h += '<h2>Day by day</h2>' + colChart(dayCols, {label:'What was spent on each day of ' + MONL[m], line:limitFor(viewMonth === curKey ? iso(t) : viewMonth + '-' + pad(n))}) + '<p class="hint">The dashed line is your daily limit. Days over it are in red.</p>';
+  if (total > 0) h += '<h2>Day by day</h2>' + colChart(dayCols, {label:'What was spent on each day of ' + MONL[m], line:Math.max(...dayLimits), steps:dayLimits}) + '<p class="hint">The dashed line is your daily limit. Days over it are in red.</p>';
   h += '<h2>Daily check</h2><p class="muted">' + (logged ? within + ' of ' + logged + ' logged days stayed within the limit.' : 'No days logged this month.') + '</p>';
   h += '<div class="cal">' + wkHead() +
     new Array((new Date(y, m, 1).getDay() + 6) % 7 + 1).join('<span></span>') + cal + '</div>';
@@ -3217,6 +3239,7 @@ let SH = null, sheetReturn = null;
 const sheet = $('#sheet');
 function openSheet(title, html, handlers){
   resetPull();
+  if (SH && SH.closed === stopReceipt) stopReceipt();
   const again = !sheet.hidden && $('#sheet-title').textContent === title;
   if (sheet.hidden) {
     sheetReturn = document.activeElement;
@@ -3407,7 +3430,7 @@ function splitSheet(){
       if (!(v.sal > 0)) return fail('Enter the amount you’re splitting.');
       if (v.left < 0) return fail('Bills and savings can’t be more than what you have.');
       if (!(v.dly > 0)) return fail('Enter a daily limit.');
-      core.payday = v.pd; core.daily = v.dly; core.sal = null;
+      resetPlans(); core.payday = v.pd; core.daily = v.dly; core.sal = null;
       const t = iso(today()), key = iso(cycleStart(today())), old = core.cycles[key];
       if (old && old.alloc) revertAlloc(old.alloc, key);
       const al = allocate(v.sav);
@@ -3451,7 +3474,7 @@ function welcomeSheet(){
       const v = num($('#w-daily').value), raw = $('#w-pay').value.trim(), pd = parseInt(raw, 10);
       if (!(v > 0)) return fail('Enter a daily limit above zero.');
       if (raw && !(pd >= 1 && pd <= 31)) return fail('Payday must be a day between 1 and 31, or empty.');
-      core.daily = v; if (raw) core.payday = pd;
+      resetPlans(); core.daily = v; if (raw) core.payday = pd;
       core.x.simple = $('#w-show [data-v="1"]').getAttribute('aria-pressed') === 'true' ? 1 : 0;
       touchCore(); closeSheet(); render();
       if (NV && linkBad()) { linkFirst = true; linkSheet(); } else toast('You’re set: ' + rs(v) + ' a day. Log your first spend here.');
@@ -3459,10 +3482,10 @@ function welcomeSheet(){
   });
 }
 function limitSheet(){
-  openSheet('Daily limit', moneyField('Spend up to this much a day', 'l-amt', limitFor(iso(today()))) + '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save">Save limit</button>', {
+  openSheet('Daily limit', moneyField('Spend up to this much a day', 'l-amt', baseLimitFor(iso(today()))) + (['flexible','cuts'].some(k => Object.keys(toolsState()[k]).some(d => d>=todayKey())) ? '<p class="hint">Saving ends flexible limits and recovery.</p>' : '') + '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save">Save limit</button>', {
     save(){
       const v = num($('#l-amt').value); if (!(v > 0)) return fail('Enter an amount above zero.');
-      core.daily = v; const key = iso(cycleStart(today())); if (core.cycles[key]) core.cycles[key].daily = v;
+      resetPlans(); core.daily = v; const key = iso(cycleStart(today())); if (core.cycles[key]) core.cycles[key].daily = v;
       touchCore(); closeSheet(); render(); toast('Daily limit is now ' + rs(v) + '.');
     }
   });
@@ -3639,7 +3662,7 @@ function quickSheet(id){
   openSheet(it.n || catOf(it.c).name, '<p class="sub" id="qk-what" style="margin:0 0 16px"><span>' + rs(it.a) + '</span><span>' + fmtDay(fromIso(it.d)) + '</span></p>' +
     '<div class="field"><label id="qk-cl">Category</label><div class="chips wrap" id="qk-chips" role="group" aria-labelledby="qk-cl">' +
     cats().map(c => '<button type="button" class="chip" data-sact="cat" data-cat="' + esc(c.id) + '" aria-pressed="' + (c.id === now) + '"' + (c.own ? ' data-keep' : '') + '>' + esc(c.short) + '</button>').join('') + '</div></div>' +
-    '<div class="stack" style="margin-top:0"><button class="btn quiet" data-sact="again">Log it again today</button><button class="btn quiet" data-sact="open">Edit</button></div>' +
+    '<div class="stack" style="margin-top:0"><button class="btn quiet" data-sact="again">Log it again today</button><button class="btn quiet" data-sact="track">Track a refund</button><button class="btn quiet" data-sact="open">Edit</button></div>' +
     '<div class="stack"><button class="btn danger" data-sact="del">Delete</button></div>', {
     noFocus:true,
     cat(el){
@@ -3657,6 +3680,7 @@ function quickSheet(id){
       closeSheet(); render(); buzz('done');
       toast('Category changed.', () => { const g = findSpend(id); if (g) { months[g.k].items[g.i] = snapIt; touchMonth(g.k); } core = normCore(snapCore); touchCore(); render(); });
     },
+    track(){ budgetTools.refundEdit(null,it); },
     again(){
       const made = addSpend(Object.assign({a:it.a, n:it.n, c:it.c, sc:it.sc}, payOf(it)));
       closeSheet(); render(); buzz('done');
@@ -3701,9 +3725,10 @@ function againSheet(i){
 }
 /* The Log spend button: what is typed, for yesterday or a day before. The full form opens with it, since the day has to be chosen. */
 function otherDay(){
+  if (homeAmount().mismatch) return toast('Use the travel currency shown beside the amount.');
   const sm = smartRead(), one = sm && sm.kind === 'log' && sm.sp.length === 1 ? sm.sp[0] : null, note = cap(draft.note.trim());
   const pre = one ? {a:one.a, n:one.n, c:one.c, m:one.m, k:one.k}
-    : {a:num(draft.amt) > 0 ? num(draft.amt) : '', n:note, c:draft.cat || (note ? guessCat(note) : null), m:draft.m === 'wallet' && !myWallets().length ? 'upi' : draft.m, k:draft.k};
+    : {...homeAmount(), a:homeAmount().a || '', n:note, c:draft.cat || (note ? guessCat(note) : null), m:draft.m === 'wallet' && !myWallets().length ? 'upi' : draft.m, k:draft.k};
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   spendSheet('', Object.assign(pre, {home:1}));   // home: saving it empties the boxes on Home
 }
@@ -4209,7 +4234,7 @@ function planSheet(){
       const sal = num($('#p-sal').value), dly = num($('#p-dly').value);
       if (!(sal > 0)) return fail('Enter your salary.');
       if (!(dly > 0)) return fail('Enter a daily limit.');
-      core.salary = sal; core.daily = dly;
+      resetPlans(); core.salary = sal; core.daily = dly;
       rows.forEach(r => {
         const amt = num($('#p-' + r.key).value);
         if (r.key === 'loan') { loan.extra = amt; return; }
@@ -6022,7 +6047,7 @@ function answerIn(q){
   if (/\b(help|what can you do|what can i ask|what do you (do|know))\b/.test(s)) return K.help();
   if (/\b(afford|can i (buy|get)|should i buy)\b/.test(s)) return K.afford(nums[0] && nums[0].n);
   if (nums.length && /\b(set|change|make)\b.*\b(limit|budget)\b/.test(s)) {
-    const v = nums[0].n; core.daily = v; const key = iso(cycleStart(today())); if (core.cycles[key]) core.cycles[key].daily = v; touchCore();
+    const v = nums[0].n; resetPlans(); core.daily = v; const key = iso(cycleStart(today())); if (core.cycles[key]) core.cycles[key].daily = v; touchCore();
     return L('Daily limit set to ' + rs(v) + '.', 'ദിവസ പരിധി ' + rs(v) + ' ആക്കി.');
   }
   // things you tell it: a day with no spending, a bill that is paid, money that came in
@@ -7101,7 +7126,10 @@ function colChart(cols, opt){
     if (c.l) g += '<text class="cl' + (c.now ? ' now' : '') + '" x="' + (i * slot + slot / 2).toFixed(1) + '" y="' + (H - 5) + '" text-anchor="middle" data-keep>' + esc(c.l) + '</text>';
   });
   return '<div class="chart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(opt.label || 'Chart') + '">' +
-    (opt.line > 0 ? '<line class="cline" x1="0" x2="' + W + '" y1="' + y(opt.line).toFixed(1) + '" y2="' + y(opt.line).toFixed(1) + '"/>' : '') + g +
+    (opt.steps && opt.steps.some(v=>v!==opt.line) ?
+      '<path class="cline" fill="none" d="M0 ' + y(opt.steps[0]).toFixed(1) +
+      opt.steps.map((v,i)=>'V' + y(v).toFixed(1) + 'H' + ((i+1)*slot).toFixed(1)).join('') + '"/>' :
+      opt.line > 0 ? '<line class="cline" x1="0" x2="' + W + '" y1="' + y(opt.line).toFixed(1) + '" y2="' + y(opt.line).toFixed(1) + '"/>' : '') + g +
     '<line class="cx" x1="0" x2="' + W + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '"/></svg></div>';
 }
 const chartKey = names => '<div class="legend">' + names.map((n, i) => '<span><i class="sw sw' + i + '"></i>' + n + '</span>').join('') + '</div>';
@@ -7749,7 +7777,7 @@ function normX(x){
     pocket:arr(s0.pocket).filter(p => p && p.id && txt(p.n, 30)).map(p => ({id:String(p.id).slice(0, 24), n:txt(p.n, 30), a:pos(p.a), g:shGive(p.g)})).slice(0, 8)};
   const fam = arr(o.fam).filter(f => f && txt(f.who, 30) && /^\d{4}-\d{2}$/.test(String(f.m || ''))).map(f => ({who:txt(f.who, 30), m:f.m, spent:pos(f.spent), inn:pos(f.inn), n:Math.max(0, parseInt(f.n, 10) || 0),
     cats:arr(f.cats).filter(c => Array.isArray(c) && txt(c[0], 30) && +c[1] > 0).map(c => [txt(c[0], 30), +c[1]]).slice(0, 12), at:+f.at || 0})).slice(-120);
-  return {tags, gifts, tax, gold:{p:pos(gd.p), t:+gd.t || 0}, salAc:/^\d{3,6}$/.test(String(o.salAc || '')) ? String(o.salAc) : '',
+  return {tools:normalTools(o.tools), tags, gifts, tax, gold:{p:pos(gd.p), t:+gd.t || 0}, salAc:/^\d{3,6}$/.test(String(o.salAc || '')) ? String(o.salAc) : '',
     inv, pledges, veh, cb, mand, score, sal, wish, ch, rev, rent, lost, biz, wishOff:pos(o.wishOff), demo:o.demo ? 1 : 0, upi, paying:pg, docs, fam, me:txt(o.me, 30), kinds, home, subs, rep, owe, sh, nw, ef, ren, roll:o.roll ? 1 : 0, simple:o.simple ? 1 : 0, calc, pb, don, kseb, shop,
     pins:Array.isArray(o.pins) ? o.pins.filter((a, i, all) => typeof a === 'string' && /^[a-z]{2,14}(:[a-z]{2,10})?$/.test(a) && all.indexOf(a) === i).slice(0, 8) : null, nomade:o.nomade ? 1 : 0,
     smsAt:pos(o.smsAt), nogap:o.nogap ? 1 : 0, gapFrom:pos(o.gapFrom), battSeen:pos(o.battSeen), bgN:Math.min(999, Math.floor(pos(o.bgN))), bgR:o.bgR ? 1 : 0, bgAt:pos(o.bgAt), bgBeat:pos(o.bgBeat), s27:o.s27 ? 1 : 0, hold:o.hold ? 1 : 0, agx:arr(o.agx).filter(x => x && typeof x.k === 'string' && +x.t > 0).map(x => ({k:x.k.slice(0, 120), t:+x.t})).slice(-40), qrp,
@@ -7794,16 +7822,16 @@ function fcEvents(k, days){
   upList().forEach(x => { if (upMatch(x)) return; if (x.u.i ? x.u.i !== k : !isMain) return; put(x.date, x.u.n || 'Automatic debit', x.u.a); });
   return ev;
 }
-function forecastFor(k, daily){
+function forecastFor(k, daily, delay=0, salaryAccount="", spanDelay=delay){
   const ac = core.accts[k]; if (!ac || ac.u) return null;
-  const t = today(), main = billAcct(), isMain = k === main, pay = nextPay(cycleStart(t)), days = clamp(diffDays(t, pay) + 7, 14, 45);
-  const ev = fcEvents(k, days), salAc = core.x.salAc || main, payIn = diffDays(t, pay), useDaily = !!daily && isMain;
+  const t = today(), main = billAcct(), isMain = k === main, pay = addDays(nextPay(cycleStart(t)),delay), days = clamp(diffDays(t, pay) - delay + spanDelay + 7, 14, 55);
+  const ev = fcEvents(k, days), salAc = salaryAccount || core.x.salAc || main, payIn = diffDays(t, pay), useDaily = !!daily && isMain;
   if (core.salary > 0 && salAc === k && payIn >= 1 && payIn <= days) ev.push({i:payIn, n:'Salary', a:core.salary, sal:1});
   ev.sort((a, b) => (a.i - b.i) || (a.a - b.a));
   const ix = index(), rows = [], pts = [], keep = ac.m || 0; let bal = ac.b, min = {v:bal, i:0}, first = null;
   for (let i = 0; i <= days; i++) {
     if (useDaily) { const di = iso(addDays(t, i)), lim = limitFor(di), day = ix.byDay[di]; bal -= i === 0 ? Math.max(0, lim - (day ? day.total : 0)) : lim; }
-    ev.filter(e => e.i === i).forEach(e => { bal += e.a; rows.push({d:addDays(t, i), n:e.n, a:e.a, bal:r2(bal), late:e.late, sal:e.sal}); if (bal < min.v) min = {v:bal, i}; });
+    ev.filter(e => e.i === i).forEach(e => { bal += e.a; rows.push({d:addDays(t, i), n:e.n, a:e.a, bal:r2(bal), late:e.late, sal:e.sal}); if (bal < min.v) min = {v:bal, i}; if (!first && bal + 0.005 < keep) first = {v:r2(bal), i, d:addDays(t,i)}; });
     if (bal < min.v) min = {v:bal, i};
     if (!first && bal + 0.005 < keep) first = {v:r2(bal), i, d:addDays(t, i)};
     pts.push(r2(bal));
@@ -8691,7 +8719,7 @@ function reviewSheet(mk){
 /* ---------- sums in an amount box ---------- */
 /* "120+45", "500-45", "3*40", "250/2": × and ÷ first, then + and − from left to right. Anything that is not a sum gives null. */
 // A malformed expression must never fall back to concatenating its digits.
-function amountValue(v, expressionOnly){
+function amountValue(v, expressionOnly, minor){
   // 1.47: "120rs", "Rs.500/-", "1 200", "+50" and a sum left unfinished ("120+") are amounts people do type; they read as before
   const s = String(v == null ? '' : v).replace(/[\u00a0\u202f]/g, ' ').replace(SIGN_RE, '').replace(/(?:rs|inr|aed|sar|qar|omr|kwd|bhd|usd|eur|gbp)\.?/gi, '').trim()
     .replace(/\/[-=]$/, '').replace(/^\+\s*/, '').replace(/(\d) (?=\d{3}(?:\D|$))/g, '$1,').replace(/[x×]/gi, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/(?:\s*[+*\/-])+\s*$/, '');
@@ -8708,15 +8736,20 @@ function amountValue(v, expressionOnly){
     else { total += term; term = op === '-' ? -n : n; }
   }
   const value = total + term;
-  return value >= 0 && Number.isFinite(r2(value)) ? r2(value) : null;
+  const rounded = minor ? Math.round(value * minor) / minor : r2(value);
+  return value >= 0 && Number.isFinite(rounded) ? rounded : null;
 }
-function calcOf(v){ return amountValue(v, true); }
+function calcOf(inp){
+  const code = inp.id === 'q-amt' && travelCode();
+  if (code && homeAmount().mismatch) return null;
+  return amountValue(inp.value, true, code && curOf(code).m);
+}
 /* The + button in an amount box, the answer shown under the box while a sum is typed, and the sum replaced by its answer when the box is left. */
 const calcBtn = '<button type="button" class="calc-b" data-calc aria-label="Add another amount">+</button>';
 function calcShow(inp){
   const box = inp.closest('.field'); if (!box) return;
   let out = box.querySelector('.calc-o');
-  const v = calcOf(inp.value);
+  const v = calcOf(inp);
   if (v == null) { if (out) out.textContent = ''; return; }
   if (!out) { out = document.createElement('p'); out.className = 'calc-o'; out.setAttribute('data-keep', ''); inp.closest('.money').after(out); }
   out.textContent = '= ' + rs(r2(v));
@@ -8725,7 +8758,7 @@ document.addEventListener('pointerdown', e => { if (e.target.closest && e.target
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-calc]'); if (!b) return;
   const inp = b.parentNode.querySelector('input'); if (!inp) return;
-  const done = calcOf(inp.value), v = done != null ? String(r2(done)) : inp.value.replace(/[+\-*\/x×÷\s]+$/, '');
+  const done = calcOf(inp), v = done != null ? String(done) : inp.value.replace(/[+\-*\/x×÷\s]+$/, '');
   if (!v) { inp.focus(); return; }
   inp.value = v + '+'; inp.focus();
   try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (err) {}
@@ -8734,8 +8767,8 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { const t = e.target; if (t && t.matches && t.matches('.money input')) calcShow(t); });
 document.addEventListener('focusout', e => {
   const t = e.target; if (!t || !t.matches || !t.matches('.money input')) return;
-  const v = calcOf(t.value); if (v == null) return;
-  t.value = String(r2(v)); t.dispatchEvent(new Event('input', {bubbles:true}));
+  const v = calcOf(t); if (v == null) return;
+  t.value = String(v); t.dispatchEvent(new Event('input', {bubbles:true}));
 });
 
 /* ---------- sub-categories ---------- */
@@ -9152,7 +9185,7 @@ function setMainCur(code){
   if (!CURS[code] || code === core.cur) return false;
   const old = core.cur, r = fxRate(code), d0 = T(200), h0 = T(1000), fx = {};
   if (r > 0) { fx[old] = 1 / r; Object.keys(core.fxr).forEach(c => { if (c !== code && c !== old && fxRate(c)) fx[c] = core.fxr[c] / r; }); }
-  core.cur = code; core.fxr = {};
+  toolsState().travel = ''; resetPlans(); core.cur = code; core.fxr = {};
   Object.keys(fx).forEach(c => keepRate(c, fx[c]));
   // a daily limit and a hold amount still at what the app started them at follow the currency
   if (core.daily === d0 && !Object.keys(core.cycles).length) core.daily = T(200);
@@ -11584,6 +11617,11 @@ function pTools(){
     planRow('savings', 'save', 'Savings goals', 'What you are putting aside, and how far each goal is') +
     planRow('limits', 'own', 'Monthly limits', 'A cap for each kind of spend, and what is left of it') + '</ul>' +
     '<h2 id="tools-h-plan">Plan ahead</h2><ul class="list" id="tools-plan">' +
+    toolRow('btrecover', 'save', 'Budget recovery', 'Spread today’s overage over 3, 5 or 7 days') +
+    toolRow('btweek', 'own', 'Flexible limits', 'Different limits for weekdays and weekends') +
+    toolRow('btdelay', 'bank', 'Salary delay', 'See what changes if payday slips') +
+    toolRow('btcard', 'card', 'Card optimiser', 'Compare cashback before a purchase') +
+    toolRow('btround', 'save', 'Round-up savings', 'Put spare change towards a goal') +
     toolRow('forecast', 'bank', 'Balance forecast', f ? (f.short ? 'Runs short on ' + fmtDay(f.first.d) : 'Lowest ' + rs(f.min.v) + ' on ' + fmtDay(f.min.d)) : 'Your account day by day until payday') +
     toolRow('whatif', 'xfer', 'What if', 'Try a new EMI, a rent change or a raise') +
     toolRow('debts', 'bill', 'Which debt first', debts.length ? plural(debts.length, 'loan', 'loans') + ', ' + rs(sum(debts.map(d => d.bal))) + ' left' : 'The order that costs the least interest') +
@@ -11592,6 +11630,11 @@ function pTools(){
     toolRow('wish', 'shop', 'Wishlist', ws.length ? plural(ws.length, 'thing', 'things') + ' waiting, ' + rs(sum(ws.map(w => w.a))) + ' in all' : 'Give a want some days before you buy it') +
     toolRow('efund', 'save', 'Emergency fund', (() => { const i = efInfo(); return i.set && i.ess.a > 0 ? efMonths(i.months) + ' of essentials covered, aiming for ' + core.x.ef.t : 'How many months you could live on what is set aside'; })()) + '</ul>';
   h += '<h2 id="tools-h-track">Keep track</h2><ul class="list" id="tools-track">' +
+    toolRow('btreceipt', 'bill', 'Scan receipt', 'Read a receipt offline and review it') +
+    toolRow('btrefunds', 'xfer', 'Pending refunds', 'Check what is due back') +
+    toolRow('btcheck', 'bank', 'Reconcile account', 'Check against your bank balance') +
+    toolRow('btdetect', 'question', 'Spending detective', 'Find out which spending rose this week') +
+    toolRow('bttravel', 'travel', 'Travel mode', travelCode() ? travelCode() + ' → ' + core.cur : 'Enter foreign amounts on Home') +
     toolRow('tags', 'travel', 'Trips and events', live ? esc(live.n) + ' is on now' : core.x.tags.length ? plural(core.x.tags.length, 'saved', 'saved') : 'What a trip or a festival came to') +
     toolRow('senthome', 'xfer', 'Sent home', homeYear(yr).n ? rs(homeYear(yr).sent) + ' in ' + y : 'What you sent, what reached and the rate') +
     toolRow('owe', 'lent', 'Money I owe', oweOpen().length ? rs(oweTotal()) + ' still to give back' : 'Borrowed from a friend or the family') +
@@ -11885,7 +11928,8 @@ const A = {
       toast('Logged ' + (made.length === 1 ? rs(tot) + (made[0].n ? ' for ' + made[0].n.toLowerCase() : '') : made.length + ' spends, ' + rs(tot)) + '.' + (cw ? ' ' + cw : ''), () => { made.forEach(x => removeSpend(x.id)); render(); });
       return;
     }
-    const a = num(draft.amt), inp = $('#q-amt');
+    const parsed = homeAmount(), a = parsed.a, inp = $('#q-amt');
+    if (parsed.mismatch) { inp.focus(); toast('Use the travel currency shown beside the amount.'); return; }
     if (inp.value.trim() && amountValue(inp.value) == null) {
       inp.focus(); toast('Check the amount or calculation.'); return;
     }
@@ -11893,11 +11937,12 @@ const A = {
     const dm = draft.m === 'wallet' && !myWallets().length ? 'upi' : draft.m, dk = dm === 'wallet' ? firstWallet(draft.k) : draft.k;
     const it = batch(() => {
       if (draft.manual && draft.cat && draft.note.trim() && guessCat(draft.note) !== draft.cat) { learnWords(draft.note, draft.cat); touchCore(); }
-      return addSpend({a, n:cap(draft.note.trim()), c:draft.cat || guessCat(draft.note), m:dm, k:dk});
+      return addSpend({...parsed, n:cap(draft.note.trim()), c:draft.cat || guessCat(draft.note), m:dm, k:dk});
     });
     pm = {m:dm, k:dm === 'card' || dm === 'wallet' ? dk : pm.k}; savePm();
-    draft = {amt:'', note:'', cat:null, manual:false, m:pm.m, k:pm.k};
+    // Blurring a calculation dispatches one last input event. Clear the draft after it.
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    draft = {amt:'', note:'', cat:null, manual:false, m:pm.m, k:pm.k};
     render();
     const cw = capWarn(it.c);
     toast('Logged ' + rs(a) + '.' + (cw ? ' ' + cw : ''), () => { removeSpend(it.id); render(); });
@@ -12145,12 +12190,18 @@ function launchSheet(){
   const tile = (name, icon, label) => '<button type="button" data-sact="launch" data-launch="' + name + '">' + ico(icon) + '<span>' + label + '</span></button>';
   const main = tile('spend','tile','Log spend') + tile('income','save','Add income') + tile('bill','bill','Add a bill') +
     (qrCan() ? tile('scan','scan','Scan a code to pay') : tile('ask','question','Ask a question'));
-  openSheet('Shortcuts', '<div id="launch"><div class="launch-grid">' + main + '</div>' + shortHome(true) +
+  const extra = tile('receipt','bill','Scan receipt') + tile('travel','travel','Travel mode') + tile('refund','xfer','Pending refunds') +
+    (qrCan() ? tile('ask','question','Ask a question') : tile('daily','save','Daily breakdown'));
+  openSheet('Shortcuts', '<div id="launch"><div class="launch-grid">' + main + '</div><div class="bt-launch">' + extra + '</div>' + shortHome(true) +
     '<p class="hint">' + SWIPE_HINT + '</p></div>', {
     noFocus:true,
     launch(el){
       const action = el.dataset.launch;
       closeSheet();
+      if (action === 'receipt') return receiptSheet();
+      if (action === 'travel') return budgetTools.travel();
+      if (action === 'refund') return budgetTools.refundSheet();
+      if (action === 'daily') return budgetTools.breakdown();
       if (action === 'bill') return A.addbill();
       if (action === 'scan') return A.scanpay();
       if (action === 'ask') return askSheet();
@@ -12210,7 +12261,8 @@ function showPage(from, to){
     if (t.clientX < 26 || t.clientX > innerWidth - 26) return;
     if (!up && (!view.contains(e.target) || !TABS.includes(cur) || deep() ||
       e.target.closest('input,select,textarea,label,a,button:not(.row),.chips,.jump,.seg3,.segnav,.daygrid,canvas,[contenteditable]'))) return;
-    start = {up, x:t.clientX, y:t.clientY, id:t.identifier, time:e.timeStamp, page:cur, scroll:window.scrollY};
+    const row = !up && e.target.closest('button.row[data-act="edit"][data-id]');
+    start = {up, row, x:t.clientX, y:t.clientY, id:t.identifier, time:e.timeStamp, page:cur, scroll:window.scrollY};
   }, {passive:true});
   document.addEventListener('touchmove', e => {
     if (!start) return;
@@ -12233,6 +12285,15 @@ function showPage(from, to){
       return;
     }
     if (deep() || Math.abs(dx) < Math.max(58, Math.min(96, innerWidth * .18)) || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    if (s.row && s.row.isConnected) {
+      const record = findSpend(s.row.dataset.id);
+      if (!record) return;
+      if (e.cancelable) e.preventDefault();
+      const it = record.it;
+      buzz('tick');
+      if (dx < 0 || it.o || it.h) return quickSheet(it.id);
+      return spendSheet('',Object.assign({a:it.a,n:it.n,c:it.c,sc:it.sc,d:iso(today())},payOf(it)));
+    }
     const tabs = $$('.tabs a:not([hidden])'), i = tabs.findIndex(a => a.dataset.tab === cur);
     const target = tabs[i + (dx < 0 ? 1 : -1)];
     if (i < 0 || !target) return;
@@ -12246,6 +12307,7 @@ function showPage(from, to){
    it points away from, so it can go exactly as far as the arrows can. */
 function monthNavOf(el){
   if (!el || !el.closest) return null;
+  if (cur === 'spends' && spSeg === 'month' && el.closest('#view .chart,#view .donut')) return $('#view .month-nav');
   const n = el.closest('.month-nav'); if (n) return n;
   const c = el.closest('.dcal'), p = c && c.previousElementSibling;
   return p && p.classList.contains('month-nav') ? p : null;
@@ -12287,6 +12349,7 @@ function monthNavOf(el){
    lifted finger would make is swallowed, since by then the sheet is under it. */
 /* What a held finger opens, first match first. Each is the short way to something a tap also reaches. kb: also while the keyboard is up. */
 const HOLDS = [
+  ['#view .daily', () => budgetTools.breakdown()],
   ['#view button.row[data-act="edit"][data-id]', el => { if (!findSpend(el.dataset.id)) return false; if (!core.x.hold) { core.x.hold = 1; touchCore(); } quickSheet(el.dataset.id); }],
   ['#q-again [data-act="again"]', el => againSheet(+el.dataset.i), 1],
   ['#q-go', () => otherDay(), 1],
@@ -12305,7 +12368,7 @@ const HOLDS = [
     drop(); block = 0;
     if (e.touches.length !== 1 || !sheet.hidden || !e.target.closest) return;
     let el = null; const hold = HOLDS.find(x => (el = e.target.closest(x[0])));
-    if (!hold || (!hold[2] && document.body.classList.contains('kb'))) return;
+    if (!hold || (el.matches('.daily') && e.target.closest('button,a')) || (!hold[2] && document.body.classList.contains('kb'))) return;
     const t = e.touches[0];
     h = {x:t.clientX, y:t.clientY, scroll:window.scrollY, timer:setTimeout(() => {
       const g = h; h = null;
@@ -12409,8 +12472,13 @@ const resetPull = (function sheetPull(){
   return reset;
 })();
 
+let tappedTab, tabScrollTime = -Infinity;
 $$('.tabs a').forEach(a => a.addEventListener('click', e => {
   e.preventDefault();
+  // A double tap that returned to the top should leave the month and filters intact.
+  if (e.detail && a === tappedTab && e.timeStamp-tabScrollTime < 350) { window.scrollTo(0,0); tappedTab=null; return; }
+  tappedTab = null;
+  if (e.detail && cur === a.dataset.tab && window.scrollY > 0) { tappedTab=a; tabScrollTime=e.timeStamp; }
   /* the Tools tab always opens the list of tools, also when tapped from one of its plan pages */
   if (a.dataset.tab === 'plan') { toolQ = ''; if (cur === 'plan' && plSeg !== 'tools') { plSeg = 'tools'; render(); window.scrollTo(0, 0); return; } plSeg = 'tools'; }
   if (cur === a.dataset.tab) {
@@ -12463,7 +12531,7 @@ if (NV) {
     onVoice(text, ok){ heard(text, ok); },
     onTile(r){ tileDone(r); },
     onStatement(){ stmtTake(); },
-    onPhoto(id, ok, noApp){ if (id === 'qr') qrPhoto(ok, noApp); else photoDone(id, ok, noApp); },
+    onPhoto(id, ok, noApp){ if (id === 'receipt') receiptPhoto(ok, noApp); else if (id === 'qr') qrPhoto(ok, noApp); else photoDone(id, ok, noApp); },
     onUpi(status){ upiDone(String(status || 'none')); }
   };
 }
@@ -12913,6 +12981,9 @@ function statusMore(L){
   const m = MO(), mk = iso(today()).slice(0, 7), clean = s => String(s).replace(/[|;\n\r]/g, ' ').slice(0, 40);
   L.push('nbrief=' + (m.brief ? 1 : 0));
   daysList().filter(r => r.gap <= 60).forEach(r => L.push('evt=' + iso(r.nx) + '|' + r.x.k + '|' + clean(r.x.n) + '|' + (r.x.g || 0)));
+  // One reminder covers all open refunds. Do not send names or amounts to the notification shade.
+  const dueRefund = toolsState().returns.filter(r=>!r.done).map(r=>r.d).sort()[0];
+  if (dueRefund) L.push('evt=' + dueRefund + '|r|' + clean(LANG ? mTr('Check pending refunds') : 'Check pending refunds') + '|0');
   todoOpen().filter(x => x.d).forEach(x => L.push('evt=' + x.d + '|t|' + clean(x.n) + '|' + (x.a || 0)));
   const hot = capHot(mk).map(v => clean(LANG ? mlText(v.r.name) || v.r.name : v.r.name) + '|' + Math.round(v.r.spent / v.r.cap * 100));
   if (hot.length) L.push('caps=' + hot.join(';'));
@@ -13130,6 +13201,7 @@ function takeAction(){
   quickTake();
   if (!NV || !NV.takeAction) return;
   let a = ''; try { a = NV.takeAction(); } catch (e) {}
+  if (a === 'more') { if (sheet.hidden) launchSheet(); return; }
   if (a !== 'cash' && a !== 'add' && a !== 'ask' && a !== 'scan' && a !== 'bills') return;
   if (!sheet.hidden) closeSheet();
   if (a === 'ask') { askSheet(); return; }
@@ -13140,6 +13212,7 @@ function takeAction(){
   try { if (location.hash !== '#home') location.hash = 'home'; } catch (e) {}
   setTimeout(() => { const i = $('#q-amt'); if (i) i.focus(); }, 150);
 }
+/*BUDGET_TOOLS*/
 loadLocal();
 if (fresh) { core = normCore(core); core.ver = VER; }
 pauseShow();

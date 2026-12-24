@@ -25,7 +25,9 @@ The interface is one page, `web/index.html`, shown in a WebView with a little Ja
 
 | Path | What it is |
 |---|---|
-| `web/index.html` | The whole interface and its logic (source). `tools/assemble.py` adds the font and writes `assets/index.html`. |
+| `web/index.html` | The main interface and its logic. `tools/assemble.py` adds the font and writes `assets/index.html`. |
+| `web/budget-tools.js` | Optional plans, travel amounts, record keeping and comparisons, bundled by `tools/assemble.py`. |
+| `web/receipt.js`, `web/ocr/` | Review form and offline English receipt recognition. The build packages the model and WebAssembly in a separate script loaded on demand. |
 | `src/app/uruppika/SmsParser.java` | Reads one bank SMS and says what it is. Pure Java, tested on the desktop. |
 | `src/app/uruppika/Logic.java` | Notification wording, "left today", reminders, the Sunday summary, the low-balance check. Pure Java, tested on the desktop. |
 | `src/app/uruppika/PayNotif.java` | Reads one payment-app notification and says whether it is a payment. Pure Java, tested on the desktop. |
@@ -46,9 +48,37 @@ The interface is one page, `web/index.html`, shown in a WebView with a little Ja
 
 ## Code from others
 
-One file was not written for this app: `web/qr.js` is [jsQR](https://github.com/cozmo/jsQR) 1.4.0, made smaller and otherwise
+`web/qr.js` is [jsQR](https://github.com/cozmo/jsQR) 1.4.0, made smaller and otherwise
 unchanged. It reads the QR code in a picture for Scan to pay, and is used under the Apache License 2.0, kept beside it as
-`web/qr-licence.txt` and carried in the app. Everything else, and the app as a whole, is under the MIT licence.
+`web/qr-licence.txt` and carried in the app. The offline receipt reader uses Tesseract.js Core 7.0.0 and the English tessdata_fast
+model under Apache 2.0. See [the OCR notices](web/ocr/NOTICE.txt) and [licence](web/ocr/LICENSE).
+The application's own code remains under the MIT licence.
+
+## Trying the money tools
+
+Open **Tools** and look under **Plan ahead** or **Keep track**. Existing backups start with no plans,
+reward rules, travel currency or refund reminders selected. The new settings live in `core.x.tools`.
+
+- A recovery plan spreads today's excess over the next 3, 5 or 7 days. Flexible limits redistribute
+  the sum of daily limits from today until the next payday. Saving a new daily limit ends both schedules.
+  A 3, 7 or 15 day salary delay is a forecast only.
+- Set a reward percentage, eligible category and optional monthly cap per credit card. Estimates use
+  recorded purchases in the calendar month. The bank's actual reward rules can differ.
+- A refund reminder appears on Home and follows the phone's money to-do or morning brief settings.
+  Marking it received only closes the reminder. Reconciliation changes the recorded balance after confirmation.
+- Spending detective compares the last seven days with the previous four weeks. Round-ups use eligible
+  spending this month. Confirm only after saving the money yourself. The app never initiates a transfer.
+- Travel mode uses the rate you provide for Home's amount box. Enter the amount separately from the note.
+  Check the converted value before logging. The home currency stays unchanged.
+- Scan an English receipt or paste its text, correct the fields, then review the single spend before saving.
+  Item lines are for checking only. Camera and image picker access use the existing photo bridge.
+- Swipe a regular spend right for a repeat draft or left for actions. Hold the daily balance for details.
+  Double-tap a scrolled tab to go to the top, swipe a monthly chart to change months, or long-press the
+  Android app icon and choose **Quick actions**. Existing pinned Ask intents remain supported.
+
+Run `python3 tools/assemble.py` before `node test/ledger-run.js`. The test page generates a sample
+receipt in memory and runs the bundled engine. On Android also check camera return, low-memory recovery,
+launcher actions, notification delivery, dark mode and widget rollover before release.
 
 ## Build
 

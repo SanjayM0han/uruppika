@@ -21,6 +21,10 @@ html = open(os.path.join(HERE, 'web', 'index.html'), encoding='utf-8').read()
 # Keep source line numbers, licenses and embedded resources. Strip only standalone
 # JS explanations and section dividers from the single inline script before bundling.
 import re
+assert html.count('/*BUDGET_TOOLS*/') == 1
+html = html.replace('/*BUDGET_TOOLS*/', '\n'.join(
+    open(os.path.join(HERE, 'web', name), encoding='utf-8').read()
+    for name in ('budget-tools.js', 'receipt.js')))
 before, script = html.split('<script>', 1)
 script, after = script.split('</script>', 1)
 script = re.sub(r'(?m)^[ \t]*(?:// [^\n]*|/\* ---[^\n]*--- \*/)$', '', script)
@@ -47,3 +51,15 @@ for old in glob.glob(os.path.join(HERE, 'assets', 'bench-*.html')): os.remove(ol
 for code, file, _rng in SCRIPTS:
     shutil.copy(os.path.join(HERE, 'fonts', file), os.path.join(HERE, 'assets', 'font-%s.woff2' % code))
 print('assets/index.html %.0f KB' % (len(html.encode()) / 1024))
+
+# All recognition assets are local. The page only requests this script on first use.
+ocr = os.path.join(HERE, 'web', 'ocr')
+def resource(name):
+    return base64.b64encode(open(os.path.join(ocr, name), 'rb').read()).decode('ascii')
+worker = open(os.path.join(ocr, 'tesseract-core-lstm.js'), encoding='utf-8').read() + '\n'
+worker += open(os.path.join(ocr, 'worker.js'), encoding='utf-8').read().replace(
+    'WASM_DATA', resource('tesseract-core-lstm.wasm')).replace('MODEL_DATA', resource('eng.traineddata'))
+with open(os.path.join(HERE, 'assets', 'receipt-engine.js'), 'w', encoding='utf-8') as out:
+    out.write('window.receiptWorkerSource=' + json.dumps(worker).replace('<', '\\u003c') + ';\n')
+for file, output in [('LICENSE', 'ocr-license.txt'), ('NOTICE.txt', 'ocr-notice.txt')]:
+    shutil.copy(os.path.join(ocr, file), os.path.join(HERE, 'assets', output))

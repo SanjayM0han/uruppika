@@ -5,8 +5,8 @@
     <string name="widget_cash">Add a cash spend</string>
     <string name="sc_add">Add a spend</string>
     <string name="sc_add_long">Add a spend</string>
-    <string name="sc_ask">Ask</string>
-    <string name="sc_ask_long">Ask about your money</string>
+    <string name="sc_ask">Quick actions</string>
+    <string name="sc_ask_long">Log, scan a receipt or ask</string>
     <string name="sc_scan">Scan to pay</string>
     <string name="sc_scan_long">Scan a code to pay</string>
     <string name="sc_bills">Bills</string>

@@ -102,8 +102,8 @@ const item = async (page, id) => { const s = await saved(page); for (const k in 
   await lift(page, sel1); await page.evaluate(sel => { const e = document.querySelector(sel); e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); }, sel1); await tick(100);
   ok(await sheetOpen(page) && await sheetTitle(page) === r1.name, 'lifting the finger leaves the sheet open and presses nothing');
   const chips = await page.$$eval('#qk-chips .chip', e => e.map(x => [x.dataset.cat, x.getAttribute('aria-pressed')]));
-  ok(chips.length >= 8 && chips.filter(c => c[1] === 'true').length === 1 && chips.find(c => c[1] === 'true')[0] === before.c && (await page.$$eval('#sheet-body .btn', e => e.map(x => x.textContent.trim()))).join('|') === 'Log it again today|Edit|Delete',
-    'it shows the categories with the spend’s own marked, and Log it again today, Edit and Delete', [chips.filter(c => c[1] === 'true'), before.c]);
+  ok(chips.length >= 8 && chips.filter(c => c[1] === 'true').length === 1 && chips.find(c => c[1] === 'true')[0] === before.c && (await page.$$eval('#sheet-body .btn', e => e.map(x => x.textContent.trim()))).join('|') === 'Log it again today|Track a refund|Edit|Delete',
+    'it shows the categories with the spend’s own marked, and Log it again today, Track a refund, Edit and Delete', [chips.filter(c => c[1] === 'true'), before.c]);
   ok(new RegExp(String(before.a).replace('.', '\\.')).test((await txt(page, '#qk-what')).replace(/,/g, '')) && await overflow(page) <= 0, 'and the amount and the day, so it is clear which spend it is', await txt(page, '#qk-what'));
   // a category in one tap
   const to = chips.find(c => c[1] !== 'true' && c[0] !== 'other')[0];

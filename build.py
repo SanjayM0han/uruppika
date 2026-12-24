@@ -262,7 +262,7 @@ def main(flavor='general'):
     shutil.rmtree(assets, ignore_errors=True)
     os.makedirs(assets)
     shutil.copy(os.path.join(HERE, 'assets', 'index.html'), assets)
-    for name in ('qr.js', 'qr-licence.txt'):   # the QR reader the page loads when a code is scanned, and its licence
+    for name in ('qr.js', 'qr-licence.txt', 'receipt-engine.js', 'ocr-license.txt', 'ocr-notice.txt'):
         shutil.copy(os.path.join(HERE, 'assets', name), assets)
     for src in sorted(glob.glob(os.path.join(HERE, 'assets', 'lang-*.json')) + glob.glob(os.path.join(HERE, 'assets', 'font-*.woff2'))):
         shutil.copy(src, assets)   # the wording in each language and the font for its script, opened only when that language is on the screen

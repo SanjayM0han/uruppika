@@ -14,16 +14,16 @@
         </intent>
     </shortcut>
     <shortcut
-        android:shortcutId="ask"
+        android:shortcutId="more"
         android:enabled="true"
         android:icon="@drawable/ic_sc_ask"
         android:shortcutShortLabel="@string/sc_ask"
         android:shortcutLongLabel="@string/sc_ask_long">
         <intent
-            android:action="app.uruppika.ASK"
+            android:action="app.uruppika.MORE"
             android:targetPackage="app.uruppika"
             android:targetClass="app.uruppika.MainActivity">
-            <extra android:name="go" android:value="ask" />
+            <extra android:name="go" android:value="more" />
         </intent>
     </shortcut>
     <shortcut
