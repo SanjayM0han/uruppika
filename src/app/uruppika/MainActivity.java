@@ -152,7 +152,7 @@ public final class MainActivity extends Activity {
     private static String actionOf(Intent i) {
         if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return "";
         String go = i.getStringExtra("go");   // "cash" and "bills" from the widgets; "add", "ask", "scan" and "bills" from the shortcuts on a long press of the app's icon
-        return "cash".equals(go) || "add".equals(go) || "ask".equals(go) || "scan".equals(go) || "bills".equals(go) ? go : "";
+        return "more".equals(go) || "cash".equals(go) || "add".equals(go) || "ask".equals(go) || "scan".equals(go) || "bills".equals(go) ? go : "";
     }
 
     @Override

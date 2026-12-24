@@ -2581,6 +2581,10 @@ for _k in _GONE47: T.pop(_k, None)
 
 T["After logging"] = "ചേർത്താൽ"
 
+with open(os.path.join(ROOT, 'tools', 'lang', 'tools.json'), encoding='utf-8') as f:
+    tool_words = json.load(f)
+for label, translations in tool_words.items():
+    T.setdefault(label, translations[0])
 _same = [k for k, v in T.items() if k.split(':', 1)[-1] == v]
 if _same: print('MAPS TO ITSELF', _same)
 
@@ -2598,6 +2602,8 @@ for code in ('hi', 'ta'):
     path = os.path.join(ROOT, 'tools', 'lang', code + '.json')
     if not os.path.exists(path): continue
     d = json.load(open(path, encoding='utf-8'))
+    for label, translations in tool_words.items():
+        d['t'].setdefault(label, translations[1 if code == 'hi' else 2])
     packs[code] = {'t': [d['t'].get(k) for k in keys], 'p': [d['p'].get(src) for src in pats]}
     gone = [k for k in d['t'] if k not in T] + [s for s in d['p'] if s not in _first]
     # a pattern's wording may only use the parts its pattern has

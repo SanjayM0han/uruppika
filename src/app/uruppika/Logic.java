@@ -40,6 +40,8 @@ public final class Logic {
         public static Status parse(String text) {
             Status s = new Status();
             if (text == null) return s;
+            double standard = 0, planned = 0;
+            String now = Logic.day(System.currentTimeMillis());
             for (String line : text.split("\n")) {
                 int eq = line.indexOf('=');
                 if (eq <= 0) continue;
@@ -47,6 +49,8 @@ public final class Logic {
                 if (k.equals("day")) s.day = v;
                 else if (k.equals("lang")) s.lang = v.equals("ml") || v.equals("hi") || v.equals("ta") ? v : "en";
                 else if (k.equals("daily")) s.daily = d(v);
+                else if (k.equals("standard")) standard = d(v);
+                else if (k.equals("planned") && v.startsWith(now + "|")) planned = d(v.substring(now.length() + 1));
                 else if (k.equals("spent")) s.spent = d(v);
                 else if (k.equals("hold")) s.hold = d(v);
                 else if (k.equals("count")) s.count = (int) d(v);
@@ -93,6 +97,7 @@ public final class Logic {
                 else if (k.equals("caps")) s.caps = v;
                 else if (k.equals("quick")) { for (String a : v.split(";")) { String[] p = a.split("\\|", -1); if (p.length == 5 && p[0].trim().length() > 0 && d(p[1]) > 0 && s.quick.size() < 2) s.quick.add(p); } }
             }
+            if (standard > 0) s.daily = planned > 0 ? planned : standard;
             setCur(s.cur);   // every wording made after this is in the app's currency
             return s;
         }
@@ -312,7 +317,7 @@ public final class Logic {
         StringBuilder text = new StringBuilder(due == null ? "" : due[1] + " ");
         List<String> days = new ArrayList<String>(), todo = new ArrayList<String>(), caps = new ArrayList<String>();
         for (String[] e : s.evts) {
-            if ("t".equals(e[1])) { if (e[0].compareTo(today) <= 0) todo.add(e[2]); }
+            if ("t".equals(e[1]) || "r".equals(e[1])) { if (e[0].compareTo(today) <= 0) todo.add(e[2]); }
             else if (e[0].equals(today)) days.add(e[2] + " (today)");
             else if (e[0].equals(tomorrow)) days.add(e[2] + " (tomorrow)");
         }
@@ -328,7 +333,7 @@ public final class Logic {
     public static String[] dayNote(Status s, String today, String tomorrow) {
         if (!s.nDay || s.nBrief) return null;
         List<String[]> hit = new ArrayList<String[]>();
-        for (String[] e : s.evts) if (!"t".equals(e[1]) && (e[0].equals(today) || e[0].equals(tomorrow))) hit.add(e);
+        for (String[] e : s.evts) if (!"t".equals(e[1]) && !"r".equals(e[1]) && (e[0].equals(today) || e[0].equals(tomorrow))) hit.add(e);
         if (hit.isEmpty()) return null;
         if (hit.size() == 1) {
             String[] e = hit.get(0);
@@ -346,10 +351,11 @@ public final class Logic {
     public static String[] todoNote(Status s, String today) {
         if (!s.nTodo || s.nBrief) return null;
         List<String[]> due = new ArrayList<String[]>();
-        for (String[] e : s.evts) if ("t".equals(e[1]) && e[0].compareTo(today) <= 0) due.add(e);
+        for (String[] e : s.evts) if (("t".equals(e[1]) || "r".equals(e[1])) && e[0].compareTo(today) <= 0) due.add(e);
         if (due.isEmpty()) return null;
         if (due.size() == 1) {
             String[] e = due.get(0);
+            if ("r".equals(e[1])) return new String[]{e[2], "Uruppika"};
             double a = e.length > 3 ? d(e[3]) : 0;
             return new String[]{(e[0].equals(today) ? "To do today: " : "Still to do: ") + e[2], a > 0 && !s.hide ? rs(a) + ". Tick it off in Money to-dos." : "Tick it off in Money to-dos."};
         }

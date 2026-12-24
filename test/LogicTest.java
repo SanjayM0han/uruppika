@@ -43,6 +43,8 @@ public class LogicTest {
         eq("kind known spend", Logic.kind(s, 5499, false, "FLIPKART", false), 0);
         eq("kind known transfer", Logic.kind(s, 5000, false, "Amma", false), 2);
         String pending = (now - 3600000) + "|60|0|Sree Tea Stall\n" + (now - 1800000) + "|4000|1|\n" + (now - 86400000L) + "|75|0|Yesterday\n";
+        eq("use scheduled daily limit", Logic.Status.parse("daily=80\nstandard=100\nplanned=" + Logic.day(System.currentTimeMillis()) + "|70.5").daily, 70.5);
+        eq("expire old daily limit", Logic.Status.parse("daily=80\nstandard=100\nplanned=2000-01-01|70.5").daily, 100.0);
         eq("left today", Logic.leftToday(s, pending, "2026-12-02"), 85.0);
         eq("left on a new day", Logic.leftToday(s, "", "2026-12-03"), 250.0);
         eq("dup yes", Logic.isDupPending(pending, now - 3600000 + 30000, 60), true);
@@ -141,6 +143,14 @@ public class LogicTest {
         eq("no limits", Logic.capNote(Logic.Status.parse("day=2026-12-18\n"), cm, pend, "", "", "2026-12", "food", 100), null);
         eq("only this month's notes are kept", Logic.capNoted("2026-11|food|80\n2026-12|tea|80\n", "2026-12", "2026-12|food|100"), "2026-12|tea|80\n2026-12|food|100\n");
         eq("in Malayalam", app.uruppika.Tx.say(Logic.Status.parse("lang=ml\n"), "Food is at 81% of its monthly limit"), "Food: മാസ പരിധിയുടെ 81% ആയി");
+        String refund = "evt=2026-12-18|r|Check pending refunds|0\n";
+        Logic.Status pendingRefund = Logic.Status.parse(refund);
+        eq("refund waits until due", Logic.todoNote(pendingRefund, "2026-12-17"), null);
+        eq("refund due", Logic.todoNote(pendingRefund, "2026-12-18")[0], "Check pending refunds");
+        eq("refund overdue", Logic.todoNote(pendingRefund, "2026-12-19")[0], "Check pending refunds");
+        eq("refund respects to-do switch", Logic.todoNote(Logic.Status.parse("ntodo=0\n" + refund), "2026-12-18"), null);
+        eq("refund is not a birthday", Logic.dayNote(pendingRefund,"2026-12-18","2026-12-19"),null);
+        eq("morning brief includes pending refund", Logic.briefNote(Logic.Status.parse("nbrief=1\n" + refund),"2026-12-18","2026-12-19")[1].contains("Check pending refunds"),true);
         String rem = "day=2026-12-18\nevt=2026-12-18|b|Amma|1500\nevt=2026-12-19|a|Our wedding day|0\nevt=2026-12-18|t|Pay school fees|4500\nevt=2026-12-10|t|Send Form 12BB|\nevt=2026-12-30|t|Later|\n"
             + "hab=Carry lunch|2026-12-18\nhab=Tea at home|2026-12-17\nhab=Walk|\n";
         Logic.Status r0 = Logic.Status.parse(rem), r1 = Logic.Status.parse("evt=2026-12-18|b|Amma|1500\n");

@@ -1,0 +1,13 @@
+Uruppika offline receipt recognition
+
+Tesseract.js Core 7.0.0, LSTM WebAssembly build
+https://github.com/naptha/tesseract.js-core
+https://www.npmjs.com/package/tesseract.js-core/v/7.0.0
+The JS and Wasm files are distributed as supplied. The build embeds them with an application-specific worker.
+
+English tessdata_fast model from Debian tesseract-ocr-eng
+https://github.com/tesseract-ocr/tessdata_fast
+Copyright 1988-1995 Hewlett Packard Company
+Copyright 2006-2022 Google Inc.
+
+Distributed under Apache License 2.0. See LICENSE in the source or ocr-license.txt in the app.

@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=process.cwd(),out=path.join(root,'build','uruppika-review');
 const get=p=>fs.readFileSync(path.join(root,p),'utf8');
 const mock=require(path.join(root,'test','mock.js')), sweep=require(path.join(root,'test','sweep-data.js'));
-const tests=['preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
+const tests=['tool-recovery', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
 const time=+new Date('2026-12-10T14:30:00+05:30');
 async function check(name){
  const $=s=>document.querySelector(s), click=s=>{if(!$(s)) throw Error('Missing '+s);$(s).click()};
@@ -24,7 +24,119 @@ async function check(name){
  const readWallet=()=>{click('[data-tab=cards]');return $('[data-act=wallet][data-id=w1]')?.textContent.replace(/\s+/g,' ')};
  const rejectMonth=(exception=false)=>{const save=window.TPNative.save;window.TPNative.save=(f,t)=>{if(f==='m-2026-12.json'){if(exception)throw Error('Simulated storage error');return false}return save(f,t)}};
  const orig=name==='damaged-month'?null:prev(), balance=summary();
+ const tool=a=>{click('[data-tab=plan]');click('#view [data-act='+a+']')};
+ const act=a=>click('#sheet [data-sact='+a+']'),close=()=>click('.sheet-head .x');
  switch(name){
+ case 'tool-recovery':{
+  log('500.01');
+  tool('btrecover');
+  res($('#bt-days').children.length===3,'Recovery offers 3, 5 and 7 days');
+  act('apply');
+  const p=settings().x.tools;
+  res(__st.status.includes('planned=2026-12-11|466.66')&&__st.status.includes('standard=500'),'Send upcoming limits and fallback to widget');
+  res(JSON.stringify(p.cuts)===JSON.stringify({'2026-12-11':33.34,'2026-12-12':33.34,'2026-12-13':33.33}),'Recovery splits the exact overage starting tomorrow',p.cuts);
+  tool('btweek');res($('#sheet-body').textContent.includes('stop recovery'),'Flexible schedule cannot overwrite recovery');
+  act('recover');act('stop');res(!Object.keys(settings().x.tools.cuts).length,'Recovery can be stopped');
+  break;
+ }
+ case 'tool-limits':{
+  tool('btweek');set('#bt-weekend','2000');
+  res($('#bt-week-save').disabled,'Reject impossible weekend amount');
+  set('#bt-weekend','650.01');act('save');
+  const limits=settings().x.tools.flexible;
+  res(limits['2026-12-12']===650.01&&limits['2026-12-10']<500&&!limits['2027-01-01'],'Flexible limits end at payday',limits);
+  res(Object.keys(limits).length===22&&Object.values(limits).reduce((a,b)=>a+Math.round(b*100),0)===1100000,'Preserve total in minor units');
+  click('[data-tab=spends]');click('[data-seg=month]');
+  res(!!$('#view path.cline'),'The monthly chart uses day-specific limits');
+  click('[data-tab=home]');click('[data-act=limit]');set('#l-amt','510');act('save');
+  res(Object.keys(settings().x.tools.flexible).length===0,'Manual limit replaces schedule');break;
+ }
+ case 'tool-delay':{
+  const before=settings().payday;tool('btdelay');
+  const a=$('#bt-delay-out').innerText;click('#bt-delay [data-v="15"]');
+  res($('#bt-delay-out').innerText!==a&&!!$('#bt-delay-out svg')&&settings().payday===before,'Simulate a salary delay without changing payday',$('#bt-delay-out').innerText);
+  break;
+ }
+ case 'tool-card':{
+  tool('btcard');set('#bt-purchase','1000');act('rule');set('#bt-percent','120');act('save');
+  res(!!$('#s-err').textContent,'Block invalid reward rates');
+  set('#bt-percent','5');set('#bt-cap','30');act('save');
+  res($('#bt-ranks').innerText.includes('₹20')&&$('#bt-ranks').innerText.includes('Best estimated reward'),'Cap includes 10 already earned on purchases this month',$('#bt-ranks').innerText);
+  act('rule');act('drop');res(settings().x.tools.rewards.length===0,'Remove rule');break;
+ }
+ case 'tool-refund':{
+  tool('btrefunds');act('add');set('#bt-merchant','Store');set('#bt-return','123.50');set('#bt-date','2026-12-09');act('save');
+  res($('#sheet-body').innerText.includes('Overdue')&&prev()===orig,'Overdue refund does not alter ledger');
+  close();click('[data-tab=home]');res(!!$('#view [data-act=btrefunds]'),'Home reminder is visible when due');
+  res(__st.status.includes('evt=2026-12-09|r|Check pending refunds|0'),'Reminder reaches the phone without refund details');
+  click('#view [data-act=btrefunds]');act('toggle');close();
+  res(!__st.status.includes('|r|Check pending refunds|')&&!$('#view [data-act=btrefunds]')&&settings().x.tools.returns[0].done&&prev()===orig,'Receiving reminder never double credits the bank');break;
+ }
+ case 'tool-detect':{
+  log('3500','Dinner');tool('btdetect');
+  res($('#sheet-body').innerText.includes('Largest spend')&&$('#sheet-body').innerText.includes('Dinner'),'Drill into the transaction behind an increase',$('#sheet-body').innerText);
+  act('review');res(!!$('#e-amt')&&prev()===orig+1,'Drill-down opens the existing expense');break;
+ }
+ case 'tool-reconcile':{
+  tool('btcheck');const k=$('#bt-bank').value,b=settings().accts[k].b;
+  set('#bt-actual',String(b));res($('#bt-confirm').disabled,'No adjustment for matching balance');
+  set('#bt-actual',String(b+50));
+  res($('#bt-gap').textContent.includes('Missing credit')&&settings().accts[k].b===b,'Show a difference without changing balances');
+  act('confirm');res(settings().accts[k].b===b+50&&prev()===orig,'Confirm the balance without a new spend');
+  click('#toast button');res(settings().accts[k].b===b,'Undo reconciliation');break;
+ }
+ case 'tool-round':{
+  log(183);const start=settings().goals[0].saved;
+  tool('btround');set('#bt-step','100');
+  res($('#bt-sum').innerText.includes('₹67')&&$('#bt-sum').innerText.includes('₹17')&&settings().goals[0].saved===start,'183 rounds up by 17 only after confirmation',$('#bt-sum').innerText);
+  act('record');res(settings().goals[0].saved===start+67&&prev()===orig+1,'Record both ₹50 and ₹17 without additional expenses');
+  tool('btround');res($('#bt-round').disabled,'No double counting');break;
+ }
+ case 'tool-travel':{
+  tool('bttravel');set('#bt-cur','OMR');set('#bt-rate','200');act('save');click('[data-tab=home]');
+  set('#q-amt','USD 20');click('#q-go');res(prev()===orig&&$('#q-preview').hidden,'Reject a different currency while travelling');
+  set('#q-amt','1.001+0.002');res($('#q-cost').textContent==='₹200.6','Convert after source precision',$('#q-cost').textContent);
+  click('#q-go');res(last().a===200.6&&last().fx==='OMR 1.003'&&settings().cur==='INR','Keep source amount and home currency',last());
+  res($('#q-amt').value===''&&$('#q-preview').hidden,'Leaving a calculator expression cannot refill an already logged draft');
+  click('[data-act=bttravel]');act('stop');res(!$('.bt-travel')&&!settings().x.tools.travel,'End travel mode',$('#sheet-body').innerText.slice(-90));break;
+ }
+ case 'tool-receipt':{
+  tool('btreceipt');set('#rc-text','SUNRISE MARKET\n09/12/2026\nTea 76.00\nSub Total 76.00\nGST 7.50\nGRAND TOTAL INR 83.50\nCash 100.00');act('review');
+  res($('#rc-name').value==='SUNRISE MARKET'&&$('#rc-day').value==='2026-12-09'&&$('#rc-total').value==='83.5'&&document.querySelectorAll('#sheet details .bt-line').length===1,'Extract merchant, date, items and grand total without cash tendered',$('#sheet-body').innerText);
+  set('#rc-total','84');act('next');
+  res($('#e-amt').value==='84'&&$('#e-date').value==='2026-12-09'&&prev()===orig,'Corrected receipt awaits final save');
+  act('save');res(prev()===orig+1&&last().a===84,'One receipt creates one spend',last());break;
+ }
+ case 'tool-ocr':{
+  tool('btreceipt');
+  const canvas=document.createElement('canvas');canvas.width=960;canvas.height=480;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,960,480);ctx.fillStyle='black';ctx.font='48px monospace';
+  ['SUNRISE MARKET','09/12/2026','Milk     48.00','Tea      35.50','TOTAL    83.50'].forEach((text,i)=>ctx.fillText(text,48,75+75*i));
+  __st.files['ph-receipt']=canvas.toDataURL('image/png');window.TP.onPhoto('receipt',true);
+  for(let n=0;n<200&&!$('#rc-total')&&$('#rc-review')?.disabled;n++)await sleep(100);
+  res(!__st.files['ph-receipt']&&prev()===orig,'Temporary receipt removed and scan never saves');
+  res($('#rc-total')?.value==='83.5'&&$('#rc-name')?.value==='SUNRISE MARKET','Bundled offline OCR reads generated receipt',$('#sheet-body').innerText);break;
+ }
+ case 'tool-gesture':{
+  const swipe=(t,l,r)=>{touch(t,'touchstart',l);touch(t,'touchmove',(l+r)/2);touch(t,'touchend',r)};
+  await hold('.daily .hero-num');res($('#sheet-title').textContent==='Daily breakdown','Hold balance for daily breakdown');close();
+  click('[data-tab=spends]');const row=$('button.row[data-act=edit][data-id=today]');
+  swipe(row,90,265);res($('#e-date')?.value==='2026-12-10'&&prev()===orig,'Right swipe opens repeat confirmation');close();
+  swipe(row,270,100);res(!!$('#qk-what')&&!!$('#sheet [data-sact=del]')&&prev()===orig,'Left swipe shows edit and delete without deleting');act('track');
+  res($('#bt-return').value==='100','Refund prefills from spend');close();
+  click('[data-seg=month]');swipe($('#view .chart')||$('#view .donut'),90,265);
+  res($('.month-nav h1')?.textContent.includes('November'),'Swipe monthly chart goes back a month',$('#view').innerText.slice(0,90));
+  window.scrollTo(0,280);const tab=$('[data-tab=spends]');
+  for(let n=1;n<=2;n++)tab.dispatchEvent(new MouseEvent('click',{detail:n,cancelable:true,bubbles:true}));
+  res(window.scrollY===0&&!!$('.month-nav h1'),'Double tap scrolls to top while preserving month');
+  break;
+ }
+ case 'tool-launch':{
+  __st.action='more';await sleep(550);
+  res(!!$('#launch [data-launch=receipt]')&&!!$('#launch [data-launch=ask]'),'Android quick actions include receipts and Ask');
+  click('#launch [data-launch=receipt]');res(!!$('#rc-text'),'Receipt shortcut opens scanner');break;
+ }
+
  case 'preview':{
   const before=JSON.stringify(__st.files);
   res($('#q-preview').hidden,'Empty draft has no preview');
@@ -204,7 +316,7 @@ async function check(name){
 function fixtureFor(name,source,now){
  const d=JSON.parse(source);Object.assign(d.core,{ver:'1.45',lang:'en',tz:0,hide:0,auto:{on:0,asked:1},nf:{on:0,asked:1}});d.core.x={...d.core.x,bkAsk:now,s27:1,rep:[]};
  const month=d.months['2026-12'];
- if(name.startsWith('preview')){
+ if(name.startsWith('preview')||name.startsWith('tool-')){
   d.core.ver='1.47';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
   d.core.cycles=name==='preview-no-plan'?{}:{'2026-12-01':{salary:2000,bills:600,savings:300,daily:500,from:'2026-12-05',at:now}};
   if(name==='preview-tight')d.core.cycles['2026-12-01'].savings=850;
@@ -212,6 +324,7 @@ function fixtureFor(name,source,now){
   const item=(id,date,a,extra={})=>({id,d:'2026-12-'+date,t:now-2000,a,n:'Bus',m:'cash',c:'travel',...extra});
   month.items=[item('old','03',250),item('last','09',200),item('today','10',100),item('bill','10',300,{o:1,x:'bill'}),item('held','10',40,{h:1})];
  }
+ if(name==='tool-card')month.items[1]=Object.assign(month.items[1],{m:'card',k:'c1'});
  if(name==='wallet-second')d.core.wallets.push({...d.core.wallets[0],id:'w2',name:'Wallet 2'});
  if(['wallet-again','wallet-widget'].includes(name))month.items=[1,2,3,4,5].map(j=>({id:'juice'+j,d:'2026-12-06',t:now-4*86400000-j*2000,a:20,n:'Juice',c:'food',m:'wallet',k:'w1'}));
  if(name==='repeat-retry'||name==='long-gap'){
@@ -240,6 +353,7 @@ addEventListener('load',async()=>{
 const page=get('assets/index.html');
 fs.mkdirSync(path.join(out,'public'),{recursive:true});
 const write=(p,s)=>fs.writeFileSync(path.join(out,p),s);
+fs.copyFileSync('assets/receipt-engine.js',path.join(out,'public/receipt-engine.js'));
 write('public/suite.js',runner);
 write('public/test.html',page.replace('<title>Uruppika</title>','<title>Uruppika</title><script src="./suite.js"></script>'));
 for(const l of ['ml','hi','ta'])fs.copyFileSync('assets/font-'+l+'.woff2',path.join(out,'public/font-'+l+'.woff2'));
