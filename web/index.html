@@ -3483,6 +3483,10 @@ function undoTrash(it){
   const ks = [it.s, it.q].filter(Boolean); if (ks.length) core.smsSkip = core.smsSkip.filter(x => ks.indexOf(x) < 0);
   touchCore(); return addSpend(it);
 }
+// Only an intentional, successfully saved spend should move Home. Imports and edits also use addSpend.
+function returnToBalance(){
+  if (cur === 'home') window.scrollTo(0, 0);
+}
 function spendSheet(id, pre){
   const f = id ? findSpend(id) : null, it = f ? f.it : Object.assign({a:'', n:'', c:null, d:iso(addDays(today(), -1)), m:pm.m, k:pm.k}, pre || {});
   let ours = f ? !!it.sh : (pre && pre.sh !== undefined ? !!pre.sh : null);   // null: follow the category until the choice is made by hand
@@ -3628,6 +3632,7 @@ function spendSheet(id, pre){
       });
       if (!f && pre && pre.home) { editorOpen = false; draft = {amt:'', note:'', cat:null, manual:false, m:draft.m, k:draft.k}; }
       closeSheet(); render();
+      if (!f) returnToBalance();
       toast(owers.length > 1 ? listOf(owers.map(o => o.w)) + ' owe you ' + rs(la) + ' in all. It’s under To get back on the Home tab.'
         : la > 0 ? lw + ' owes you ' + rs(la) + '. It’s under To get back on the Home tab.'
         : p.pp && p.pp !== it.pp ? 'Marked as paid to ' + p.pp + '.' + (f && it.w ? ' Later payments to them will ask what they were for.' : '')
@@ -3671,7 +3676,7 @@ function quickSheet(id){
     track(){ budgetTools.refundEdit(null,it); },
     again(){
       const made = addSpend(Object.assign({a:it.a, n:it.n, c:it.c, sc:it.sc}, payOf(it)));
-      closeSheet(); render(); buzz('done');
+      closeSheet(); render(); returnToBalance(); buzz('done');
       const cw = capWarn(made.c);
       toast('Logged ' + rs(made.a) + (made.n ? ' for ' + made.n : '') + '.' + (cw ? ' ' + cw : ''), () => { removeSpend(made.id); render(); });
     },
@@ -3700,7 +3705,7 @@ function againSheet(i){
     log(){
       const a = num($('#ag-a').value); if (!(a > 0)) return fail('Enter an amount above zero.');
       const it = addSpend(Object.assign({a, n:g.n, c:g.c, d:iso(addDays(today(), -day))}, payOf(g)));
-      closeSheet(); render(); buzz('done');
+      closeSheet(); render(); returnToBalance(); buzz('done');
       const cw = day ? '' : capWarn(it.c);
       toast('Logged ' + rs(a) + ' for ' + g.n + '.' + (cw ? ' ' + cw : ''), () => { removeSpend(it.id); render(); });
     },
@@ -5050,21 +5055,30 @@ function ruleFor(text){
   for (const r of core.rules) { if (!cardById(r.k)) continue; for (const k of r.kw) if (k.indexOf(' ') > -1 ? s.indexOf(k) > -1 : words.has(k)) return r; }
   return null;
 }
-function hintHtml(){
-  const rule = ruleFor(draft.note), amount = homeAmount().a;
-  if (amount && toolsState().rewards.length) {
-    const best = budgetTools.rankCards(amount, draft.cat || guessCat(draft.note))[0];
-    if (best && best.gain > 0) {
-      const on = draft.m === 'card' && draft.k === best.c.id;
-      return '<button type="button" class="link" data-act="btcard">Best estimated reward</button> · <span data-keep>' +
-        esc(best.c.name) + '</span> · ' + rs(best.gain) +
-        (on ? '' : ' <button class="link" data-act="userule" data-k="' + esc(best.c.id) + '">Use it</button>');
-    }
-    if (rule && toolsState().rewards.some(r => r.card === rule.k)) return '';
+// The optimiser and Home must price the same purchase, including a single spend typed in words.
+function cardPurchase(){
+  const sm = smartRead();
+  if (sm && sm.kind === 'log' && sm.sp.length === 1) return sm.sp[0];
+  return {a:homeAmount().a, c:draft.cat || (draft.amt ? guessCat(draft.note) : 'food')};
+}
+function cardSuggestion(){
+  const rule = ruleFor(draft.note), rewards = toolsState().rewards;
+  if (rewards.length) {
+    const purchase = cardPurchase();
+    const best = purchase.a && budgetTools.rankCards(purchase.a, purchase.c)[0];
+    if (best && best.gain > 0) return {k:best.c.id, gain:best.gain};
+    // A keyword alone cannot promise cashback when the rule has a cap or exclusions.
+    if (rule && rewards.some(r => r.card === rule.k)) return null;
   }
-  const r = rule, c = r && cardById(r.k); if (!c) return '';
+  return rule;
+}
+function hintHtml(){
+  const r = cardSuggestion(), c = r && cardById(r.k); if (!c) return '';
   const on = draft.m === 'card' && draft.k === c.id;
-  return 'Best card for this: ' + esc(c.name) + (r.note ? ', ' + esc(lc1(r.note)) : '') + '.' + (on ? '' : ' <button class="link" data-act="userule" data-k="' + esc(c.id) + '">Use it</button>');
+  const use = on ? '' : ' <button class="link" data-act="userule" data-k="' + esc(c.id) + '">Use it</button>';
+  if (r.gain) return '<button type="button" class="link" data-act="btcard">Best estimated reward</button> · <span data-keep>' +
+    esc(c.name) + '</span> · ' + rs(r.gain) + use;
+  return 'Best card for this: ' + esc(c.name) + (r.note ? ', ' + esc(lc1(r.note)) : '') + '.' + use;
 }
 function drawHint(){ const el = $('#q-hint'); if (!el) return; const h = hintHtml(); el.innerHTML = h; el.hidden = !h; }
 function missedRewards(items){
@@ -5962,6 +5976,7 @@ function coachLog(text, al){
   if (!sp.length) return K.help();
   if (sp.some(x => x.need)) return 'There is no rate yet for ' + sp.find(x => x.need).fx.split(' ')[0] + '. Add this spend from Home, or give the rate in Settings, Currency, and say it again.';
   lastCoachLog = sp.map(x => addSpend(x).id); lastCoachUndo = null;
+  returnToBalance();
   const ti = iso(today()), b = index().byDay[ti], left = limitFor(ti) - (b ? b.total : 0);
   if (ml) return 'ചേർത്തു: ' + sp.map(x => rs(x.a) + (x.n ? ' · ' + x.n : '') + ' (' + mT(catOf(x.c).name) + ')').join(', ') + (sp[0].d !== ti ? ', ഇന്നലത്തെ തീയതിയിൽ' : '') + '. ' + (sp[0].m === 'cash' ? 'ക്യാഷ്' : mT(payLabel(sp[0]))) + (sp[0].dflt ? ' ആയി കണക്കാക്കി' : ' വഴി') + '.\n' +
     (left >= 0 ? 'ഇന്ന് ' + rs(left) + ' ബാക്കി.' : 'ഇന്നത്തെ പരിധി ' + rs(-left) + ' കടന്നു.') + ' തെറ്റിയെങ്കിൽ “undo” എന്ന് പറയൂ.';
@@ -8763,6 +8778,7 @@ function amountValue(v, expressionOnly, minor){
 function calcOf(inp){
   const code = inp.id === 'q-amt' && travelCode();
   if (code && homeAmount().mismatch) return null;
+  if (inp.id === 'rc-total' && receiptUnits(inp.value).some(c => c !== core.cur)) return null;
   return amountValue(inp.value, true, code && curOf(code).m);
 }
 /* The + button in an amount box, the answer shown under the box while a sum is typed, and the sum replaced by its answer when the box is left. */
@@ -11382,7 +11398,7 @@ function paySheet(u){
 /* Back from the UPI app. It says how the payment went when it can; when it says nothing, the app asks, since a spend that never left must not stay in the log. */
 function upiDone(status){
   const p = core.x.qrp; if (!p) return;
-  if (status === 'success') { core.x.qrp = null; touchCore(); render(); toast('Paid ' + rs(p.a) + ' to ' + p.w + ', and logged.'); return; }
+  if (status === 'success') { core.x.qrp = null; touchCore(); render(); returnToBalance(); toast('Paid ' + rs(p.a) + ' to ' + p.w + ', and logged.'); return; }
   if (status === 'failure' || status === 'noapp') { removeSpend(p.id); core.x.qrp = null; touchCore(); render(); toast(status === 'noapp' ? 'No UPI app could open that code. Nothing was logged.' : 'The payment did not go through. Nothing was logged.'); return; }
   render();
   openSheet('Did the payment go through?', '<p style="margin:0 0 16px">' + rs(p.a) + ' to ' + esc(p.w) + ' is in today’s log. Keep it only if the money left your account.</p>' +
@@ -11393,7 +11409,9 @@ function upiDone(status){
 function qrSettle(paid){
   const p = core.x.qrp; if (!p) return;
   if (!paid) removeSpend(p.id);
-  core.x.qrp = null; touchCore(); render(); toast(paid ? 'Kept in the log.' : 'Removed from the log.');
+  core.x.qrp = null; touchCore(); render();
+  if (paid) returnToBalance();
+  toast(paid ? 'Kept in the log.' : 'Removed from the log.');
 }
 /* Until it is answered, or the bank's own message for the payment arrives, Home keeps asking. */
 function qrCallout(){
@@ -11896,14 +11914,14 @@ const A = {
     if (sm && sm.kind === 'fx') {
       const x = sm.sp[0], fp = x.fx.split(' ');
       draft = {amt:'', note:'', cat:null, manual:false, m:draft.m, k:draft.k}; render();
-      spendSheet('', {n:x.n, c:x.c, d:x.d, m:x.m, k:x.k, fxc:fp[0], fa:fp[1]}); return;
+      spendSheet('', {home:1, n:x.n, c:x.c, d:x.d, m:x.m, k:x.k, fxc:fp[0], fa:fp[1]}); return;
     }
     if (sm && sm.kind === 'log') {
       const made = batch(() => sm.sp.map(x => addSpend(x))), tot = sum(made.map(x => x.a));
       editorOpen = false;
       draft = {amt:'', note:'', cat:null, manual:false, m:draft.m, k:draft.k};
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-      render();
+      render(); returnToBalance();
       const cw = capWarn(made[0].c);
       toast('Logged ' + (made.length === 1 ? rs(tot) + (made[0].n ? ' for ' + made[0].n.toLowerCase() : '') : made.length + ' spends, ' + rs(tot)) + '.' + (cw ? ' ' + cw : ''), () => { made.forEach(x => removeSpend(x.id)); render(); });
       return;
@@ -11924,14 +11942,14 @@ const A = {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     editorOpen = false;
     draft = {amt:'', note:'', cat:null, manual:false, m:pm.m, k:pm.k};
-    render();
+    render(); returnToBalance();
     const cw = capWarn(it.c);
     toast('Logged ' + rs(a) + '.' + (cw ? ' ' + cw : ''), () => { removeSpend(it.id); render(); });
   },
   again(el){
     const g = repeats()[+el.dataset.i]; if (!g) return;
     const it = addSpend(Object.assign({a:g.a, n:g.n, c:g.c}, payOf(g)));   // 1.45: a wallet is kept too, so its balance goes down
-    render();
+    render(); returnToBalance();
     const cw = capWarn(it.c);
     toast('Logged ' + rs(g.a) + ' for ' + g.n + '.' + (cw ? ' ' + cw : ''), () => { removeSpend(it.id); render(); });
   },
@@ -12008,7 +12026,7 @@ const A = {
   tipok(){ core.x.hold = 1; touchCore(); render(); },
   limit(){ limitSheet(); },
   split(){ splitSheet(); },
-  mode(el){ draft.m = el.dataset.m; const hr = ruleFor(draft.note); draft.k = draft.m === 'card' ? (hr && !cardById(draft.k) ? hr.k : firstCard(draft.k)) : draft.m === 'wallet' ? firstWallet(draft.k) : draft.k; $('#q-pay').innerHTML = payHtml(draft.m, draft.k, 'data-act="mode"', 'data-act="pick"', false); drawHint(); drawSmart(); },
+  mode(el){ draft.m = el.dataset.m; const hr = draft.m === 'card' && !cardById(draft.k) && cardSuggestion(); draft.k = draft.m === 'card' ? (hr ? hr.k : firstCard(draft.k)) : draft.m === 'wallet' ? firstWallet(draft.k) : draft.k; $('#q-pay').innerHTML = payHtml(draft.m, draft.k, 'data-act="mode"', 'data-act="pick"', false); drawHint(); drawSmart(); },
   pick(el){ draft.k = el.dataset.k; $$('#q-pay .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.k === draft.k)); drawHint(); drawSmart(); },
   paybill(el){ const b = core.bills.find(x => x.id === el.dataset.id); if (b && b.chit) chitPaySheet(b.id); else if (b) payBill(b); },
   addchit(){ chitSheet(null); },

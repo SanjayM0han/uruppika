@@ -2,6 +2,17 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## Unreleased
+
+- Home returns to the daily balance after a spend is saved. Editing a spend, a failed save or logging from another
+  tab keeps your place.
+- A receipt marked in your home currency keeps that amount in travel mode. Conflicting currencies prompt a check
+  before the amount can be passed to the spend form.
+- Home and Card optimiser use the same amount and category for a single spend typed in words. A keyword can no
+  longer override an exhausted cashback limit.
+- Spending detective waits for at least seven recorded days in the previous 28 before showing a weekly increase.
+  A no-spend check-in counts as a recorded day. A blank day is skipped.
+
 ## New in 1.49
 
 A simpler Home, Tools in categories with a search box, and a new icon. Built on the `feature/simple-ui` branch, with the

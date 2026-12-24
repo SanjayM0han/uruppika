@@ -68,8 +68,11 @@ async function exercise(lang) {
   check(selected.left >= strip.left - 1 && selected.right <= strip.right + 1, 'selected category in sight');
   check($('.cat-toggle').getAttribute('aria-expanded') === 'false', 'picker collapses');
   click('#q-pay [data-m=cash]');
+  window.scrollTo(0, 180);
+  check(window.scrollY > 0, 'scrolled down to spend entry');
   click('#q-go');
   await settle();
+  check(window.scrollY === 0 && box('.hero-num').top >= 0, 'return to the daily balance after logging');
   check($('.hero-num').textContent !== initial && $('#toast button'), 'spend updates balance');
   click('#toast button');
   check($('.hero-num').textContent === initial, 'undo restores balance');
