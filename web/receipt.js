@@ -1,7 +1,9 @@
 // Read a single receipt locally. A scan only fills a review sheet, never the ledger.
 function receiptFields(raw){
   const lines=raw.slice(0,12000).split(/\r?\n/).map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean);
-  let merchant='', d='', total='', rank=0;
+  let merchant='', d='', total='', rank=0, checkTotal=false;
+  const currency=travelCode() || core.cur;
+  const signs={'₹':'INR',RS:'INR','$':'USD','€':'EUR','£':'GBP'};
   const items=[];
   for(const line of lines){
     const date=line.match(/\b(\d{4})[-/.](\d\d?)[-/.](\d\d?)\b/) || line.match(/\b(\d\d?)[-/.](\d\d?)[-/.](\d{4})\b/);
@@ -11,18 +13,20 @@ function receiptFields(raw){
       if(key>='2000-01-01' && key<=todayKey() && iso(fromIso(key))===key) d=key;
     }
     if(date || /\b(?:gstin|invoice|bill no|receipt|tel|phone|mobile|cashier|time)\b/i.test(line)) continue;
-    const m=line.match(/^(.*?)(?:\s+|[:=])(?:rs\.?|inr|aed|usd|₹|\$)?\s*([\d,]+(?:\.\d{1,3})?)\s*(?:\/-|inr|aed|usd)?$/i);
+    const m=line.match(/^(.*?)(?:\s+|[:=])\s*(?:rs\.?|inr|aed|sar|qar|omr|kwd|bhd|usd|eur|gbp|[₹$€£])?\s*([\d,]+(?:\.\d{1,3})?)\s*(?:\/-|inr|aed|sar|qar|omr|kwd|bhd|usd|eur|gbp)?$/i);
     if(!m){
       if(!merchant && /[a-z]{2}/i.test(line) && !/\b(total|tax|price|amount|qty|items?)\b/i.test(line)) merchant=line.slice(0,40);
       continue;
     }
-    const label=m[1].trim(), amount=Number(m[2].replace(/,/g,''));
-    if(!(amount>0 && amount<1e10) || /\b(?:sub\s*total|tax|cgst|sgst|gst|vat|discount|cash|change|tendered|savings|balance|round off|qty|items?)\b/i.test(label))continue;
+    const label=m[1].trim(), amount=amountValue(m[2],false,curOf(currency).m);
+    const codes=line.toUpperCase().match(/[₹$€£]|\b(?:RS|INR|AED|SAR|QAR|OMR|KWD|BHD|USD|EUR|GBP)(?![A-Z])/g) || [];
+    const invalid=!(amount>0 && amount<1e10) || codes.some(x=>(signs[x]||x)!==currency);
+    if(/\b(?:sub\s*total|tax|cgst|sgst|gst|vat|discount|cash|change|tendered|savings|balance|round off|qty|items?)\b/i.test(label))continue;
     const level=/\b(?:grand total|net total|amount payable|total due)\b/i.test(label)?3:/\b(?:total|payable|net amount)\b/i.test(label)?2:0;
-    if(level){ if(level>=rank){rank=level;total=amount;} }
-    else if(!rank && /[a-z]/i.test(label) && items.length<60)items.push({name:label.slice(0,60),amount});
+    if(level){ if(level>=rank){rank=level;checkTotal=invalid;total=invalid?'':amount;} }
+    else if(!invalid && !rank && /[a-z]/i.test(label) && items.length<60)items.push({name:label.slice(0,60),amount});
   }
-  return {merchant,d,total,items};
+  return {merchant,d,total,items,checkTotal};
 }
 let receiptJob=null, engineLoading=null;
 function receiptSource(){
@@ -122,7 +126,8 @@ function receiptReview(raw){
     '<div class="field"><label for="rc-day">Date</label><input type="date" id="rc-day" max="'+todayKey()+'" value="'+(r.d||todayKey())+'"></div>'+
     (!r.d?'<p class="hint">No valid date found. Check today’s date.</p>':'')+
     (code ? textField('Total · '+code,'rc-total',r.total,'','decimal') : moneyField('Total','rc-total',r.total))+
-    (r.items.length?'<details class="bt-box"><summary>Items to check</summary>'+r.items.map(x=>'<div class="bt-line"><span data-keep>'+esc(x.name)+'</span><strong>'+price(x.amount)+'</strong></div>').join('')+'</details>':'')+
+    (r.checkTotal?'<p class="hint" role="status" id="rc-confirm-unit">'+uiWord('Check the total and enter it in')+' '+esc(code||core.cur)+'</p>':'')+
+    (r.items.length && !r.checkTotal?'<details class="bt-box"><summary>Items to check</summary>'+r.items.map(x=>'<div class="bt-line"><span data-keep>'+esc(x.name)+'</span><strong>'+price(x.amount)+'</strong></div>').join('')+'</details>':'')+
     '<p class="hint">This will create one spend. Only the merchant, date and total go to the next screen.</p><p class="err" id="s-err" role="alert"></p>'+
     '<div class="stack"><button class="btn" data-sact="next">Continue to spend</button><button class="btn quiet" data-sact="text">Edit receipt text</button></div></div>',{
       noFocus:true,text(){receiptSheet(raw);},

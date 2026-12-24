@@ -48,7 +48,9 @@ const tabNow = page => page.evaluate(() => (location.hash || '#home').slice(1));
 const go = async (s, t) => { await s.page.evaluate(t => { location.hash = t; }, t); await s.tick(400); };
 const act = async (s, a) => { await s.page.evaluate(a => document.querySelector('#view [data-act="' + a + '"]').click(), a); await s.tick(400); };
 const sact = async (s, a, v) => { await s.page.evaluate(([a, v]) => document.querySelector('#sheet [data-sact="' + a + '"]' + (v != null ? '[data-v="' + v + '"]' : '')).click(), [a, v]); await s.tick(400); };
-const fill = async (s, sel, v) => { await s.page.fill(sel, String(v)); await s.tick(200); };
+const fill = async (s, sel, v) => {
+  if (sel === '#q-amt' && await s.page.$('#spend-editor[hidden]')) await s.page.click('[data-act=entry]');
+  await s.page.fill(sel, String(v)); await s.tick(200); };
 const shut = async s => { if (await s.page.$eval('#sheet', e => !e.hidden)) { await s.page.evaluate(() => document.querySelector('#sheet .sheet-head .x').click()); await s.tick(300); if (await s.page.$eval('#leave', e => !e.hidden)) { await s.page.click('#leave [data-leave=drop]'); await s.tick(300); } } };
 const latin = t => (t.replace(/Uruppika|UPI|SMS|EMI|Android|JPEG|PNG|MB|\b[A-Z]{3}\b/g, ' ').match(/[A-Za-z]{3,}/g) || []);
 // One finger: each step is [kind, right, down] from the middle of the element.
@@ -221,6 +223,7 @@ const RECEIPT = 'SREE MURUGAN STORES\nChinnakada, Kollam\nInvoice 4471 Date 08/1
   await shut(s); await go(s, 'home');
   ok((await callouts(page)).some(x => /^Check pending refunds\s*₹499\s*Review$/.test(x)) && (await status(page)).includes('evt=2026-12-09|r|Check pending refunds|0'), 'Home says there is a refund to check, and the phone’s reminders are told without its name or amount', await callouts(page));
   const bal0 = (await coreOf(page)).accts;
+  await page.click('#review-box summary');
   await page.click('.callout [data-act=btrefunds]'); await tick(400); await sact(s, 'toggle');
   ok(/Still expected ₹0/.test(await sheetText(page)) && JSON.stringify((await coreOf(page)).accts) === JSON.stringify(bal0), 'marking it received closes the reminder and changes no balance');
   await shut(s); await go(s, 'home');
@@ -331,6 +334,7 @@ const RECEIPT = 'SREE MURUGAN STORES\nChinnakada, Kollam\nInvoice 4471 Date 08/1
   await s.ctx.close();
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.47'; }) }); ({ page, tick } = s);
   ok((await callouts(page)).some(x => /^New in 1\.48\s*See what a spend leaves before you log it, ten new tools, and a receipt reader that works with no internet\./.test(x)), 'someone coming from 1.47 is told on Home what is new', await callouts(page));
+  if (await page.$('#review-box:not([open]) [data-act=whatsnew]')) await page.click('#review-box summary');
   await page.click('[data-act=whatsnew]'); await tick(300);
   ok(await sheetTitle(page) === 'New in 1.48' && (await page.$$eval('#wn-list li .row-title', e => e.map(x => x.textContent))).join('|') === 'See what a spend leaves you|Three tools to plan with|Five tools to keep track|Read a receipt with no internet|Travel mode|A bill that leaves on payday|The shortcut on the app’s icon does more' && await page.$('#wn-47') === null,
     'What’s new lists seven things, and does not repeat 1.47', await page.$$eval('#wn-list li .row-title', e => e.map(x => x.textContent)));
@@ -338,6 +342,7 @@ const RECEIPT = 'SREE MURUGAN STORES\nChinnakada, Kollam\nInvoice 4471 Date 08/1
   ok((await coreOf(page)).ver === '1.48' && !(await callouts(page)).some(x => /New in 1\.48/.test(x)), 'once seen, it does not come back');
   await s.ctx.close();
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.46'; }) }); ({ page, tick } = s);
+  if (await page.$('#review-box:not([open]) [data-act=whatsnew]')) await page.click('#review-box summary');
   await page.click('[data-act=whatsnew]'); await tick(300);
   ok((await page.$$('#wn-47 li')).length === 6 && (await page.$$eval('.wn-h', e => e.map(x => x.textContent)))[0] === 'Also new in 1.47' && await page.$('#wn-46') === null, 'someone coming from 1.46 also gets what 1.47 brought');
   await shut(s);
@@ -355,6 +360,7 @@ const RECEIPT = 'SREE MURUGAN STORES\nChinnakada, Kollam\nInvoice 4471 Date 08/1
       while ((n = w.nextNode())) { if (n.parentElement.closest('[hidden], [data-keep], option, textarea, svg, #leave')) continue; out.push(n.nodeValue); }
       return out.join(' ') + ' ' + [...root.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).join(' '); }, sel || ''); const l = latin(t); if (l.length) seen.push(name + ': ' + [...new Set(l)].slice(0, 8).join(' ')); };
     const note = (await callouts(page)).filter(x => /1\.48/.test(x)).join(' ');
+    if (await page.$('#review-box:not([open]) [data-act=whatsnew]')) await page.click('#review-box summary');
     await page.click('[data-act=whatsnew]'); await tick(300); await take('what is new');
     const wn = (await page.$$('#wn-list li')).length; await shut(s);
     await fill(s, '#q-amt', '900'); await take('the preview', '#q-preview'); await page.click('#q-go'); await tick(500);

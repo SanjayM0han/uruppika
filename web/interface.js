@@ -1,0 +1,278 @@
+/* The overview and the tool directory share the ledger, actions and shortcut
+   list with the other pages. Navigation state is deliberately session-only. */
+let editorOpen = false, activeGroup = '';
+const openFolds = new Set();
+const uiWords = {
+  'tools':['ടൂളുകൾ','टूल','கருவிகள்'],
+  'Recorded days':['രേഖപ്പെടുത്തിയ ദിവസം','दर्ज दिन','பதிவு செய்த நாட்கள்'],
+  'Missing days are excluded.':['രേഖപ്പെടുത്താത്ത ദിവസങ്ങൾ ഒഴിവാക്കി.','बिना रिकॉर्ड वाले दिन शामिल नहीं हैं।','பதிவில்லாத நாட்கள் சேர்க்கப்படவில்லை.'],
+  'Check the total and enter it in':['ആകെ തുക പരിശോധിച്ച് ഈ കറൻസിയിൽ നൽകുക','कुल जाँचें और इस मुद्रा में दर्ज करें','மொத்தத்தைச் சரிபார்த்து இந்த நாணயத்தில் உள்ளிடவும்'],
+  'Daily spending':['ദിവസച്ചെലവ്','रोज़ के खर्च','தினச் செலவு'],
+  'Budget & goals':['ബജറ്റും ലക്ഷ്യങ്ങളും','बजट और लक्ष्य','பட்ஜெட்டும் இலக்குகளும்'],
+  'Banks & cards':['ബാങ്കും കാർഡും','बैंक और कार्ड','வங்கி, அட்டைகள்'],
+  'Reports':['റിപ്പോർട്ടുകൾ','रिपोर्ट','அறிக்கைகள்'],
+  'Travel & family':['യാത്രയും കുടുംബവും','यात्रा और परिवार','பயணம், குடும்பம்'],
+  'Calculators':['കാൽക്കുലേറ്ററുകൾ','कैलकुलेटर','கணிப்பான்கள்'],
+  'Daily planner':['ദിനക്രമം','दिन की योजना','நாள் திட்டம்'],
+  'Records & app':['രേഖകളും ആപ്പും','दस्तावेज़ और ऐप','ஆவணங்கள், செயலி'],
+  'Receipts, shopping':['രസീതുകൾ, വാങ്ങൽ','रसीद, खरीदारी','ரசீது, பொருட்கள்'],
+  'Salary, savings':['ശമ്പളം, സമ്പാദ്യം','वेतन, बचत','சம்பளம், சேமிப்பு'],
+  'Balances, rewards':['ബാക്കി, റിവാർഡുകൾ','शेष, रिवॉर्ड','இருப்பு, சலுகைகள்'],
+  'Trends, reviews':['മാറ്റങ്ങൾ, അവലോകനം','रुझान, समीक्षा','போக்குகள், ஆய்வு'],
+  'Trips, shared costs':['യാത്ര, കൂട്ടുചെലവ്','सफ़र, साझा खर्च','பயணம், பகிர்வு'],
+  'EMI, SIP, tax':['ഇഎംഐ, നികുതി','ईएमआई, कर','தவணை, வரி'],
+  'Calendar, habits':['കലണ്ടർ, ശീലങ്ങൾ','कैलेंडर, आदतें','நாட்காட்டி, பழக்கங்கள்'],
+  'Documents, settings':['രേഖകൾ, ക്രമീകരണം','दस्तावेज़, सेटिंग','ஆவணங்கள், அமைப்பு'],
+  'Browse by category':['വിഭാഗങ്ങൾ','श्रेणियाँ','பிரிவுகள்'],
+  'All tools':['എല്ലാ ടൂളുകളും','सभी टूल','எல்லாக் கருவிகளும்'],
+  'Search results':['തിരച്ചിൽ ഫലങ്ങൾ','खोज के नतीजे','தேடல் முடிவுகள்'],
+  'Pin to Home':['ഹോമിൽ ചേർക്കുക','होम पर रखें','முகப்பில் சேர்'],
+  'Clear search':['തിരച്ചിൽ മായ്ക്കുക','खोज हटाएँ','தேடலை அழி'],
+  'Last 7 days':['കഴിഞ്ഞ 7 ദിവസം','पिछले 7 दिन','கடந்த 7 நாட்கள்'],
+  'Not logged':['രേഖപ്പെടുത്തിയില്ല','दर्ज नहीं किया','பதிவு இல்லை'],
+  'View all':['എല്ലാം കാണുക','सभी देखें','அனைத்தும்'],
+  'All today':['ഇന്നത്തെ എല്ലാം','आज के सभी','இன்றைய அனைத்தும்'],
+  'For review':['ശ്രദ്ധിക്കേണ്ടവ','देखना बाकी','பார்க்க வேண்டியவை'],
+  'Resume spend':['തുടരുക','जारी रखें','தொடரவும்'],
+  'Close entry':['അടയ്ക്കുക','बंद करें','மூடு'],
+  'Income':['വരവ്','आय','வரவு'],
+  'Receipt':['രസീത്','रसीद','ரசீது'],
+  'Reconcile':['പൊരുത്തം നോക്കുക','मिलान करें','சரிபார்'],
+  'Compare cards':['കാർഡുകൾ താരതമ്യം ചെയ്യുക','कार्ड तुलना','அட்டைகளை ஒப்பிடு'],
+  'Autopay':['ഓട്ടോ പേ','ऑटोपे','தானியங்கி கட்டணம்'],
+  'Planner':['പ്ലാനർ','योजनाकार','திட்டம்']
+};
+function uiWord(k){
+  return (uiWords[k] || [])[['ml','hi','ta'].indexOf(core.lang)] || k;
+}
+const uiPaths = {
+  add:'M12 5v14M5 12h14', close:'m6 6 12 12M18 6 6 18', down:'m6 9 6 6 6-6',
+  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
+  star:'m12 3 2.9 5.9 6.6 1-4.8 4.6 1.2 6.5-5.9-3.1L6.1 21l1.2-6.5-4.8-4.6 6.6-1z',
+  income:'M12 2v12m-5-5 5 5 5-5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5',
+  receipt:'M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M7.5 7h9v10h-9zM10.5 10h3m-3 3h2',
+  track:'M4 7h16l1 12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 10V6a3 3 0 0 1 6 0v4',
+  yours:'M20 12a8 8 0 1 1-8-8m4 8a4 4 0 1 1-4-4m0 4 6-6m-1 1V4l3-2v3h3l-3 2z',
+  plan:'M2 7q0-2 2-2h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2zM2 10h20M6 15h3',
+  back:'M4 20v-6m6 6V9m6 11V6m5 14V3',
+  family:'m3 11 7 2-2 7 2 1 4-6 5 1 1-1-4-4 4-6c1-2-1-3-3-1l-5 5-7-1z',
+  calc:'M5 3h14v18H5zM9 7h6M9 12h.1m5.9 0h.1M9 16h.1m5.9 0h.1',
+  life:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M9 15l2 2 4-4',
+  papers:'M3 6q0-2 2-2h5l2 3h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2zM3 10h18',
+  repeat:'M4 10a8 8 0 0 1 14-3l2 2m-5 0h5V4M20 14a8 8 0 0 1-14 3l-2-2m5 0H4v5',
+  review:'M4 5h16v14H4zM4 13h4a4 4 0 0 0 8 0h4'
+};
+const uiIcon = key => '<svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="' + uiPaths[key] + '"/></svg>';
+const toolGroups = {
+  track:['Daily spending','Receipts, shopping'], yours:['Budget & goals','Salary, savings'],
+  plan:['Banks & cards','Balances, rewards'], back:['Reports','Trends, reviews'],
+  family:['Travel & family','Trips, shared costs'], calc:['Calculators','EMI, SIP, tax'],
+  life:['Daily planner','Calendar, habits'], papers:['Records & app','Documents, settings']
+};
+function toolSection(id, rows){
+  return '<h2 tabindex="-1" id="tools-h-' + id + '" hidden>' + uiWord(toolGroups[id][0]) + '</h2>' +
+    '<ul class="list tone-' + id + '" id="tools-' + id + '" hidden>' + rows + '</ul>';
+}
+function pTools(){
+  const tiles = Object.entries(toolGroups).map(([id, labels]) =>
+    '<button type="button" data-act="toolgroup" data-to="tools-h-' + id + '" class="group-tile tone-' + id + '">' +
+    '<i>' + uiIcon(id) + '</i><strong>' + uiWord(labels[0]) + '</strong><small>' + uiWord(labels[1]) + '</small></button>').join('');
+  return '<div class="tool-search">' + uiIcon('search') + '<input id="tl-q" type="search" autocomplete="off" enterkeyhint="search" maxlength="60" placeholder="Find a tool" aria-label="Find a tool" value="' + esc(toolQ) + '">' +
+    '<button id="tl-clear" data-act="clearquery" aria-label="' + uiWord('Clear search') + '" hidden>' + uiIcon('close') + '</button></div>' +
+    '<div id="tl-jump"><div id="tool-pins">' + shortHome() + '</div><h2>' + uiWord('Browse by category') + '</h2><div class="tool-grid">' + tiles + '</div></div>' +
+    '<div id="tool-sub" hidden><button class="link" data-act="alltools">' + uiWord('All tools') + '</button><span role="status"></span></div>' +
+    '<p class="empty" id="tl-none" hidden>No tool has that word in it.</p>' + groupedTools();
+}
+const toolAliases = {
+  btreceipt:'ocr photo bill scan invoice', btcheck:'statement match balance', salary:'payday income budgeting',
+  btcard:'credit cashback best rewards', range:'report dates history', mandates:'upi autopay subscriptions',
+  calcs:'emi sip loan fd rd deposit', btrecover:'overspent budget', bttravel:'foreign exchange currency fx',
+  btdetect:'trends analytics', owe:'loans borrowed debt', opensettings:'privacy backup restore language lock'
+};
+function matchingTools(root, query, group){
+  const terms = query.trim().toLowerCase().split(/\s+/);
+  let total = 0;
+  $$(root).forEach(ul => {
+    const hd = ul.previousElementSibling;
+    const selected = !group || ul.id === 'tools-' + group;
+    let n = 0;
+    if (!selected) { hd.hidden = ul.hidden = true; return; }
+    const parent = Object.values(toolGroups).find(g => uiWord(g[0]) === hd.textContent);
+    for (const li of ul.children) {
+      if (!query.trim()) { li.hidden = false; n++; continue; }
+      const row = li.querySelector('button.row'), key = row.dataset.pseg || row.dataset.a || row.dataset.act;
+      const text = [li.textContent, li.dataset.en, hd.textContent, parent && parent[0], toolAliases[key.replace('pseg:', '')]].join(' ').toLowerCase();
+      li.hidden = !terms.every(t => text.includes(t));
+      if (!li.hidden) n++;
+    }
+    hd.hidden = ul.hidden = !n;
+    if (ul.parentElement.tagName === 'DETAILS') {
+      ul.parentElement.hidden = !n;
+      ul.parentElement.open = !!query.trim() && !!n;
+    }
+    total += n;
+  });
+  return total;
+}
+function filterPins(){
+  $('#pn-none').hidden = !!matchingTools('#pn-list ul', $('#pn-search').value);
+}
+function showDirectory(){
+  const tile = activeGroup && document.querySelector('[data-to="tools-h-' + activeGroup + '"]');
+  activeGroup = '';
+  toolQ = $('#tl-q').value = '';
+  toolFilter();
+  window.scrollTo(0,0);
+  if (tile) tile.focus({preventScroll:true});
+}
+function toolFilter(){
+  if (!$('#tl-q')) return;
+  const searching = !!toolQ.trim(), hub = !activeGroup && !searching;
+  $('#tl-jump').hidden = !hub;
+  $('#bar-back').hidden = hub;
+  $('#tool-sub').hidden = hub;
+  $('#tl-clear').hidden = !toolQ;
+  $$('#tl-jump [data-to]').forEach(b => {
+    if (!searching && b.dataset.to === 'tools-h-' + activeGroup) b.setAttribute('aria-current','location');
+    else b.removeAttribute('aria-current');
+  });
+  const n = matchingTools('#view ul[id^="tools-"]', toolQ, searching ? '' : activeGroup || 'none');
+  $('#tool-sub span').textContent = (searching ? uiWord('Search results') + ' · ' : '') + n + (searching ? '' : ' ' + uiWord('tools'));
+  $('#tl-none').hidden = !searching || !!n;
+}
+function addPinButtons(){
+  const pins = pinList();
+  $$('#view ul[id^="tools-"] li[data-en]').forEach(li => {
+    const row = li.querySelector('button.row'), key = row.dataset.act + (row.dataset.pseg ? ':' + row.dataset.pseg : '');
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.dataset.act = 'togglepin';
+    star.dataset.key = key;
+    star.setAttribute('aria-pressed', String(pins.includes(key)));
+    star.setAttribute('aria-label', uiWord('Pin to Home') + ' · ' + (LANG && mlText(li.dataset.en) || li.dataset.en));
+    star.innerHTML = uiIcon('star');
+    li.appendChild(star);
+  });
+}
+Object.assign(A, {
+  toolgroup(el){
+    activeGroup = el.dataset.to.slice('tools-h-'.length);
+    toolFilter();
+    window.scrollTo(0, 0);
+    document.getElementById(el.dataset.to).focus({preventScroll:true});
+  },
+  clearquery(){ toolQ = $('#tl-q').value = ''; toolFilter(); $('#tl-q').focus(); },
+  togglepin(el){
+    const key = el.dataset.key, pins = pinList().slice(), i = pins.indexOf(key);
+    if (i !== -1) pins.splice(i,1);
+    else {
+      if (pins.length >= PIN_MAX) return toast('That is ' + PIN_MAX + ' already. Take one off first.');
+      pins.push(key);
+    }
+    core.x.pins = pins;
+    touchCore();
+    el.setAttribute('aria-pressed', String(i < 0));
+    // Update only the hidden shortcuts. Typing, scroll and keyboard focus stay put.
+    $('#tool-pins').innerHTML = shortHome();
+    buzz('tick');
+  }
+});
+
+
+/* Static, scalable backwaters illustration. No downloaded images or continuous animation. */
+function landscape(){
+  return '<svg class="backwaters" aria-hidden="true" viewBox="0 0 360 176" preserveAspectRatio="xMaxYMid slice">' +
+    '<defs>' +
+    '<linearGradient id="lagoon" x2="0" y2="1"><stop stop-color="#328378"/><stop offset=".54" stop-color="#f6cc84"/><stop offset=".56" stop-color="#6eaf93"/><stop offset="1" stop-color="#07584e"/></linearGradient>' +
+    '<linearGradient id="haze"><stop offset=".24" stop-color="#074b42"/><stop offset=".6" stop-color="#074b42" stop-opacity=".57"/><stop offset=".85" stop-color="#075044" stop-opacity="0"/></linearGradient>' +
+    '<linearGradient id="shore" x2="0" y2="1"><stop offset=".54" stop-color="#003d37" stop-opacity="0"/><stop offset=".87" stop-color="#003d37" stop-opacity=".9"/></linearGradient>' +
+    '<g id="coconut" fill="#043e38"><path d="M0 0Q-12-43-34-69Q-10-45 6 0Z"/>' +
+    '<path transform="translate(-34 -69)" d="M0 0Q-13-23-35-11L-20-9l-3-3Q-10-10 0 0Q-27-13-39 8L-27 3l-1-2 9 1-2-3Q-8-2 0 0Q-25 3-23 26l8-13-1-2 6-2V7L0 1Q-11 13 2 25L1 10l-2 1L0 1Q20 2 23 21l3-9Q23-6 0 0Q14-7 27 1l-1-3 10 8Q30-19 0 0Q10-16 24-15Q15-23 7-15Z"/></g></defs>' +
+    '<path fill="url(#lagoon)" d="M0 0h360v176H0z"/><circle cx="267" cy="61" r="34" fill="#ffe39b" opacity=".17"/><circle cx="267" cy="61" r="24" fill="#ffe5a2"/>' +
+    '<path fill="#509583" d="M80 77q23-19 60-6t48-2q18-13 46 3t49 1q20-13 43 1l34-7v32H80z"/>' +
+    '<path fill="#287b6d" d="M125 65q44-16 76 6t69 12q15-6 30-1t60-9v25H125z"/>' +
+    '<path fill="#075a50" d="M0 73q92-30 144-1t98 18l15 7H0ZM275 96q20-6 43-6t42-14v20z"/>' +
+    '<g stroke-linecap="round" fill="none"><path stroke="#ffe8ab" opacity=".8" d="M240 98h48m-39 3h26m-37 3h21m2 2h19m-27 3h10m-25 5h34m-17 4h9"/>' +
+    '<path stroke="#14665c" d="M180 102h53m48 2h36m-117 6h37m40 1h47m-94 12h36"/>' +
+    '<path stroke="#0d4944" stroke-width="1.5" d="M215 36q6-1 8 4 1-5 6-6m-2-5q4 0 6 3 1-3 5-4m-27 18q4-1 6 2 1-4 5-4"/></g>' +
+    '<path fill="#063e38" d="M201 105q18 6 49 0l-7 5h-33zM218 106q-2-7 3-8h12q4 0 5 8z"/>' +
+    '<path stroke="#0a4b44" d="m211 99 9 14"/><use href="#coconut" transform="translate(356 103) scale(.99)"/><use href="#coconut" transform="translate(328 101) scale(.62)"/>' +
+    '<path fill="#063e38" d="M360 86q-9 9-30 7t-48 10l78 9z"/><path fill="url(#haze)" d="M0 0h360v176H0z"/><path fill="url(#shore)" d="M0 0h360v176H0z"/></svg>';
+}
+function entryLabel(){
+  return editorOpen ? uiWord('Close entry') : draft.amt || draft.note ? uiWord('Resume spend') : 'Log spend';
+}
+function actionButton(act, symbol, text){
+  return '<button type="button" data-act="' + act + '">' + uiIcon(symbol) + '<span>' + uiWord(text) + '</span></button>';
+}
+function homeActions(travel){
+  return '<div class="home-actions"><button type="button" data-act="entry" aria-controls="spend-editor" aria-expanded="' +
+    editorOpen + '">' + uiIcon(editorOpen ? 'close' : 'add') + '<span>' + entryLabel() + '</span>' +
+    (travel ? '<small>' + travel + '</small>' : '') + '</button>' +
+    actionButton('incomeNow','income','Income') + actionButton('btreceipt','receipt','Receipt') + '</div>';
+}
+function toggleEntry(open){
+  const panel = $('#spend-editor'), b = $('[data-act="entry"]');
+  if (!panel || !b) return;
+  editorOpen = open;
+  panel.hidden = !open;
+  b.setAttribute('aria-expanded', String(open));
+  b.querySelector('.ui-icon').outerHTML = uiIcon(open ? 'close' : 'add');
+  b.querySelector('span').textContent = entryLabel();
+  if (!open) b.focus({preventScroll:true});
+}
+Object.assign(A, {
+  entry(){
+    toggleEntry(!editorOpen);
+    if (editorOpen) $('#q-amt').focus();
+  },
+  incomeNow(){ incomeSheet(iso(today()).slice(0,7)); },
+  allspends(){ spSeg = 'log'; logQ = ''; logF = 'all'; logDays = 30; logRows = 100; go('spends'); }
+});
+function noticeDrawer(html){
+  const d = document.createElement('div');
+  d.innerHTML = html;
+  const first = d.querySelector('[data-al="forecast"] strong') || d.querySelector('strong,h2,h3');
+  const count = d.children.length;
+  return '<details class="fold review-fold" id="review-box"><summary>' + uiIcon('review') + '<span>' +
+    (first ? esc(first.textContent) : uiWord('For review')) + '</span><b>' + count + '</b></summary><div class="need">' + html + '</div></details>';
+}
+function weekPanel(t, ix){
+  const days = Array.from({length:7}, (_,i) => {
+    const d = addDays(t,i-6), di = iso(d), day = ix.byDay[di];
+    return {d,di,recorded:checked(di),amount:day ? day.total : 0};
+  });
+  const max = Math.max(1,...days.map(x => x.amount));
+  const bars = days.map(({d,di,recorded,amount},i) => {
+    const status = !recorded ? 'missing' : HIDE ? 'masked' : !amount ? 'zero' : amount > limitFor(di) ? 'above' : '';
+    const height = HIDE ? 0 : Math.round(100*amount/max);
+    const label = (LANG ? mlText(fmtDay(d)) : '') || fmtDay(d);
+    return '<button type="button" class="' + status + '" aria-label="' + esc(label + ', ' + (recorded ? rs(amount) : uiWord('Not logged'))) +
+      '" data-act="spday" data-d="' + di + '"' + (i === 6 ? ' aria-current="date"' : '') +
+      '><span><i style="height:' + height + '%"></i></span><b data-keep>' + (WKH[core.lang] || WKH.en)[(d.getDay()+6)%7] + '</b></button>';
+  }).join('');
+  return '<section class="week-panel"><div><h2>' + uiWord('Last 7 days') + '</h2><strong>' +
+    rs(sum(days.map(x => x.amount))) + '</strong></div><div class="day-bars">' + bars + '</div>' + homeHealth() + '</section>';
+}
+function prepareInterface(){
+  $('#brand-symbol').toggleAttribute('hidden',cur !== 'home');
+  if (cur === 'home') {
+    $$('#view details.fold').forEach(d => {
+      d.open = openFolds.has(d.id);
+      d.addEventListener('toggle', () => {
+        if (!d.isConnected) return;
+        if (d.open) openFolds.add(d.id); else openFolds.delete(d.id);
+      });
+    });
+    return;
+  }
+  if (cur === 'plan' && plSeg === 'tools') { addPinButtons(); return; }
+  if (simpleOn()) return;
+  const related = cur === 'spends' ? [['btreceipt','receipt','Scan receipt'], ['range','back','Reports']] :
+    cur === 'bills' ? [['mandates','repeat','Autopay'], ['planner','life','Planner']] :
+    cur === 'cards' ? [['btcheck','yours','Reconcile'], ['btcard','plan','Compare cards']] : null;
+  if (related) {
+    const after = $('#mn-have') || $('#view .segnav');
+    if (after) after.insertAdjacentHTML('afterend', '<div class="related">' + related.map(a => actionButton(...a)).join('') + '</div>');
+  }
+}

@@ -122,7 +122,19 @@ async function sweep(lang, width) {
     out.push(Object.assign({ name }, r));
   };
   const tab = async t => { await closeAll(); await page.click('a[data-tab=' + t + ']', { timeout: 3000 }).catch(() => {}); await tick(350); };
+  const reveal = async sel => {
+    await page.evaluate(s => {
+      const b = document.querySelector(s);
+      if (!b) return;
+      const group = b.closest('ul[id^="tools-"]');
+      if (group && group.hidden) document.querySelector('[data-to="' + group.previousElementSibling.id + '"]').click();
+      if (b.closest('#spend-editor[hidden]')) document.querySelector('[data-act=entry]').click();
+      const fold = b.closest('details:not([open])');
+      if (fold) fold.querySelector('summary').click();
+    }, sel);
+  };
   const act = async (t, a, name) => { await tab(t);
+    await reveal('#view [data-act=' + a + ']');
     const pre = { spends: '[data-act=seg][data-seg=log]', bills: '[data-act=bseg][data-bseg=list]', cards: '[data-act=mseg][data-mseg=all]' }[t]; if (pre) { await page.click(pre, { timeout: 2000 }).catch(() => {}); await tick(300); }
     const e = await page.$('#view [data-act=' + a + ']'); if (!e) { missing.push(name); return; }
     try { await e.scrollIntoViewIfNeeded({ timeout: 1500 }); await e.click({ timeout: 2500 }); } catch (x) { missing.push(name + ' (could not be tapped)'); return; }
@@ -143,7 +155,7 @@ async function sweep(lang, width) {
     await tick(520); if (held) await page.evaluate(() => window.__lift()); await tick(400);
     if (held && await page.$('#qk-chips')) await capture('Spends, a spend held'); else missing.push('Spends, a spend held'); }
   // 1.45: what else can be held. Each opens a sheet of its own.
-  const holdOn = async (name, t, pre, sel) => { await tab(t); if (pre) { await page.click(pre, { timeout: 2000 }).catch(() => {}); await tick(300); }
+  const holdOn = async (name, t, pre, sel) => { await tab(t); await reveal(sel); if (pre) { await page.click(pre, { timeout: 2000 }).catch(() => {}); await tick(300); }
     const hit = await page.evaluate(sel => { const el = document.querySelector(sel); if (!el || typeof Touch !== 'function') return false;
       el.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = el.getBoundingClientRect(), f = new Touch({ identifier: 4, target: el, clientX: r.left + Math.min(r.width / 2, 80), clientY: r.top + r.height / 2 });
       el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [f], changedTouches: [f] }));
@@ -163,7 +175,7 @@ async function sweep(lang, width) {
   await tab('cards'); for (const s of ['all', 'cards', 'worth']) { await page.click('[data-act=mseg][data-mseg=' + s + ']'); await tick(350); await capture('Money, ' + s); }
   for (const a of MONEY) await act('cards', a, 'Money, ' + a);
   await tab('plan'); await capture('Tools');
-  for (const s of ['salary', 'savings', 'limits']) { await tab('plan'); await page.click('[data-act=pseg][data-pseg=' + s + ']'); await tick(350); await capture('Plan, ' + s); }
+  for (const s of ['salary', 'savings', 'limits']) { await tab('plan'); await page.click('[data-to=tools-h-yours]'); await page.click('[data-act=pseg][data-pseg=' + s + ']'); await tick(350); await capture('Plan, ' + s); }
   for (const a of TOOLS) await act('plan', a, 'Tools, ' + a);
   await tab('home'); await page.click('[data-nav=settings]'); await tick(350); await capture('Settings');
   for (const s of SETTINGS) { await closeAll(); await page.click('[data-nav=settings]').catch(() => {}); await tick(300); const e = await page.$('[data-act=setsec][data-sec=' + s + ']'); if (!e) { missing.push('Settings, ' + s); continue; } await e.click(); await tick(350); await capture('Settings, ' + s); }
@@ -174,7 +186,7 @@ async function sweep(lang, width) {
   {
     const sheetTap = async (q, name) => { const e = await page.$('#sheet ' + q); if (!e) { missing.push(name); return false; } await e.click(); await tick(400); if (name) await capture(name); return true; };
     await tab('home');
-    await page.fill('#q-amt', '900'); await tick(300);
+    await reveal('#q-amt'); await page.fill('#q-amt', '900'); await tick(300);
     if (await page.$('#q-preview:not([hidden])')) await capture('Home, a spend typed'); else missing.push('Home, a spend typed');
     await page.click('#q-go'); await tick(500);
     await act('home', 'btday', 'Home, the day in figures');
@@ -190,7 +202,7 @@ async function sweep(lang, width) {
     if (await page.$('#bt-actual')) { await page.fill('#bt-actual', '21000'); await tick(300); await capture('Tools, btcheck, not agreeing'); } else missing.push('Tools, btcheck, not agreeing');
     await act('plan', 'bttravel', 'Tools, bttravel, again');
     if (await page.$('#bt-rate')) { await page.selectOption('#bt-cur', 'AED'); await tick(200); await page.fill('#bt-rate', '22.8'); await tick(200); await sheetTap('[data-sact=save]', '');
-      await tab('home'); await capture('Home, travel mode'); await page.fill('#q-amt', '10'); await tick(300); await capture('Home, travel mode, an amount typed'); await page.fill('#q-amt', ''); await tick(300);
+      await tab('home'); await reveal('#q-amt'); await capture('Home, travel mode'); await page.fill('#q-amt', '10'); await tick(300); await capture('Home, travel mode, an amount typed'); await page.fill('#q-amt', ''); await tick(300);
       await act('home', 'bttravel', 'Home, bttravel'); await sheetTap('[data-sact=stop]', ''); } else missing.push('Home, travel mode');
     await closeAll();
   }

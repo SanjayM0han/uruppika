@@ -21,10 +21,12 @@ html = open(os.path.join(HERE, 'web', 'index.html'), encoding='utf-8').read()
 # Keep source line numbers, licenses and embedded resources. Strip only standalone
 # JS explanations and section dividers from the single inline script before bundling.
 import re
+assert html.count('/*UI_CSS*/') == 1
+html = html.replace('/*UI_CSS*/', open(os.path.join(HERE, 'web', 'interface.css'), encoding='utf-8').read())
 assert html.count('/*BUDGET_TOOLS*/') == 1
 html = html.replace('/*BUDGET_TOOLS*/', '\n'.join(
     open(os.path.join(HERE, 'web', name), encoding='utf-8').read()
-    for name in ('budget-tools.js', 'receipt.js')))
+    for name in ('budget-tools.js', 'receipt.js', 'interface.js')))
 before, script = html.split('<script>', 1)
 script, after = script.split('</script>', 1)
 script = re.sub(r'(?m)^[ \t]*(?:// [^\n]*|/\* ---[^\n]*--- \*/)$', '', script)
