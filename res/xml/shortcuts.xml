@@ -13,8 +13,9 @@
             <extra android:name="go" android:value="add" />
         </intent>
     </shortcut>
+    <!-- This was "Ask". The id is kept, so a shortcut someone pinned to their home screen goes on working and takes the new name. -->
     <shortcut
-        android:shortcutId="more"
+        android:shortcutId="ask"
         android:enabled="true"
         android:icon="@drawable/ic_sc_ask"
         android:shortcutShortLabel="@string/sc_ask"

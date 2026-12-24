@@ -40,7 +40,7 @@ const latin = (t, names) => ((names || []).reduce((s, n) => s.split(n).join(' ')
 const namesOf = data => { const names = []; (function walk(v) { if (typeof v === 'string') { if (v.length >= 3 && /[A-Za-z]/.test(v) && !/^[a-z0-9_-]+$/.test(v)) names.push(v); } else if (v && typeof v === 'object') Object.values(v).forEach(walk); })(data); return names.sort((a, b) => b.length - a.length); };
 // the made-up person of the sweep, with bank SMS and app alerts on and this version seen
 const BILLS = [{ id: 'r1', name: 'Rent', amount: 6000, day: 5, paid: { '2026-12': 1 } }, { id: 'e1', name: 'Scooter EMI', amount: 3000, day: 12, emi: true, left: 2, paid: {} }, { id: 'n1', name: 'Recharge', amount: 299, day: 28, paid: {} }];
-const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.47'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 2 * 3600000;
+const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.48'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 2 * 3600000;
   d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1, hold: 1 }); d.core.bills = JSON.parse(JSON.stringify(BILLS)); if (f) f(d); return JSON.stringify(d); };
 // One finger: each step is [kind, right, down] from the middle of the element.
 const touch = (page, sel, steps, o) => page.evaluate(([sel, steps, o]) => {
@@ -63,9 +63,9 @@ const chipNames = page => page.$$eval('#q-again [data-act=again]', e => e.map(x 
   console.log('A. What’s new, and the version');
   const TITLES = 'Hold the Log spend button|Hold a Log again chip|Hold a category|Hold a bill, or a day|Hold money in, an account or a wallet|Small things';
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.44'; }) }); ({ page, tick } = s);
-  ok((await callouts(page)).indexOf('New in 1.47') > -1 && /New in 1\.47\s*Press and hold now works in more places: the Log spend button, Log again, categories, bills, accounts and wallets\./.test(await page.$$eval('.callout', e => e.map(x => x.textContent.replace(/\s+/g, ' ')).join(' | '))), 'someone coming from 1.44 is told on Home', await callouts(page));
+  ok((await callouts(page)).indexOf('New in 1.48') > -1 && /New in 1\.48\s*See what a spend leaves before you log it, ten new tools, and a receipt reader that works with no internet\./.test(await page.$$eval('.callout', e => e.map(x => x.textContent.replace(/\s+/g, ' ')).join(' | '))), 'someone coming from 1.44 is told on Home', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(300);
-  ok(await sheetTitle(page) === 'New in 1.47' && (await page.$$eval('#wn-45 li .row-title', e => e.map(x => x.textContent))).join('|') === TITLES && await page.$('#wn-44') === null,
+  ok(await sheetTitle(page) === 'New in 1.48' && (await page.$$eval('#wn-45 li .row-title', e => e.map(x => x.textContent))).join('|') === TITLES && await page.$('#wn-44') === null,
     'under what 1.46 brought, What’s new still lists the six things of 1.45, and does not repeat 1.44 to someone who has seen it', await page.$$eval('#wn-45 li .row-title', e => e.map(x => x.textContent)));
   await s.ctx.close();
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.43'; }) }); ({ page, tick } = s);
@@ -76,19 +76,19 @@ const chipNames = page => page.$$eval('#q-again [data-act=again]', e => e.map(x 
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.20'; }) }); ({ page, tick } = s);
   await page.click('[data-act=whatsnew]'); await tick(300);
   const heads = await page.$$eval('.wn-h', e => e.map(x => x.textContent));
-  ok(heads[0] === 'Also new in 1.46' && heads[1] === 'Also new in 1.45' && heads[heads.length - 1] === 'Also new in 1.30' && heads.length === 17 && await page.$('#wn-29') === null && await page.$('#wn-old') === null && !s.errs.length,
+  ok(heads[0] === 'Also new in 1.47' && heads[1] === 'Also new in 1.46' && heads[heads.length - 1] === 'Also new in 1.30' && heads.length === 18 && await page.$('#wn-29') === null && await page.$('#wn-old') === null && !s.errs.length,
     'an install from long ago is shown the versions from 1.30 on, and nothing older', heads);
   await s.ctx.close();
   s = await open(browser, { data: DATA() }); ({ page, tick } = s);
   await page.click('[data-nav=settings]'); await tick(300);
-  ok((await callouts(page)).indexOf('New in 1.47') < 0 && /Uruppika 1\.47/.test(await txt(page, '#view')) && !s.errs.length, 'someone who has seen this version is not told again, and Settings names it', s.errs);
+  ok((await callouts(page)).indexOf('New in 1.48') < 0 && /Uruppika 1\.48/.test(await txt(page, '#view')) && !s.errs.length, 'someone who has seen this version is not told again, and Settings names it', s.errs);
   await s.ctx.close();
   for (const lang of ['ml', 'hi', 'ta']) {
     s = await open(browser, { data: DATA(d => { d.core.ver = '1.43'; d.core.lang = lang; }) }); ({ page, tick } = s);
-    const note = await page.$$eval('.callout', e => e.filter(x => /1\.47/.test(x.textContent)).map(x => x.textContent).join(' '));
+    const note = await page.$$eval('.callout', e => e.filter(x => /1\.48/.test(x.textContent)).map(x => x.textContent).join(' '));
     await page.click('[data-act=whatsnew]'); await tick(300);
     const wn = await txt(page, '#wn-45'), wn44 = await txt(page, '#wn-44');
-    ok(/1\.47/.test(note) && !latin(note).length && !latin(wn).length && !latin(wn44).length && wn.length > 200 && !s.errs.length, lang + ': the note on Home and What’s new are in the language', latin(note + ' ' + wn + ' ' + wn44));
+    ok(/1\.48/.test(note) && !latin(note).length && !latin(wn).length && !latin(wn44).length && wn.length > 200 && !s.errs.length, lang + ': the note on Home and What’s new are in the language', latin(note + ' ' + wn + ' ' + wn44));
     await s.ctx.close();
   }
 
@@ -320,6 +320,7 @@ const chipNames = page => page.$$eval('#q-again [data-act=again]', e => e.map(x 
   await page.evaluate(() => window.scrollTo(0, 400)); await noCalls(page);
   await page.click('a[data-tab=spends]'); await tick(300);
   ok(await page.evaluate(() => window.scrollY) === 0 && await seg('[data-act=seg][data-seg=month]') === 'true' && (await calls(page, 'haptic')).join() === 'haptic:tick', 'from further down, it goes to the top of the same view, with a tick', [await page.evaluate(() => window.scrollY), await calls(page, 'haptic')]);
+  await page.waitForTimeout(450);   // real time: the page tells a double tap by the taps' own time stamps
   await page.click('a[data-tab=spends]'); await tick(300);
   ok(await seg('[data-act=seg][data-seg=log]') === 'true' && (await calls(page, 'haptic')).join() === 'haptic:tick,haptic:tick', 'from the top, it goes back to the Log, the view Spends opens with');
   await page.click('a[data-tab=spends]'); await tick(300);

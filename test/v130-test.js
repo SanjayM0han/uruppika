@@ -120,7 +120,7 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   ok(await txt(page, '#sheet-title') === 'About and support' && (await box(page, '#sp-chai')).top < 500, 'About and support opens the page about him, with the chai in its first screen', await box(page, '#sp-chai'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await page.click('#set-new'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.47' && (await page.$$('#wn-list li')).length === 6 && await page.$('#wn-40') === null && await page.$('#wn-37') === null && await page.$('#wn-36') === null && await page.$('#wn-35') === null && await page.$('#wn-34') === null && await page.$('#wn-33') === null && await page.$('#wn-32') === null && await page.$('#wn-31') === null && await page.$('#wn-30') === null, 'What’s new can be opened again from the foot of Settings', await txt(page, '#sheet-title'));
+  ok(await txt(page, '#sheet-title') === 'New in 1.48' && (await page.$$('#wn-list li')).length === 7 && await page.$('#wn-40') === null && await page.$('#wn-37') === null && await page.$('#wn-36') === null && await page.$('#wn-35') === null && await page.$('#wn-34') === null && await page.$('#wn-33') === null && await page.$('#wn-32') === null && await page.$('#wn-31') === null && await page.$('#wn-30') === null, 'What’s new can be opened again from the foot of Settings', await txt(page, '#sheet-title'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await still(page); await page.screenshot({ path: path.join(SHOTS, '130-settings.png') });
   ok(!s.errs.length, 'no page errors', s.errs);

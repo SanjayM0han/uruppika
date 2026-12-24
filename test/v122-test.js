@@ -94,7 +94,7 @@ const still = async page => { await page.clock.runFor(700); await page.waitForTi
   const split = (items, over) => { let n = 0, w = 0; items.forEach(i => { if (i.h || (i.o && SKIP[i.x])) return; const a = i.a - (i.rf || 0); if (!(a > 0)) return; if ((i.o && i.x === 'bill') || ((over && over[i.c]) || DEF[i.c] || 'w') === 'n') n += a; else w += a; }); return { n, w }; };
   let sp = split(dec);
   await nav(page, 'tools'); await tick(150);
-  ok((await page.$$('#tools-plan li')).length === 7 && (await page.$$('#tools-back li')).length === 7 && (await page.$$('#tools-papers li')).length === 4, 'Tools has the three new rows');
+  ok((await page.$$('#tools-plan li')).length === 12 && (await page.$$('#tools-back li')).length === 7 && (await page.$$('#tools-papers li')).length === 4, 'Tools has the three new rows');
   ok(new RegExp('Needs, wants and savings\\s*' + Math.round(sp.n / 42000 * 100) + '% needs, ' + Math.round(sp.w / 42000 * 100) + '% wants so far this month').test(await txt(page, '#tools-back')), 'Tools gives the split so far', await txt(page, '#tools-back'));
   await page.click('#view [data-act=needs]'); await tick(250);
   ok(await txt(page, '#sheet-title') === 'Needs, wants and savings' && /No income is logged for this month, so your salary of ₹42,000 is used\./.test(await txt(page, '#nw-in')), 'with no income logged the salary is used', await txt(page, '#nw-in'));
@@ -180,7 +180,7 @@ const still = async page => { await page.clock.runFor(700); await page.waitForTi
   ok(await txt(page, '#s-err') === 'Write a line or two first.', 'an empty message is not sent', await txt(page, '#s-err'));
   await page.click('#sp-topic [data-v="An idea"]'); await page.fill('#sp-name', 'Anu'); await page.fill('#sp-msg', 'Please add a dark red theme & more.'); await page.click('#sheet [data-sact=send]'); await tick(100);
   c = (await calls(page)).filter(q => /^open:mailto:/.test(q)).pop() || '';
-  ok(c.indexOf('open:mailto:sanjaymohan237@gmail.com?subject=Uruppika%3A%20An%20idea&body=') === 0 && decodeURIComponent(c.split('&body=')[1]) === 'Please add a dark red theme & more.\n\nAnu\nUruppika 1.47', 'the mail app gets his address, the subject and the message, with only the version added', c);
+  ok(c.indexOf('open:mailto:sanjaymohan237@gmail.com?subject=Uruppika%3A%20An%20idea&body=') === 0 && decodeURIComponent(c.split('&body=')[1]) === 'Please add a dark red theme & more.\n\nAnu\nUruppika 1.48', 'the mail app gets his address, the subject and the message, with only the version added', c);
   await still(page); await page.screenshot({ path: path.join(SHOTS, '122-support-form.png') });
   await page.click('#sheet [data-sact=shareapp]'); await tick(100);
   ok((await calls(page)).some(c => /^share::Uruppika is a free salary and spending tracker for Android\..*https:\/\/sanjaymohan\.pages\.dev\/uruppika$/.test(c)), 'and the app can be passed on with its link', (await calls(page)).slice(-1));

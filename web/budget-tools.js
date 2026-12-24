@@ -18,7 +18,7 @@ function normalTools(raw){
       ({card:id(x.card), cat:id(x.cat), rate:x.rate, cap:money(x.cap) ? x.cap : 0})),
     returns:rows(o.returns,300).filter(x => id(x.id) && text(x.name,60) && valid(x.d) && money(x.a)).map(x =>
       ({id:id(x.id), name:text(x.name,60), a:x.a, d:x.d, done:!!x.done, source:id(x.source)})),
-    rounded:Array.isArray(o.rounded) ? o.rounded.map(id).filter(Boolean) : [],
+    rounded:Array.isArray(o.rounded) ? o.rounded.map(id).filter(Boolean).slice(-2000) : [],
     step:money(o.step) ? o.step : 10
   };
 }
@@ -102,10 +102,13 @@ const budgetTools = (() => {
   const dayLines = limits => Object.keys(limits).sort().map(d => stat(fmtDay(fromIso(d)),rs(limits[d]))).join('');
   const show = (title,html,handlers={}) => openSheet(title, '<div class="bt">' + html + '</div>', Object.assign({noFocus:true},handlers));
   const daysLabel = n => '<span>' + n + ' days</span>';
+  // A name someone typed is shown as typed, in every language. A date stands alone, so it is put in the language chosen.
+  const named = i => i.n ? '<span data-keep>' + esc(i.n) + '</span>' : '<span>' + esc(catOf(i.c).name) + '</span>';
+  const when = d => { const x = fromIso(d); return '<span>' + (x.getFullYear() === today().getFullYear() ? fmtDay(x) : dayYear(x)) + '</span>'; };
   function breakdown(){
     const ci = cycle(), d = todayKey(), left = r2(limitFor(d)-daySpent(d));
     show('Daily breakdown', panel(stat('Daily limit',rs(limitFor(d))) + stat('Spent today',rs(daySpent(d))) +
-      stat(left < 0 ? 'over today' : 'left today',rs(Math.abs(left)),left < 0)) +
+      stat(left < 0 ? 'Over today' : 'Left today',rs(Math.abs(left)),left < 0)) +
       (ci.rec ? panel(stat('Salary',rs(ci.rec.salary)) + stat('Bills',rs(ci.rec.bills)) + stat('Savings',rs(ci.rec.savings)) +
         stat('Spent since the plan started',rs(ci.spent)) + stat('Left to spend until payday',rs(ci.money-ci.spent),ci.spent>ci.money)) : '') +
       stack(button('recover','Budget recovery') + button('week','Flexible limits','',true) + button('limit','Change limit','',true)),
@@ -131,7 +134,7 @@ const budgetTools = (() => {
       $('#bt-recovery').innerHTML = panel(dayLines(plan.limits));
       $$('#bt-days button').forEach(b => b.setAttribute('aria-pressed',+b.dataset.v === n));
     };
-    show('Budget recovery',panel(stat('over today',rs(Math.max(0,excess)),excess > 0)) +
+    show('Budget recovery',panel(stat('Over today',rs(Math.max(0,excess)),excess > 0)) +
       (!n ? hint(excess <= 0 ? 'You are within today’s limit.' : 'No plan fits before payday without exhausting a daily limit.') :
         hint('Lower the next few limits starting tomorrow. The original limits return automatically.') +
         '<div class="chips wrap" id="bt-days">' + choices.map(k => '<button class="chip" data-sact="days" data-v="'+k+'">'+daysLabel(k)+'</button>').join('') +
@@ -200,7 +203,7 @@ const budgetTools = (() => {
         return {c,rule,room,gain};
       }).sort((x,y) => y.gain-x.gain);
       $('#bt-ranks').innerHTML = rows.map(({c,rule,room,gain},i)=>panel(
-        stat(esc(c.name), rule ? rs(gain) : '—') +
+        stat('<span data-keep>' + esc(c.name) + '</span>', rule ? rs(gain) : '—') +
         (gain > 0 && gain === rows[0].gain ? '<b class="bt-good">Best estimated reward</b>' : '') +
         (rule ? hint('<span>' + (rule.cat ? esc(catOf(rule.cat).name) : 'All categories') + '</span> · '+rule.rate+'%') +
           (Number.isFinite(room) ? stat('Cashback left this month',rs(room)) : '') : '') +
@@ -218,7 +221,7 @@ const budgetTools = (() => {
       compareCards();
       $('#bt-purchase').value=purchase; $('#bt-category').value=category; SH.input();
     };
-    show('Reward rule',hint(esc(card.name)) +
+    show('Reward rule',hint('<span data-keep>' + esc(card.name) + '</span>') +
       select('Eligible category','bt-eligible',[['','All categories'],...cats().map(c=>[c.id,c.name])],r ? r.cat : '') +
       textField('Cashback %','bt-percent',r ? r.rate : '','5','decimal') +
       moneyField('Monthly cashback cap','bt-cap',r && r.cap || '','Leave blank for no cap.') + error +
@@ -239,7 +242,7 @@ const budgetTools = (() => {
       list.map(r=>{
         const f = r.source && findSpend(r.source);
         const matched = f && (f.it.x === 'refund' || f.it.rf >= r.a);
-        return panel(stat(esc(r.name),rs(r.a)) + stat(r.done ? 'Received' : r.d < todayKey() ? 'Overdue' : 'Expected by',esc(r.d),!r.done && r.d < todayKey()) +
+        return panel(stat('<span data-keep>' + esc(r.name) + '</span>',rs(r.a)) + stat(r.done ? 'Received' : r.d < todayKey() ? 'Overdue' : 'Expected by',when(r.d),!r.done && r.d < todayKey()) +
           (!r.done && matched ? hint('Possible refund found. Check your account.') : '') +
           '<div class="two">'+button('toggle',r.done?'Reopen':'Received',r.id,true)+button('edit','Edit',r.id,true)+'</div>');
       }).join(''), {
@@ -291,7 +294,7 @@ const budgetTools = (() => {
       (!enough?hint('There may be gaps in the earlier weeks.'): '') +
       (!baseline ? hint('Log more days to compare spending.') : !rows.length ? hint('No large increases this week.') :
         rows.map(r=>panel(stat(esc(r.cat.name),'+'+rs(r.gap),true)+stat('Last 7 days',rs(r.now))+stat('Weekly average',rs(r.avg))+
-          stat('Largest spend',esc(r.top.n||r.cat.name)+' · '+rs(r.top.a)) + button('review','Review',r.top.id,true))).join('')),
+          stat('Largest spend',named(r.top)+' · '+rs(r.top.a)) + button('review','Review',r.top.id,true))).join('')),
       {review(el){spendSheet(el.dataset.v);}});
   }
   function reconcile(){
@@ -304,7 +307,7 @@ const budgetTools = (() => {
       $('#bt-gap').innerHTML=panel(stat('Recorded balance',rs(ac.b)) +
         (!raw?'':delta==null?hint('Check the amount or calculation.'):stat(delta===0?'Balances match':delta<0?'Missing debit':'Missing credit',rs(Math.abs(delta)),delta!==0))) +
         (delta<0 && candidates.length ? hint('Unlinked UPI spends this month. Check these before adding anything.')+
-          candidates.slice().sort((a,b)=>Math.abs(a.a+delta)-Math.abs(b.a+delta)).slice(0,6).map(i=>stat(esc(i.n||catOf(i.c).name)+' · '+esc(i.d),rs(i.a))).join(''):'');
+          candidates.slice().sort((a,b)=>Math.abs(a.a+delta)-Math.abs(b.a+delta)).slice(0,6).map(i=>stat(named(i)+' · '+when(i.d),rs(i.a))).join(''):'');
       $('#bt-confirm').disabled=!raw || v===null || v<0 || v>=1e12 || !delta || HIDE;
     };
     show('Reconcile account',select('Account','bt-bank',keys.map(k=>[k,acctName(k)]),keys[0]) +
@@ -338,7 +341,7 @@ const budgetTools = (() => {
     const draw=()=>{
       const {list,total}=calc(), g=goals.find(x=>x.id===val('bt-goal'));
       $('#bt-sum').innerHTML=panel(stat('Round-ups this month',rs(total)) +
-        list.slice(0,5).map(x=>stat(esc(x.i.n||catOf(x.i.c).name)+' · '+rs(x.i.a),'+'+rs(x.a))).join('')+
+        list.slice(0,5).map(x=>stat(named(x.i)+' · '+rs(x.i.a),'+'+rs(x.a))).join('')+
         (list.length>5?hint('<span>Eligible spends</span> · '+list.length):'')) +
         (g&&g.target&&total>r2(g.target-g.saved)?hint('Choose a smaller step or a different goal.'):'');
       $('#bt-round').disabled=!total||HIDE||!g||!!(g.target&&total>r2(g.target-g.saved));
@@ -351,7 +354,9 @@ const budgetTools = (() => {
         const {list,total}=calc(),g=core.goals.find(x=>x.id===val('bt-goal'));
         if(!g || !total || HIDE || (g.target&&total>r2(g.target-g.saved)))return;
         const before=clone(g),old=p.rounded;
-        p.rounded=old.concat(list.map(x=>x.i.id));p.step=amount('bt-step');
+        // Only this month's spends are ever rounded up, so ids from earlier months are let go.
+        const here=new Set(entries().map(i=>i.id));
+        p.rounded=old.filter(k=>here.has(k)).concat(list.map(x=>x.i.id));p.step=amount('bt-step');
         g.saved=r2(g.saved+total);g.adds.push({d:todayKey(),a:total});g.adds=g.adds.slice(-200);
         summary();
         toast('Savings recorded.',()=>{Object.assign(g,before);p.rounded=old;touchCore();render();});

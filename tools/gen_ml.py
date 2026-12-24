@@ -2585,6 +2585,86 @@ with open(os.path.join(ROOT, 'tools', 'lang', 'tools.json'), encoding='utf-8') a
     tool_words = json.load(f)
 for label, translations in tool_words.items():
     T.setdefault(label, translations[0])
+# ---- 1.48: the money tools, the receipt reader and the spend preview
+_T48 = {
+ "Add a bank balance first.":"ആദ്യം ഒരു ബാങ്ക് ബാലൻസ് ചേർക്കൂ.",
+ "Add a credit card to compare rewards.":"ക്യാഷ്ബാക്ക് താരതമ്യം ചെയ്യാൻ ഒരു ക്രെഡിറ്റ് കാർഡ് ചേർക്കൂ.",
+ "Add a savings goal first.":"ആദ്യം ഒരു സമ്പാദ്യ ലക്ഷ്യം ചേർക്കൂ.",
+ "Add your salary and a bank balance to simulate a delay.":"ശമ്പളം വൈകിയാൽ എന്താകുമെന്ന് കാണാൻ ശമ്പളവും ബാങ്ക് ബാലൻസും ചേർക്കൂ.",
+ "All categories":"എല്ലാ ഇനങ്ങളും",
+ "Balance updated.":"ബാലൻസ് പുതുക്കി.",
+ "Check the amount and date.":"തുകയും തീയതിയും പരിശോധിക്കുക.",
+ "Check the name, amount and date.":"പേരും തുകയും തീയതിയും പരിശോധിക്കുക.",
+ "Check the rate and cap.":"ശതമാനവും പരിധിയും പരിശോധിക്കുക.",
+ "Check the text before continuing.":"തുടരും മുൻപ് എഴുത്ത് പരിശോധിക്കുക.",
+ "Choose a JPEG or PNG under 16 MB, or paste the text.":"16 MB-ൽ താഴെയുള്ള JPEG അല്ലെങ്കിൽ PNG തിരഞ്ഞെടുക്കൂ, അല്ലെങ്കിൽ എഴുത്ത് പേസ്റ്റ് ചെയ്യൂ.",
+ "Choose a photo or paste receipt text.":"ഒരു ഫോട്ടോ തിരഞ്ഞെടുക്കൂ, അല്ലെങ്കിൽ രസീതിലെ എഴുത്ത് പേസ്റ്റ് ചെയ്യൂ.",
+ "Choose a smaller amount. This cycle needs both weekdays and weekend days.":"കുറഞ്ഞ തുക തിരഞ്ഞെടുക്കൂ. ശമ്പളം വരെയുള്ള ദിവസങ്ങളിൽ പ്രവൃത്തിദിനങ്ങളും വാരാന്ത്യങ്ങളും വേണം.",
+ "Choose a smaller step or a different goal.":"ചെറിയ ഗുണിതമോ മറ്റൊരു ലക്ഷ്യമോ തിരഞ്ഞെടുക്കൂ.",
+ "Clear the amount on Home first.":"ആദ്യം ഹോമിലെ തുക മായ്ക്കൂ.",
+ "Confirm only after checking. This updates the balance without creating a transaction.":"പരിശോധിച്ച ശേഷം മാത്രം ഉറപ്പിക്കുക. ഇത് ഇടപാട് ഒന്നും ചേർക്കാതെ ബാലൻസ് മാത്രം പുതുക്കും.",
+ "Could not read this photo. Try a clearer one or paste the text.":"ഈ ഫോട്ടോ വായിക്കാനായില്ല. കൂടുതൽ വ്യക്തമായ ഒന്ന് നോക്കൂ, അല്ലെങ്കിൽ എഴുത്ത് പേസ്റ്റ് ചെയ്യൂ.",
+ "Eligible spends":"ഉൾപ്പെടുന്ന ചെലവുകൾ",
+ "Enter an exchange rate.":"വിനിമയ നിരക്ക് നൽകൂ.",
+ "Estimates use your rules and logged purchases this calendar month. Check exclusions with your bank.":"നിങ്ങൾ നൽകിയ വ്യവസ്ഥകളും ഈ മാസം ചേർത്ത ചെലവുകളും വെച്ചുള്ള ഏകദേശ കണക്കാണിത്. ഒഴിവാക്കലുകൾ ബാങ്കിൽ നിന്ന് ഉറപ്പാക്കൂ.",
+ "Last 7 days":"കഴിഞ്ഞ 7 ദിവസം",
+ "Last 7 days against the weekly average of the previous 28. Only recorded spending counts.":"കഴിഞ്ഞ 7 ദിവസത്തെ ചെലവ്, അതിനു മുൻപുള്ള 28 ദിവസത്തെ ആഴ്ച ശരാശരിയുമായി താരതമ്യം ചെയ്യുന്നു. ചേർത്ത ചെലവുകൾ മാത്രമേ കണക്കിലുള്ളൂ.",
+ "Leave blank for no cap.":"പരിധി ഇല്ലെങ്കിൽ ഒഴിച്ചിടൂ.",
+ "Left today":"ഇന്ന് ബാക്കി",
+ "Over today":"ഇന്ന് അധികം",
+ "Log more days to compare spending.":"താരതമ്യം ചെയ്യാൻ കൂടുതൽ ദിവസങ്ങളിലെ ചെലവ് ചേർക്കൂ.",
+ "Mark a refund received after checking your account. This list never changes your balance.":"അക്കൗണ്ട് പരിശോധിച്ച ശേഷം റീഫണ്ട് ലഭിച്ചതായി അടയാളപ്പെടുത്തൂ. ഈ പട്ടിക നിങ്ങളുടെ ബാലൻസ് ഒരിക്കലും മാറ്റില്ല.",
+ "No camera app found.":"ക്യാമറ ആപ്പ് കണ്ടെത്തിയില്ല.",
+ "No image selected.":"ചിത്രം തിരഞ്ഞെടുത്തിട്ടില്ല.",
+ "No large increases this week.":"ഈ ആഴ്ച വലിയ വർധനയില്ല.",
+ "No valid date found. Check today’s date.":"ശരിയായ തീയതി കണ്ടെത്തിയില്ല. ഇന്നത്തെ തീയതിയാണ് വെച്ചിരിക്കുന്നത്; പരിശോധിക്കൂ.",
+ "Possible refund found. Check your account.":"റീഫണ്ട് വന്നതായി തോന്നുന്നു. അക്കൗണ്ട് പരിശോധിക്കൂ.",
+ "Remove an old reminder first.":"ആദ്യം പഴയ ഒരു ഓർമ്മപ്പെടുത്തൽ നീക്കൂ.",
+ "Review":"പരിശോധിക്കുക",
+ "Round this month’s spends up to the next multiple. Record savings only after setting the money aside. No bank transfer is made.":"ഈ മാസത്തെ ചെലവുകൾ അടുത്ത ഗുണിതത്തിലേക്ക് ഉയർത്തി കണക്കാക്കുന്നു. പണം മാറ്റിവെച്ച ശേഷം മാത്രം സമ്പാദ്യമായി കുറിക്കൂ. ബാങ്കിൽ നിന്ന് പണം മാറ്റുന്നില്ല.",
+ "Salary account":"ശമ്പളം വരുന്ന അക്കൗണ്ട്",
+ "Saved":"സേവ് ചെയ്തു",
+ "Saving ends flexible limits and recovery.":"സേവ് ചെയ്താൽ മാറുന്ന പരിധിയും ചെലവ് ക്രമീകരണവും അവസാനിക്കും.",
+ "Savings recorded.":"സമ്പാദ്യം കുറിച്ചു.",
+ "Spent since the plan started":"പ്ലാൻ തുടങ്ങിയ ശേഷം ചെലവായത്",
+ "Spent today":"ഇന്ന് ചെലവായത്",
+ "The reader is unavailable. Paste the text instead.":"റീഡർ ഇപ്പോൾ ലഭ്യമല്ല. പകരം എഴുത്ത് പേസ്റ്റ് ചെയ്യൂ.",
+ "The receipt reader:":"രസീത് റീഡർ:",
+ "There may be gaps in the earlier weeks.":"മുൻ ആഴ്ചകളിലെ ചില ദിവസങ്ങൾ വിട്ടുപോയിട്ടുണ്ടാകാം.",
+ "This will create one spend. Only the merchant, date and total go to the next screen.":"ഇത് ഒരു ചെലവ് മാത്രം ചേർക്കും. കടയുടെ പേരും തീയതിയും ആകെ തുകയും മാത്രമേ അടുത്ത സ്ക്രീനിലേക്ക് പോകൂ.",
+ "Total":"ആകെ",
+ "Unlinked UPI spends this month. Check these before adding anything.":"അക്കൗണ്ടുമായി ബന്ധിപ്പിക്കാത്ത ഈ മാസത്തെ UPI ചെലവുകൾ. എന്തെങ്കിലും ചേർക്കും മുൻപ് ഇവ പരിശോധിക്കൂ.",
+ "Use a travel currency for the amount box on Home. Your budget stays in your home currency.":"ഹോമിലെ തുക യാത്രാ കറൻസിയിൽ നൽകാം. നിങ്ങളുടെ ബജറ്റ് സ്വന്തം കറൻസിയിൽ തന്നെ തുടരും.",
+ "Use the travel currency shown beside the amount.":"തുകയ്ക്ക് അടുത്ത് കാണിക്കുന്ന യാത്രാ കറൻസി തന്നെ ഉപയോഗിക്കൂ.",
+ "Uses the next known payments. Daily spending is included on the main account only. Your payday stays unchanged.":"വരാനിരിക്കുന്ന അറിയാവുന്ന പേയ്മെന്റുകൾ വെച്ചാണ് ഈ കണക്ക്. ദിവസച്ചെലവ് പ്രധാന അക്കൗണ്ടിൽ മാത്രം കൂട്ടുന്നു. നിങ്ങളുടെ ശമ്പളദിവസം മാറുന്നില്ല.",
+ "See what a spend leaves before you log it, ten new tools, and a receipt reader that works with no internet.":"ചെലവ് ചേർക്കും മുൻപേ എത്ര ബാക്കിയാകുമെന്ന് കാണാം, പത്ത് പുതിയ ടൂളുകൾ, ഇന്റർനെറ്റ് ഇല്ലാതെ പ്രവർത്തിക്കുന്ന രസീത് റീഡർ.",
+ "See what a spend leaves you":"ചെലവ് ചേർത്താൽ എത്ര ബാക്കിയെന്ന് കാണാം",
+ "As you type an amount on Home, you see what would be left today and until payday. Another day logs it for a different date.":"ഹോമിൽ തുക ടൈപ്പ് ചെയ്യുമ്പോൾ തന്നെ, ഇന്നും ശമ്പളം വരെയും എത്ര ബാക്കിയാകുമെന്ന് കാണാം. മറ്റൊരു ദിവസം എന്നതിൽ തൊട്ടാൽ അത് വേറൊരു തീയതിയിൽ ചേർക്കാം.",
+ "Three tools to plan with":"പ്ലാൻ ചെയ്യാൻ മൂന്ന് ടൂളുകൾ",
+ "Budget recovery spreads a day you overspent over the next 3, 5 or 7 days. Flexible limits give weekends their own limit. Salary delay shows what happens if payday slips.":"ഒരു ദിവസം അധികം ചെലവായാൽ ചെലവ് ക്രമീകരണം അത് അടുത്ത 3, 5 അല്ലെങ്കിൽ 7 ദിവസങ്ങളിലായി നികത്തും. മാറുന്ന പരിധി വാരാന്ത്യത്തിന് വേറെ പരിധി നൽകും. ശമ്പളം വൈകിയാൽ എന്തു മാറുമെന്ന് ശമ്പളം വൈകിയാൽ എന്ന ടൂൾ കാണിക്കും.",
+ "Five tools to keep track":"കണക്ക് സൂക്ഷിക്കാൻ അഞ്ച് ടൂളുകൾ",
+ "Pending refunds, Reconcile account, Spending detective, Round-up savings and Card optimiser are under Tools.":"കിട്ടാനുള്ള പണം, കണക്ക് ഒത്തുനോക്കുക, ചെലവ് പരിശോധന, ചില്ലറ സമ്പാദ്യം, കാർഡ് താരതമ്യം എന്നിവ ടൂളുകളിൽ ഉണ്ട്.",
+ "Read a receipt with no internet":"ഇന്റർനെറ്റ് ഇല്ലാതെ രസീത് വായിക്കാം",
+ "Take a photo of a receipt in English and the shop, date and total are read on the phone. You check them before anything is saved.":"ഇംഗ്ലീഷിലുള്ള രസീതിന്റെ ഫോട്ടോ എടുത്താൽ കടയുടെ പേരും തീയതിയും ആകെ തുകയും ഫോണിൽ തന്നെ വായിക്കും. എന്തെങ്കിലും സേവ് ആകും മുൻപ് നിങ്ങൾക്ക് അവ പരിശോധിക്കാം.",
+ "Type amounts in the currency of the place you are in. They are saved in your own currency at the rate you set.":"നിങ്ങൾ ഇപ്പോഴുള്ള സ്ഥലത്തെ കറൻസിയിൽ തുക ടൈപ്പ് ചെയ്യാം. നിങ്ങൾ നൽകിയ നിരക്കിൽ സ്വന്തം കറൻസിയിലാണ് അവ സേവ് ആകുക.",
+ "A bill that leaves on payday":"ശമ്പളദിവസം തന്നെ പോകുന്ന ബിൽ",
+ "Home did not open when a bill left your salary account on payday and the balance was smaller than the bill. It opens now, and the warning shows all that is needed that day.":"ശമ്പളദിവസം തന്നെ ശമ്പള അക്കൗണ്ടിൽ നിന്ന് ഒരു ബിൽ പോകുകയും ബാലൻസ് ആ ബില്ലിനേക്കാൾ കുറവായിരിക്കുകയും ചെയ്താൽ ഹോം തുറക്കുന്നില്ലായിരുന്നു. ഇപ്പോൾ തുറക്കും; ആ ദിവസം ആകെ വേണ്ട തുക മുന്നറിയിപ്പിൽ കാണിക്കും.",
+ "The shortcut on the app’s icon does more":"ആപ്പ് ഐക്കണിലെ ഷോർട്ട്കട്ട് ഇനി കൂടുതൽ ചെയ്യും",
+ "Hold the app’s icon: the shortcut that asked a question now also logs a spend or scans a receipt.":"ആപ്പ് ഐക്കണിൽ അമർത്തിപ്പിടിക്കൂ: ചോദ്യം ചോദിക്കാനുണ്ടായിരുന്ന ഷോർട്ട്കട്ട് ഇനി ചെലവ് ചേർക്കാനും രസീത് വായിക്കാനും കൂടി ഉപയോഗിക്കാം.",
+ "Also new in 1.47":"1.47-ൽ വന്നവയും",
+}
+for _k, _v in _T48.items(): T[_k] = _v
+P48 = [
+ ("^Total · ([A-Z]{3})$", "ആകെ · $1"),
+ ("^Amount in ([A-Z]{3})$", "തുക, $1-ൽ"),
+]
+P += [(_fill(src), out) for src, out in P48]
+_GONE48 = [
+ "Safer saving, sums that are checked, and a restore that shows what it will change.",
+ "Press and hold now works in more places: the Log spend button, Log again, categories, bills, accounts and wallets.",
+]
+for _k in _GONE48: T.pop(_k, None)
+
 _same = [k for k, v in T.items() if k.split(':', 1)[-1] == v]
 if _same: print('MAPS TO ITSELF', _same)
 

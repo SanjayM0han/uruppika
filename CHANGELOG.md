@@ -2,15 +2,64 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
-## Unreleased
+## New in 1.48
 
-- Home shows the cost and what would be left today while you type a spend. With a salary plan it also shows what would
-  remain for daily spending until payday. A shortfall is shown separately from going over today's limit.
-- The preview works with sums and spends typed in the note box. It disappears when amounts are hidden or a file cannot
-  be read. Nothing is saved until you log the spend.
-- Tap **Another day** on a single spend in your own currency to open the form at yesterday. Change the date there or
-  close it to keep the draft on Home. Holding **Log spend** still opens the form.
-- The bottom tabs give longer Malayalam and Tamil labels more room on narrow screens.
+What a spend leaves before it is logged, ten money tools and a receipt reader that works with no internet. Built on the
+`feature/spend-preview` and `feature/offline-money-tools` branches, with the faults a full test run found in them put right.
+
+**On Home**
+- While an amount is typed, a preview shows what it costs, what would be left today and, with a salary plan, what would be
+  left until payday (`drawSpendPreview()`). It works with sums and with spends typed in the note box, and is not shown
+  when amounts are hidden or a saved file cannot be read. Nothing is saved until the spend is logged.
+- **Another day** opens the full form at yesterday with what was typed. Holding **Log spend** still does the same.
+- The line under the figure on the card ("₹158 spent of ₹500") opens the day in figures. So does holding the card.
+
+**Tools to plan with**
+- **Budget recovery** spreads what today went over across the next 3, 5 or 7 days, and puts the usual limit back by itself.
+- **Flexible limits** give weekends their own limit. Weekdays share the rest, so the total until payday does not change.
+- **Salary delay** shows the balance day by day if payday slips 3, 7 or 15 days. It is a forecast only.
+- Saving a new daily limit ends both plans. The widget is told the usual limit and each day's own (`standard=`, `planned=`).
+
+**Tools to keep track**
+- **Pending refunds** follows money that is due back, from a spend's quick sheet or by hand. One reminder covers them all,
+  and it carries no name or amount. Marking a refund received changes no balance.
+- **Reconcile account** sets an account to the balance the bank shows, after showing the gap and the UPI spends that might
+  explain it. It adds no spend, and can be undone.
+- **Spending detective** compares the last 7 days with the weekly average of the 28 before them, by category.
+- **Round-up savings** rounds this month's spends up to the next 10 (or another step) and records the change against a
+  savings goal. No money is moved.
+- **Card optimiser** compares credit cards for a purchase from a cashback rule per card: a rate, a category and a monthly cap.
+
+**Travel mode**
+- Home takes amounts in the currency of the place you are in and saves them in your own, at a rate you give. The amount
+  as it was paid is kept with the spend.
+
+**A receipt, read on the phone**
+- A photo of a receipt in English is read by Tesseract inside the app (`web/receipt.js`, `web/ocr/`). The shop, the date
+  and the total go to a sheet to be checked, and from there to the ordinary spend form. Nothing is saved before that, the
+  photo is not kept, and nothing is sent anywhere: the app still has no internet permission.
+- The text of a receipt can also be pasted in.
+- The reader is loaded the first time it is used. It makes the app about 5 MB, from 1.3 MB.
+- Tesseract.js Core 7.0.0 and the English `tessdata_fast` model are carried as published, under the Apache License 2.0.
+  Their licence and notice are in the app, and About names them.
+
+**Put right**
+- **Home did not open** when a bill left on payday from the account the salary comes into and the balance before the salary
+  was smaller than the bill. The fault is in the source back to 1.34, the first one published. `forecastFor()` now works from the
+  lowest point of each day, with what leaves taken before what comes in.
+- The first shortfall is told with that lowest point. With two payments on one day the warning gives what the account is
+  down to after both, which is what has to be added.
+- A sideways swipe that starts on a spend moves between tabs, as it did. The branch's swipe-to-repeat is left out: holding
+  a spend already offers the same.
+- The shortcut on the app's icon keeps the id it had as "Ask", so one pinned to a home screen goes on working. It is now
+  **Quick actions**.
+- The new link on the Home card is at the left edge again, and in Tamil no longer lies over "Change limit".
+- Everything the tools say is in Malayalam, Hindi and Tamil. Names you typed are shown as typed, and dates are written
+  the way the rest of the app writes them.
+
+**Tests**
+- `test/v148-test.js`: 93 checks, among them a photo of a receipt read by the reader itself with no request leaving the page.
+- The layout sweep opens 146 screens, sheets and tools in each language, 29 of them new.
 
 ## New in 1.47
 

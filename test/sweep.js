@@ -18,7 +18,8 @@ const ok = (cond, label, got) => { if (cond) console.log('  ok   ' + label); els
 // What is opened. A name that is no longer in the app fails the sweep, so the list is kept up with the app.
 const HOME = ['limit', 'allcats', 'newcat', 'pins', 'shoplist', 'tags', 'range', 'stmt', 'edit', 'cash', 'acct', 'chai', 'support', 'mohealth', 'scanpay'];
 const SPENDS = ['addpast', 'edit', 'incitem'], BILLS = ['addbill', 'editbill', 'addemi', 'loanplan', 'addchit', 'editsub', 'addsub'], MONEY = ['acct', 'cash', 'wallet', 'addwallet', 'editcard'];
-const TOOLS = ['forecast', 'whatif', 'debts', 'yearly', 'waivers', 'wish', 'efund', 'tags', 'senthome', 'owe', 'repeats', 'gifts', 'tax', 'invest', 'pledges', 'vehicles', 'mandates', 'cashback', 'score', 'shoplist', 'pricebook', 'donations', 'together', 'biz', 'planner', 'days', 'todo', 'habits', 'yearch', 'mood', 'memories', 'tod', 'toss', 'thoughtsw', 'regime', 'calcs', 'gratuity', 'pf', 'kseb', 'review', 'yearcard', 'monthcard', 'salhist', 'challenges', 'range', 'needs', 'rent', 'lost', 'docs', 'renewals'];
+const TOOLS = ['forecast', 'whatif', 'debts', 'yearly', 'waivers', 'wish', 'efund', 'tags', 'senthome', 'owe', 'repeats', 'gifts', 'tax', 'invest', 'pledges', 'vehicles', 'mandates', 'cashback', 'score', 'shoplist', 'pricebook', 'donations', 'together', 'biz', 'planner', 'days', 'todo', 'habits', 'yearch', 'mood', 'memories', 'tod', 'toss', 'thoughtsw', 'regime', 'calcs', 'gratuity', 'pf', 'kseb', 'review', 'yearcard', 'monthcard', 'salhist', 'challenges', 'range', 'needs', 'rent', 'lost', 'docs', 'renewals',
+  'btrecover', 'btweek', 'btdelay', 'btcard', 'btround', 'btreceipt', 'btrefunds', 'btcheck', 'btdetect', 'bttravel'];   // 1.48: the money tools
 const SETTINGS = ['gen', 'auto', 'notif', 'apps', 'lock', 'backup', 'data', 'all'];
 
 // English that is meant to stay: short forms, the names of other apps and of things in them, sections of the tax law, and examples of what to type.
@@ -168,6 +169,31 @@ async function sweep(lang, width) {
   for (const s of SETTINGS) { await closeAll(); await page.click('[data-nav=settings]').catch(() => {}); await tick(300); const e = await page.$('[data-act=setsec][data-sec=' + s + ']'); if (!e) { missing.push('Settings, ' + s); continue; } await e.click(); await tick(350); await capture('Settings, ' + s); }
   await closeAll(); await page.click('[data-nav=settings]').catch(() => {}); await tick(300);
   const wn = await page.$('[data-act=whatsnew]'); if (wn) { await wn.click(); await tick(350); await capture('What’s new'); } else missing.push('What’s new');
+  // 1.48: the money tools in the states a first opening does not show: a spend being typed, a day over its limit and the plan
+  // that makes it up, a reward rule, a refund being followed, a receipt read, an account that does not agree, and travel mode.
+  {
+    const sheetTap = async (q, name) => { const e = await page.$('#sheet ' + q); if (!e) { missing.push(name); return false; } await e.click(); await tick(400); if (name) await capture(name); return true; };
+    await tab('home');
+    await page.fill('#q-amt', '900'); await tick(300);
+    if (await page.$('#q-preview:not([hidden])')) await capture('Home, a spend typed'); else missing.push('Home, a spend typed');
+    await page.click('#q-go'); await tick(500);
+    await act('home', 'btday', 'Home, the day in figures');
+    await act('plan', 'btrecover', 'Tools, btrecover, over the limit');
+    if (await sheetTap('[data-sact=apply]', '')) { await act('plan', 'btrecover', 'Tools, btrecover, under way'); await act('plan', 'btweek', 'Tools, btweek, while making up'); }
+    await act('plan', 'btcard', 'Tools, btcard, again'); await sheetTap('[data-sact=rule]', 'Tools, a reward rule');
+    await act('plan', 'btrefunds', 'Tools, btrefunds, again');
+    if (await sheetTap('[data-sact=add]', 'Tools, a refund to follow')) { await page.fill('#bt-merchant', 'Amazon'); await page.fill('#bt-return', '499'); await page.fill('#bt-date', '2026-12-09'); await sheetTap('[data-sact=save]', 'Tools, btrefunds, one waiting'); }
+    await tab('home'); if ((await page.$$eval('.callout', e => e.length)) && await page.$('[data-act=btrefunds]')) await capture('Home, a refund to check'); else missing.push('Home, a refund to check');
+    await act('plan', 'btreceipt', 'Tools, btreceipt, again');
+    if (await page.$('#rc-text')) { await page.fill('#rc-text', 'SREE MURUGAN STORES\nDate 08/12/2026\nRice 5kg 312.00\nTea powder 250g 98.00\nGRAND TOTAL 410.00'); await sheetTap('[data-sact=review]', 'Tools, a receipt read'); } else missing.push('Tools, a receipt read');
+    await act('plan', 'btcheck', 'Tools, btcheck, again');
+    if (await page.$('#bt-actual')) { await page.fill('#bt-actual', '21000'); await tick(300); await capture('Tools, btcheck, not agreeing'); } else missing.push('Tools, btcheck, not agreeing');
+    await act('plan', 'bttravel', 'Tools, bttravel, again');
+    if (await page.$('#bt-rate')) { await page.selectOption('#bt-cur', 'AED'); await tick(200); await page.fill('#bt-rate', '22.8'); await tick(200); await sheetTap('[data-sact=save]', '');
+      await tab('home'); await capture('Home, travel mode'); await page.fill('#q-amt', '10'); await tick(300); await capture('Home, travel mode, an amount typed'); await page.fill('#q-amt', ''); await tick(300);
+      await act('home', 'bttravel', 'Home, bttravel'); await sheetTap('[data-sact=stop]', ''); } else missing.push('Home, travel mode');
+    await closeAll();
+  }
   // 1.47: a month that cannot be read. The notice on Home, the ways on from it, the question before continuing, and the sheet that asks before a restore.
   await closeAll();
   await page.evaluate(() => { window.__st.files['m-2026-11.json'] = '{"items":[{"id":"x1","d":"2026-11-0'; window.__persist(); });

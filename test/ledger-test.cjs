@@ -121,8 +121,9 @@ async function check(name){
   const swipe=(t,l,r)=>{touch(t,'touchstart',l);touch(t,'touchmove',(l+r)/2);touch(t,'touchend',r)};
   await hold('.daily .hero-num');res($('#sheet-title').textContent==='Daily breakdown','Hold balance for daily breakdown');close();
   click('[data-tab=spends]');const row=$('button.row[data-act=edit][data-id=today]');
-  swipe(row,90,265);res($('#e-date')?.value==='2026-12-10'&&prev()===orig,'Right swipe opens repeat confirmation');close();
-  swipe(row,270,100);res(!!$('#qk-what')&&!!$('#sheet [data-sact=del]')&&prev()===orig,'Left swipe shows edit and delete without deleting');act('track');
+  swipe(row,270,100);await sleep(120);res(location.hash==='#bills'&&$('#sheet').hidden&&prev()===orig,'A sideways swipe on a spend changes tab and opens nothing');
+  click('[data-tab=spends]');await sleep(120);await hold('button.row[data-act=edit][data-id=today]');
+  res(!!$('#qk-what')&&!!$('#sheet [data-sact=del]')&&prev()===orig,'Holding a spend shows edit and delete without deleting');act('track');
   res($('#bt-return').value==='100','Refund prefills from spend');close();
   click('[data-seg=month]');swipe($('#view .chart')||$('#view .donut'),90,265);
   res($('.month-nav h1')?.textContent.includes('November'),'Swipe monthly chart goes back a month',$('#view').innerText.slice(0,90));
@@ -317,7 +318,7 @@ function fixtureFor(name,source,now){
  const d=JSON.parse(source);Object.assign(d.core,{ver:'1.45',lang:'en',tz:0,hide:0,auto:{on:0,asked:1},nf:{on:0,asked:1}});d.core.x={...d.core.x,bkAsk:now,s27:1,rep:[]};
  const month=d.months['2026-12'];
  if(name.startsWith('preview')||name.startsWith('tool-')){
-  d.core.ver='1.47';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
+  d.core.ver='1.48';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
   d.core.cycles=name==='preview-no-plan'?{}:{'2026-12-01':{salary:2000,bills:600,savings:300,daily:500,from:'2026-12-05',at:now}};
   if(name==='preview-tight')d.core.cycles['2026-12-01'].savings=850;
   if(name==='preview-fx')d.core.fxr={USD:85};
