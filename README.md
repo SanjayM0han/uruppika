@@ -1,3 +1,5 @@
+<img src="artwork/Uruppika-Logo.svg" width="88" height="88" alt="The Uruppika icon: a white U on navy with a gold coin">
+
 # Uruppika
 
 Uruppika is an Android app that shows one number: what you can spend today so that your salary lasts until payday. It reads
@@ -45,6 +47,8 @@ The interface is one page, `web/index.html`, shown in a WebView with a little Ja
 | `signing/` | The key that signs your APK. `build.py` makes one the first time you build. It is not in this repository: see Signing below. |
 | `test/` | Sample bank messages, a pretend inbox, invented starting data (`sample-data.json`), and browser tests that drive the page with a stand-in phone. |
 | `build.py` | Builds and signs the APK without Gradle. |
+| `res/drawable/ic_launcher_fg.xml`, `ic_launcher_mono.xml`, `res/mipmap-anydpi-*/` | The app icon: the mark on the app's navy, and a one-colour version for themed icons on Android 13 and later. |
+| `artwork/` | The icon as an editable SVG, a 1024 px PNG, and the 512 px square used for the store listing. |
 
 ## Code from others
 

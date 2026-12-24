@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 32 32" role="img" aria-label="Uruppika">
+  <title>Uruppika</title>
+  <rect width="32" height="32" rx="11" fill="#1A1F4B"/>
+  <path d="M8 9v8a8 8 0 0 0 16 0v-2M13 9v8a3 3 0 0 0 6 0v-2" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="21.5" cy="9" r="3.6" fill="#F5B730"/>
+</svg>

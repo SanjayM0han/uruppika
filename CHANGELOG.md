@@ -2,6 +2,12 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## Unreleased
+
+- **A new app icon.** A white U with a gold coin on the app's navy replaces the banknote (`res/drawable/ic_launcher_fg.xml`).
+  On Android 13 and later it also takes the colours of a themed home screen (`ic_launcher_mono.xml`,
+  `res/mipmap-anydpi-v33/ic_launcher.xml`). The notification and shortcut icons are unchanged. The drawings are in `artwork/`.
+
 ## New in 1.48
 
 What a spend leaves before it is logged, ten money tools and a receipt reader that works with no internet. Built on the
