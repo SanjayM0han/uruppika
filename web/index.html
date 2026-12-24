@@ -739,6 +739,20 @@ input::placeholder{opacity:1}
 .quick .mic{background:var(--paper);padding:5px 1px}
 .mic small{font-size:12px;overflow-wrap:anywhere}
 .smart{line-height:1.4;color:var(--ink-2);overflow-wrap:anywhere}
+.spend-preview{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 12px;background:var(--paper);border-radius:12px;font-size:14px;line-height:1.35;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.preview-result{flex:1 1 145px;min-width:0;color:var(--ink-2)}
+.preview-result strong{display:block;color:var(--ink);font-size:17px;line-height:1.3}
+.preview-result .short{color:var(--over)}
+.preview-day{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;max-width:100%;padding:5px 10px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;font-weight:600}
+.preview-day svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.preview-meter{flex:0 0 100%;height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin:3px 0}
+.preview-meter i{display:block;height:100%;background:var(--save);transform-origin:left;border-radius:4px}
+.preview-meter.near i{background:var(--note)}
+.preview-meter.short i{background:var(--over)}
+#q-cycle{flex:0 0 100%;color:var(--ink-2)}
+#q-cycle b{color:var(--ink)}
+#q-cycle.short,#q-cycle.short b{color:var(--over)}
+@media (prefers-reduced-motion:no-preference){.preview-meter i{transition:transform .16s ease-out}}
 #q-pay{grid-template-columns:minmax(0,1fr)}
 #q-pay .chips{margin:0}
 .again{padding-top:2px}
@@ -760,7 +774,8 @@ input::placeholder{opacity:1}
 :lang(ml) .tabs a,:lang(ta) .tabs a{font-size:11.5px}
 :lang(ml) .tabs a[aria-current=page],:lang(ta) .tabs a[aria-current=page]{font-weight:700}
 @container (max-width:330px){
-  :lang(ml) .tabs-in a,:lang(ta) .tabs-in a{font-size:11px}
+  /* Let the wider labels borrow space from the short ones at large text sizes. */
+  :lang(ml) .tabs-in a,:lang(ta) .tabs-in a{font-size:11px;flex:1 1 auto;min-width:40px;padding-inline:3px}
   :lang(ml) .tabs-in a[aria-current=page],:lang(ta) .tabs-in a[aria-current=page]{font-weight:650}
 }
 @container (max-width:305px){:lang(ml) .tabs-in a,:lang(ta) .tabs-in a{font-size:10px}}
@@ -1865,9 +1880,42 @@ function smartRead(){
   if (sp.some(x => x.need)) return {kind:'fx', sp:sp.filter(x => x.need)};
   return {kind:'log', sp};
 }
+// Use the same parsed amounts and ledger totals as Log and Home. Never change the draft or the ledger here.
+function drawSpendPreview(sm){
+  const box = $('#q-preview'), ti = iso(today());
+  if (HIDE || storageBlocked || (sm && (sm.kind !== 'log' || sm.sp.some(x => x.d !== ti)))) {
+    box.hidden = true;
+    return;
+  }
+  const amount = sm ? r2(sum(sm.sp.map(x => x.a))) : num(draft.amt);
+  if (!Number.isFinite(amount) || amount <= 0) { box.hidden = true; return; }
+  const day = index().byDay[ti], limit = limitFor(ti), spent = (day ? day.total : 0) + amount;
+  const left = r2(limit - spent), ci = cycle();
+  if (!Number.isFinite(left)) { box.hidden = true; return; }
+  const untilPay = ci.money == null ? null : r2(ci.money - ci.spent - amount);
+  box.hidden = false;
+  $('#q-cost').textContent = rs(amount);
+  $('#q-left').textContent = rs(Math.abs(left));
+  $('#q-left-label').textContent = left < 0 ? 'over today' : 'left today';
+  $('#q-day').classList.toggle('short', left < 0);
+  const meter = $('#q-meter');
+  meter.classList.toggle('near', left <= limit * .2);
+  meter.classList.toggle('short', left < 0);
+  meter.firstElementChild.style.transform = 'scaleX(' + (limit > 0 ? clamp(spent / limit, 0, 1) : 1) + ')';
+  const row = $('#q-cycle');
+  row.hidden = !Number.isFinite(untilPay);
+  if (!row.hidden) {
+    row.classList.toggle('short', untilPay < 0);
+    row.querySelector('span').textContent = untilPay < 0 ? 'Short until payday by' : 'Left to spend until payday';
+    row.querySelector('b').textContent = rs(Math.abs(untilPay));
+  }
+  // The date editor handles a single spend in the home currency.
+  $('#q-other-day').hidden = !!sm && (sm.sp.length !== 1 || !!sm.sp[0].fx);
+}
 function drawSmart(){
   const el = $('#q-smart'), btn = $('#q-go'); if (!el || !btn) return;
   const sm = smartRead();
+  drawSpendPreview(sm);
   btn.textContent = sm && sm.kind === 'ask' ? 'Ask' : 'Log spend';
   if (!sm) { el.hidden = true; el.textContent = ''; return; }
   el.hidden = false;
@@ -2259,6 +2307,14 @@ function vToday(){
     '<label class="' + moneyCls() + '"><span aria-hidden="true">' + curSign() + '</span><input id="q-amt" enterkeyhint="done" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="' + (core.cur === 'INR' ? 'Amount in rupees' : 'Amount') + '" value="' + esc(draft.amt) + '">' + calcBtn + '</label>' +
     '<input id="q-note" enterkeyhint="done" autocomplete="off" maxlength="80" placeholder="What for, or “chai 20 cash”" aria-label="What was it for. You can also type the amount here, or ask a question" value="' + esc(draft.note) + '"></div>' +
     '<p class="smart" id="q-smart" role="status" hidden></p>' +
+    '<div class="spend-preview" id="q-preview" hidden>' +
+      '<div class="preview-result" role="status" aria-atomic="true">' +
+        (LANG ? '<b id="q-cost"></b> <span>After logging</span>' : '<span>After logging</span> <b id="q-cost"></b>') +
+        '<strong id="q-day"><span id="q-left"></span> <span id="q-left-label"></span></strong></div>' +
+      '<button type="button" class="preview-day" id="q-other-day" data-act="otherday" aria-haspopup="dialog">' +
+        '<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2"/></svg><span>Another day</span></button>' +
+      '<div class="preview-meter" id="q-meter" aria-hidden="true"><i></i></div>' +
+      '<div id="q-cycle"><span></span> <b></b></div></div>' +
     '<div class="cat-row"><div class="chips" id="q-chips" role="group" aria-label="Category">' + chipsHtml(draft.cat, 'data-act="cat"') + '</div>' +
     '<button class="cat-toggle" data-act="allcats" aria-controls="q-chips" aria-label="Category" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>' +
     '<div class="pay" id="q-pay">' + payHtml(draft.m, draft.k, 'data-act="mode"', 'data-act="pick"', false) + '</div>' +
@@ -11810,6 +11866,7 @@ function expandCategories(open){
   if (!open) revealCategory();
 }
 const A = {
+  otherday(){ otherDay(); },
   allcats(el){ expandCategories(el.getAttribute('aria-expanded') !== 'true'); },
   log(){
     const sm = smartRead();

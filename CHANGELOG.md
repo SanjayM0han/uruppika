@@ -2,6 +2,16 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## Unreleased
+
+- Home shows the cost and what would be left today while you type a spend. With a salary plan it also shows what would
+  remain for daily spending until payday. A shortfall is shown separately from going over today's limit.
+- The preview works with sums and spends typed in the note box. It disappears when amounts are hidden or a file cannot
+  be read. Nothing is saved until you log the spend.
+- Tap **Another day** on a single spend in your own currency to open the form at yesterday. Change the date there or
+  close it to keep the draft on Home. Holding **Log spend** still opens the form.
+- The bottom tabs give longer Malayalam and Tamil labels more room on narrow screens.
+
 ## New in 1.47
 
 Saving, restoring and backing up made safer. Built on the `fix/ledger-backup-and-wallets` branch, with its stricter checks

@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=process.cwd(),out=path.join(root,'build','uruppika-review');
 const get=p=>fs.readFileSync(path.join(root,p),'utf8');
 const mock=require(path.join(root,'test','mock.js')), sweep=require(path.join(root,'test','sweep-data.js'));
-const tests=['damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
+const tests=['preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
 const time=+new Date('2026-12-10T14:30:00+05:30');
 async function check(name){
  const $=s=>document.querySelector(s), click=s=>{if(!$(s)) throw Error('Missing '+s);$(s).click()};
@@ -25,6 +25,59 @@ async function check(name){
  const rejectMonth=(exception=false)=>{const save=window.TPNative.save;window.TPNative.save=(f,t)=>{if(f==='m-2026-12.json'){if(exception)throw Error('Simulated storage error');return false}return save(f,t)}};
  const orig=name==='damaged-month'?null:prev(), balance=summary();
  switch(name){
+ case 'preview':{
+  const before=JSON.stringify(__st.files);
+  res($('#q-preview').hidden,'Empty draft has no preview');
+  set('#q-amt','40+10.25');
+  res(!$('#q-preview').hidden&&$('#q-cost').textContent==='₹50.25'&&$('#q-left').textContent==='₹349.75','Show the sum and what the active daily limit leaves',$('#q-preview').innerText);
+  res($('#q-cycle b').textContent==='₹749.75','Use daily money since the plan began, excluding held payments and bills',$('#q-cycle').innerText);
+  set('#q-amt','400');
+  res($('#q-day').innerText.includes('₹0 left today')&&!$('#q-day').classList.contains('short'),'Exact limit is not over',$('#q-day').innerText);
+  set('#q-amt','400.01');
+  res($('#q-day').innerText.includes('₹0.01 over today')&&!$('#q-cycle').classList.contains('short'),'Daily overage and payday budget are independent',$('#q-preview').innerText);
+  set('#q-amt','825');
+  res($('#q-cycle').innerText.includes('Short until payday by ₹25')&&$('#q-meter i').style.transform==='scaleX(1)','Show the shortfall and cap the meter',$('#q-preview').innerText);
+  for(const value of ['10/0','40-90','0','']){set('#q-amt',value);res($('#q-preview').hidden,'No stale preview for '+JSON.stringify(value));}
+  res(summary()===balance&&JSON.stringify(__st.files)===before,'Typing leaves saved data and the real balance alone');
+  set('#q-amt','175');const after=$('#q-left').textContent;
+  click('#q-go');res(prev()===orig+1&&summary()===after&&$('#q-preview').hidden,'Log once, matching the preview',summary());
+  click('#toast button');res(summary()===balance&&prev()===orig,'Undo still works after a preview');break;
+ }
+ case 'preview-notes':{
+  set('#q-note','chai 20 cash');
+  res($('#q-left').textContent==='₹380'&&!$('#q-other-day').hidden,'Preview a single parsed note',$('#q-preview').innerText);
+  set('#q-note','tea 20 and bus 30');
+  res($('#q-cost').textContent==='₹50'&&$('#q-left').textContent==='₹350'&&$('#q-other-day').hidden,'Sum multiple spends without offering a single date editor',$('#q-preview').innerText);
+  for(const note of ['tea 20 yesterday','can I afford 300?','lunch USD 20']){
+    set('#q-note',note);res($('#q-preview').hidden,'Skip past dates, questions and missing rates for '+note,$('#q-smart').innerText);
+  }
+  res(prev()===orig,'Reading notes never logs them');break;
+ }
+ case 'preview-date':{
+  click('#q-pay [data-m=wallet]');set('#q-amt','40+5');set('#q-note','Lunch');click('#q-other-day');
+  res(prev()===orig&&$('#e-date').value==='2026-12-09'&&$('#e-amt').value==='45'&&$('#e-note').value==='Lunch','Another day opens a prefilled form without saving');
+  click('.sheet-head .x');
+  res(prev()===orig&&!$('#q-preview').hidden&&$('#q-note').value==='Lunch','Closing keeps the draft');
+  click('#q-other-day');click('#sheet [data-sact=save]');
+  res(prev()===orig+1&&last().d==='2026-12-09'&&last().k==='w1'&&last().a===45&&summary()===balance&&$('#q-preview').hidden,'Save yesterday once with the selected wallet and leave today alone',last());break;
+ }
+ case 'preview-private':
+  set('#q-amt','25');click('#bar-hide');
+  res($('#q-preview').hidden&&!$('#q-preview').textContent.includes('₹')&&!$('#q-meter i').style.transform,'Hiding amounts removes the projection and meter');
+  click('#bar-hide');res(!$('#q-preview').hidden&&$('#q-left').textContent==='₹375','Reveal recalculates the draft');break;
+ case 'preview-omr':
+  set('#q-amt','399.999');res($('#q-left').textContent.replace(/\s/g,'')==='OMR0.001','Keep all three decimal places in OMR',$('#q-left').textContent);break;
+ case 'preview-no-plan':
+  set('#q-amt','125');res(!$('#q-preview').hidden&&$('#q-cycle').hidden&&$('#q-left').textContent==='₹375','Without a plan use the daily limit alone',$('#q-preview').innerText);break;
+ case 'preview-tight':
+  set('#q-amt','300');
+  res($('#q-day').innerText.includes('₹100 left today')&&$('#q-cycle').innerText.includes('Short until payday by ₹50'),'A payday shortfall can occur inside the daily limit',$('#q-preview').innerText);break;
+ case 'preview-fx':
+  set('#q-note','lunch USD 3');
+  res(!$('#q-preview').hidden&&$('#q-other-day').hidden&&$('#q-left').textContent==='₹145','A known rate uses home currency without dropping the foreign currency in the date editor',$('#q-preview').innerText);
+  click('#q-go');res(last().a===255&&!!last().fx&&summary()==='₹145','The converted spend matches its preview',[last().a,last().fx,summary()]);break;
+ case 'preview-paused':
+  set('#q-amt','40');res(!$('#storage-warning').hidden&&$('#q-preview').hidden,'Do not show a projection from incomplete files');break;
  case 'damaged-restore':{
     const fileName='m-2026-11.json',old=__st.files[fileName];
     window.__nv.importText=JSON.stringify(valid());window.TP.onImport();
@@ -151,6 +204,14 @@ async function check(name){
 function fixtureFor(name,source,now){
  const d=JSON.parse(source);Object.assign(d.core,{ver:'1.45',lang:'en',tz:0,hide:0,auto:{on:0,asked:1},nf:{on:0,asked:1}});d.core.x={...d.core.x,bkAsk:now,s27:1,rep:[]};
  const month=d.months['2026-12'];
+ if(name.startsWith('preview')){
+  d.core.ver='1.47';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
+  d.core.cycles=name==='preview-no-plan'?{}:{'2026-12-01':{salary:2000,bills:600,savings:300,daily:500,from:'2026-12-05',at:now}};
+  if(name==='preview-tight')d.core.cycles['2026-12-01'].savings=850;
+  if(name==='preview-fx')d.core.fxr={USD:85};
+  const item=(id,date,a,extra={})=>({id,d:'2026-12-'+date,t:now-2000,a,n:'Bus',m:'cash',c:'travel',...extra});
+  month.items=[item('old','03',250),item('last','09',200),item('today','10',100),item('bill','10',300,{o:1,x:'bill'}),item('held','10',40,{h:1})];
+ }
  if(name==='wallet-second')d.core.wallets.push({...d.core.wallets[0],id:'w2',name:'Wallet 2'});
  if(['wallet-again','wallet-widget'].includes(name))month.items=[1,2,3,4,5].map(j=>({id:'juice'+j,d:'2026-12-06',t:now-4*86400000-j*2000,a:20,n:'Juice',c:'food',m:'wallet',k:'w1'}));
  if(name==='repeat-retry'||name==='long-gap'){
@@ -167,7 +228,7 @@ window.Date=class extends RealDate{constructor(...a){super(...(a.length?a:[stamp
 const testName=new URLSearchParams(location.search).get('case');
 const initData=(${fixtureFor.toString()})(testName,${JSON.stringify(sweep(time))},stamp);
 (${mock.toString()})({data:initData,theme:'light',store:'play',leave:true,inbox:{normal:[],bank:[],debug:[]}});
-if(testName==='damaged-restore')__st.files['m-2026-11.json']='{"items":[';
+if(testName==='damaged-restore'||testName==='preview-paused')__st.files['m-2026-11.json']='{"items":[';
 if(testName==='damaged-month')__st.files['m-2026-12.json']='{"items":[{"id":"incomplete"';
 const errors=[];
 addEventListener('error',e=>errors.push(e.message+' '+e.lineno));

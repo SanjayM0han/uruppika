@@ -35,6 +35,8 @@ async function exercise(lang) {
   // the note behind the figures is cut back by what was spent; the figures themselves are never part of what is cut
   check(!$('.note-bg').contains($('.hero-num')) && !$('.note-bg').contains($('.daily .sub')) && $('.note-bg').style.getPropertyValue('--cut') === $('#note-face').dataset.cut + '%', 'the note is cut, the figures are not');
   check(box('.tabs').top >= box('.daily').bottom, 'daily budget visible');
+  const labels = all('.tabs a:not([hidden]) > span:last-child').map(el => el.getBoundingClientRect());
+  check(labels.every((r,i) => i === 0 || r.left - labels[i-1].right >= 3), 'bottom labels stay separate');
   const before = box('#q-note');
   $('#q-amt').focus();
   check(before.left === box('#q-note').left && before.width === box('#q-note').width, 'no field jump');
@@ -43,6 +45,10 @@ async function exercise(lang) {
   check($('#q-amt').value === '45+', 'calculator');
   input('#q-amt', '45+5');
   input('#q-note', 'Lunch');
+  await fits('Spend preview');
+  check(!$('#q-preview').hidden && box('#q-other-day').height >= 44, 'visible date shortcut with a full touch target');
+  check(box('#q-other-day').right <= box('#q-preview').right + 1 && $('#q-preview').scrollWidth <= $('#q-preview').clientWidth + 1, 'preview fits its card');
+  check(lang === 'en' || !/After logging|left today|over today|Another day|until payday/i.test($('#q-preview').innerText), 'preview uses the selected language');
   click('.cat-toggle');
   check($('.cat-toggle').getAttribute('aria-expanded') === 'true', 'category picker opens');
   await fits('All categories');

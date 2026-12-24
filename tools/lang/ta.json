@@ -1,5 +1,6 @@
 {
 "t": {
+"After logging": "பதிவு செய்தால்",
 "Couldn’t save. Check storage and try again.": "சேமிக்க முடியவில்லை. சேமிப்பிடத்தைச் சரிபார்த்து மீண்டும் முயலவும்.",
 "Check the amount or calculation.": "தொகை அல்லது கணக்கைச் சரிபார்க்கவும்.",
 "Restore failed. Your previous data was kept.": "மீட்டெடுக்க முடியவில்லை. முந்தைய தரவு அப்படியே உள்ளது.",
