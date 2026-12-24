@@ -77,7 +77,7 @@ const sh = async page => (await core(page)).x.sh;
   await nav(page, 'log'); await tick(150); await page.click('[data-act=addpast]'); await tick(250);
   ok(await page.$('#e-shf') === null, 'the spend form does not ask whose spend it is');
   await nav(page, 'tools'); await tick(150);
-  ok(/Together\s*Share some spends with your partner or family/.test(await txt(page, '#tools-track')) && await page.$('#view [data-act=family]') === null, 'Tools has one row for it, and the older Family row is gone while it holds nothing', await txt(page, '#tools-track'));
+  ok(/Together\s*Share some spends with your partner or family/.test(await txt(page, '#tools-family')) && await page.$('#view [data-act=family]') === null, 'Tools has one row for it, and the older Family row is gone while it holds nothing', await txt(page, '#tools-track'));
   await nav(page, 'settings'); await tick(150);
   ok(/^Just you\./.test(await txt(page, '#set-sh')), 'Settings says it is just you', await txt(page, '#set-sh'));
 
@@ -320,7 +320,7 @@ const sh = async page => (await core(page)).x.sh;
   await nav(page, 'log'); await tick(150); await page.click('[data-act=addpast]'); await tick(250);
   ok(/ആരുടെ ചെലവ്\s*എന്റേത്\s*നമ്മുടേത്\s*നമ്മുടേത് എന്നത് കുടുംബത്തിന് കിട്ടുന്ന അപ്‌ഡേറ്റിൽ ചേരും\./.test(await txt(page, '#e-shf')), 'the spend form asks whose spend it is', await txt(page, '#e-shf'));
   await nav(page, 'tools'); await tick(150);
-  ok(/ഒരുമിച്ച്\s*കുടുംബം: ഒരുമിച്ചുള്ള ചെലവ്, ബജറ്റ്, പോക്കറ്റ് മണി/.test(await txt(page, '#tools-track')), 'and Tools names it', await txt(page, '#tools-track'));
+  ok(/ഒരുമിച്ച്\s*കുടുംബം: ഒരുമിച്ചുള്ള ചെലവ്, ബജറ്റ്, പോക്കറ്റ് മണി/.test(await txt(page, '#tools-family')), 'and Tools names it', await txt(page, '#tools-track'));
   ok(!s.errs.length, 'no page errors', s.errs);
   await s.ctx.close();
   s = await open(browser, { data: '' }); page = s.page; tick = s.tick;

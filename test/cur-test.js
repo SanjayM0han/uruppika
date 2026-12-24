@@ -76,7 +76,7 @@ const fresh = async (browser, cur, more) => {
   await page.fill('#w-pay', '28'); await page.click('#sheet [data-sact=save]'); await tick(250); await pastList(page, tick);
   let c = await core(page);
   ok(c.cur === 'AED' && c.daily === 50 && c.auto.hold === 200 && c.payday === 28, 'the currency, the limit and a hold amount to match are saved', [c.cur, c.daily, c.auto.hold]);
-  ok(await txt(page, '.hero-num') === 'AED' + NB + '50' && await txt(page, '.hero-code') === 'AED' && await txt(page, '.note-seal') === 'AED' && await toastOf(page) === 'You’re set: AED' + NB + '50 a day. Log your first spend here.',
+  ok(await txt(page, '.hero-num') === 'AED' + NB + '50' && await txt(page, '.hero-code') === 'AED' && await toastOf(page) === 'You’re set: AED' + NB + '50 a day. Log your first spend here.',
     'Home shows the limit in dirhams', [await txt(page, '.hero-num'), await toastOf(page)]);
   await tick(4000);
   ok(/(^|\n)cur=AED(\n|$)/.test(await page.evaluate(() => window.__st.status)), 'the phone side is told the currency', (await page.evaluate(() => window.__st.status)).slice(0, 300));
@@ -135,7 +135,7 @@ const fresh = async (browser, cur, more) => {
 
   console.log('E. money sent home');
   await nav(page, 'tools'); await tick(200);
-  ok(/Sent home\s*What you sent, what reached and the rate/.test(await txt(page, '#tools-track')), 'Tools has Sent home', (await txt(page, '#tools-track')).slice(0, 200));
+  ok(/Sent home\s*What you sent, what reached and the rate/.test(await txt(page, '#tools-family')), 'Tools has Sent home', (await txt(page, '#tools-family')).slice(0, 200));
   await page.click('[data-act=senthome]'); await tick(250);
   ok(await txt(page, '#sheet-title') === 'Sent home' && /what you sent, what reached, and so the rate you got/.test(await txt(page, '#sheet-body')), 'it opens with what it is for', (await txt(page, '#sheet-body')).slice(0, 200));
   await page.click('#sheet [data-sact=add]'); await tick(200);
@@ -155,7 +155,7 @@ const fresh = async (browser, cur, more) => {
   c = await core(page);
   ok(c.x.home.e[0].g === 46500 && /1 AED = ₹23\.25/.test(await txt(page, '#sheet-body')), 'and the change shows', await txt(page, '#sheet-body'));
   await page.click('.sheet-head [data-close]'); await tick(100);
-  ok(/Sent home\s*AED.2,000 in 2026/.test(await txt(page, '#tools-track')), 'Tools says what went this year', (await txt(page, '#tools-track')).slice(0, 200));
+  ok(/Sent home\s*AED.2,000 in 2026/.test(await txt(page, '#tools-family')), 'Tools says what went this year', (await txt(page, '#tools-family')).slice(0, 200));
 
   console.log('F. the same screens in Malayalam');
   await nav(page, 'settings'); await tick(150); await page.click('[data-act=lang][data-l=ml]'); await tick(300);
@@ -205,7 +205,7 @@ const fresh = async (browser, cur, more) => {
   console.log('I. rupees stay as they were, and take a spend in dirhams');
   s = await open(browser, {}); page = s.page; tick = s.tick;
   c = await core(page);
-  ok(c.cur === 'INR' && await txt(page, '.note-seal') === '₹' && !(await page.$('.hero-code')) && await page.getAttribute('#q-amt', 'aria-label') === 'Amount in rupees', 'data from before opens in rupees', c.cur);
+  ok(c.cur === 'INR' && /^₹/.test(await txt(page, '.hero-num')) && !(await page.$('.hero-code')) && await page.getAttribute('#q-amt', 'aria-label') === 'Amount in rupees', 'data from before opens in rupees', c.cur);
   await nav(page, 'log'); await tick(150); await page.click('[data-act=addpast]'); await tick(250);
   await page.click('#sheet [data-sact=fxon]'); await tick(100);
   ok(await page.getAttribute('#e-fxc [data-v=AED]', 'aria-pressed') === 'true' && await txt(page, '#e-fr-b') === '1 AED =' && await txt(page, '#e-fr-s') === '₹' && !(await page.$('#e-fxc [data-v=INR]')), 'the form offers the other currencies, dirhams first');

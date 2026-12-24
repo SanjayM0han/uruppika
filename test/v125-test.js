@@ -70,7 +70,7 @@ const type = async (page, tick, sel, v) => { await page.fill(sel, v); await tick
 
   console.log('A. old or new tax regime');
   await nav(page, 'tools'); await tick(150);
-  ok((await page.$$('#tools-calc li')).length === 5 && /Old or new tax regime\s*Which is cheaper for your salary this year\s*Calculators\s*EMI, SIP, fixed and recurring deposits\s*Gratuity\s*What a job pays when it ends, in India or the Gulf\s*PF estimate/.test(await txt(page, '#tools-calc')), 'Tools has a group for working things out', await txt(page, '#tools-calc'));
+  ok((await page.$$('#tools-calc li')).length === 7 && /Calculators\s*EMI, SIP, fixed and recurring deposits[\s\S]*Old or new tax regime\s*Which is cheaper for your salary this year\s*PF estimate[\s\S]*Gratuity\s*What a job pays when it ends, in India or the Gulf/.test(await txt(page, '#tools-calc')), 'Tools has a group for working things out', await txt(page, '#tools-calc'));
   await page.click('#view [data-act=regime]'); await tick(300);
   ok(await txt(page, '#sheet-title') === 'Old or new tax regime' && /^For salary income in India in the financial year 2026-27\. An estimate from the slabs, with the 4% cess\. It leaves out the surcharge on income above 50 lakh, and it is not tax advice\.$/.test(await txt(page, '#rg-about')) && await page.$('#rg-card') === null, 'it says what it covers and what it leaves out', await txt(page, '#rg-about'));
   await type(page, tick, '#rg-g', '1500000');
@@ -164,7 +164,7 @@ const type = async (page, tick, sel, v) => { await page.fill(sel, v); await tick
     if (act === 'gratuity') for (const k of ['IN', 'AE', 'SA', 'QA', 'KW', 'OM']) { await page.click('#gr-c [data-v=' + k + ']'); await tick(100); const l2 = await latinIn(page, '#sheet', NAMES); ok(!l2.length, 'and the rule for ' + k, l2); }
   }
   await nav(page, 'tools'); await tick(150);
-  ok(/കണക്കുകൂട്ടാം/.test(await txt(page, '#view')) && !(await latinIn(page, '#tools-calc', NAMES)).length, 'and the Tools group', await txt(page, '#tools-calc'));
+  ok(/കാൽക്കുലേറ്ററുകൾ/.test(await txt(page, '#view')) && !(await latinIn(page, '#tools-calc', NAMES)).length, 'and the Tools group', await txt(page, '#tools-calc'));
   ok(!s.errs.length, 'no page errors', s.errs);
   await s.ctx.close();
 
@@ -172,7 +172,7 @@ const type = async (page, tick, sel, v) => { await page.fill(sel, v); await tick
   s = await open(browser, { data: '', width: 320, theme: 'dark' }); page = s.page; tick = s.tick;
   await page.click('#w-cur [data-v=AED]'); await tick(60); await page.click('#w-show [data-v="0"]'); await page.click('#sheet [data-sact=save]'); await tick(250);
   await nav(page, 'tools'); await tick(150);
-  ok((await page.$$('#tools-calc li')).length === 2 && await page.$('#view [data-act=regime]') === null && await page.$('#view [data-act=pf]') === null, 'outside the rupee the Indian tax and PF rows are left out', await txt(page, '#tools-calc'));
+  ok((await page.$$('#tools-calc li')).length === 4 && await page.$('#view [data-act=regime]') === null && await page.$('#view [data-act=pf]') === null, 'outside the rupee the Indian tax and PF rows are left out', await txt(page, '#tools-calc'));
   await page.click('#view [data-act=gratuity]'); await tick(300);
   ok(await page.getAttribute('#gr-c [data-v=AE]', 'aria-pressed') === 'true', 'and gratuity opens on the country of the currency');
   await type(page, tick, '#gr-w', '8000'); await type(page, tick, '#gr-y', '3');

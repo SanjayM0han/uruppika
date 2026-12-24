@@ -28,7 +28,7 @@ const txt = async (page, sel) => (await page.textContent(sel) || '').replace(/\s
 const callouts = page => page.$$eval('.callout', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
 const latin = t => (t.replace(/Uruppika|UPI|SMS|EMI|Android/g, ' ').match(/[A-Za-z]{3,}/g) || []);
 const chit = (id, name, n0, paidNow) => ({ id, name, amount: 5000, day: 15, paid: paidNow ? { '2026-12': 1 } : {}, chit: { m: 20, v: 100000, n0, a0: n0 * 5000, p: paidNow ? { '2026-12': 5000 } : {}, z: null } });
-const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.48'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 7200000;
+const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.49'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 7200000;
   d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1, hold: 1 }); d.core.goals = []; d.core.cards = (d.core.cards || []).filter(c => c.kind !== 'credit');
   d.core.bills = [{ id: 'r1', name: 'Rent', amount: 6000, day: 5, paid: { '2026-12': 1 } }, { id: 'n1', name: 'Recharge', amount: 299, day: 28, paid: {} }]; if (f) f(d); return JSON.stringify(d); };
 
@@ -69,21 +69,21 @@ const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.cor
 
   console.log('C. What’s new');
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.45'; }) }); ({ page, tick } = s);
-  ok((await callouts(page)).some(c => /^New in 1\.48\s*See what a spend leaves before you log it/.test(c)), 'someone coming from 1.45 is told what the newest version brought', await callouts(page));
+  ok((await callouts(page)).some(c => /^New in 1\.49\s*A simpler Home, Tools in categories with a search box/.test(c)), 'someone coming from 1.45 is told what the newest version brought', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(300);
-  ok(await txt(page, '#sheet-title') === 'New in 1.48' && (await page.$$eval('#wn-46 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Two fixes on the bills calendar' && /A chitty is no longer listed in months after its last instalment\./.test(await txt(page, '#wn-46')) && await page.$('#wn-45') === null, 'under what 1.48 and 1.47 brought, What’s new lists the two fixes of 1.46, and does not repeat 1.45');
+  ok(await txt(page, '#sheet-title') === 'New in 1.49' && (await page.$$eval('#wn-46 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Two fixes on the bills calendar' && /A chitty is no longer listed in months after its last instalment\./.test(await txt(page, '#wn-46')) && await page.$('#wn-45') === null, 'under what 1.49, 1.48 and 1.47 brought, What’s new lists the two fixes of 1.46, and does not repeat 1.45');
   await s.ctx.close();
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.44'; }) }); ({ page, tick } = s);
-  ok((await callouts(page)).some(c => /^New in 1\.48\s*See what a spend leaves before you log it/.test(c)), 'someone coming from 1.44 is told what the newest version brought too', await callouts(page));
+  ok((await callouts(page)).some(c => /^New in 1\.49\s*A simpler Home, Tools in categories with a search box/.test(c)), 'someone coming from 1.44 is told what the newest version brought too', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(300);
   ok((await page.$$('#wn-46 li')).length === 1 && (await page.$$('#wn-45 li')).length === 6 && await page.$('#wn-44') === null, 'and What’s new lists the fixes of 1.46 and the six things of 1.45');
   await s.ctx.close();
   for (const lang of ['ml', 'hi', 'ta']) {
     s = await open(browser, { data: DATA(d => { d.core.ver = '1.45'; d.core.lang = lang; }) }); ({ page, tick } = s);
-    const note = (await callouts(page)).filter(c => /1\.48/.test(c)).join(' ');
+    const note = (await callouts(page)).filter(c => /1\.49/.test(c)).join(' ');
     await page.click('[data-act=whatsnew]'); await tick(300);
     const wn = await txt(page, '#wn-46');
-    ok(/1\.48/.test(note) && !latin(note).length && !latin(wn).length && wn.length > 60 && !s.errs.length, lang + ': the note and What’s new are in the language', latin(note + ' ' + wn));
+    ok(/1\.49/.test(note) && !latin(note).length && !latin(wn).length && wn.length > 60 && !s.errs.length, lang + ': the note and What’s new are in the language', latin(note + ' ' + wn));
     await s.ctx.close();
   }
 

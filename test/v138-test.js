@@ -37,7 +37,7 @@ const shared = page => page.evaluate(() => window.__nv.shared || null);
 const callouts = page => page.$$eval('.callout strong', e => e.map(x => x.textContent.trim()));
 const toastOf = async page => (await txt(page, '#toast')).replace(/Undo$/, '');
 const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringify(d); };
-const DONE = f => withData(d => { d.core.ver = '1.48'; d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.nf = { on: 0, asked: 1 }; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW }); if (f) f(d); });
+const DONE = f => withData(d => { d.core.ver = '1.49'; d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.nf = { on: 0, asked: 1 }; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW }); if (f) f(d); });
 const USED = f => DONE(d => {
   for (let i = 0; i < 12; i++) d.months['2026-12'].items.push({ id: 'u' + i, d: '2026-12-1' + (i % 8), t: Date.parse('2026-12-1' + (i % 8) + 'T12:00:00+05:30') + i * 1000, a: 20 + i, c: 'food', n: 'Tea ' + i, m: 'upi', k: '' });
   if (f) f(d);
@@ -76,7 +76,7 @@ const of = async (page, a) => (await spends(page)).filter(i => i.a === a);
 const asked = async page => (await callouts(page)).filter(x => /may be logged twice/.test(x));
 const ask = async (page, tick, q) => { await page.fill('#c-in', q); await page.click('#sheet [data-sact=send]'); await tick(250); return page.evaluate(() => { const m = document.querySelectorAll('#thread .msg.coach'); return m[m.length - 1].textContent; }); };
 // words in English letters, the names in the sample data aside
-const latin = t => (t.replace(/Uruppika|UPI|SMS|EMI|Rent|Emergency Fund|Gold SIP|Scooter|Personal loan|Money sent home|Slate Credit|Canteen lunch|Bus Ticket|Tea \d+|Google Drive|Drive/g, ' ').match(/[A-Za-z]{3,}/g) || []);
+const latin = t => (t.replace(/Uruppika|Android|UPI|SMS|EMI|Rent|Emergency Fund|Gold SIP|Scooter|Personal loan|Money sent home|Slate Credit|Canteen lunch|Bus Ticket|Tea \d+|Google Drive|Drive/g, ' ').match(/[A-Za-z]{3,}/g) || []);
 
 (async () => {
   const browser = await chromium.launch();
@@ -245,9 +245,9 @@ const latin = t => (t.replace(/Uruppika|UPI|SMS|EMI|Rent|Emergency Fund|Gold SIP
 
   console.log('E. what is new');
   s = await open(browser, { data: withData(d => { d.core.ver = '1.37'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; }) }); ({ page, tick } = s);
-  ok((await page.$$eval('.callout', e => e.map(x => x.textContent).join(' '))).indexOf('New in 1.48') >= 0, 'someone coming from 1.37 is told there is something new', await callouts(page));
+  ok((await page.$$eval('.callout', e => e.map(x => x.textContent).join(' '))).indexOf('New in 1.49') >= 0, 'someone coming from 1.37 is told there is something new', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.48' && (await page.$$eval('#wn-38 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Back up to Google Drive|More answers in Hindi and Tamil|Its own letters for each language|The statement, from the notice|One payment, counted once' && await page.$('#wn-37') === null,
+  ok(await txt(page, '#sheet-title') === 'New in 1.49' && (await page.$$eval('#wn-38 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Back up to Google Drive|More answers in Hindi and Tamil|Its own letters for each language|The statement, from the notice|One payment, counted once' && await page.$('#wn-37') === null,
     'What’s new lists the five things 1.38 brought under the newest, and nothing older', await page.$$eval('#wn-38 li .row-title', e => e.map(x => x.textContent)));
   await page.waitForTimeout(500); await page.screenshot({ path: path.join(SHOTS, '138-whatsnew.png') });
   await s.ctx.close();

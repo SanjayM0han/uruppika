@@ -11,6 +11,22 @@ const MOCK = (args) => {
     const el = document.getElementById('leave'); if (!el) return;
     new MutationObserver(() => { if (!el.hidden) { const b = el.querySelector('[data-leave=drop]'); if (b) b.click(); } }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
   });
+  // Tests written before 1.49 expect the box to log a spend, Home's notices and folded lists, and every row of Tools to be
+  // on screen. Unless a test asks for the page as it opens (folded: true), those parts are shown for it. Only what is
+  // shown changes: the page is not told, so Back and the buttons behave as they would for a user.
+  if (!args.folded) document.addEventListener('DOMContentLoaded', () => {
+    const view = document.getElementById('view'); if (!view) return;
+    const show = () => {
+      const box = document.getElementById('spend-editor'); if (box && box.hidden) box.hidden = false;
+      view.querySelectorAll('details.fold:not([open])').forEach(d => { d.open = true; });
+      const hub = document.getElementById('tl-jump');
+      if (hub && !hub.hidden) view.querySelectorAll('ul[id^="tools-"], h2[id^="tools-h-"], ul[id^="tools-"] > li').forEach(e => { if (e.hidden) e.hidden = false; });
+    };
+    new MutationObserver(show).observe(view, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
+    show();
+    const sheet = document.getElementById('sheet-body');
+    if (sheet) new MutationObserver(() => sheet.querySelectorAll('#pn-list details.fold:not([open])').forEach(d => { if (!d.hidden) d.open = true; })).observe(sheet, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
+  });
   const seedText = args.seed || '';   // starter data a build may carry
   window.__st = st; window.__persist = persist;
   window.__nv = { calls: [], lang: [], exported: null, copied: '', importText: '', hadState: had, nFiles: Object.keys(st.files).length, sms: st.sms };
@@ -23,7 +39,7 @@ const MOCK = (args) => {
     theme: () => args.theme || 'light',
     seed: () => seedText,
     langPack: n => { window.__nv.lang.push(n); return (args.lang !== false && typeof __LANG === 'object' && __LANG[n]) || ''; },   // which lists were asked for is kept, to see that only the language in use is read
-    info: () => { window.__nv.infos = (window.__nv.infos || 0) + 1; return JSON.stringify({ v: '1.48', beat: args.beat || 0, up: args.up || 0, nlc: !!st.nl, batt: st.batt === undefined ? args.batt !== false : !!st.batt, seen: args.seen || '', store: args.store || 'web', pkg: args.pkg || (args.store === 'play' ? 'app.uruppika' : 'app.tillpayday'), bd: args.bd === undefined ? '2026-12-01' : args.bd, ll: !!st.ll, tileAsk: true, sdk: 34, sms: st.sms, notif: st.notif, lock: !!st.lock, secure: args.secure !== false, nl: !!st.nl, bk: st.bk || { on: false, dir: '', at: 0, ok: false, msg: '' }, bkpw: !!st.bkpw }); },
+    info: () => { window.__nv.infos = (window.__nv.infos || 0) + 1; return JSON.stringify({ v: '1.49', beat: args.beat || 0, up: args.up || 0, nlc: !!st.nl, batt: st.batt === undefined ? args.batt !== false : !!st.batt, seen: args.seen || '', store: args.store || 'web', pkg: args.pkg || (args.store === 'play' ? 'app.uruppika' : 'app.tillpayday'), bd: args.bd === undefined ? '2026-12-01' : args.bd, ll: !!st.ll, tileAsk: true, sdk: 34, sms: st.sms, notif: st.notif, lock: !!st.lock, secure: args.secure !== false, nl: !!st.nl, bk: st.bk || { on: false, dir: '', at: 0, ok: false, msg: '' }, bkpw: !!st.bkpw }); },
     notifs: () => JSON.stringify(st.nl ? st.notifs : []),
     notifsDone: upTo => { window.__nv.calls.push('notifsDone:' + upTo); st.notifs = st.notifs.filter(n => n.ts > +upTo); persist(); },
     notifLog: () => JSON.stringify(st.nlog),

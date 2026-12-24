@@ -6,16 +6,16 @@ const fs=require('node:fs'),path=require('node:path');
 const root=process.cwd(),out=path.join(root,'build','uruppika-review');
 const get=p=>fs.readFileSync(path.join(root,p),'utf8');
 const mock=require(path.join(root,'test','mock.js')), sweep=require(path.join(root,'test','sweep-data.js'));
-const tests=['tool-recovery', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
+const tests=['tool-recovery', 'tool-recorded', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
 const time=+new Date('2026-12-10T14:30:00+05:30');
 async function check(name){
  const $=s=>document.querySelector(s), click=s=>{if(!$(s)) throw Error('Missing '+s);$(s).click()};
- const set=(s,v)=>{const e=$(s);if(!e)throw Error('Missing '+s);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));};
+ const set=(s,v)=>{if(s==='#q-amt'&&$('#spend-editor').hidden)click('[data-act=entry]');const e=$(s);if(!e)throw Error('Missing '+s);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));};
  const file=n=>JSON.parse(window.__st.files[n]), money=()=>file('m-2026-12.json').items, settings=()=>file('core.json');
  const prev=()=>money().length,last=()=>money().slice(-1)[0],notice=()=>$('#toast').hidden?'':$('#toast').textContent;
  const sleep=ms=>new Promise(r=>setTimeout(r,ms)), summary=()=>$('.hero-num').textContent;
  const rows=[], res=(ok,what,actual)=>rows.push([!!ok,what,actual]);
- const log=(v,n='Tea')=>{set('#q-amt',v);set('#q-note',n);click('#q-go')};
+ const log=(v,n='Tea')=>{if($('#spend-editor').hidden)click('[data-act=entry]');set('#q-amt',v);set('#q-note',n);click('#q-go')};
  const touch=(target,kind,x=125,y=220)=>{const t=new Touch({identifier:91,clientX:x,clientY:y,target});
  target.dispatchEvent(new TouchEvent(kind,{bubbles:true,cancelable:true,touches:['touchend','touchcancel'].includes(kind)?[]:[t],changedTouches:[t]}))};
  const hold=async s=>{const t=$(s);touch(t,'touchstart');await sleep(570);touch(t,'touchend');t.click();await sleep(390)};
@@ -24,7 +24,13 @@ async function check(name){
  const readWallet=()=>{click('[data-tab=cards]');return $('[data-act=wallet][data-id=w1]')?.textContent.replace(/\s+/g,' ')};
  const rejectMonth=(exception=false)=>{const save=window.TPNative.save;window.TPNative.save=(f,t)=>{if(f==='m-2026-12.json'){if(exception)throw Error('Simulated storage error');return false}return save(f,t)}};
  const orig=name==='damaged-month'?null:prev(), balance=summary();
- const tool=a=>{click('[data-tab=plan]');click('#view [data-act='+a+']')};
+ const tool=a=>{
+  click('[data-tab=plan]');
+  const button=$('#view ul[id^=tools-] [data-act='+a+']');
+  click('[data-to='+button.closest('ul').previousElementSibling.id+']');
+  if(!button.getClientRects().length)throw Error('Tool hidden '+a);
+  button.click();
+ };
  const act=a=>click('#sheet [data-sact='+a+']'),close=()=>click('.sheet-head .x');
  switch(name){
  case 'tool-recovery':{
@@ -37,6 +43,12 @@ async function check(name){
   res(JSON.stringify(p.cuts)===JSON.stringify({'2026-12-11':33.34,'2026-12-12':33.34,'2026-12-13':33.33}),'Recovery splits the exact overage starting tomorrow',p.cuts);
   tool('btweek');res($('#sheet-body').textContent.includes('stop recovery'),'Flexible schedule cannot overwrite recovery');
   act('recover');act('stop');res(!Object.keys(settings().x.tools.cuts).length,'Recovery can be stopped');
+  break;
+ }
+ case 'tool-recorded':{
+  tool('btrecover');
+  res($('#sheet-body').innerText.includes('₹30') && !$('#sheet-body').innerText.includes('₹60'),
+      'Recovery includes a check-in and a logged day, skipping the missing date',$('#sheet-body').innerText);
   break;
  }
  case 'tool-limits':{
@@ -62,6 +74,10 @@ async function check(name){
   res(!!$('#s-err').textContent,'Block invalid reward rates');
   set('#bt-percent','5');set('#bt-cap','30');act('save');
   res($('#bt-ranks').innerText.includes('₹20')&&$('#bt-ranks').innerText.includes('Best estimated reward'),'Cap includes 10 already earned on purchases this month',$('#bt-ranks').innerText);
+  close();click('[data-tab=home]');click('[data-act=entry]');set('#q-amt','1000');
+  res($('#q-hint').innerText.includes('₹20') && prev()===orig,'Entry shows the same capped reward without posting');
+  click('#q-hint [data-act=btcard]');
+  res($('#bt-purchase').value==='1000' && $('#bt-ranks').innerText.includes('₹20'),'Compare directly from entry');
   act('rule');act('drop');res(settings().x.tools.rewards.length===0,'Remove rule');break;
  }
  case 'tool-refund':{
@@ -73,7 +89,9 @@ async function check(name){
   res(!__st.status.includes('|r|Check pending refunds|')&&!$('#view [data-act=btrefunds]')&&settings().x.tools.returns[0].done&&prev()===orig,'Receiving reminder never double credits the bank');break;
  }
  case 'tool-detect':{
-  log('3500','Dinner');tool('btdetect');
+  tool('btdetect');
+  res(!$('#sheet-body [data-sact=review]') && $('#sheet-body').innerText.includes('1/28'),'No false increase when earlier weeks are missing');
+  close();click('[data-tab=home]');log('3500','Dinner');tool('btdetect');
   res($('#sheet-body').innerText.includes('Largest spend')&&$('#sheet-body').innerText.includes('Dinner'),'Drill into the transaction behind an increase',$('#sheet-body').innerText);
   act('review');res(!!$('#e-amt')&&prev()===orig+1,'Drill-down opens the existing expense');break;
  }
@@ -98,10 +116,16 @@ async function check(name){
   set('#q-amt','1.001+0.002');res($('#q-cost').textContent==='₹200.6','Convert after source precision',$('#q-cost').textContent);
   click('#q-go');res(last().a===200.6&&last().fx==='OMR 1.003'&&settings().cur==='INR','Keep source amount and home currency',last());
   res($('#q-amt').value===''&&$('#q-preview').hidden,'Leaving a calculator expression cannot refill an already logged draft');
-  click('[data-act=bttravel]');act('stop');res(!$('.bt-travel')&&!settings().x.tools.travel,'End travel mode',$('#sheet-body').innerText.slice(-90));break;
+  click('[data-act=entry]');click('[data-act=bttravel]');act('stop');res(!$('.bt-travel')&&!settings().x.tools.travel,'End travel mode',$('#sheet-body').innerText.slice(-90));break;
  }
  case 'tool-receipt':{
-  tool('btreceipt');set('#rc-text','SUNRISE MARKET\n09/12/2026\nTea 76.00\nSub Total 76.00\nGST 7.50\nGRAND TOTAL INR 83.50\nCash 100.00');act('review');
+  tool('btreceipt');
+  for (const raw of ['TOTAL USD 50','TOTAL 1,50','TOTAL 50 AED']) {
+    set('#rc-text',raw);act('review');
+    res($('#rc-total').value==='' && $('#rc-confirm-unit').innerText.includes('INR') && prev()===orig, 'Ask for confirmation of '+raw);
+    act('text');
+  }
+  set('#rc-text','SUNRISE MARKET\n09/12/2026\nTea 76.00\nSub Total 76.00\nGST 7.50\nGRAND TOTAL INR 83.50\nCash 100.00');act('review');
   res($('#rc-name').value==='SUNRISE MARKET'&&$('#rc-day').value==='2026-12-09'&&$('#rc-total').value==='83.5'&&document.querySelectorAll('#sheet details .bt-line').length===1,'Extract merchant, date, items and grand total without cash tendered',$('#sheet-body').innerText);
   set('#rc-total','84');act('next');
   res($('#e-amt').value==='84'&&$('#e-date').value==='2026-12-09'&&prev()===orig,'Corrected receipt awaits final save');
@@ -318,12 +342,16 @@ function fixtureFor(name,source,now){
  const d=JSON.parse(source);Object.assign(d.core,{ver:'1.45',lang:'en',tz:0,hide:0,auto:{on:0,asked:1},nf:{on:0,asked:1}});d.core.x={...d.core.x,bkAsk:now,s27:1,rep:[]};
  const month=d.months['2026-12'];
  if(name.startsWith('preview')||name.startsWith('tool-')){
-  d.core.ver='1.48';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
+  d.core.ver='1.49';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
   d.core.cycles=name==='preview-no-plan'?{}:{'2026-12-01':{salary:2000,bills:600,savings:300,daily:500,from:'2026-12-05',at:now}};
   if(name==='preview-tight')d.core.cycles['2026-12-01'].savings=850;
   if(name==='preview-fx')d.core.fxr={USD:85};
   const item=(id,date,a,extra={})=>({id,d:'2026-12-'+date,t:now-2000,a,n:'Bus',m:'cash',c:'travel',...extra});
   month.items=[item('old','03',250),item('last','09',200),item('today','10',100),item('bill','10',300,{o:1,x:'bill'}),item('held','10',40,{h:1})];
+ }
+ if(name==='tool-recorded'){
+  d.core.checkins={'2026-12-08':1};
+  d.core.x.tools={over:100,start:'2026-12-07',cuts:{'2026-12-07':30,'2026-12-08':10,'2026-12-09':20,'2026-12-10':40}};
  }
  if(name==='tool-card')month.items[1]=Object.assign(month.items[1],{m:'card',k:'c1'});
  if(name==='wallet-second')d.core.wallets.push({...d.core.wallets[0],id:'w2',name:'Wallet 2'});
@@ -341,7 +369,7 @@ const RealDate=Date; const stamp=${time};
 window.Date=class extends RealDate{constructor(...a){super(...(a.length?a:[stamp]))}static now(){return stamp}};
 const testName=new URLSearchParams(location.search).get('case');
 const initData=(${fixtureFor.toString()})(testName,${JSON.stringify(sweep(time))},stamp);
-(${mock.toString()})({data:initData,theme:'light',store:'play',leave:true,inbox:{normal:[],bank:[],debug:[]}});
+(${mock.toString()})({data:initData,theme:'light',store:'play',leave:true,folded:true,inbox:{normal:[],bank:[],debug:[]}});
 if(testName==='damaged-restore'||testName==='preview-paused')__st.files['m-2026-11.json']='{"items":[';
 if(testName==='damaged-month')__st.files['m-2026-12.json']='{"items":[{"id":"incomplete"';
 const errors=[];

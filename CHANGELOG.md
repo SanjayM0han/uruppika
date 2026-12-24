@@ -2,11 +2,80 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
-## Unreleased
+## New in 1.49
 
-- **A new app icon.** A white U with a gold coin on the app's navy replaces the banknote (`res/drawable/ic_launcher_fg.xml`).
-  On Android 13 and later it also takes the colours of a themed home screen (`ic_launcher_mono.xml`,
+A simpler Home, Tools in categories with a search box, and a new icon. Built on the `feature/simple-ui` branch, with the
+faults a full test run found in it put right.
+
+**Home**
+- Home opens with the day's card, three buttons (**Log spend**, **Income**, **Receipt**) and the last seven days. The box
+  where a spend is typed opens from Log spend (`toggleEntry()`), keeps a draft when it is closed, and closes on the
+  phone's Back before anything else.
+- **The day's card follows the sun.** The share of the day's money that is left is a bar under the number now, in
+  place of the cut note, over a drawing of the backwaters (`landscape()`). The sun in it is the same share: all of it
+  shows over the hills while nothing is spent, and it has set when the limit is reached. The card is morning gold,
+  afternoon orange at half, a red sunset at a fifth, dusk at the limit and night with a moon once the limit is passed,
+  and the bar goes from navy to orange to red. A spend moves the sun and the sky from where they were (`--set`, the
+  stage classes on `.daily`). With amounts hidden the sun keeps to its stage's place.
+- **The last seven days** is a bar for each day, said in words too. A tap opens that day's spends (`weekPanel()`).
+  The streak is under its title, with a flame; the bars stand in for the seven dots it had. The Basics or Everything
+  switch keeps its line at the foot of Home.
+- What needs a look is in one row with a count (`noticeDrawer()`). Coming up and Money are folded the same way. A row
+  opened or closed by hand stays that way until the app is closed.
+- Today's spends shows the last three, with **View all** and, past three, a line that opens the whole day.
+- The mark of the new icon stands beside the name.
+
+**Tools**
+- Tools opens with a search box, the shortcuts kept on Home, and eight groups: Daily spending, Budget & goals, Banks &
+  cards, Reports, Travel & family, Calculators, Daily planner, Records & app. A group opens alone, with an arrow back.
+- Each tool has a star that keeps it on Home or takes it off. The sheet that chooses shortcuts has the same groups and
+  a search box of its own.
+- The search also finds a tool by another name for it ("autopay", "ocr", "fx").
+
+**Spends, Bills and Money**
+- Two buttons under the tabs lead to the tool most used from there: Scan receipt and Reports, Autopay and Planner,
+  Reconcile and Compare cards. They are left out when only the basics are showing.
+
+**Figures**
+- With a reward rule saved for a card, Home names the card that gives most back for the amount typed (`rankCards()`),
+  the same estimate the Card optimiser gives. No card is chosen for you.
+- Spending detective and Budget recovery count only days with something logged, and the detective says how many of the
+  28 days it had.
+- A receipt whose total is in another currency, or grouped in a way that cannot be read, asks for the total to be checked.
+
+**A new icon**
+- A white U with a gold coin on the app's navy replaces the banknote (`res/drawable/ic_launcher_fg.xml`). On Android 13
+  and later it also takes the colours of a themed home screen (`ic_launcher_mono.xml`,
   `res/mipmap-anydpi-v33/ic_launcher.xml`). The notification and shortcut icons are unchanged. The drawings are in `artwork/`.
+
+**Put right in the branch**
+- **Tap areas.** "Edit" and other short words beside a heading were under 40 px wide. The tap areas of OK and View all,
+  of a shortcut and Edit, of the line that opens the whole day and the spend above it, and of the two links on the day's
+  card lay over each other. Each now keeps a full target of its own.
+- **Narrow screens.** At 320 px the week's bars were 38 px wide, "Tools" and a row of Coming up were cut off with an
+  ellipsis in Tamil, and the names of some groups and buttons broke in the middle of a word in Tamil and Malayalam.
+  The words are shorter, and in those two languages Log spend takes a row of its own.
+- **Words.** Hindi and Tamil said वेतन, शेष and அட்டை where the rest of the app says सैलरी, बैलेंस and கார்டு. The new
+  screens now use the app's own words in all three languages.
+- **Notices.** The question that connects the app (bank SMS, app alerts) comes first among the notices again, so the
+  row is named after it.
+- **After the first setup** the message says "Log your first spend here", so the box is opened for it.
+- **Amounts hidden.** The bar on the day's card is put away with the figures; a full bar would have said nothing was spent.
+- **Spends, Month view.** The pair of buttons is left to the Log: the Month view already has its two report buttons.
+- The sheet of shortcuts says they sit under today's spends, which is where they are now.
+- **A spend shared with friends.** Home lists the day's spends newest first, and a friend's share is saved a moment after
+  the spend, so the shares stood above your own part and could push it off the list of three. Your own part comes first.
+- **The picture on the card.** It grew with the card's height, so on a tall card (Tamil, a narrow screen, a stamp) the
+  boat and the hills lay under the words: 2.7 to 1 against the text at worst. It keeps one size for the card's width
+  now, at the top right, and every word on the card is at least 6 to 1 against what is behind it at every stage.
+
+**Tests**
+- `test/v149-test.js`: the page as it opens, with nothing unfolded for it: Home, the box, the notices, Tools and its
+  search, the star, the buttons on the other tabs, What's new, four languages at 360 and 320 px, and the icon's files;
+  the card at each of its stages (the sun's height, the five skies, the bar's colour, and the contrast of every word
+  measured from a picture of the page), and the streak in its new place.
+- The older suites were written for a Home with everything on screen. `test/mock.js` shows the folded parts for them
+  (it does not tell the page), unless a suite asks for the page as it opens (`folded: true`).
 
 ## New in 1.48
 

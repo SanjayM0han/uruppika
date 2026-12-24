@@ -19,6 +19,7 @@ async function exercise(lang) {
     await settle();
     const doc = document.documentElement;
     const bad = doc.scrollWidth > doc.clientWidth + 1;
+    if (name === "Payment queue") check(all("#review-box .callout button").every(b=>b.getBoundingClientRect().right<=box("#review-box").right+1), "payment actions fit inside card");
     const wide = bad && all('#view *').filter(e => !e.closest('.chips,.jump') && e.getBoundingClientRect().right > document.body.getBoundingClientRect().right + 1);
     check(!bad, name + (bad ? ' overflow ' + (doc.scrollWidth - doc.clientWidth) + 'px ' +
       wide.slice(0, 3).map(e => e.id || e.className || e.tagName).join(',') : ''));
@@ -27,7 +28,15 @@ async function exercise(lang) {
   await fits('Home');
   const initial = $('.hero-num').textContent;
   check(document.documentElement.lang === lang, 'requested language');
-  check(box('.quick').bottom <= box('.need').top, 'manual entry precedes notices');
+  check($('#spend-editor').hidden && !$('#review-box').open, 'Home opens with a compact summary');
+  check(box('.home-actions').bottom <= box('#review-box').top, 'manual entry precedes notices');
+  check(all('.day-bars button').length === 7 && box('.day-bars button').height >= 44, 'interactive week');
+  click('.day-bars [aria-current=date]');
+  check(!$('#sheet').hidden, 'day opens its spend history');
+  click('.sheet-head .x');
+  click('#review-box summary');
+  check($('#review-box').open, 'notices expand');
+  await settle();
   check(all('.sortbox li.held').length === 4 && !!$('[data-act=heldnone]'), 'a long queue shows four, with the way to clear them all');
   click('[data-act=heldmore]');
   check(all('.sortbox li.held').length === 6 && !!$('[data-act=heldnone]'), 'expand without resolving payments');
@@ -37,6 +46,8 @@ async function exercise(lang) {
   check(box('.tabs').top >= box('.daily').bottom, 'daily budget visible');
   const labels = all('.tabs a:not([hidden]) > span:last-child').map(el => el.getBoundingClientRect());
   check(labels.every((r,i) => i === 0 || r.left - labels[i-1].right >= 3), 'bottom labels stay separate');
+  click('[data-act=entry]');
+  check(!$('#spend-editor').hidden && document.activeElement === $('#q-amt'), 'log action reveals and focuses amount');
   const before = box('#q-note');
   $('#q-amt').focus();
   check(before.left === box('#q-note').left && before.width === box('#q-note').width, 'no field jump');
@@ -70,9 +81,12 @@ async function exercise(lang) {
   check($('#l-amt').value === '350', 'keep editing');
   click('#sheet-body [data-sact=save]');
   check($('#sheet').hidden && !$('.app').inert, 'return to page');
+  check($('#spend-editor').hidden, 'entry collapses after saving');
+  click('[data-act=entry]');
   input('#q-amt', '350');
   click('#q-go');
   check($('.stamp') && !$('.hero.is-over') && $('#note-face').dataset.cut === '100' && $('.daily').classList.contains('is-out'), 'exact limit');
+  click('[data-act=entry]');
   input('#q-amt', '1');
   click('#q-go');
   check($('.hero.is-over') && $('.stamp') && $('.daily').classList.contains('is-over'), 'over limit');
@@ -84,6 +98,7 @@ async function exercise(lang) {
   click('.sheet-head .x');
   check(document.activeElement === $('[data-nav=ask]'), 'return focus to Ask');
   click('#bar-hide');
+  check(!/₹\d/.test($('.week-panel').innerText) && all('.day-bars i').every(i => i.style.height === '0%') && $('#note-face').dataset.cut === '0', 'amounts and scale masked');
   check($('.hero-num').textContent.includes('•••') && !/₹\d/.test($('.budget').textContent), 'amounts hidden');
   click('[data-nav=ask]');
   check(!/₹\d/.test($('#thread').textContent), 'no stale amounts in Ask');
@@ -103,13 +118,52 @@ async function exercise(lang) {
       await fits(seg);
     }
   }
+  const groupButtons = all('.group-tile');
+  const allRows = all('#view ul[id^=tools-] button.row');
+  check(groupButtons.length === 8 && allRows.length > 50 && !allRows.some(b=>b.getClientRects().length), 'directory hides full inventory');
+  const visited = new Set();
+  for (const tile of groupButtons) {
+    tile.click();
+    check(all('#view ul[id^=tools-]:not([hidden])').length === 1, 'one group at a time');
+    for (const b of allRows) if (b.getClientRects().length) visited.add(b);
+    await fits(tile.dataset.to);
+    input('#tl-q', 'zzzznoresult');
+    click('#tl-clear');
+    // Clearing text in a category keeps its context.
+    check(!$('#'+tile.dataset.to).hidden, 'category stays selected');
+    click('[data-act=alltools]');
+  }
+  check(visited.size === allRows.length, 'every available tool can be browsed');
+  click('[data-to=tools-h-back]');
+  click('#bar-back');
+  check(!$('#tl-jump').hidden, 'back returns to directory');
+  input('#tl-q','autopay');
+  check(box('#tools-plan [data-act=mandates]').height > 0, 'search recognises common aliases');
+  input('#tl-q','zzzznoresult');
+  check(!$('#tl-none').hidden, 'empty search result');
+  click('#tl-clear');
+  check(!$('#tl-jump').hidden && document.activeElement === $('#tl-q'), 'reset search keeps focus');
   input('#tl-q', 'salary');
   check($('#tl-jump').hidden && !$('#tools-yours').hidden, 'search tools');
   click('[data-tab=plan]');
   check(!$('#tl-jump').hidden && !$('#tl-q').value, 'tap Tools again to clear search');
   click('[data-to=tools-h-track]');
   await settle();
-  check(box('#tools-h-track').top >= box('#tl-jump').bottom - 1, 'jump clears toolbar');
+  check(box('#tools-h-track').top >= box('#bar').bottom - 1, 'section clears toolbar');
+  click('[data-key=btreceipt]');
+  check(!!$('#tool-pins [data-act=btreceipt]'), 'pin a tool without leaving the category');
+  click('[data-tab=home]');
+  check(!!$('#home-short [data-act=btreceipt]'), 'pin appears on Home');
+  click('[data-tab=plan]');
+  click('[data-to=tools-h-track]');
+  click('[data-key=btreceipt]');
+  check(!$('#tool-pins [data-act=btreceipt]'), 'unpin a tool');
+  click('#bar-back');
+  click('#tool-pins [data-act=pins]');
+  input('#pn-search', 'ocr');
+  check(box('#pn-list [data-a=btreceipt]').height>0 && !box('#pn-list [data-a=tags]').height,'filter shortcut editor');
+  click('.sheet-head .x');
+  click('[data-to=tools-h-track]');
   check($('[data-to=tools-h-track]').getAttribute('aria-current') === 'location', 'tool group highlighted');
   click('#bar-set');
   await fits('Settings');
@@ -148,7 +202,12 @@ async function exercise(lang) {
   swipe('#q-chips [data-cat=food]', -120, 0);
   swipe('.daily', 120, 0);
   check(at('home'), 'ignore scroll, short drag, Android edge, cancel, chips and first-tab overscroll');
+  click('[data-act=entry]');
   input('#q-amt', '37');
+  click('[data-act=entry]');
+  check($('#spend-editor').hidden && $('#q-amt').value === '37', 'close keeps draft');
+  click('[data-act=entry]');
+  check($('#q-amt').value === '37' && document.activeElement === $('#q-amt'), 'resume draft');
   $('#q-amt').focus();
   swipe('.daily', -120, 4);
   check(at('home') && $('#q-amt').value === '37', 'leave active text entry alone');
@@ -214,7 +273,7 @@ async function exercise(lang) {
 }
 
 function fixture(sample, lang, tz, now) {
-  const core = { ...sample.core, daily:850, ver:'1.48', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
+  const core = { ...sample.core, daily:850, ver:'1.49', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
   const data = JSON.parse(JSON.stringify({ ...sample, core }));
   for (let i = 0; i < 6; i++) {
     data.months['2026-12'].items.push({ id:'check' + i, d:'2026-12-20', t:+now - 172800000 - i*60000,
@@ -233,7 +292,7 @@ async function run() {
         page.on('pageerror', err => errors.push(err.message));
         const now = new Date('2026-12-22T11:00:00+05:30');
         await page.clock.setFixedTime(now);
-        await page.addInitScript(mock, { data:fixture(sample, lang, tz, now), store:width === 430 ? 'web' : 'play', theme, inbox:{normal:[],debug:[],bank:[]}, leave:true });
+        await page.addInitScript(mock, { data:fixture(sample, lang, tz, now), store:width === 430 ? 'web' : 'play', theme, inbox:{normal:[],debug:[],bank:[]}, leave:true, folded:true });
         await page.goto(pathToFileURL(path.resolve(__dirname, '../assets/index.html')).href);
         const result = await page.evaluate(exercise, lang);
         console.log(lang, width, result.count, result.failed, errors);

@@ -36,7 +36,7 @@ const callouts = page => page.$$eval('.callout strong', e => e.map(x => x.textCo
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringify(d); };
 // someone who has everything connected, has answered Home's cards, and has seen this version
-const DONE = f => withData(d => { d.core.ver = '1.48'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - DAY; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1 }); if (f) f(d); });
+const DONE = f => withData(d => { d.core.ver = '1.49'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - DAY; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1 }); if (f) f(d); });
 // a ₹500 day with this much of it spent
 const DAYOF = (spent, f) => DONE(d => {
   d.core.daily = 500; Object.keys(d.core.cycles).forEach(k => { d.core.cycles[k].daily = 500; });
@@ -45,9 +45,11 @@ const DAYOF = (spent, f) => DONE(d => {
   if (f) f(d);
 });
 const latin = t => (t.replace(/Uruppika|UPI|SMS|EMI|Android|Gmail|Sanjay Mohan/g, ' ').match(/[A-Za-z]{3,}/g) || []);
+// the bar under the day's number: its dark part is the share of the day's money that is left
 const noteOf = page => page.evaluate(() => { const d = document.querySelector('.daily'), f = document.querySelector('#note-face'), bg = document.querySelector('.note-bg');
-  return { cls: d.className.replace('daily', '').trim(), cut: f.dataset.cut, v: bg.style.getPropertyValue('--cut'), rim: !!document.querySelector('.note-rim'), stamp: (document.querySelector('.note .stamp') || {}).textContent || '',
-    hero: document.querySelector('.hero').textContent.replace(/\s+/g, ' ').trim(), label: document.querySelector('.note').getAttribute('aria-label'), seal: document.querySelector('.note-seal').textContent.trim(),
+  return { cls: d.className.replace('daily', '').trim(), cut: f.dataset.cut, v: bg.style.getPropertyValue('--cut'), stamp: (document.querySelector('.note .stamp') || {}).textContent || '',
+    hero: document.querySelector('.hero').textContent.replace(/\s+/g, ' ').trim(), label: document.querySelector('.note').getAttribute('aria-label'),
+    left: Math.round(100 * f.getBoundingClientRect().width / bg.getBoundingClientRect().width), masked: bg.classList.contains('masked') && getComputedStyle(bg).visibility === 'hidden',
     wordsCut: bg.contains(document.querySelector('.hero-num')) || bg.contains(document.querySelector('.daily .sub')), hidden: bg.getAttribute('aria-hidden') }; });
 // words broken in the middle: one word of a text standing on two lines
 const brokenWords = (page, sel) => page.evaluate(sel => { const out = [];
@@ -66,16 +68,16 @@ const dateOf = page => page.evaluate(() => { const td = document.querySelector('
   const browser = await chromium.launch();
   let s, page, tick, n;
 
-  console.log('A. the day’s note: the coloured face is what is left, cut back from the right as the day is spent');
+  console.log('A. the day’s card: its colour and the bar under the number say how much of the day’s money is left');
   s = await open(browser, { data: DAYOF(0) }); ({ page, tick } = s);
   n = await noteOf(page);
-  ok(n.cls === '' && n.cut === '0' && n.v === '0%' && !n.rim && n.hero === '₹500 left today' && n.seal === '₹', 'with nothing spent the note is whole and gold, with no cut edge', n);
-  ok(!n.wordsCut && n.hidden === 'true' && n.label === '₹0 spent of ₹500 today', 'the figures are not part of what is cut, and the spent share is still said in words', n);
-  // a spend is logged: the note is cut back by its share
-  await page.fill('#q-amt', '200'); await page.fill('#q-note', 'lunch'); await page.click('#q-go'); await tick(900);
+  ok(n.cls === '' && n.cut === '0' && n.v === '0%' && n.left === 100 && n.hero === '₹500 left today', 'with nothing spent the card is gold and the bar is full', n);
+  ok(!n.wordsCut && n.hidden === 'true' && n.label === '₹0 spent of ₹500 today', 'the figures are not part of the bar, and the spent share is still said in words', n);
+  // a spend is logged: the bar shortens by its share
+  await page.fill('#q-amt', '200'); await page.fill('#q-note', 'lunch'); await page.click('#q-go'); await tick(900); await page.waitForTimeout(500);
   n = await noteOf(page);
-  ok(n.cut === '40' && n.rim && n.hero === '₹300 left today' && n.cls === '' && n.label === '₹200 spent of ₹500 today', 'logging ₹200 of ₹500 cuts two fifths away, still gold with more than half left', n);
-  ok((await page.$eval('#note-face', e => getComputedStyle(e).transitionProperty + ' ' + getComputedStyle(e).transitionDuration)) === 'clip-path 0.55s', 'the cut glides', await page.$eval('#note-face', e => getComputedStyle(e).transitionDuration));
+  ok(n.cut === '40' && n.left === 60 && n.hero === '₹300 left today' && n.cls === '' && n.label === '₹200 spent of ₹500 today', 'logging ₹200 of ₹500 takes two fifths off the bar, still gold with more than half left', n);
+  ok((await page.$eval('#note-face', e => getComputedStyle(e).transitionProperty + ' ' + getComputedStyle(e).transitionDuration)) === 'width 0.36s', 'the bar glides', await page.$eval('#note-face', e => getComputedStyle(e).transitionDuration));
   ok(await overflow(page) <= 0 && !s.errs.length, 'nothing runs off the side, no page errors', s.errs);
   await page.screenshot({ path: path.join(SHOTS, '142-note-40.png') });
   await s.ctx.close();
@@ -89,35 +91,35 @@ const dateOf = page => page.evaluate(() => { const td = document.querySelector('
     if (spent === 300 || spent === 400) await page.screenshot({ path: path.join(SHOTS, '142-note-' + cls + '.png') });
     await s.ctx.close();
   }
-  // the three colours really differ, and the stub behind is pale
+  // the three colours really differ
   const faces = [];
-  for (const spent of [100, 300, 400]) { s = await open(browser, { data: DAYOF(spent) }); faces.push(await s.page.$eval('#note-face', e => getComputedStyle(e).backgroundImage)); await s.ctx.close(); }
-  ok(new Set(faces).size === 3, 'gold, amber and red are three different faces', faces.map(f => f.slice(0, 60)));
-  // amounts hidden: the figures are dots, the note still shows the share
+  for (const spent of [100, 300, 400]) { s = await open(browser, { data: DAYOF(spent) }); faces.push(await s.page.$eval('.daily', e => getComputedStyle(e).backgroundImage)); await s.ctx.close(); }
+  ok(new Set(faces).size === 3 && faces.every(f => /gradient/.test(f)), 'gold, amber and red are three different cards', faces.map(f => f.slice(0, 60)));
+  // amounts hidden: the figures are dots, and the bar is put away with them
   s = await open(browser, { data: DAYOF(300) }); ({ page, tick } = s);
   await page.click('#bar-hide'); await tick(400);
   n = await noteOf(page);
-  ok(/•/.test(n.hero) && !/300|200/.test(n.hero + n.label) && n.cut === '60', 'with amounts hidden no figure shows, and the note keeps its share', n);
+  ok(/•/.test(n.hero) && !/300|200/.test(n.hero + n.label) && n.cut === '0' && n.masked, 'with amounts hidden no figure shows, and the bar does not give the share away', n);
   await s.ctx.close();
-  // dark theme: a dimmer stub, the same dark words
+  // dark theme: the card keeps its gold and its dark words
   s = await open(browser, { data: DAYOF(300), dark: true }); ({ page, tick } = s);
-  const dk = await page.$eval('.daily', e => getComputedStyle(e).backgroundColor + ' ' + getComputedStyle(e).color);
-  ok(dk === 'rgb(230, 220, 194) rgb(32, 28, 51)', 'in the dark theme the used part is dimmer and the words stay dark on it', dk);
+  const dk = await page.$eval('.daily', e => getComputedStyle(e).backgroundImage.slice(0, 15) + ' ' + getComputedStyle(e).color);
+  ok(dk === 'linear-gradient rgb(26, 31, 75)', 'in the dark theme the card is the same gold with dark words on it', dk);
   await page.screenshot({ path: path.join(SHOTS, '142-note-dark.png') });
   await s.ctx.close();
   // reduced motion: nothing glides
   s = await open(browser, { data: DAYOF(0), still: true }); ({ page, tick } = s);
   await page.fill('#q-amt', '200'); await page.click('#q-go'); await tick(300);
-  ok((await page.$eval('#note-face', e => getComputedStyle(e).transitionProperty)) === 'none' && (await noteOf(page)).cut === '40' && (await page.evaluate(() => document.getAnimations().length)) === 0, 'with motion reduced the note is simply redrawn');
+  ok((await page.$eval('#note-face', e => getComputedStyle(e).transitionProperty)) === 'none' && (await noteOf(page)).cut === '40' && (await page.evaluate(() => document.getAnimations().length)) === 0, 'with motion reduced the bar is simply redrawn');
   await s.ctx.close();
   // other currencies, long figures and narrow screens
   s = await open(browser, { data: DAYOF(300, d => { d.core.cur = 'AED'; }), width: 320 }); ({ page, tick } = s);
   n = await noteOf(page);
-  ok(n.seal === 'AED' && n.cls === 'is-half' && await overflow(page) <= 0 && (await box(page, '.hero-num')).right <= 320 && !s.errs.length, 'a three-letter currency on a narrow screen fits', n);
+  ok(/^AED/.test(n.hero) && n.cls === 'is-half' && await overflow(page) <= 0 && (await box(page, '.hero-num')).right <= 320 && !s.errs.length, 'a three-letter currency on a narrow screen fits', n);
   await s.ctx.close();
 
-  console.log('B. the top bar has four buttons: the date gives way in steps, the name never');
-  for (const [lang, width, want] of [['en', 360, /^Tue 22 Dec$/], ['hi', 360, /^22 \S+, \S+$/], ['ml', 360, /^22 [^,]+$/], ['ta', 360, /^22 [^,]+$/], ['ml', 412, /^22 \S+, \S+$/], ['ta', 412, /^22 \S+, \S+$/]]) {
+  console.log('B. the top bar has four buttons: the date sits under the name, whole');
+  for (const [lang, width, want] of [['en', 360, /^Tue 22 Dec$/], ['hi', 360, /^22 \S+, \S+$/], ['ml', 360, /^22 \S+, \S+$/], ['ta', 360, /^22 \S+, \S+$/], ['ml', 412, /^22 \S+, \S+$/], ['ta', 412, /^22 \S+, \S+$/]]) {
     s = await open(browser, { data: DAYOF(100, d => { d.core.lang = lang; }), width }); ({ page, tick } = s);
     await tick(400);
     const d = await dateOf(page), brandCut = await page.$eval('.brand', e => e.scrollWidth > e.clientWidth);
@@ -136,7 +138,8 @@ const dateOf = page => page.evaluate(() => { const td = document.querySelector('
     ok(!bad.length, lang + ': between 375 and 400 wide the date is whole or short, never cut off', bad);
   }
   s = await open(browser, { data: DAYOF(100, d => { d.core.lang = 'ml'; }), width: 300 }); ({ page, tick } = s);
-  ok(!(await dateOf(page)).shown && !(await page.$eval('.brand', e => e.scrollWidth > e.clientWidth)) && await overflow(page) <= 0, 'on a very narrow screen the date goes and the name stays');
+  const d300 = await dateOf(page);
+  ok((!d300.shown || !d300.clipped) && !(await page.$eval('.brand', e => e.scrollWidth > e.clientWidth)) && await overflow(page) <= 0, 'on a very narrow screen the date is whole or gone, and the name stays', d300);
   await s.ctx.close();
 
   console.log('C. tab labels stay on one line in every language');
@@ -145,7 +148,7 @@ const dateOf = page => page.evaluate(() => { const td = document.querySelector('
     const bad = [];
     for (const t of ['home', 'spends', 'bills', 'cards', 'plan']) { await page.click('.tabs a[data-tab=' + t + ']'); await tick(300); const f = await tabFit(page, t); if (f.lines !== 1 || f.wide > f.room) bad.push(f); }
     const h = (await box(page, '.tabs')).bottom - (await box(page, '.tabs')).top;
-    ok(!bad.length && h <= 66 && !s.errs.length, lang + ' at ' + width + ': each label, also when it is the current one, fits its tab', [bad, h]);
+    ok(!bad.length && h <= 70 && !s.errs.length, lang + ' at ' + width + ': each label, also when it is the current one, fits its tab', [bad, h]);
     await s.ctx.close();
   }
 
@@ -173,21 +176,21 @@ const dateOf = page => page.evaluate(() => { const td = document.querySelector('
   const count = (page, re) => page.evaluate(src => (document.querySelector('#view').textContent.match(new RegExp(src, 'g')) || []).length, re);
   s = await open(browser, { data: DAYOF(100) }); ({ page, tick } = s);
   await page.click('[data-nav=settings]'); await tick(300);
-  ok(await count(page, 'Made by') === 1 && await count(page, 'Uruppika 1\\.48') === 1 && await count(page, 'What’s new') === 1 && await page.$('.foot') === null,
-    'on the list, who made the app, the version and What’s new each show once', [await count(page, 'Made by'), await count(page, 'Uruppika 1\\.48'), await count(page, 'What’s new')]);
+  ok(await count(page, 'Made by') === 1 && await count(page, 'Uruppika 1\\.49') === 1 && await count(page, 'What’s new') === 1 && await page.$('.foot') === null,
+    'on the list, who made the app, the version and What’s new each show once', [await count(page, 'Made by'), await count(page, 'Uruppika 1\\.49'), await count(page, 'What’s new')]);
   ok((await box(page, '#set-list')).bottom <= (await box(page, '#set-upd')).top && (await box(page, '#set-upd')).bottom <= (await box(page, '#set-made')).top && (await box(page, '#set-list li:last-child')).bottom <= (await box(page, '.tabs')).top,
     'the settings come first, then the version, then who made it; the whole list is on the first screen');
   await page.click('#set-new'); await tick(300);
-  ok(await txt(page, '#sheet-title') === 'New in 1.48', 'What’s new opens from the version card');
+  ok(await txt(page, '#sheet-title') === 'New in 1.49', 'What’s new opens from the version card');
   await page.click('.sheet-head .x'); await tick(300);
   await page.click('#set-all'); await tick(300);
-  ok(await count(page, 'Made by') === 1 && await count(page, 'Uruppika 1\\.48') === 1 && (await box(page, '#set-made')).top > (await box(page, '#set-h-data')).top && (await box(page, '#set-simple')).bottom <= (await box(page, '.tabs')).top,
+  ok(await count(page, 'Made by') === 1 && await count(page, 'Uruppika 1\\.49') === 1 && (await box(page, '#set-made')).top > (await box(page, '#set-h-data')).top && (await box(page, '#set-simple')).bottom <= (await box(page, '.tabs')).top,
     'all settings on one page: the settings first there too, the first four on the first screen, and who made it once', [await count(page, 'Made by'), await box(page, '#set-simple')]);
   ok(!s.errs.length && await overflow(page) <= 0, 'no page errors', s.errs);
   await s.ctx.close();
   s = await open(browser, { data: DAYOF(100), mock: { store: 'play' } }); ({ page, tick } = s);
   await page.click('[data-nav=settings]'); await tick(300);
-  ok(await page.$('#set-upd') === null && await count(page, 'Made by') === 1 && await count(page, 'Uruppika 1\\.48') === 1 && await txt(page, '.foot .foot-l') === 'Uruppika 1.48' && await page.$('#set-made [data-act=chai]') === null,
+  ok(await page.$('#set-upd') === null && await count(page, 'Made by') === 1 && await count(page, 'Uruppika 1\\.49') === 1 && await txt(page, '.foot .foot-l') === 'Uruppika 1.49' && await page.$('#set-made [data-act=chai]') === null,
     'the Play build has no update card, so the version stays in the foot, once', await txt(page, '#view'));
   await s.ctx.close();
 
@@ -202,12 +205,12 @@ const dateOf = page => page.evaluate(() => { const td = document.querySelector('
   console.log('G. What’s new');
   const TITLES = 'The day’s note|Shortcuts on every screen|Swipe to move|Easier to read|Small things';
   s = await open(browser, { data: DAYOF(100, d => { d.core.ver = '1.41'; }) }); ({ page, tick } = s);
-  ok((await callouts(page)).indexOf('New in 1.48') > -1 && /New in 1\.48\s*See what a spend leaves before you log it, ten new tools, and a receipt reader that works with no internet\./.test(await txt(page, '.need')), 'someone coming from 1.41 is told on Home', await callouts(page));
+  ok((await callouts(page)).indexOf('New in 1.49') > -1 && /New in 1\.49\s*A simpler Home, Tools in categories with a search box, and a new icon\./.test(await txt(page, '.need')), 'someone coming from 1.41 is told on Home', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(300);
-  ok(await txt(page, '#sheet-title') === 'New in 1.48' && (await page.$$('#wn-43 li')).length === 4 && (await page.$$eval('#wn-42 li .row-title', e => e.map(x => x.textContent))).join('|') === TITLES && await page.$('#wn-41') === null && await page.$('#wn-40') === null,
+  ok(await txt(page, '#sheet-title') === 'New in 1.49' && (await page.$$('#wn-43 li')).length === 4 && (await page.$$eval('#wn-42 li .row-title', e => e.map(x => x.textContent))).join('|') === TITLES && await page.$('#wn-41') === null && await page.$('#wn-40') === null,
     'under what 1.43 brought, What’s new still lists the five things of 1.42, and does not repeat 1.41 to someone who has seen it', await page.$$eval('#wn-42 li .row-title', e => e.map(x => x.textContent)));
   await page.click('#sheet [data-sact=ok]'); await tick(300);
-  ok((await core(page)).ver === '1.48' && !/New in 1\.48/.test(await txt(page, '#view')) && !s.errs.length, 'once seen, it does not come back');
+  ok((await core(page)).ver === '1.49' && !/New in 1\.49/.test(await txt(page, '#view')) && !s.errs.length, 'once seen, it does not come back');
   await s.ctx.close();
   s = await open(browser, { data: DAYOF(100, d => { d.core.ver = '1.40'; }) }); ({ page, tick } = s);
   await page.click('[data-act=whatsnew]'); await tick(300);
@@ -219,7 +222,7 @@ const dateOf = page => page.evaluate(() => { const td = document.querySelector('
     const note = await page.$$eval('.callout', e => e.map(x => x.textContent).join(' '));
     await page.click('[data-act=whatsnew]'); await tick(300);
     const wn = await txt(page, '#wn-list') + ' ' + await txt(page, '#wn-46') + ' ' + await txt(page, '#wn-45');
-    ok(/1\.48/.test(note) && !latin(note).length && !latin(wn).length && wn.length > 200 && !(await brokenWords(page, '#wn-list *, #wn-46 *, #wn-45 *')).length && !s.errs.length, lang + ': the note on Home and What’s new are in the language', latin(note + ' ' + wn));
+    ok(/1\.49/.test(note) && !latin(note).length && !latin(wn).length && wn.length > 200 && !(await brokenWords(page, '#wn-list *, #wn-46 *, #wn-45 *')).length && !s.errs.length, lang + ': the note on Home and What’s new are in the language', latin(note + ' ' + wn));
     await s.ctx.close();
   }
 

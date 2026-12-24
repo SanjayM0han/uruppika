@@ -30,6 +30,7 @@ The interface is one page, `web/index.html`, shown in a WebView with a little Ja
 | `web/index.html` | The main interface and its logic. `tools/assemble.py` adds the font and writes `assets/index.html`. |
 | `web/budget-tools.js` | Optional plans, travel amounts, record keeping and comparisons, bundled by `tools/assemble.py`. |
 | `web/receipt.js`, `web/ocr/` | Review form and offline English receipt recognition. The build packages the model and WebAssembly in a separate script loaded on demand. |
+| `web/interface.css`, `web/interface.js` | Home's card and its picture, the three buttons, the last seven days, and Tools in categories with its search. Bundled by `tools/assemble.py`. |
 | `src/app/uruppika/SmsParser.java` | Reads one bank SMS and says what it is. Pure Java, tested on the desktop. |
 | `src/app/uruppika/Logic.java` | Notification wording, "left today", reminders, the Sunday summary, the low-balance check. Pure Java, tested on the desktop. |
 | `src/app/uruppika/PayNotif.java` | Reads one payment-app notification and says whether it is a payment. Pure Java, tested on the desktop. |
@@ -151,17 +152,18 @@ node test/v135-test.js                                # asking before a changed 
 node test/v136-test.js                                # is everything connected, money that left with no message, scan to pay, Ask in Hindi and Tamil
 node test/v137-test.js                                # languages read from their own files, the two monthly reminders, about the developer
 node test/v138-test.js                                # a backup to Google Drive, the fonts as files, more answers from Ask in Hindi and Tamil
-node test/v139-test.js                                # the switch in the streak's line, the card and list for what to connect, a month's likely doubles
+node test/v139-test.js                                # the Basics or Everything switch, the card and list for what to connect, a month's likely doubles
 node test/v140-test.js                                # days and habits, the challenge, the Month view's new lines, the widget's quick spends, the family board
 node test/v140-lang.js                                # every new 1.40 screen in Malayalam, Hindi and Tamil: English left over, dates, text that runs over
 node test/v141-test.js                                # nothing asked of the battery unless a stop was measured, one answer for the same payee, the January notice, names in full
-node test/v142-test.js                                # the day's note that shrinks and changes colour, the date beside four buttons, tab labels, the shortcuts sheet, Settings said once
+node test/v142-test.js                                # the day's card and the bar that shows what is left, the date beside four buttons, tab labels, the shortcuts sheet, Settings said once
 node test/v143-test.js                                # lines that had stayed in English, long names in full, the Spends log a part at a time, tap areas, no Source code button
 node test/v144-test.js                                # touch: hold a spend, pull down to check messages, swipe a month, the bills calendar ahead, two taps on the day's note
 node test/v145-test.js                                # press and hold in more places: a Log again chip, Log spend, a category, a bill, a calendar day, money in, an account, a wallet
 node test/v146-test.js                                # the bills calendar ahead: a chitty after its last instalment, a day picked in a later month
 node test/v147-test.js                                # odd entries that do not stop the app, a file that cannot be read and the ways on, restore with entries left out, amounts, the widget's list
 node test/v148-test.js                                # the forecast on payday, swipes on a spend, the preview, the money tools and what they save, a receipt read from text and from a photo, travel mode
+node test/v149-test.js                                # Home as it opens, the box behind Log spend, Tools in categories and its search, the card through the day, the streak, the icon's files
 node test/ledger-run.js                               # saves, restores, amounts, wallets, repeating spends and the widget under failure (builds and opens the pages of test/ledger-test.cjs)
 node test/ui-layout.js                                # Home, the forms, Settings, Tools, the swipes and reduced motion in four languages at four widths
 node test/sweep.js                                    # every screen, sheet and tool in four languages: English left over, cut titles, tap targets under 40 px, text off the screen

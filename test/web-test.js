@@ -268,6 +268,7 @@ const SUBS = { split: 'salary', goals: 'savings', bills: 'bills', cards: 'cards'
   s = await open(browser, { native: false }); page = s.page; tick = s.tick;
   ok(await txt(page, '#sheet-title') === 'Welcome to Uruppika' && /Everything is saved on this device only\./.test(await txt(page, '#sheet-body')), 'a first visit is greeted here too', await txt(page, '#sheet-title'));
   await page.click('.sheet-head [data-close]'); await tick(100);
+  await page.click('[data-act=entry]'); await tick(100);
   await page.fill('#q-amt', '40'); await page.fill('#q-note', 'chai'); await page.click('[data-act=log]'); await tick(100);
   ok(/₹160 left today/.test(await txt(page, '.hero')), 'manual logging still works', await txt(page, '.hero'));
   await nav(page, 'settings');
@@ -1191,7 +1192,7 @@ const toastOf = page => txt(page, '#toast');
   s = await open(browser, {}); page = s.page; tick = s.tick;
   await nav(page, 'settings'); await tick(100);
   // since 1.42 it is said once, on the card with Buy me a chai, and no longer again under the version
-  ok(/^Made by Sanjay Mohan/.test(await txt(page, '#set-made')) && await page.isVisible('#set-made .sig') && (await page.evaluate(() => (document.querySelector('#view').textContent.match(/Made by/g) || []).length)) === 1 && /Uruppika 1\.48/.test(await txt(page, '#view')),
+  ok(/^Made by Sanjay Mohan/.test(await txt(page, '#set-made')) && await page.isVisible('#set-made .sig') && (await page.evaluate(() => (document.querySelector('#view').textContent.match(/Made by/g) || []).length)) === 1 && /Uruppika 1\.49/.test(await txt(page, '#view')),
     'Settings shows who made the app, once, and the version', await txt(page, '#view'));
   await page.evaluate(() => document.querySelector('#set-made').scrollIntoView()); await page.screenshot({ path: SHOTS + '/r2-settings-signed.png' });
   ok(await overflow(page) <= 0 && s.errs.length === 0, 'it fits, with no script errors', s.errs);
@@ -1340,7 +1341,7 @@ const toastOf = page => txt(page, '#toast');
   await page.click('[data-act=lang][data-l=ml]'); await tick(100);
   c = await core(page);
   ok(c.lang === 'ml' && await page.evaluate(() => document.documentElement.lang) === 'ml' && await tabsT() === 'ഹോം|ചെലവുകൾ|ബില്ലുകൾ|പണം|ടൂളുകൾ' && await txt(page, '#bar-title') === 'സെറ്റിംഗ്സ്', 'choosing Malayalam puts the tabs and the title into Malayalam at once', await tabsT());
-  ok((await page.$$eval('[data-act=lang]', e => e.map(x => x.textContent + ':' + x.getAttribute('aria-pressed')))).join() === 'English:false,മലയാളം:true,हिन्दी:false,தமிழ்:false' && /ഭാഷ/.test(await txt(page, '#view')) && /നിങ്ങളുടെ വിവരങ്ങൾ/.test(await txt(page, '#view')) && /^ഉറുപ്പിക 1\.48$/.test(await txt(page, '.foot .foot-l')) && /നിർമ്മിച്ചത് Sanjay Mohan/.test(await txt(page, '#set-made')), 'the switch keeps each language in its own letters, and the rest of Settings follows', await txt(page, '.foot .foot-l'));
+  ok((await page.$$eval('[data-act=lang]', e => e.map(x => x.textContent + ':' + x.getAttribute('aria-pressed')))).join() === 'English:false,മലയാളം:true,हिन्दी:false,தமிழ்:false' && /ഭാഷ/.test(await txt(page, '#view')) && /നിങ്ങളുടെ വിവരങ്ങൾ/.test(await txt(page, '#view')) && /^ഉറുപ്പിക 1\.49$/.test(await txt(page, '.foot .foot-l')) && /നിർമ്മിച്ചത് Sanjay Mohan/.test(await txt(page, '#set-made')), 'the switch keeps each language in its own letters, and the rest of Settings follows', await txt(page, '.foot .foot-l'));
   await page.screenshot({ path: SHOTS + '/t1-settings-ml.png', fullPage: true });
   await nav(page, 'home'); await tick(100);
   ok(/ഇന്ന് ബാക്കി/.test(await txt(page, '.hero')) && await txt(page, '[data-act=log]') === 'ചെലവ് ചേർക്കുക' && await page.getAttribute('#q-note', 'placeholder') === 'എന്തിന്? അല്ലെങ്കിൽ “chai 20 cash”' && (await page.$$eval('#q-chips .chip', e => e.map(x => x.textContent))).slice(0, 3).join() === 'ഭക്ഷണം,ചായ,യാത്ര', 'Home reads in Malayalam: the figure, the button, the placeholder and the categories', await txt(page, '.hero'));
@@ -2007,14 +2008,14 @@ const toastOf = page => txt(page, '#toast');
   // an install from before this version is told what is new; a new one is not
   const oldData = JSON.parse(SAMPLE); delete oldData.core.ver;
   s = await open(browser, { data: JSON.stringify(oldData), mock: { inbox: { normal: [], debug: [], bank: [] } } }); page = s.page; tick = s.tick;
-  ok(/New in 1\.48\s*See what a spend leaves before you log it, ten new tools, and a receipt reader that works with no internet\./.test(await txt(page, '.need')), 'after the update Home says there is something new', (await txt(page, '.need')).slice(0, 200));
+  ok(/New in 1\.49\s*A simpler Home, Tools in categories with a search box, and a new icon\./.test(await txt(page, '.need')), 'after the update Home says there is something new', (await txt(page, '.need')).slice(0, 200));
   await page.click('[data-act=whatsnew]'); await tick(150);
-  ok(await txt(page, '#sheet-title') === 'New in 1.48' && (await page.$$('#wn-list li')).length === 7 && /See what a spend leaves you\s*As you type an amount on Home/.test(await txt(page, '#wn-list')) && (await page.$$('#wn-47 li')).length === 6 && /Saving that says when it fails\s*A spend and the settings that go with it/.test(await txt(page, '#wn-47')) && (await page.$$('#wn-46 li')).length === 1 && /Two fixes on the bills calendar\s*A chitty is no longer listed/.test(await txt(page, '#wn-46')) && (await page.$$('#wn-45 li')).length === 6 && /Hold the Log spend button\s*It opens the full form with what you typed/.test(await txt(page, '#wn-45')) && (await page.$$('#wn-44 li')).length === 4 && /Press and hold a spend\s*Hold your finger on any spend/.test(await txt(page, '#wn-44')) && (await page.$$('#wn-43 li')).length === 4 && /More in your language\s*About ninety lines that had stayed in English/.test(await txt(page, '#wn-43')) && /The day’s note\s*On Home the money for today is a note that is cut back as you spend/.test(await txt(page, '#wn-42')) && /No battery setting to change\s*Uruppika no longer asks to be left out of battery optimisation/.test(await txt(page, '#wn-41')) && (await page.$$('#wn-40 li')).length === 7 && /Days and habits, under Tools\s*Special days with a gift budget/.test(await txt(page, '#wn-40')) && /Also new in 1\.40/.test(await txt(page, '#sheet-body')) && (await page.$$('#wn-39 li')).length === 5 && /Also new in 1\.39/.test(await txt(page, '#sheet-body')) && /Is everything connected, on Home\s*A card on Home lists what the phone must allow/.test(await txt(page, '#wn-39')) && /Also new in 1\.38/.test(await txt(page, '#sheet-body')) && /Back up to Google Drive\s*In Settings, and in the monthly reminder/.test(await txt(page, '#wn-38')) && /Also new in 1\.37/.test(await txt(page, '#sheet-body')) && /Opens faster\s*The app opens quicker/.test(await txt(page, '#wn-37')) && /Also new in 1\.36/.test(await txt(page, '#sheet-body')) && /Scan to pay\s*The new button beside Log spend/.test(await txt(page, '#wn-36')) && /Also new in 1\.35/.test(await txt(page, '#sheet-body')) && /It asks before closing\s*Close a form you changed/.test(await txt(page, '#wn-35')) && /Also new in 1\.34/.test(await txt(page, '#sheet-body')) && /Privacy policy\s*In About and support/.test(await txt(page, '#wn-34')) && /A clearer question before SMS access\s*Before Android asks/.test(await txt(page, '#wn-34')) && /Also new in 1\.33/.test(await txt(page, '#sheet-body')) && /Ready for Android 16\s*On new phones the app now reaches the edges/.test(await txt(page, '#wn-33')) && /Also new in 1\.32/.test(await txt(page, '#sheet-body')) && /A code to scan\s*Under Buy me a chai\./.test(await txt(page, '#wn-32')) && (await page.$$('#wn-31 li')).length === 3 && /Also new in 1\.31/.test(await txt(page, '#sheet-body')) && /Tools has its own place\s*The last button at the bottom is now Tools\./.test(await txt(page, '#wn-31')) && /Get the latest version\s*At the top of Settings/.test(await txt(page, '#wn-31')) && (await page.$$('#wn-30 li')).length === 3 && /Also new in 1\.30/.test(await txt(page, '#sheet-body')) && /Buy me a chai\s*On a page of its own/.test(await txt(page, '#wn-30')) && await page.$('#wn-29') === null && await page.$('#wn-old') === null && !/Also new in 1\.29/.test(await txt(page, '#sheet-body')), 'the sheet lists it, with what came in the versions before, back to 1.30, for an install that skipped them');
+  ok(await txt(page, '#sheet-title') === 'New in 1.49' && (await page.$$('#wn-list li')).length === 7 && /A simpler Home\s*Home opens with what is left today/.test(await txt(page, '#wn-list')) && (await page.$$('#wn-48 li')).length === 7 && /See what a spend leaves you\s*As you type an amount on Home/.test(await txt(page, '#wn-48')) && (await page.$$('#wn-47 li')).length === 6 && /Saving that says when it fails\s*A spend and the settings that go with it/.test(await txt(page, '#wn-47')) && (await page.$$('#wn-46 li')).length === 1 && /Two fixes on the bills calendar\s*A chitty is no longer listed/.test(await txt(page, '#wn-46')) && (await page.$$('#wn-45 li')).length === 6 && /Hold the Log spend button\s*It opens the full form with what you typed/.test(await txt(page, '#wn-45')) && (await page.$$('#wn-44 li')).length === 4 && /Press and hold a spend\s*Hold your finger on any spend/.test(await txt(page, '#wn-44')) && (await page.$$('#wn-43 li')).length === 4 && /More in your language\s*About ninety lines that had stayed in English/.test(await txt(page, '#wn-43')) && /The day’s note\s*On Home the money for today is a note that is cut back as you spend/.test(await txt(page, '#wn-42')) && /No battery setting to change\s*Uruppika no longer asks to be left out of battery optimisation/.test(await txt(page, '#wn-41')) && (await page.$$('#wn-40 li')).length === 7 && /Days and habits, under Tools\s*Special days with a gift budget/.test(await txt(page, '#wn-40')) && /Also new in 1\.40/.test(await txt(page, '#sheet-body')) && (await page.$$('#wn-39 li')).length === 5 && /Also new in 1\.39/.test(await txt(page, '#sheet-body')) && /Is everything connected, on Home\s*A card on Home lists what the phone must allow/.test(await txt(page, '#wn-39')) && /Also new in 1\.38/.test(await txt(page, '#sheet-body')) && /Back up to Google Drive\s*In Settings, and in the monthly reminder/.test(await txt(page, '#wn-38')) && /Also new in 1\.37/.test(await txt(page, '#sheet-body')) && /Opens faster\s*The app opens quicker/.test(await txt(page, '#wn-37')) && /Also new in 1\.36/.test(await txt(page, '#sheet-body')) && /Scan to pay\s*The new button beside Log spend/.test(await txt(page, '#wn-36')) && /Also new in 1\.35/.test(await txt(page, '#sheet-body')) && /It asks before closing\s*Close a form you changed/.test(await txt(page, '#wn-35')) && /Also new in 1\.34/.test(await txt(page, '#sheet-body')) && /Privacy policy\s*In About and support/.test(await txt(page, '#wn-34')) && /A clearer question before SMS access\s*Before Android asks/.test(await txt(page, '#wn-34')) && /Also new in 1\.33/.test(await txt(page, '#sheet-body')) && /Ready for Android 16\s*On new phones the app now reaches the edges/.test(await txt(page, '#wn-33')) && /Also new in 1\.32/.test(await txt(page, '#sheet-body')) && /A code to scan\s*Under Buy me a chai\./.test(await txt(page, '#wn-32')) && (await page.$$('#wn-31 li')).length === 3 && /Also new in 1\.31/.test(await txt(page, '#sheet-body')) && /Tools has its own place\s*The last button at the bottom is now Tools\./.test(await txt(page, '#wn-31')) && /Get the latest version\s*At the top of Settings/.test(await txt(page, '#wn-31')) && (await page.$$('#wn-30 li')).length === 3 && /Also new in 1\.30/.test(await txt(page, '#sheet-body')) && /Buy me a chai\s*On a page of its own/.test(await txt(page, '#wn-30')) && await page.$('#wn-29') === null && await page.$('#wn-old') === null && !/Also new in 1\.29/.test(await txt(page, '#sheet-body')), 'the sheet lists it, with what came in the versions before, back to 1.30, for an install that skipped them');
   await page.click('#sheet [data-sact=ok]'); await tick(150);
-  ok((await core(page)).ver === '1.48' && !/New in 1\.48/.test(await txt(page, '#view')), 'once seen, it does not come back');
+  ok((await core(page)).ver === '1.49' && !/New in 1\.49/.test(await txt(page, '#view')), 'once seen, it does not come back');
   await s.ctx.close();
   s = await open(browser, {}); page = s.page; tick = s.tick;
-  ok(!/New in 1\.48/.test(await txt(page, '#view')), 'data already on this version is not told again');
+  ok(!/New in 1\.49/.test(await txt(page, '#view')), 'data already on this version is not told again');
 
   // hide amounts
   ok(await page.getAttribute('#bar-hide', 'aria-pressed') === 'false' && await page.getAttribute('#bar-hide', 'aria-label') === 'Hide amounts' && /^₹\d/.test(await txt(page, '.hero-num')), 'the eye starts open');
@@ -2122,9 +2123,11 @@ const toastOf = page => txt(page, '#toast');
   // a reminder to a friend
   await nav(page, 'home'); await tick(100);
   await page.fill('#q-amt', '400'); await page.fill('#q-note', 'Dinner'); await page.click('#q-go'); await tick(150);
+  await page.click('a[data-tab=spends]'); await tick(150);   // Home lists the day's last three spends; the log has them all
   await page.locator('[data-act=edit]', { hasText: 'Dinner' }).first().click(); await tick(150);
   await page.click('[data-sact=lend]'); await tick(50);
   await page.fill('#e-la', '200'); await page.fill('#e-lw', 'Rahul K S'); await page.click('#sheet [data-sact=save]'); await tick(150);
+  await page.click('a[data-tab=home]'); await tick(150);
   await page.click('[data-act=owed] >> nth=0'); await tick(150);
   await page.click('#sheet [data-sact=open] >> nth=0'); await tick(150);
   ok(/Send Rahul a reminder/.test(await txt(page, '#sheet [data-sact=remind]')), 'money to get back has a reminder to send');
@@ -2239,7 +2242,7 @@ const toastOf = page => txt(page, '#toast');
   // Plan, Tools
   await nav(page, 'tools'); await tick(200);
   let tools = await txt(page, '#view');
-  ok((await page.$$('#tools-plan li')).length === 12 && (await page.$$('#tools-track li')).length === 22 && /Balance forecast\s*Runs short on Thu 10 Dec/.test(tools) && /Which debt first\s*2 loans, ₹2,07,000 left/.test(tools) && /Fee waivers\s*1 card still to reach, next by Wed 31 Mar/.test(tools), 'Plan has a Tools view that says where each one stands', tools);
+  ok((await page.$$('#tools-plan li')).length === 9 && (await page.$$('#tools-track li')).length === 7 && /Balance forecast\s*Runs short on Thu 10 Dec/.test(tools) && /Which debt first\s*2 loans, ₹2,07,000 left/.test(tools) && /Fee waivers\s*1 card still to reach, next by Wed 31 Mar/.test(tools), 'Plan has a Tools view that says where each one stands', tools);
   ok(await overflow(page) === 0, 'it fits the screen');
   await page.screenshot({ path: SHOTS + '/ac1-tools.png' });
   // the balance ahead
@@ -2437,7 +2440,7 @@ const toastOf = page => txt(page, '#toast');
   await nav(page, 'settings'); await tick(100); await page.click('[data-act=lang][data-l=ml]'); await tick(300);
   await nav(page, 'tools'); await tick(200);
   tools = await txt(page, '#view');
-  ok((await page.$$eval('#tools-yours .row-title', e => e.map(x => x.textContent))).join() === 'ശമ്പള പ്ലാൻ,സമ്പാദ്യ ലക്ഷ്യങ്ങൾ,മാസ പരിധികൾ' && /ബാലൻസ് മുൻകൂട്ടി\s*ഏറ്റവും കുറയുന്നത് \d+ ഡിസം, [^\s]+-ന്: ₹[\d,]+/.test(tools) && /ഏത് കടം ആദ്യം\s*2 ലോൺ, ₹2,07,000 ബാക്കി/.test(tools) && /യാത്രകളും ചടങ്ങുകളും\s*Munnar trip ഇപ്പോൾ ഓണാണ്/.test(tools) && /നികുതി ലാഭിക്കൽ കണക്ക്\s*80C: ₹1,50,000-ൽ ₹12,000 · 80D: ₹50,000-ൽ ₹3,000/.test(tools), 'Tools reads in Malayalam', tools);
+  ok((await page.$$eval('#tools-yours .row-title', e => e.map(x => x.textContent))).slice(0, 3).join() === 'ശമ്പള പ്ലാൻ,സമ്പാദ്യ ലക്ഷ്യങ്ങൾ,മാസ പരിധികൾ' && /ബാലൻസ് മുൻകൂട്ടി\s*ഏറ്റവും കുറയുന്നത് \d+ ഡിസം, [^\s]+-ന്: ₹[\d,]+/.test(tools) && /ഏത് കടം ആദ്യം\s*2 ലോൺ, ₹2,07,000 ബാക്കി/.test(tools) && /യാത്രകളും ചടങ്ങുകളും\s*Munnar trip ഇപ്പോൾ ഓണാണ്/.test(tools) && /നികുതി ലാഭിക്കൽ കണക്ക്\s*80C: ₹1,50,000-ൽ ₹12,000 · 80D: ₹50,000-ൽ ₹3,000/.test(tools), 'Tools reads in Malayalam', tools);
   ok(await overflow(page) === 0, 'and still fits the screen');
   await page.click('#view [data-act=forecast]'); await tick(300); await page.click('#fc-acs [data-k="1234"]'); await tick(150);
   ok(/ഏറ്റവും കുറയുന്നത്/.test(await txt(page, '#fc-low')) && /ഇപ്പോൾ ഇതിൽ ₹12,000 ഉണ്ട്\./.test(await txt(page, '#fc-low')) && /ബാലൻസ് മാറ്റുന്നവ/.test(await txt(page, '#fc-out')) && !/[A-Za-z]{4,}/.test((await txt(page, '#fc-out')).replace(/SBI|IDFC FIRST|Rent|Personal loan|Emergency Fund|Yearly bills|KSEB|EMI|Gold SIP/g, '')), 'the forecast reads in Malayalam', await txt(page, '#fc-out'));
@@ -2478,7 +2481,7 @@ const toastOf = page => txt(page, '#toast');
   const xOf = async () => (await core(page)).x;
   s = await open(browser, { mock: { inbox: { normal: [], debug: [], bank: [] } } }); page = s.page; tick = s.tick;
   await nav(page, 'tools'); await tick(200);
-  ok((await page.$$('#tools-plan li')).length === 12 && (await page.$$('#tools-track li')).length === 22 && (await page.$$('#tools-back li')).length === 7 && (await page.$$('#tools-papers li')).length === 4 && await overflow(page) === 0,
+  ok((await page.$$('#tools-plan li')).length === 9 && (await page.$$('#tools-track li')).length === 7 && (await page.$$('#tools-back li')).length === 7 && (await page.$$('#tools-papers li')).length >= 7 && await overflow(page) === 0,
     'Tools holds the new rows under four headings', [await txt(page, '#tools-back'), await txt(page, '#tools-papers')]);
 
   // ---- investments
@@ -2506,7 +2509,7 @@ const toastOf = page => txt(page, '#toast');
   await page.click('#sheet [data-sact=save]'); await tick(250);
   ok(/Worth now\s*₹1,07,000/.test(await txt(page, '#iv-total')), 'the total follows the units', await txt(page, '#iv-total'));
   await shut();
-  ok(/Investments\s*2 holdings, ₹1,04,000 put in\s*₹1,07,000/.test(await txt(page, '#tools-track')), 'Tools sums the holdings up', await txt(page, '#tools-track'));
+  ok(/Investments\s*2 holdings, ₹1,04,000 put in\s*₹1,07,000/.test(await txt(page, '#view')), 'Tools sums the holdings up', await txt(page, '#view'));
   await nav(page, 'money'); await page.click('[data-act=mseg][data-mseg=worth]'); await tick(200);
   ok(/Nifty index fund\s*Mutual fund, ₹24,000 put in\s*₹27,000/.test(await txt(page, '#nw-have')) && /PF\s*₹80,000 put in\s*₹80,000/.test(await txt(page, '#nw-have')), 'net worth counts each holding', await txt(page, '#nw-have'));
   await page.click('#nw-have [data-k=inv] >> nth=0'); await tick(200);
@@ -2554,7 +2557,7 @@ const toastOf = page => txt(page, '#toast');
   await page.fill('#sv-n', 'Oil change'); await page.fill('#sv-a', '600'); await page.click('#sheet [data-sact=save]'); await tick(250);
   ok(/Oil change\s*Wed 2 Dec 2026\s*₹600/.test(await txt(page, '#vh-log')), 'a service is kept in the same log', await txt(page, '#vh-log'));
   await shut();
-  ok(/Vehicles\s*Activa: 50\.0 km a litre/.test(await txt(page, '#tools-track')), 'Tools shows the mileage', await txt(page, '#tools-track'));
+  ok(/Vehicles\s*Activa: 50\.0 km a litre/.test(await txt(page, '#view')), 'Tools shows the mileage', await txt(page, '#view'));
   await nav(page, 'home'); await tick(200);
   ok(/Activa: insurance runs out on Thu 10 Dec\s*When it is done, enter the new date under Tools, Vehicles\./.test(await txt(page, '.need')), 'Home says when the insurance is about to run out', await txt(page, '.need'));
   ok(!s.errs.length, 'no page errors', s.errs);
@@ -2614,12 +2617,12 @@ const toastOf = page => txt(page, '#toast');
   await page.locator('#k-list li', { hasText: 'Cashback on offer' }).locator('[data-sact=rep]').click(); await tick(250);
   ok(await txt(page, '#sheet-title') === 'Report this message' && /Every digit is turned into an X first/.test(await txt(page, '#sheet-body')), 'a message can be reported from there');
   const view0 = await page.textContent('#mr-view');
-  ok(/^Uruppika 1\.48 read a message wrongly\.\nFrom: VM-HDFCBK\nRead as: Skipped: Cashback on offer, not paid yet\nMessage: Rs\.XXX cashback will be credited to your HDFC Bank Credit Card ending XXXX within XX days\.$/.test(view0), 'what will be sent has every digit hidden', view0);
+  ok(/^Uruppika 1\.49 read a message wrongly\.\nFrom: VM-HDFCBK\nRead as: Skipped: Cashback on offer, not paid yet\nMessage: Rs\.XXX cashback will be credited to your HDFC Bank Credit Card ending XXXX within XX days\.$/.test(view0), 'what will be sent has every digit hidden', view0);
   await page.click('#mr-should [data-v=not]'); await page.fill('#mr-note', 'only an offer'); await tick(100);
   ok(/\nIt was: Not a payment, only an offer\n/.test(await page.textContent('#mr-view')), 'what it really was is added', await page.textContent('#mr-view'));
   await page.click('#sheet [data-sact=wa]'); await tick(100);
   const sent = (await page.evaluate(() => window.__nv.calls)).filter(k => k.indexOf('share:com.whatsapp:') === 0).pop() || '';
-  ok(/^share:com\.whatsapp:Uruppika 1\.48 read a message wrongly\./.test(sent) && !/\d/.test(sent.split('Message: ')[1]), 'it goes to WhatsApp, with no digit of the message in it', sent.slice(0, 200));
+  ok(/^share:com\.whatsapp:Uruppika 1\.49 read a message wrongly\./.test(sent) && !/\d/.test(sent.split('Message: ')[1]), 'it goes to WhatsApp, with no digit of the message in it', sent.slice(0, 200));
   await page.click('#sheet [data-sact=back]'); await tick(250);
   ok(await txt(page, '#sheet-title') === 'Messages from the last 14 days', 'and Back returns to the messages');
   await shut();
@@ -2807,7 +2810,7 @@ const toastOf = page => txt(page, '#toast');
   await page.click('#toast button'); await tick(250);
   ok((await dec(page)).some(i => i.n === 'Chart paper' && i.a === 300) && !(await xOf()).biz.e.some(e => e.n === 'Chart paper'), 'and undo puts it back');
   await nav(page, 'tools'); await tick(150);
-  ok(/Tuition classes\s*A profit of ₹6,800 this month/.test(await txt(page, '#tools-track')), 'Tools shows the book under its name', await txt(page, '#tools-track'));
+  ok(/Tuition classes\s*A profit of ₹6,800 this month/.test(await txt(page, '#view')), 'Tools shows the book under its name', await txt(page, '#view'));
   // net worth and Ask
   await nav(page, 'ask'); await tick(200);
   const ask = async q => { await page.fill('#c-in', q); await page.click('[data-sact=send]'); await tick(200); return txt(page, '.msg.coach >> nth=-1'); };
@@ -2835,7 +2838,7 @@ const toastOf = page => txt(page, '#toast');
   ok(!/Log spends automatically/.test(await txt(page, '#view')), 'reading messages is not asked for while looking around');
   for (const tab of ['spends', 'bills', 'cards', 'plan']) { await page.click('a[data-tab=' + tab + ']'); await tick(200); }
   await nav(page, 'tools'); await tick(200);
-  ok(/Investments\s*1 holding, ₹24,000 put in\s*₹26,100/.test(await txt(page, '#tools-track')) && /Scooter: 43\.0 km a litre/.test(await txt(page, '#tools-track')) && await overflow(page) === 0, 'the trackers have something to show too', await txt(page, '#tools-track'));
+  ok(/Investments\s*1 holding, ₹24,000 put in\s*₹26,100/.test(await txt(page, '#view')) && /Scooter: 43\.0 km a litre/.test(await txt(page, '#view')) && await overflow(page) === 0, 'the trackers have something to show too', await txt(page, '#view'));
   await nav(page, 'home'); await tick(150);
   await page.reload(); await page.waitForSelector('.hero-num'); await tick(600);
   ok(!(await page.isVisible('#sheet')) && /You are looking at made-up data/.test(await txt(page, '#view')), 'it is still there, and still labelled, when the app is opened again');
@@ -2856,7 +2859,7 @@ const toastOf = page => txt(page, '#toast');
   ok(/ദിവസം ₹400-ൽ താഴെ ഒരാഴ്ച\s*7-ൽ 2-ാം ദിവസം; ഇതുവരെ ശരിയായി/.test(await txt(page, '.chline')), 'the challenge line on Home is in Malayalam', await txt(page, '.chline'));
   await nav(page, 'tools'); await tick(250);
   const tml = await txt(page, '#view');
-  ok(/തിരിഞ്ഞുനോക്കാൻ/.test(tml) && /രേഖകൾ/.test(tml) && /നിക്ഷേപങ്ങൾ\s*മ്യൂച്വൽ ഫണ്ട്, ഓഹരി, PF, NPS/.test(tml) && /വിഷ്‌ലിസ്റ്റ്\s*1 എണ്ണം കാത്തിരിക്കുന്നു, ആകെ ₹2,500/.test(tml) && /ക്രെഡിറ്റ് സ്കോർ\s*758 \(27 നവം 2026\)/.test(tml) && !/[A-Za-z]{4,}/.test(tml.replace(/EMI|HRA|NPS|PF|80C|80D|SIP|KSEB/g, '')) && await overflow(page) === 0,
+  ok(/റിപ്പോർട്ടുകൾ/.test(tml) && /രേഖകളും ആപ്പും/.test(tml) && /നിക്ഷേപങ്ങൾ\s*മ്യൂച്വൽ ഫണ്ട്, ഓഹരി, PF, NPS/.test(tml) && /വിഷ്‌ലിസ്റ്റ്\s*1 എണ്ണം കാത്തിരിക്കുന്നു, ആകെ ₹2,500/.test(tml) && /ക്രെഡിറ്റ് സ്കോർ\s*758 \(27 നവം 2026\)/.test(tml) && !/[A-Za-z]{4,}/.test(tml.replace(/EMI|HRA|NPS|PF|80C|80D|SIP|KSEB/g, '')) && await overflow(page) === 0,
     'Tools is in Malayalam, with nothing left in English', tml);
   await page.click('#view [data-act=invest]'); await tick(250);
   await page.click('#sheet [data-sact=add]', { timeout: 8000 }); await tick(250);
@@ -3139,7 +3142,7 @@ const toastOf = page => txt(page, '#toast');
   ok((await xOf()).fam.length === 1, 'and brought back');
   await shut();
   await nav(page, 'tools'); await tick(150);
-  ok(/Family\s*1 person sent their month/.test(await txt(page, '#tools-track')), 'Tools says who has sent', await txt(page, '#tools-track'));
+  ok(/Family\s*1 person sent their month/.test(await txt(page, '#view')), 'Tools says who has sent', await txt(page, '#view'));
   // a family file picked under Restore is not mistaken for a backup
   await nav(page, 'settings'); await tick(100);
   await page.evaluate(t => { window.__nv.importText = t; }, JSON.stringify(Object.assign({}, ravi, { who: 'Meera', month: '2026-11' })));
