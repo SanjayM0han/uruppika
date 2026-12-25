@@ -2850,7 +2850,6 @@
 "The shortcut on the app’s icon does more": "ऐप आइकन का शॉर्टकट अब ज़्यादा काम करता है",
 "Hold the app’s icon: the shortcut that asked a question now also logs a spend or scans a receipt.": "ऐप आइकन दबाकर रखें: सवाल पूछने वाला शॉर्टकट अब खर्च जोड़ने और रसीद पढ़ने का भी काम करता है।",
 "Also new in 1.47": "1.47 में यह भी नया",
-"A simpler Home, Tools in categories with a search box, and a new icon.": "आसान होम, खोज के साथ श्रेणियों में टूल, और नया आइकन।",
 "A simpler Home": "आसान होम",
 "Home opens with what is left today, three buttons and your last seven days. The sun on the card goes down as the day’s money is spent. Tap Log spend to open the box where a spend is typed. Notices, upcoming bills and accounts open when you tap them.": "होम खुलते ही आज की बाकी रकम, तीन बटन और पिछले सात दिन दिखते हैं। दिन का पैसा खर्च होने के साथ कार्ड का सूरज नीचे उतरता है। खर्च लिखने का बॉक्स खोलने के लिए ‘खर्च जोड़ें’ दबाएँ। सूचनाएँ, आने वाले बिल और खाते दबाने पर खुलते हैं।",
 "The last seven days": "पिछले सात दिन",
@@ -2866,7 +2865,17 @@
 "A new icon": "नया आइकन",
 "Uruppika has a new icon. On Android 13 and later it can take the colours of your home screen.": "Uruppika का नया आइकन है। Android 13 और उसके बाद यह आपकी होम स्क्रीन के रंग ले सकता है।",
 "Also new in 1.48": "1.48 में यह भी नया",
-"Tick up to 8 to keep on Home, under today’s spends.": "होम पर, आज के खर्च के नीचे रखने के लिए 8 तक चुनें।"
+"Tick up to 8 to keep on Home, under today’s spends.": "होम पर, आज के खर्च के नीचे रखने के लिए 8 तक चुनें।",
+"After a spend, Home goes back to what is left today. Receipts and card hints are more careful.": "खर्च जोड़ने के बाद होम आज की बाकी रकम पर लौट आता है। रसीद और कार्ड के सुझाव अब ज़्यादा सावधान हैं।",
+"Back to what is left": "बाकी रकम पर वापसी",
+"After you log a spend, Home goes back to the top, so you see what is left today and the sun move. Editing a spend keeps your place.": "खर्च जोड़ने के बाद होम ऊपर लौट आता है, ताकि आज की बाकी रकम और सूरज का खिसकना दिखे। किसी खर्च को बदलने पर आप वहीं रहते हैं जहाँ थे।",
+"Receipts in Travel mode": "यात्रा मोड में रसीदें",
+"A receipt printed in your own currency keeps its amount while Travel mode is on. If the currency is not clear, you are asked to check the total.": "यात्रा मोड चालू होने पर भी आपकी अपनी मुद्रा में छपी रसीद की रकम वैसी ही रहती है। मुद्रा साफ़ न हो तो कुल रकम जाँचने को कहा जाता है।",
+"Card hints that agree": "एक जैसे कार्ड सुझाव",
+"Home and Card optimiser work out the same reward for the same spend. A card whose cashback for the month is used up is not suggested.": "एक ही खर्च पर होम और ‘कार्ड तुलना’ एक जैसा लाभ निकालते हैं। जिस कार्ड का इस महीने का कैशबैक पूरा हो चुका है, वह नहीं सुझाया जाता।",
+"Spending detective waits a week": "‘खर्च की जाँच’ एक हफ़्ता रुकती है",
+"It compares weeks once seven days have something recorded, so one logged day no longer looks like a jump.": "सात दिनों में कुछ दर्ज होने के बाद ही यह हफ़्तों की तुलना करती है, इसलिए सिर्फ़ एक दर्ज दिन अब बड़ी बढ़ोतरी जैसा नहीं दिखता।",
+"Also new in 1.49": "1.49 में यह भी नया"
 },
 "p": {
 "^Added (\\d+) things\\.$": "$1 चीज़ें जोड़ी गईं।",

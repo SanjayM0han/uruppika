@@ -33,11 +33,11 @@ const callouts = page => page.$$eval('.callout strong', e => e.map(x => x.textCo
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const settled = (d, now) => { d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = now - DAY; d.core.x = Object.assign({}, d.core.x, { bkAsk: now, s27: 1 }); };
 // someone who has everything connected and has seen this version
-const DONE = f => { const d = JSON.parse(SAMPLE); d.core.ver = '1.49'; settled(d, NOW); if (f) f(d); return JSON.stringify(d); };
+const DONE = f => { const d = JSON.parse(SAMPLE); d.core.ver = '1.50'; settled(d, NOW); if (f) f(d); return JSON.stringify(d); };
 // the made-up person of the sweep, who has two bank accounts, cash and a wallet
-const BANKED = f => { const d = JSON.parse(require('./sweep-data.js')(YEAR_NOW)); d.core.ver = '1.49'; settled(d, YEAR_NOW); if (f) f(d); return JSON.stringify(d); };
+const BANKED = f => { const d = JSON.parse(require('./sweep-data.js')(YEAR_NOW)); d.core.ver = '1.50'; settled(d, YEAR_NOW); if (f) f(d); return JSON.stringify(d); };
 // a made-up year: 935 spends on 341 days
-const YEAR = f => { const d = JSON.parse(require('./year-data.js')(YEAR_NOW)); d.core.ver = '1.49'; settled(d, YEAR_NOW); if (f) f(d); return JSON.stringify(d); };
+const YEAR = f => { const d = JSON.parse(require('./year-data.js')(YEAR_NOW)); d.core.ver = '1.50'; settled(d, YEAR_NOW); if (f) f(d); return JSON.stringify(d); };
 // English words left in a text, once the names every language keeps are taken out
 const latin = (t, names) => ((names || []).reduce((s, n) => s.split(n).join(' '), t).replace(/Uruppika|UPI|SMS|EMI|Android|Gmail|Drive|Sanjay Mohan|WhatsApp|Google|PDF|ATM|PIN|QR|NACH/g, ' ').match(/[A-Za-z]{3,}/g) || []);
 const typed = d => { const out = []; (function walk(v) { if (typeof v === 'string') { if (v.length >= 3 && /[A-Za-z]/.test(v) && !/^[a-z0-9_-]+$/.test(v)) out.push(v); } else if (v && typeof v === 'object') Object.values(v).forEach(walk); })(d); return out.sort((a, b) => b.length - a.length); };
@@ -58,13 +58,13 @@ const reach = (page, sel, side) => page.evaluate(([sel, side]) => { const e = do
   console.log('A. What’s new, and the version');
   const TITLES = 'More in your language|Long names on two lines|A quicker Spends log|Easier to tap';
   s = await open(browser, { data: DONE(d => { d.core.ver = '1.42'; }) }); ({ page, tick } = s);
-  ok((await callouts(page)).indexOf('New in 1.49') > -1, 'someone coming from 1.42 is told on Home that there is something new', await callouts(page));
+  ok((await callouts(page)).indexOf('New in 1.50') > -1, 'someone coming from 1.42 is told on Home that there is something new', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(300);
-  ok(await txt(page, '#sheet-title') === 'New in 1.49' && (await page.$$eval('#wn-43 li .row-title', e => e.map(x => x.textContent))).join('|') === TITLES && await page.$('#wn-42') === null && await page.$('#wn-41') === null,
+  ok(await txt(page, '#sheet-title') === 'New in 1.50' && (await page.$$eval('#wn-43 li .row-title', e => e.map(x => x.textContent))).join('|') === TITLES && await page.$('#wn-42') === null && await page.$('#wn-41') === null,
     'under what 1.44 brought, What’s new still lists the four things of 1.43, and does not repeat 1.42 to someone who has seen it', await page.$$eval('#wn-43 li .row-title', e => e.map(x => x.textContent)));
   await page.click('.sheet-head .x'); await tick(300);
   await page.click('.callout [data-act=vernew]'); await tick(300);
-  ok((await callouts(page)).indexOf('New in 1.49') < 0, 'Dismiss takes the note off Home', await callouts(page));
+  ok((await callouts(page)).indexOf('New in 1.50') < 0, 'Dismiss takes the note off Home', await callouts(page));
   await s.ctx.close();
   s = await open(browser, { data: DONE(d => { d.core.ver = '1.41'; }) }); ({ page, tick } = s);
   await page.click('[data-act=whatsnew]'); await tick(300);
@@ -72,9 +72,9 @@ const reach = (page, sel, side) => page.evaluate(([sel, side]) => { const e = do
     'someone coming from 1.41 also gets the five things of 1.42', await page.$$eval('#wn-42 li .row-title', e => e.map(x => x.textContent)));
   await s.ctx.close();
   s = await open(browser, { data: DONE() }); ({ page, tick } = s);
-  ok((await callouts(page)).indexOf('New in 1.49') < 0, 'someone who has seen this version is not told again', await callouts(page));
+  ok((await callouts(page)).indexOf('New in 1.50') < 0, 'someone who has seen this version is not told again', await callouts(page));
   await page.click('[data-nav=settings]'); await tick(300);
-  ok(/Uruppika 1\.49/.test(await txt(page, '#view')) && !/1\.42/.test(await txt(page, '#view')), 'Settings names the version');
+  ok(/Uruppika 1\.50/.test(await txt(page, '#view')) && !/1\.42/.test(await txt(page, '#view')), 'Settings names the version');
   ok(!s.errs.length, 'no page errors', s.errs);
   await s.ctx.close();
   for (const lang of ['ml', 'hi', 'ta']) {
@@ -82,7 +82,7 @@ const reach = (page, sel, side) => page.evaluate(([sel, side]) => { const e = do
     const note = await page.$$eval('.callout', e => e.map(x => x.textContent).join(' '));
     await page.click('[data-act=whatsnew]'); await tick(300);
     const wn = await txt(page, '#wn-43'), wn42 = await txt(page, '#wn-42');
-    ok(/1\.49/.test(note) && !latin(note).length && !latin(wn).length && !latin(wn42).length && wn.length > 200 && !s.errs.length, lang + ': the note on Home and What’s new are in the language', latin(note + ' ' + wn + ' ' + wn42));
+    ok(/1\.50/.test(note) && !latin(note).length && !latin(wn).length && !latin(wn42).length && wn.length > 200 && !s.errs.length, lang + ': the note on Home and What’s new are in the language', latin(note + ' ' + wn + ' ' + wn42));
     await s.ctx.close();
   }
 

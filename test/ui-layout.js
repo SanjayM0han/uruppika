@@ -68,8 +68,11 @@ async function exercise(lang) {
   check(selected.left >= strip.left - 1 && selected.right <= strip.right + 1, 'selected category in sight');
   check($('.cat-toggle').getAttribute('aria-expanded') === 'false', 'picker collapses');
   click('#q-pay [data-m=cash]');
+  window.scrollTo(0, 180);
+  check(window.scrollY > 0, 'scrolled down to spend entry');
   click('#q-go');
   await settle();
+  check(window.scrollY === 0 && box('.hero-num').top >= 0, 'return to the daily balance after logging');
   check($('.hero-num').textContent !== initial && $('#toast button'), 'spend updates balance');
   click('#toast button');
   check($('.hero-num').textContent === initial, 'undo restores balance');
@@ -273,7 +276,7 @@ async function exercise(lang) {
 }
 
 function fixture(sample, lang, tz, now) {
-  const core = { ...sample.core, daily:850, ver:'1.49', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
+  const core = { ...sample.core, daily:850, ver:'1.50', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
   const data = JSON.parse(JSON.stringify({ ...sample, core }));
   for (let i = 0; i < 6; i++) {
     data.months['2026-12'].items.push({ id:'check' + i, d:'2026-12-20', t:+now - 172800000 - i*60000,

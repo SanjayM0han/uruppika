@@ -210,9 +210,10 @@ const budgetTools = (() => {
           (Number.isFinite(room) ? stat('Cashback left this month',rs(room)) : '') : '') +
         button('rule','Reward rule',c.id,true))).join('');
     };
+    const purchase = cardPurchase();
     show('Card optimiser',hint('Estimates use your rules and logged purchases this calendar month. Check exclusions with your bank.') +
-      moneyField('Purchase amount','bt-purchase',homeAmount().a||'') +
-      select('Category','bt-category',cats().map(c=>[c.id,c.name]),draft.cat || (draft.amt ? guessCat(draft.note) : 'food')) +
+      moneyField('Purchase amount','bt-purchase',purchase.a||'') +
+      select('Category','bt-category',cats().map(c=>[c.id,c.name]),purchase.c) +
       '<div id="bt-ranks"></div>', {init:draw,input:draw,rule(el){rewardRule(el.dataset.v,val('bt-purchase'),val('bt-category'));}});
   }
   function rewardRule(id,purchase,category){
@@ -288,15 +289,16 @@ const budgetTools = (() => {
         else row.last+=i.a;
       }
     }
-    // Normalize only over recorded dates. Explicit no-spend check-ins count as zero.
+    const intro=hint('Last 7 days against the weekly average of the previous 28. Only recorded spending counts.') +
+      (logged<28 ? hint(uiWord('Recorded days') + ' · ' + logged + '/28. ' + uiWord('Missing days are excluded.')) : '');
+    // Require a week's worth of observations before comparing weeks. Explicit no-spend check-ins count.
+    if(logged<7)return show('Spending detective',intro+hint('Log more days to compare spending.'));
     const rows=Array.from(data.values()).map(r=>{
-      const avg=logged ? r2(r.last*7/logged) : 0;
+      const avg=r2(r.last*7/logged);
       return Object.assign(r,{avg,gap:r2(r.now-avg)});
     }).filter(r=>r.gap>=T(50)&&r.now>=r.avg*1.25&&r.top).sort((a,b)=>b.gap-a.gap);
-    const enough=logged===28;
-    show('Spending detective',hint('Last 7 days against the weekly average of the previous 28. Only recorded spending counts.') +
-      (!enough?hint(uiWord('Recorded days') + ' · ' + logged + '/28. ' + uiWord('Missing days are excluded.')): '') +
-      (!logged ? hint('Log more days to compare spending.') : !rows.length ? hint('No large increases this week.') :
+    show('Spending detective',intro +
+      (!rows.length ? hint('No large increases this week.') :
         rows.map(r=>panel(stat(esc(r.cat.name),'+'+rs(r.gap),true)+stat('Last 7 days',rs(r.now))+stat('Weekly average',rs(r.avg))+
           stat('Largest spend',named(r.top)+' · '+rs(r.top.a)) + button('review','Review',r.top.id,true))).join('')),
       {review(el){spendSheet(el.dataset.v);}});
