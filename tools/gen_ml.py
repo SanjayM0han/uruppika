@@ -2692,6 +2692,25 @@ _GONE49 = [
 ]
 for _k in _GONE49: T.pop(_k, None)
 
+# ---- 1.50: Home after a spend, receipts in Travel mode, card hints and Spending detective
+_T50 = {
+ "After a spend, Home goes back to what is left today. Receipts and card hints are more careful.":"ചെലവ് ചേർത്തുകഴിഞ്ഞാൽ ഹോം ഇന്ന് ബാക്കിയുള്ളതിലേക്ക് മടങ്ങും. രസീതുകളും കാർഡ് സൂചനകളും കൂടുതൽ സൂക്ഷ്മമായി.",
+ "Back to what is left":"ബാക്കിയുള്ളതിലേക്ക് മടക്കം",
+ "After you log a spend, Home goes back to the top, so you see what is left today and the sun move. Editing a spend keeps your place.":"ചെലവ് ചേർത്തുകഴിഞ്ഞാൽ ഹോം മുകളിലേക്ക് മടങ്ങും; ഇന്ന് ബാക്കിയുള്ളതും സൂര്യൻ നീങ്ങുന്നതും കാണാം. ഒരു ചെലവ് തിരുത്തുമ്പോൾ നിങ്ങൾ ഉള്ളിടത്തുതന്നെ തുടരും.",
+ "Receipts in Travel mode":"യാത്രാ മോഡിൽ രസീതുകൾ",
+ "A receipt printed in your own currency keeps its amount while Travel mode is on. If the currency is not clear, you are asked to check the total.":"യാത്രാ മോഡ് ഓണായിരിക്കുമ്പോഴും നിങ്ങളുടെ സ്വന്തം കറൻസിയിൽ അച്ചടിച്ച രസീതിലെ തുക അതേപടി നിൽക്കും. കറൻസി വ്യക്തമല്ലെങ്കിൽ ആകെ തുക പരിശോധിക്കാൻ ആവശ്യപ്പെടും.",
+ "Card hints that agree":"ഒത്തുപോകുന്ന കാർഡ് സൂചനകൾ",
+ "Home and Card optimiser work out the same reward for the same spend. A card whose cashback for the month is used up is not suggested.":"ഒരേ ചെലവിന് ഹോമും ‘കാർഡ് താരതമ്യ’വും ഒരേ ആനുകൂല്യം കണക്കാക്കും. ഈ മാസത്തെ ക്യാഷ്ബാക്ക് തീർന്ന കാർഡ് നിർദേശിക്കില്ല.",
+ "Spending detective waits a week":"‘ചെലവ് പരിശോധന’ ഒരാഴ്ച കാത്തിരിക്കും",
+ "It compares weeks once seven days have something recorded, so one logged day no longer looks like a jump.":"ഏഴ് ദിവസങ്ങളിൽ എന്തെങ്കിലും രേഖപ്പെടുത്തിയ ശേഷമേ അത് ആഴ്ചകൾ താരതമ്യം ചെയ്യൂ; അതിനാൽ ഒരു ദിവസം മാത്രം ചേർത്താൽ അത് വലിയ വർധനയായി കാണിക്കില്ല.",
+ "Also new in 1.49":"1.49-ൽ വന്നവയും",
+}
+for _k, _v in _T50.items(): T[_k] = _v
+_GONE50 = [
+ "A simpler Home, Tools in categories with a search box, and a new icon.",
+]
+for _k in _GONE50: T.pop(_k, None)
+
 _same = [k for k, v in T.items() if k.split(':', 1)[-1] == v]
 if _same: print('MAPS TO ITSELF', _same)
 

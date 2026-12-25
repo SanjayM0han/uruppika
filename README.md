@@ -164,6 +164,7 @@ node test/v146-test.js                                # the bills calendar ahead
 node test/v147-test.js                                # odd entries that do not stop the app, a file that cannot be read and the ways on, restore with entries left out, amounts, the widget's list
 node test/v148-test.js                                # the forecast on payday, swipes on a spend, the preview, the money tools and what they save, a receipt read from text and from a photo, travel mode
 node test/v149-test.js                                # Home as it opens, the box behind Log spend, Tools in categories and its search, the card through the day, the streak, the icon's files
+node test/v150-test.js                                # where Home stands after a spend, the card hint, receipts at home and in travel mode, Spending detective's seven days
 node test/ledger-run.js                               # saves, restores, amounts, wallets, repeating spends and the widget under failure (builds and opens the pages of test/ledger-test.cjs)
 node test/ui-layout.js                                # Home, the forms, Settings, Tools, the swipes and reduced motion in four languages at four widths
 node test/sweep.js                                    # every screen, sheet and tool in four languages: English left over, cut titles, tap targets under 40 px, text off the screen

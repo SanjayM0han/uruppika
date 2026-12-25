@@ -2,6 +2,36 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.50
+
+Home after a spend, and three fixes to figures. Built on the `fix/home-after-spend` branch (pull request #10), with one
+change found in review.
+
+**Home**
+- Home goes back to the day's card when a new spend is saved from it, so the figure and the sun are seen to move
+  (`returnToBalance()`). This covers the box and its Enter key, several spends typed in words, Log again, a spend for
+  another day, a receipt, Ask and a UPI payment that went through. An edit, a save that is refused, a bank message read
+  in the background and a spend saved on another tab leave the screen where it was.
+
+**Figures**
+- **Receipts in Travel mode.** A total printed in the home currency is kept in that currency and is not multiplied by
+  the travel rate (`receiptFields()` now returns the receipt's currency). A total with no currency on a receipt that
+  names another one is left empty to be checked, and a total typed with another currency's sign is refused. A currency
+  written straight after the figure, as in 50INR, is read (`receiptUnits()`).
+- **Card hints.** Home and Card optimiser price the same purchase, including a single spend typed in words
+  (`cardPurchase()`, `cardSuggestion()`). A card whose cashback for the month is used up is no longer suggested by its
+  keyword. Changed from the branch: while there is cashback still to earn, the keyword names its card before an amount
+  is typed, as it did in 1.49; the branch hid it for every card with a reward rule.
+- **Spending detective** compares weeks once seven of the previous 28 days have something recorded. With fewer it asks
+  for more days. One logged day had given a weekly average of nothing for the other categories.
+
+**Tests**
+- `test/v150-test.js` (50 checks): where Home stands after each way of logging, with motion on and off; the card hint
+  with cashback left, used up and with no rule; receipts at home and in Travel mode; Spending detective at six and seven
+  recorded days; What's new in four languages.
+- `test/ledger-test.cjs` has the branch's eight new cases, and `test/ui-layout.js` checks the return to the card in
+  every language and width.
+
 ## New in 1.49
 
 A simpler Home, Tools in categories with a search box, and a new icon. Built on the `feature/simple-ui` branch, with the

@@ -1,9 +1,15 @@
 // Read a single receipt locally. A scan only fills a review sheet, never the ledger.
+function receiptUnits(text){
+  // A printed currency can run into the digits on either side, as in INR50 or 50INR.
+  const signs={'₹':'INR',RS:'INR','$':'USD','€':'EUR','£':'GBP'};
+  const marks=text.toUpperCase().replace(/\d/g,' ').match(SIGN_RE)||[];
+  return marks.map(mark=>mark.replace(/\.$/,'')).map(c=>signs[c]||c);
+}
 function receiptFields(raw){
   const lines=raw.slice(0,12000).split(/\r?\n/).map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean);
   let merchant='', d='', total='', rank=0, checkTotal=false;
-  const currency=travelCode() || core.cur;
-  const signs={'₹':'INR',RS:'INR','$':'USD','€':'EUR','£':'GBP'};
+  const defaultUnit=travelCode() || core.cur;
+  let currency=defaultUnit, explicit=false;
   const items=[];
   for(const line of lines){
     const date=line.match(/\b(\d{4})[-/.](\d\d?)[-/.](\d\d?)\b/) || line.match(/\b(\d\d?)[-/.](\d\d?)[-/.](\d{4})\b/);
@@ -18,15 +24,28 @@ function receiptFields(raw){
       if(!merchant && /[a-z]{2}/i.test(line) && !/\b(total|tax|price|amount|qty|items?)\b/i.test(line)) merchant=line.slice(0,40);
       continue;
     }
-    const label=m[1].trim(), amount=amountValue(m[2],false,curOf(currency).m);
-    const codes=line.toUpperCase().match(/[₹$€£]|\b(?:RS|INR|AED|SAR|QAR|OMR|KWD|BHD|USD|EUR|GBP)(?![A-Z])/g) || [];
-    const invalid=!(amount>0 && amount<1e10) || codes.some(x=>(signs[x]||x)!==currency);
+    const label=m[1].trim(), codes=receiptUnits(line);
     if(/\b(?:sub\s*total|tax|cgst|sgst|gst|vat|discount|cash|change|tendered|savings|balance|round off|qty|items?)\b/i.test(label))continue;
     const level=/\b(?:grand total|net total|amount payable|total due)\b/i.test(label)?3:/\b(?:total|payable|net amount)\b/i.test(label)?2:0;
-    if(level){ if(level>=rank){rank=level;checkTotal=invalid;total=invalid?'':amount;} }
-    else if(!invalid && !rank && /[a-z]/i.test(label) && items.length<60)items.push({name:label.slice(0,60),amount});
+    if(level && level>=rank){
+      rank=level;explicit=codes.length>0;
+      // An explicit home-currency total is already in ledger units, even while travelling.
+      currency=codes.length && codes.every(c=>c===core.cur) ? core.cur : defaultUnit;
+      const amount=amountValue(m[2],false,curOf(currency).m);
+      checkTotal=!(amount>0 && amount<1e10) || codes.some(c=>c!==currency);
+      total=checkTotal?'':amount;
+    } else if(!rank && /[a-z]/i.test(label) && items.length<60){
+      items.push({name:label.slice(0,60),raw:m[2],codes});
+    }
   }
-  return {merchant,d,total,items,checkTotal};
+  // A unit printed elsewhere on the receipt may conflict with an unlabelled total.
+  if(total && !explicit && receiptUnits(lines.join(' ')).some(c=>c!==currency)){
+    checkTotal=true;total='';
+  }
+  const linesInUnit=items.filter(x=>x.codes.every(c=>c===currency))
+    .map(x=>({name:x.name,amount:amountValue(x.raw,false,curOf(currency).m)}))
+    .filter(x=>x.amount>0 && x.amount<1e10);
+  return {merchant,d,total,items:linesInUnit,checkTotal,currency};
 }
 let receiptJob=null, engineLoading=null;
 function receiptSource(){
@@ -120,7 +139,7 @@ function receiptSheet(raw=''){
     });
 }
 function receiptReview(raw){
-  const r=receiptFields(raw), code=travelCode();
+  const r=receiptFields(raw), code=r.currency===core.cur?'':r.currency;
   const price=n=>code?(HIDE?DOTS:fxs(code,n)):rs(n);
   openSheet('Review receipt','<div class="bt">'+textField('Merchant','rc-name',r.merchant,'','')+
     '<div class="field"><label for="rc-day">Date</label><input type="date" id="rc-day" max="'+todayKey()+'" value="'+(r.d||todayKey())+'"></div>'+
@@ -133,7 +152,9 @@ function receiptReview(raw){
       noFocus:true,text(){receiptSheet(raw);},
       next(){
         const n=$('#rc-name').value.trim(), d=$('#rc-day').value;
-        const source=amountValue($('#rc-total').value,false,code&&curOf(code).m);
+        const entered=$('#rc-total').value;
+        if(receiptUnits(entered).some(c=>c!==r.currency))return fail(uiWord('Check the total and enter it in')+' '+r.currency);
+        const source=amountValue(entered,false,curOf(r.currency).m);
         const a=code?r2(source*fxRate(code)):source;
         if(!d || d>todayKey() || iso(fromIso(d))!==d || !(a>0 && a<1e12))return fail('Check the amount and date.');
         spendSheet('',Object.assign({n,d,a,c:guessCat(n)},code?{fx:code+' '+source}:{}));
