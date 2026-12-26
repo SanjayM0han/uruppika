@@ -171,8 +171,8 @@ const companion = (() => {
     const move=(e,n)=>{const idx=pref.order.indexOf(e.dataset.v),other=idx+n;if(idx<0||other<0||other>=pref.order.length)return;[pref.order[idx],pref.order[other]]=[pref.order[other],pref.order[idx]];save(homeSettings);};
     show('Customize Home',hint('Keep your balance, logging buttons and urgent notices visible. Move or hide optional sections.')+controls+
       box(line(t(labels.week),t(homeVisible('week')?'Visible':'Hidden'))+btn('toggle',homeVisible('week')?'Hide':'Show','week',true)+density('week'))+
-      '<div class="stack">'+btn('reset','Restore default layout','',true)+btn('done','Done')+'</div>',
-      {toggle:change,density(e){const k=e.dataset.v;if(!homeSections().concat('week').includes(k))return;pref.compact=pref.compact.includes(k)?pref.compact.filter(x=>x!==k):pref.compact.concat(k);save(homeSettings);},up:e=>move(e,-1),down:e=>move(e,1),reset(){pref.order=homeSections().slice();pref.hidden=[];pref.compact=[];save(homeSettings);},done:closeSheet});
+      smartHome.settings()+'<div class="stack">'+btn('reset','Restore default layout','',true)+btn('done','Done')+'</div>',
+      {toggle:change,smarttoggle(e){smartHome.toggle(e.dataset.v);render();homeSettings();},smartreset(){smartHome.reset();render();homeSettings();toast(uiWord('Learned shortcuts cleared.'));},density(e){const k=e.dataset.v;if(!homeSections().concat('week').includes(k))return;pref.compact=pref.compact.includes(k)?pref.compact.filter(x=>x!==k):pref.compact.concat(k);save(homeSettings);},up:e=>move(e,-1),down:e=>move(e,1),reset(){pref.order=homeSections().slice();pref.hidden=[];pref.compact=[];save(homeSettings);},done:closeSheet});
   }
   function search(){
     const tools = toolCat(), field='<div class="field"><label for="cp-search">'+t('Search everywhere')+'</label><input type="search" id="cp-search" maxlength="80" autocomplete="off" placeholder="'+t('Transactions, accounts, bills, goals or tools')+'"></div>';
@@ -190,7 +190,7 @@ const companion = (() => {
       add('Goals',core.goals.filter(g=>match(g.name)).map(g=>({n:g.name,open:()=>goalSheet(g.id)})));
       add('Shopping returns',state().returns.filter(r=>match(r.n)).map(r=>({n:r.n,open:()=>editReturn(r.id)})));
       add('Work reimbursements',state().claims.filter(r=>match(r.n)).map(r=>({n:r.n,open:()=>editClaim(r.id)})));
-      add('Tools',tools.filter(x=>x.act!=='cpsearch'&&typeof A[x.act]==='function'&&match(x.title.replace(/<[^>]*>/g,'')+' '+x.g+' '+(toolAliases[x.act]||''))).map(x=>({n:x.title.replace(/<[^>]*>/g,''),open:()=>{closeSheet();const e=document.createElement('button');e.dataset.act=x.act;if(x.pg)e.dataset.pseg=x.pg;A[x.act](e);}})));
+      add('Tools',tools.filter(x=>x.act!=='cpsearch'&&typeof A[x.act]==='function'&&match(x.title.replace(/<[^>]*>/g,'')+' '+x.g+' '+(toolAliases[x.act]||''))).map(x=>({n:x.title.replace(/<[^>]*>/g,''),open:()=>{closeSheet();const e=document.createElement('button');e.dataset.act=x.act;if(x.pg)e.dataset.pseg=x.pg;A[x.act](e);smartHome.record(e);}})));
       let group='',html='';
       results.forEach((r,i)=>{if(group!==r.group){group=r.group;html+='<h2>'+t(group)+'</h2>';}
         html+='<button type="button" class="cp-event bt-box" data-sact="result" data-v="'+i+'"><span>'+name(r.n)+(r.meta?'<small>'+r.meta+'</small>':'')+'</span>'+(r.amount?'<strong>'+r.amount+'</strong>':'')+'<span aria-hidden="true">›</span></button>';});

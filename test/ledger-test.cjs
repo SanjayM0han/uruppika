@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=process.cwd(),out=path.join(root,'build','uruppika-review');
 const get=p=>fs.readFileSync(path.join(root,p),'utf8');
 const mock=require(path.join(root,'test','mock.js')), sweep=require(path.join(root,'test','sweep-data.js'));
-const tests=['tool-ex-recap','tool-ex-empty','tool-ex-carousel','tool-ex-chart','tool-ex-settings','tool-ex-home','tool-lc-whatsnew','tool-lchistory','tool-lchistory-unsafe','tool-lcmerchant','tool-lcmerchant-conflict','tool-lccash','tool-lccash-first','tool-cp-home','tool-cp-returns','tool-cp-claims','tool-cp-calendar','tool-cp-inflation','tool-cp-search','tool-cp-backup','tool-home-log', 'tool-home-failure', 'tool-home-other', 'tool-card-exhausted', 'tool-receipt-travel', 'tool-detect-week', 'tool-detect-six', 'tool-recovery-empty', 'tool-recovery', 'tool-recorded', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
+const tests=['tool-smart-focus','tool-smart-payday','tool-smart-budget','tool-smart-quiet','tool-smart-suggestions','tool-smart-backup','tool-smart-perf','tool-ex-recap','tool-ex-empty','tool-ex-carousel','tool-ex-chart','tool-ex-settings','tool-ex-home','tool-lc-whatsnew','tool-lchistory','tool-lchistory-unsafe','tool-lcmerchant','tool-lcmerchant-conflict','tool-lccash','tool-lccash-first','tool-cp-home','tool-cp-returns','tool-cp-claims','tool-cp-calendar','tool-cp-inflation','tool-cp-search','tool-cp-backup','tool-home-log', 'tool-home-failure', 'tool-home-other', 'tool-card-exhausted', 'tool-receipt-travel', 'tool-detect-week', 'tool-detect-six', 'tool-recovery-empty', 'tool-recovery', 'tool-recorded', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
 const time=+new Date('2026-12-10T14:30:00+05:30');
 async function check(name){
  const $=s=>document.querySelector(s), click=s=>{if(!$(s)) throw Error('Missing '+s);$(s).click()};
@@ -33,6 +33,63 @@ async function check(name){
  };
  const act=a=>click('#sheet [data-sact='+a+']'),close=()=>click('.sheet-head .x');
  switch(name){
+ case 'tool-smart-focus':{
+  let f=$('#smart-focus');
+  res(f?.dataset.kind==='bill'&&f.textContent.includes('Water test bill')&&f.textContent.includes('Overdue'),'Focus selects overdue bill over return and claim',f?.textContent);
+  res(document.querySelectorAll('#smart-focus').length===1,'Only one contextual reminder');
+  click('[data-act=smartfocus]');res($('#b-name')?.value==='Water test bill'&&!settings().bills[0].paid['2026-12'],'Opening focus does not mark paid',settings().bills[0].paid);close();
+  click('#bar-hide');res($('#smart-focus .smart-focus-amount')?.textContent.includes('•••'),'Focus amount respects privacy',$('#smart-focus .smart-focus-amount')?.textContent);click('#bar-hide');
+  click('[data-tab=bills]');click('[data-act=paybill][data-id=smart-bill]');click('[data-tab=home]');
+  f=$('#smart-focus');res(f?.dataset.kind==='return'&&f.textContent.includes('Headphones'),'After payment review, next deadline becomes focus',f?.textContent);
+  click('[data-act=smartfocus]');res($('#cp-name')?.value==='Headphones','Return focus opens correct source',$('#cp-name')?.value);close();
+  click('[data-act=cphome]');click('[data-sact=smarttoggle][data-v=focus]');act('done');
+  res(!$('#smart-focus')&&!settings().x.tools.smart.focus,'Focus preference persists');
+  res(!!$('#review-box'),'Disabling focus preserves original reminder drawer');break;
+ }
+ case 'tool-smart-payday':{
+  const f=$('#smart-focus');res(f?.dataset.kind==='salary'&&f.textContent.includes('Scheduled payday')&&f.textContent.includes('12 Dec'),'Scheduled payday, not actual income',f?.textContent);
+  const cycles=JSON.stringify(settings().cycles);click('[data-act=smartfocus]');
+  res($('#view').dataset.page==='plan'&&JSON.stringify(settings().cycles)===cycles,'Review salary plan without recording income');break;
+ }
+ case 'tool-smart-budget':{
+  const f=$('#smart-focus');res(f?.dataset.kind==='budget'&&f.textContent.includes('₹150'),'Recorded overage calculation accurate',f?.textContent);
+  click('[data-act=smartfocus]');res($('#sheet-title').textContent.includes('Budget recovery'),'Opens budget recovery without changing ledger',$('#sheet-title').textContent);res(prev()===orig,'Read-only focus');break;
+ }
+ case 'tool-smart-quiet':{
+  res(!$('#smart-focus')&&!$('#smart-suggestions'),'No fabricated alerts or recommendations without supporting records');
+  res(!!$('.hero-num')&&!!$('.home-actions'),'Primary logging intact');break;
+ }
+ case 'tool-smart-suggestions':{
+  const k='uruppika.v1.smart-tools', seed={range:['2026-12-01','2026-12-02','2026-12-03'],pricebook:['2026-12-08','2026-12-09'],btimpact:['2026-12-07','2026-12-09'],lchistory:['2026-01-01','2026-01-02'],illegal:['2026-12-09','2026-12-10']};
+  localStorage.setItem(k,JSON.stringify(seed));click('[data-tab=plan]');click('[data-tab=home]');
+  let a=[...document.querySelectorAll('#smart-suggestions [data-act]')].map(e=>e.dataset.act);
+  res(a.length===2&&a.includes('pricebook')&&a.includes('btimpact'),'Learned tools use recent distinct days',a);
+  res(!a.includes('range')&&!a.includes('lchistory')&&!a.includes('illegal'),'Pinned, stale and invalid keys excluded',a);
+  const pins=JSON.stringify(settings().x.pins);click('#smart-suggestions [data-act=btimpact]');close();click('#smart-suggestions [data-act=btimpact]');close();
+  const saved=JSON.parse(localStorage.getItem(k));
+  res(saved.btimpact.length===3&&saved.btimpact.filter(d=>d==='2026-12-10').length===1&&!saved.illegal&&!saved.lchistory,'Usage bounded to distinct dates, removes invalid and expired data',saved);
+  res(JSON.stringify(settings().x.pins)===pins&&prev()===orig,'Suggestions never change manual pins or ledger');
+  click('[data-act=cphome]');act('smartreset');res(!localStorage.getItem(k),'Reset deletes only learned history');
+  click('[data-sact=smarttoggle][data-v=suggestions]');act('done');
+  res(!$('#smart-suggestions')&&!settings().x.tools.smart.suggestions,'Disable suggestions persists');
+  tool('btimpact');close();res(!localStorage.getItem(k),'Disabled suggestions do not learn');
+  click('[data-tab=home]');click('[data-act=cphome]');click('[data-sact=smarttoggle][data-v=suggestions]');act('done');
+  click('[data-homeall]');res(!$('#smart-focus')&&!$('#smart-suggestions'),'Basics remains uncluttered');break;
+ }
+ case 'tool-smart-backup':{
+  const k='uruppika.v1.smart-tools';localStorage.setItem(k,JSON.stringify({btimpact:['2026-12-09']}));
+  const b=valid();b.core.x.tools.smart={focus:false,suggestions:false};restore(b);await sleep(100);
+  res(!localStorage.getItem(k)&&!settings().x.tools.smart.focus&&!settings().x.tools.smart.suggestions,'Restore keeps preferences but clears local learning');
+  res(!$('#smart-focus')&&!$('#smart-suggestions'),'Restored display matches preferences');break;
+ }
+ case 'tool-smart-perf':{
+  const p=window.__smartPerf155();
+  res(p.catalogTax===0&&p.fullTax===1,'Catalogue skips expensive summaries',p);
+  res(p.same,'Metadata-only catalogue matches full directory',p);
+  res(p.reads.cash===1&&p.reads.due===1,'Repeated derived reads happen once per render',p.reads);
+  res(p.second.cash===1&&p.second.due===1,'New render recalculates, not stale across actions',p.second);
+  log('12');const q=window.__smartPerf155();res(q.reads.cash===1&&q.reads.due===1&&prev()===orig+1,'Cache remains correct after logging a spend',q.reads);break;
+ }
  case 'tool-ex-recap':{
   tool('exrecap');res($('#ex-story .ex-amount')?.textContent==='₹750','Recap excludes bills, held and future spends',$('#ex-story .ex-amount')?.textContent);
   res($('#ex-story').textContent.includes('2 / 12'),'Only months with recorded spending counted',$('#ex-story').textContent);
@@ -85,9 +142,9 @@ async function check(name){
  case 'tool-lc-whatsnew':{
   if($('#review-box')&&!$('#review-box').open)click('#review-box summary');
   click('[data-act=whatsnew]');const body=$('#wn-list').textContent;
-  res($('#sheet-title').textContent==='New in 1.54'&&body.includes('Annual spending recap')&&body.includes('Account overview')&&$('#wn-53').textContent.includes('Transaction history'),'Upgrade shows correct 1.54 and 1.53 changes',body.slice(0,280));
+  res($('#sheet-title').textContent==='New in 1.55'&&body.includes('Relevant reminders')&&body.includes('Suggested tools')&&$('#wn-54').textContent.includes('Annual spending recap')&&$('#wn-53').textContent.includes('Transaction history'),'Upgrade shows correct 1.55, 1.54 and 1.53 changes',body.slice(0,280));
   res(!$('#wn-52')&&!$('#wn-51'),'Upgrading from 1.52 only shows newer release notes',!!$('#wn-52'));act('ok');await sleep(100);
-  res(settings().ver==='1.54','Acknowledged release is saved',settings().ver);break;
+  res(settings().ver==='1.55','Acknowledged release is saved',settings().ver);break;
  }
  case 'tool-lchistory':{
   const initial=money().find(i=>i.id==='today'), originalCount=prev();
@@ -610,13 +667,24 @@ function fixtureFor(name,source,now){
  const d=JSON.parse(source);Object.assign(d.core,{ver:'1.45',lang:'en',tz:0,hide:0,auto:{on:0,asked:1},nf:{on:0,asked:1}});d.core.x={...d.core.x,bkAsk:now,s27:1,rep:[]};
  const month=d.months['2026-12'];
  if(name.startsWith('preview')||name.startsWith('tool-')){
-  d.core.ver='1.54';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
+  d.core.ver='1.55';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
   d.core.cycles=name==='preview-no-plan'?{}:{'2026-12-01':{salary:2000,bills:600,savings:300,daily:500,from:'2026-12-05',at:now}};
   if(name==='preview-tight')d.core.cycles['2026-12-01'].savings=850;
   if(name==='preview-fx')d.core.fxr={USD:85};
   const item=(id,date,a,extra={})=>({id,d:'2026-12-'+date,t:now-2000,a,n:'Bus',m:'cash',c:'travel',...extra});
   month.items=[item('old','03',250),item('last','09',200),item('today','10',100),item('bill','10',300,{o:1,x:'bill'}),item('held','10',40,{h:1})];
  }
+ if(['tool-smart-focus','tool-smart-payday','tool-smart-budget','tool-smart-quiet'].includes(name)){
+  Object.assign(d.core,{bills:[],cards:[],goals:[],up:[],salary:0,cycles:{}});
+  d.core.x.tools={smart:{focus:true,suggestions:true}};
+  if(name==='tool-smart-focus'){
+   d.core.bills=[{id:'smart-bill',name:'Water test bill',amount:450,day:9,paid:{},done:false}];
+   d.core.x.tools.companion={returns:[{id:'smart-return',n:'Headphones',d:'2026-12-12',done:false}],claims:[{id:'smart-claim',n:'Office taxi',a:100,received:0,d:'2026-12-06'}]};
+  }
+  if(name==='tool-smart-payday'){d.core.salary=50000;d.core.payday=12;}
+  if(name==='tool-smart-budget')month.items.find(i=>i.id==='today').a=750;
+ }
+ if(name==='tool-smart-suggestions')d.core.x.pins=['range','shoplist'];
  if(name==='tool-ex-carousel'||name==='tool-ex-home')d.core.x.tools={...d.core.x.tools,experience:{reduced:true}};
  if(name==='tool-ex-recap'){
   d.months['2026-11']={items:[{id:'past-g',d:'2026-11-17',t:now-2000000000,a:200,n:'Past groceries',m:'upi',c:'grocery'}]};
@@ -678,6 +746,7 @@ function fixtureFor(name,source,now){
 }
 const runner=`
 window.name='';
+try{localStorage.removeItem('uruppika.v1.smart-tools')}catch(e){}
 const RealDate=Date; const stamp=${time};
 window.Date=class extends RealDate{constructor(...a){super(...(a.length?a:[stamp]))}static now(){return stamp}};
 const testName=new URLSearchParams(location.search).get('case');
@@ -692,7 +761,21 @@ addEventListener('load',async()=>{
  catch(e){parent.postMessage({testName,rows:[],errors:[...errors,e.message+' '+String(e.stack).slice(0,180)]},'*')}
 });
 `;
-const page=get('assets/index.html');
+const profile=`window.__smartPerf155=()=>{
+ const tax=taxRows, cash=cashNowRaw, due=dueItemsRaw;
+ let taxCalls=0, reads={cash:0,due:0};
+ taxRows=(...a)=>{taxCalls++;return tax(...a)};
+ cashNowRaw=(...a)=>{reads.cash++;return cash(...a)};
+ dueItemsRaw=(...a)=>{reads.due++;return due(...a)};
+ try{
+  const meta=h=>{const d=document.createElement('div');d.innerHTML=h;return [...d.querySelectorAll('button.row[data-act]')].map(e=>[e.dataset.act,e.dataset.pseg||'',e.querySelector('.row-title')?.textContent]).join('|')};
+  const light=meta(groupedTools(true)), catalogTax=taxCalls;taxCalls=0;
+  const full=meta(groupedTools(false)),fullTax=taxCalls;
+  render();reads={cash:0,due:0};render();const first=reads;
+  reads={cash:0,due:0};render();return {catalogTax,fullTax,same:light===full,reads:first,second:reads};
+ }finally{taxRows=tax;cashNowRaw=cash;dueItemsRaw=due}
+};`;
+const page=get('assets/index.html').replace('})();\n</script>',()=>profile+'\n})();\n</script>');
 fs.mkdirSync(path.join(out,'public'),{recursive:true});
 const write=(p,s)=>fs.writeFileSync(path.join(out,p),s);
 fs.copyFileSync('assets/receipt-engine.js',path.join(out,'public/receipt-engine.js'));

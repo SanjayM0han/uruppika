@@ -15,6 +15,7 @@ function normalTools(raw){
     companion:normalizeCompanion(o.companion),
     ledger:normalizeLedgerTools(o.ledger),
     experience:normalizeExperience(o.experience),
+    smart:normalizeSmartHome(o.smart),
     flexible:schedule(o.flexible), cuts:schedule(o.cuts), over:money(o.over) ? o.over : 0,
     start:valid(o.start) ? o.start : '', travel:typeof o.travel === 'string' && CUR_IDS.includes(o.travel) ? o.travel : '',
     rewards:rows(o.rewards,80).filter(x => id(x.card) && money(x.rate) && x.rate <= 100).map(x =>

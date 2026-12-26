@@ -2,6 +2,13 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.55
+
+- **Relevant Home reminders:** show at most one timely action, based on recorded payment dates, return deadlines, outstanding claims, scheduled payday, today's recorded overage or the seasonal spending recap. Estimates and income expectations are labelled; opening a reminder never marks a payment made.
+- **Suggested tools:** up to two tools, excluding manual pins and the current focus, based on relevant records and tools explicitly opened on at least two different days in the last 30 days. Only tool keys and dates stay on-device; no amounts, payees or searches. Learning can be disabled or reset from Customize Home, and is cleared by erase/backup replacement. Layout preferences are backed up; usage history is not.
+- **Performance:** reuse pure ledger-derived reads within one synchronous screen render, invalidate on writes, and build the shortcut catalogue without calculating all the dynamic tool summaries. Correct catalogue invalidation when family-sharing mode changes.
+- Keep the existing light palette, reduced-motion controls, simpler navigation and Home scroll reset. Added Malayalam, Hindi and Tamil wording for new surfaces.
+
 ## New in 1.54
 
 - **Annual spending recap:** navigate four user-controlled recap pages, see only recorded daily expenses, review monthly and category totals, open individual spends and choose a year. Months without logs are not treated as confirmed zero-spend months. The existing optional year report card remains available.

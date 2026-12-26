@@ -353,3 +353,18 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .fold.ex-compact .row{padding-block:5px;min-height:44px}
 html[data-reduce-motion=true] *,html[data-reduce-motion=true] *::before,html[data-reduce-motion=true] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){.ex-switch:after{transition:none}}
+
+/* 1.55 — a single contextual action; pinned tools remain in their chosen order. */
+.smart-focus{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:12px 0;box-shadow:var(--shadow)}
+.smart-focus.needs-attention{border-inline-start:3px solid var(--note)}
+.smart-focus-action{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--ink);border:0;background:transparent;font:inherit;text-align:start;padding:12px 14px;min-height:64px}
+.smart-focus-copy{display:grid;gap:3px;min-width:0}
+.smart-focus-title{font-weight:650;line-height:1.28;overflow-wrap:anywhere}
+.smart-focus-meta,.smart-focus-link{font-size:14px;line-height:1.3;color:var(--ink-2);overflow-wrap:anywhere}
+.smart-focus-link{font-weight:600}
+.smart-focus-amount{font-size:20px;font-weight:650;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.smart-focus-chevron{font-size:24px;color:var(--ink-2);flex:none}
+#smart-suggestions{margin:12px 0 6px}
+#smart-suggestions h3{margin:0 0 6px;font-size:15px;font-weight:620;color:var(--ink-2)}
+#smart-suggestions .chip.sc{white-space:normal;min-height:44px}
+#smart-suggestions .chip.sc span{overflow-wrap:anywhere}
