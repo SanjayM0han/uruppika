@@ -37,6 +37,14 @@ public final class StoreTest {
             check(!s.writeFromPage("core.json.tmp", "{}"), "reserved temporary name unavailable to page");
             check(s.writeFromPage("core.json", next), "valid page JSON");
             check(s.writeFromPage("status.txt", "test"), "page metadata still allowed");
+            check(s.writeStatus("day=2026-12-10\nspent=60") && s.read("status.txt").endsWith("spent=60"), "new status written");
+            Files.createDirectory(data.resolve("status.txt.tmp"));
+            check(s.writeStatus("day=2026-12-10\nspent=60"), "identical status skips redundant fsync");
+            check(!s.writeStatus("day=2026-12-10\nspent=61") && s.read("status.txt").endsWith("spent=60"), "changed status still checks write success");
+            Files.delete(data.resolve("status.txt.tmp"));
+            check(s.writeStatus("day=2026-12-10\nspent=61") && s.read("status.txt").endsWith("spent=61"), "changed status retries");
+            check(s.writeStatus("") && s.read("status.txt").isEmpty(), "status can be cleared");
+            check(!s.writeStatus(null), "null status refused");
             check(!s.saveLedger("core.json\t" + old + "\n" + month + "\t{broken}", ""), "malformed batch blocked before writes");
             check(next.equals(s.read("core.json")) && "{\"items\":[]}".equals(s.read(month)), "batch keeps both files");
             check(s.removeBackupPassword(), "absent password removal idempotent");

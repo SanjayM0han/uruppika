@@ -1972,17 +1972,15 @@ function noticed(){
   const out = [], t = today(), mk = iso(t).slice(0, 7), gone = new Set(core.seen), last3 = [];
   for (let i = 0; i < 3; i++) itemsOn(iso(addDays(t, -i))).forEach(x => { if (!x.h) last3.push(x); });
   const viaMsg = last3.filter(x => x.s && x.w && !x.o);
-  twice: for (let i = 0; i < viaMsg.length; i++) for (let j = i + 1; j < viaMsg.length; j++) {
-    const a = viaMsg[i], b = viaMsg[j];
-    if (a.d === b.d && a.a >= T(50) && Math.abs(a.a - b.a) < 0.005 && whoKey(a.w) === whoKey(b.w) && Math.abs(a.t - b.t) <= 1800000) {
-      out.push({id:'dup-' + [a.id, b.id].sort().join('-'), text:rs(a.a) + ' to ' + a.w + ' shows twice within ' + Math.max(1, Math.round(Math.abs(a.t - b.t) / 60000)) + ' minutes on ' + fmtDay(fromIso(a.d)) + '. If you paid only once, check with your bank.'});
-      break twice;
-    }
+  const pair=firstSimilarPayment(viaMsg,T(50),whoKey);
+  if(pair){
+    const [a,b]=pair;
+    out.push({id:'dup-' + [a.id, b.id].sort().join('-'), text:rs(a.a) + ' to ' + a.w + ' shows twice within ' + Math.max(1, Math.round(Math.abs(a.t - b.t) / 60000)) + ' minutes on ' + fmtDay(fromIso(a.d)) + '. If you paid only once, check with your bank.'});
   }
-  const from = iso(addDays(t, -60)), cut = iso(addDays(t, -2)), hist = {};
-  for (const k in months) for (const x of months[k].items) { if (x.o || x.h || x.d < from || x.d >= cut) continue; (hist[x.c] || (hist[x.c] = [])).push(x.a); }
-  let big = null;
-  last3.forEach(x => { if (x.o) return; const arr = hist[x.c]; if (!arr || arr.length < 5) return; const med = median(arr); if (x.a >= T(200) && x.a >= med * 4 && (!big || x.a > big.it.a)) big = {it:x, med}; });
+  const from=iso(addDays(t,-60)),cut=iso(addDays(t,-2));
+  const hist=recentCategoryMedians(index().byDay,from,cut,new Set(last3.filter(x=>!x.o&&x.a>=T(200)).map(x=>x.c)));
+  let big=null;
+  last3.forEach(x=>{if(x.o||!hist.has(x.c))return;const med=hist.get(x.c);if(x.a>=T(200)&&x.a>=med*4&&(!big||x.a>big.it.a))big={it:x,med};});
   if (big) out.push({id:'big-' + big.it.id, text:rs(big.it.a) + (big.it.n ? ' for ' + big.it.n : '') + ' is about ' + Math.round(big.it.a / big.med) + ' times what you usually spend at a time on ' + catOf(big.it.c).name.toLowerCase() + '.'});
   priceChanges().forEach(p => out.push({id:'price-' + p.key + '-' + p.d, text:p.name + ' charged ' + rs(p.now) + ' on ' + fmtDay(fromIso(p.d)) + ', ' + (p.now > p.was ? 'up' : 'down') + ' from ' + rs(p.was) + '.'}));
   const day = t.getDate(), dim = daysIn(t.getFullYear(), t.getMonth());
@@ -3168,6 +3166,7 @@ function render0(){
   $('#bar-back').hidden = cur !== 'settings' && !deep();
   $('#bar-set').hidden = cur === 'settings';
   const hb = $('#bar-hide'); if (hb) { hb.setAttribute('aria-pressed', String(HIDE)); hb.setAttribute('aria-label', HIDE ? 'Show amounts' : 'Hide amounts'); }
+  const sameHome=view.dataset.page==='home'&&cur==='home';
   view.dataset.page = cur;
   view.innerHTML = RENDER[cur]();
   prepareInterface();
@@ -3178,25 +3177,25 @@ function render0(){
   if (cur === 'home') {
     const f = $('#note-face'), target = f.dataset.cut;
     const figure = $('.hero-num'), heroText=figure?.textContent;
-    if (!HIDE && lastHeroText!==null && lastHeroText!==heroText && figure?.animate && motionOK()) figure.animate([{transform:'translateY(4px)',opacity:.7},{transform:'none',opacity:1}],{duration:220,easing:'ease-out'});
+    if (sameHome && !HIDE && lastHeroText!==null && lastHeroText!==heroText && figure?.animate && motionOK()) figure.animate([{transform:'translateY(4px)',opacity:.7},{transform:'none',opacity:1}],{duration:220,easing:'ease-out'});
     lastHeroText=HIDE?null:heroText;
-    if (!HIDE && lastCut !== null && lastCut !== target && motionOK()) {
+    if (sameHome && !HIDE && lastCut !== null && lastCut !== target && motionOK()) {
       const bg = f.parentNode;
       bg.style.setProperty('--cut', lastCut + '%');
-      requestAnimationFrame(() => requestAnimationFrame(() => bg.style.setProperty('--cut', target + '%')));
+      requestAnimationFrame(() => requestAnimationFrame(() => { if(bg.isConnected) bg.style.setProperty('--cut', target + '%'); }));
     }
     lastCut = HIDE ? null : target;
     /* The sun and the sky move from where they were to where they are now, with the bar. */
     const card = f.closest('.daily'), sky = card.dataset.sky, date=todayKey();
-    if (!HIDE && !storageBlocked && lastSceneDate===date && lastSky !== null && lastSky !== sky && motionOK()) {
+    if (sameHome && !HIDE && !storageBlocked && lastSceneDate===date && lastSky !== null && lastSky !== sky && motionOK()) {
       const was = lastSky.split('|'), now = sky.split('|');
       if(was[2]===now[2]){setLandscape(card,landscapeState(+was[0],1,false)); card.dataset.from = was[1] || 'day';
-      requestAnimationFrame(() => requestAnimationFrame(() => { if(card.isConnected&&!HIDE){setLandscape(card,landscapeState(+now[0],1,false)); delete card.dataset.from;} }));}
+      requestAnimationFrame(() => requestAnimationFrame(() => { if(card.isConnected){setLandscape(card,landscapeState(+now[0],1,false)); delete card.dataset.from;} }));}
     }
     lastSky = HIDE||storageBlocked?null:sky; lastSceneDate=date;
     drawSmart();
     if (draft.cat) requestAnimationFrame(revealCategory);
-    requestAnimationFrame(fitDate);
+    queueFitDate();
   }
   if (cur === 'plan' && plSeg === 'tools') {
     toolFilter();
@@ -3213,8 +3212,8 @@ function fitDate(){
   const fits = s => { td.textContent = s; if (mlObs) mlWalk(td); const r = document.createRange(); r.selectNodeContents(td); return r.getBoundingClientRect().width <= td.getBoundingClientRect().width + .05; };
   if (!fits(full) && !fits(full.slice(full.indexOf(' ') + 1))) td.classList.add('cut');
 }
-window.addEventListener('resize', fitDate);
-if (document.fonts) document.fonts.ready.then(fitDate);
+window.addEventListener('resize', ()=>queueFitDate(), {passive:true});
+if (document.fonts) document.fonts.ready.then(()=>queueFitDate());
 function go(name, fromHash){
   if (VIEWS.indexOf(name) < 0) name = 'home';
   if (name === cur && view.innerHTML) return;
@@ -6785,7 +6784,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.58';
+const VER = '1.59';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -6992,7 +6991,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, 'A financial calendar, search, returns and claims, a Home you can arrange, and more.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, verNum(core.ver)>=verNum('1.58') ? uiWord('Less repeated work on Home, during scrolling and when alerts arrive.') : 'A financial calendar, search, returns and claims, a Home you can arrange, and more.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -7423,6 +7422,8 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li(esc(uiWord('Smoother performance')),esc(uiWord('Less repeated work on Home, during scrolling and when alerts arrive.'))) +
+    (seen >= verNum('1.58') ? '' :
     li('Financial calendar', 'Salary dates, bills, cards and reminders in one agenda.') +
     li('Shopping returns', 'Keep the last day to request a return.') +
     li('Work reimbursements', 'Track claims and repayments separately from the log.') +
@@ -7439,7 +7440,7 @@ function whatsNewSheet(){
     li('Account overview', 'Swipe accounts and tap chart segments to explore.') +
     li('Interaction and accessibility', 'Choose motion, feedback, quick actions and Home spacing.') +
     li('Personal inflation', 'Compare the unit prices you recorded over time.') +
-    li('Safer saving and backups', 'Saving, recovery and backup password changes are more careful. A backup can be checked without replacing your data.') + '</ul>' +
+    li('Safer saving and backups', 'Saving, recovery and backup password changes are more careful. A backup can be checked without replacing your data.')) + '</ul>' +
     (seen >= verNum('1.51') ? '' : '<h3 class="wn-h">Also new in 1.51</h3><ul class="checklist" id="wn-51" style="margin-bottom:16px">' +
     li('Purchase impact', 'Type a price and see what is left today and until payday, before and after. It also shows the time at work it costs and whether a savings goal is touched. Nothing is logged.') +
     li('Receipts find what is logged', 'If a scanned receipt has the same amount and day as a spend already here, you can attach it to that spend instead of logging it twice.') +
@@ -12341,7 +12342,8 @@ function launchSheet(){
 }
 
 /* Only animate changed views. Keep the layout, scroll targets and keyboard focus in place. */
-const motionOK = () => !toolsState().experience.reduced && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
+const motionOK=()=>!document.hidden&&!toolsState().experience.reduced&&!motionQuery.matches;
 let pageMotion;
 function showPage(from, to){
   const shell = view.parentElement;
@@ -12597,7 +12599,7 @@ $$('.tabs a').forEach(a => a.addEventListener('click', e => {
   go(a.dataset.tab);
 }));
 window.addEventListener('hashchange', () => go((location.hash || '').replace('#', ''), true));
-document.addEventListener('visibilitychange', () => { if (!document.hidden && sheet.hidden) { guardSave(repRun); render(); } });
+document.addEventListener('visibilitychange', () => { if (!NV && !document.hidden && sheet.hidden) { guardSave(repRun); render(); } });
 /* While the keyboard is up the screen is much shorter: put the tab bar away so it doesn't ride on top of the keyboard. */
 let fullH = window.innerHeight, fullW = window.innerWidth;
 window.addEventListener('resize', () => {
@@ -12609,8 +12611,8 @@ window.addEventListener('resize', () => {
 /* ---------- start ---------- */
 if (NV) {
   window.TP = {
-    onLate(){ setTimeout(() => { if (!document.hidden) autoScan(false); }, 4100); },
-    onResume(){ guardSave(() => { if (storageBlocked) return; const waited = nfWait; bgAlarm(); render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); if (nfWait) { nfWait = false; if (core.nf.on && nvInfo().nl) toast('Reading bank and payment app alerts is on.'); } autoScan(false); takeAction(); if (waited && sheet.hidden) linkReturn(); }); },
+    onLate(){ lateRead.request(); },
+    onResume(){ lateRead.cancel(); guardSave(() => { if (storageBlocked) return; const waited = nfWait; if (sheet.hidden) repRun(); bgAlarm(); render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); if (nfWait) { nfWait = false; if (core.nf.on && nvInfo().nl) toast('Reading bank and payment app alerts is on.'); } autoScan(false); takeAction(); if (waited && sheet.hidden) linkReturn(); }); },
     onAction(){ guardSave(takeAction); },
     onBackup(ok, msg){ render(); if (ok) toast(msg ? 'Backup saved.' : 'The backup is up to date.'); else if (msg) toast(msg); },
     onBack(){ if (!sheet.hidden) { if (leaveOpen()) leaveHide(); else leaveAsk(); return true; } if (cur === 'home' && editorOpen) { toggleEntry(false); return true; } if (deep()) { goUp(); return true; } if (cur === 'settings') { go(prevTab); return true; } if (cur !== 'home') { go('home'); return true; } return false; },
@@ -13327,6 +13329,8 @@ function takeAction(){
   setTimeout(() => { const i = $('#q-amt'); if (i) i.focus(); }, 150);
 }
 /*BUDGET_TOOLS*/
+const lateRead=singleDelay(()=>{if(!document.hidden)guardSave(()=>autoScan(false));},4100);
+const queueFitDate=frameOnce(fitDate,requestAnimationFrame,setTimeout,clearTimeout);
 loadLocal();
 if (fresh) { core = normCore(core); core.ver = VER; }
 pauseShow();

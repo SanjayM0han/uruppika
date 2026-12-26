@@ -36,7 +36,7 @@ const callouts = page => page.$$eval('.callout strong', e => e.map(x => x.textCo
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringify(d); };
 // someone who has everything connected, has answered Home's cards, and has seen this version
-const DONE = f => withData(d => { d.core.ver = '1.58'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - DAY; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1 }); if (f) f(d); });
+const DONE = f => withData(d => { d.core.ver = '1.59'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - DAY; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1 }); if (f) f(d); });
 // a ₹500 day with this much of it spent
 const DAYOF = (spent, f) => DONE(d => {
   d.core.daily = 500; Object.keys(d.core.cycles).forEach(k => { d.core.cycles[k].daily = 500; });
@@ -181,7 +181,7 @@ const dateOf = page => page.evaluate(() => { const td = document.querySelector('
   ok((await box(page, '#set-list')).bottom <= (await box(page, '#set-upd')).top && (await box(page, '#set-upd')).bottom <= (await box(page, '#set-made')).top && (await box(page, '#set-list li:last-child')).bottom <= (await box(page, '.tabs')).top,
     'the settings come first, then the version, then who made it; the whole list is on the first screen');
   await page.click('#set-new'); await tick(300);
-  ok(await txt(page, '#sheet-title') === 'New in 1.58', 'What’s new opens from the version card');
+  ok(await txt(page, '#sheet-title') === 'New in 1.59', 'What’s new opens from the version card');
   await page.click('.sheet-head .x'); await tick(300);
   await page.click('#set-all'); await tick(300);
   ok(await count(page, 'Made by') === 1 && await count(page, 'Uruppika 1\\.58') === 1 && (await box(page, '#set-made')).top > (await box(page, '#set-h-data')).top && (await box(page, '#set-simple')).bottom <= (await box(page, '.tabs')).top,
@@ -190,7 +190,7 @@ const dateOf = page => page.evaluate(() => { const td = document.querySelector('
   await s.ctx.close();
   s = await open(browser, { data: DAYOF(100), mock: { store: 'play' } }); ({ page, tick } = s);
   await page.click('[data-nav=settings]'); await tick(300);
-  ok(await page.$('#set-upd') === null && await count(page, 'Made by') === 1 && await count(page, 'Uruppika 1\\.58') === 1 && await txt(page, '.foot .foot-l') === 'Uruppika 1.58' && await page.$('#set-made [data-act=chai]') === null,
+  ok(await page.$('#set-upd') === null && await count(page, 'Made by') === 1 && await count(page, 'Uruppika 1\\.58') === 1 && await txt(page, '.foot .foot-l') === 'Uruppika 1.59' && await page.$('#set-made [data-act=chai]') === null,
     'the Play build has no update card, so the version stays in the foot, once', await txt(page, '#view'));
   await s.ctx.close();
 
@@ -205,12 +205,12 @@ const dateOf = page => page.evaluate(() => { const td = document.querySelector('
   console.log('G. What’s new');
   const TITLES = 'The day’s note|Shortcuts on every screen|Swipe to move|Easier to read|Small things';
   s = await open(browser, { data: DAYOF(100, d => { d.core.ver = '1.41'; }) }); ({ page, tick } = s);
-  ok((await callouts(page)).indexOf('New in 1.58') > -1 && /New in 1\.58\s*A financial calendar, search, returns and claims, a Home you can arrange, and more\./.test(await txt(page, '.need')), 'someone coming from 1.41 is told on Home', await callouts(page));
+  ok((await callouts(page)).indexOf('New in 1.59') > -1 && /New in 1\.59\s*A financial calendar, search, returns and claims, a Home you can arrange, and more\./.test(await txt(page, '.need')), 'someone coming from 1.41 is told on Home', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(300);
-  ok(await txt(page, '#sheet-title') === 'New in 1.58' && (await page.$$('#wn-43 li')).length === 4 && (await page.$$eval('#wn-42 li .row-title', e => e.map(x => x.textContent))).join('|') === TITLES && await page.$('#wn-41') === null && await page.$('#wn-40') === null,
+  ok(await txt(page, '#sheet-title') === 'New in 1.59' && (await page.$$('#wn-43 li')).length === 4 && (await page.$$eval('#wn-42 li .row-title', e => e.map(x => x.textContent))).join('|') === TITLES && await page.$('#wn-41') === null && await page.$('#wn-40') === null,
     'under what 1.43 brought, What’s new still lists the five things of 1.42, and does not repeat 1.41 to someone who has seen it', await page.$$eval('#wn-42 li .row-title', e => e.map(x => x.textContent)));
   await page.click('#sheet [data-sact=ok]'); await tick(300);
-  ok((await core(page)).ver === '1.58' && !/New in 1\.58/.test(await txt(page, '#view')) && !s.errs.length, 'once seen, it does not come back');
+  ok((await core(page)).ver === '1.59' && !/New in 1\.59/.test(await txt(page, '#view')) && !s.errs.length, 'once seen, it does not come back');
   await s.ctx.close();
   s = await open(browser, { data: DAYOF(100, d => { d.core.ver = '1.40'; }) }); ({ page, tick } = s);
   await page.click('[data-act=whatsnew]'); await tick(300);
@@ -222,7 +222,7 @@ const dateOf = page => page.evaluate(() => { const td = document.querySelector('
     const note = await page.$$eval('.callout', e => e.map(x => x.textContent).join(' '));
     await page.click('[data-act=whatsnew]'); await tick(300);
     const wn = await txt(page, '#wn-list') + ' ' + await txt(page, '#wn-46') + ' ' + await txt(page, '#wn-45');
-    ok(/1\.58/.test(note) && !latin(note).length && !latin(wn).length && wn.length > 200 && !(await brokenWords(page, '#wn-list *, #wn-46 *, #wn-45 *')).length && !s.errs.length, lang + ': the note on Home and What’s new are in the language', latin(note + ' ' + wn));
+    ok(/1\.59/.test(note) && !latin(note).length && !latin(wn).length && wn.length > 200 && !(await brokenWords(page, '#wn-list *, #wn-46 *, #wn-45 *')).length && !s.errs.length, lang + ': the note on Home and What’s new are in the language', latin(note + ' ' + wn));
     await s.ctx.close();
   }
 

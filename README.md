@@ -28,6 +28,7 @@ The interface is one page, `web/index.html`, shown in a WebView with a little Ja
 | Path | What it is |
 |---|---|
 | `web/index.html` | The main interface and its logic. `tools/assemble.py` adds the font and writes `assets/index.html`. |
+| `web/performance.js` | Bounded Home notice calculations and frame/timer coalescing, with deterministic desktop checks. |
 | `web/budget-tools.js` | Optional plans, travel amounts, record keeping and comparisons, bundled by `tools/assemble.py`. |
 | `web/receipt.js`, `web/ocr/` | Review form and offline English receipt recognition. The build packages the model and WebAssembly in a separate script loaded on demand. |
 | `web/interface.css`, `web/interface.js` | Home's card and its picture, the three buttons, the last seven days, and Tools in categories with its search. Bundled by `tools/assemble.py`. |
@@ -190,6 +191,7 @@ node test/v150-test.js                                # where Home stands after 
 node test/v151-test.js                                # Purchase impact's figures, a receipt that finds the spend it belongs to, Cashback check against credits, all in four languages
 node test/v158-test.js                                # the tools of 1.58, the update from 1.51, trackers that must move no money, and Malayalam, Hindi and Tamil on each new screen at 320 px
 node test/outlook-test.cjs                            # the sums of Spending outlook and the picture on the card, without a browser
+node test/performance-test.cjs                        # deterministic duplicate parity, bounded history, burst handling and synthetic benchmark
 node test/ledger-run.js                               # saves, restores, amounts, wallets, repeating spends and the widget under failure (builds and opens the pages of test/ledger-test.cjs)
 node test/ui-layout.js                                # Home, the forms, Settings, Tools, the swipes and reduced motion in four languages at four widths
 node test/sweep.js                                    # every screen, sheet and tool in four languages: English left over, cut titles, tap targets under 40 px, text off the screen

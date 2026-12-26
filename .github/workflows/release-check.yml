@@ -46,6 +46,7 @@ jobs:
           java -cp build/jvm JsonCheckTest test/json-cases.txt
           java -cp build/jvm StoreTest
           TZ=Asia/Kolkata node test/outlook-test.cjs
+          node test/performance-test.cjs
       - name: Build and verify isolated phone test APK
         run: |
           python build.py test
@@ -100,3 +101,41 @@ jobs:
           TZ=Asia/Kolkata node test/ledger-run.js
       - name: Responsive layout checks
         run: TZ=Asia/Kolkata node test/ui-layout.js
+  emulator:
+    name: Android 16 launch smoke
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Detect hardware acceleration
+        id: kvm
+        run: |
+          if [ -c /dev/kvm ]; then
+            sudo chmod a+rw /dev/kvm
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            echo '::warning::Android emulator not run: hardware acceleration is unavailable. Real-device acceptance remains required.'
+            echo 'Android emulator: not run (no /dev/kvm).' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/setup-java@v4
+        if: steps.kvm.outputs.available == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4.0.4
+        if: steps.kvm.outputs.available == 'true'
+        with:
+          cmdline-tools-version: '12266719'
+          packages: 'platform-tools emulator system-images;android-36;google_apis;x86_64'
+      - uses: actions/download-artifact@v4
+        if: steps.kvm.outputs.available == 'true'
+        with:
+          name: Uruppika-phone-test
+          path: build/emulator-apk
+      - name: Install, launch, restart and inspect a disposable Android installation
+        if: steps.kvm.outputs.available == 'true'
+        run: bash tools/android-smoke.sh build/emulator-apk

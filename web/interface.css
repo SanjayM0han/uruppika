@@ -98,9 +98,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .backwaters .sil{fill:var(--sil)}.backwaters .pole{stroke:var(--sil)}
 .backwaters .moon{fill:#fff3c9;opacity:var(--moon)}.backwaters .stars{fill:#fff8e1;opacity:var(--stars)}
 @media(prefers-reduced-motion:no-preference){
-  #view .daily{transition:--bg1 .7s ease,--bg2 .7s ease,--bg3 .7s ease,color .7s ease}
-  .backwaters .sun{transition:transform .7s cubic-bezier(.3,.7,.2,1),opacity .7s ease}
-  .backwaters stop,.backwaters path,.backwaters circle,.backwaters .stars,.backwaters .sil{transition:stop-color .7s ease,fill .7s ease,stroke .7s ease,opacity .7s ease}
+  #view .daily{transition:--bg1 .45s ease,--bg2 .45s ease,--bg3 .45s ease,color .45s ease}
+  .backwaters .sun{transition:transform .45s cubic-bezier(.3,.7,.2,1),opacity .45s ease}
+  .backwaters stop{transition:stop-color .45s ease}
+  .backwaters :is(.h1,.h2,.h3,.ridge,.sil,.disc,.boat-roof,.moon,.stars,.sail){transition:fill .45s ease,opacity .45s ease}
+  .backwaters :is(.glint,.ripple,.birds,.pole,.clouds){transition:stroke .45s ease,opacity .45s ease}
 }
 .daily .stamp{color:white;background:var(--balance);border:0;margin:0 0 6px}
 .daily .note-bg{position:relative;inset:auto;height:6px;overflow:hidden;border-radius:10px;background:var(--track);margin:10px 0 1px}
@@ -383,8 +385,8 @@ html[data-reduce-motion=true] *,html[data-reduce-motion=true] *::before,html[dat
 .backwaters .boat-roof{fill:var(--sil)}
 .backwaters .boat-detail{stroke:var(--glint);stroke-width:.8;fill:none;opacity:.7}
 @media(prefers-reduced-motion:no-preference){
-  .backwaters .scene-art,.backwaters .sun-disc{transition:transform .7s cubic-bezier(.25,.8,.3,1)}
-  .backwaters .clouds{transition:opacity .7s ease}
+  .backwaters .scene-art,.backwaters .sun-disc{transition:transform .45s cubic-bezier(.25,.8,.3,1)}
+  .backwaters .clouds{transition:opacity .45s ease}
 }
 .outlook-link{display:flex;justify-content:space-between;align-items:center;text-align:start;width:100%;min-height:48px;padding:10px 0 4px;margin:8px 0 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);gap:8px}
 .outlook-link>span:first-child{min-width:0;overflow-wrap:anywhere}
@@ -417,7 +419,7 @@ html[data-reduce-motion=true] *,html[data-reduce-motion=true] *::before,html[dat
 .backwaters .trail{stroke:var(--glint);stroke-width:2;opacity:.75}
 .backwaters .sail,.backwaters .lighthouse-light{fill:var(--glint);opacity:.86}
 .backwaters .houseboat{transform:translateX(calc(var(--set) * 12px))}
-@media(prefers-reduced-motion:no-preference){.backwaters .houseboat{transition:transform .7s cubic-bezier(.25,.8,.3,1)}}
+@media(prefers-reduced-motion:no-preference){.backwaters .houseboat{transition:transform .45s cubic-bezier(.25,.8,.3,1)}}
 .scene-sample[data-landscape=tea],#view .daily:not([data-from]):not(.is-half):not(.is-low):not(.is-out):not(.is-over) .backwaters[data-landscape=tea],#view .daily[data-from=day] .backwaters[data-landscape=tea]{--h1:#d5ad59;--h2:#94904b;--h3:#626f39;--sil:#514e28}
 .scene-sample[data-landscape=coast],#view .daily:not([data-from]):not(.is-half):not(.is-low):not(.is-out):not(.is-over) .backwaters[data-landscape=coast],#view .daily[data-from=day] .backwaters[data-landscape=coast]{--h1:#86aba0;--h2:#db9e55;--h3:#bc7a3e;--ripple:#437e80;--sil:#70421b}
 @media(max-width:340px){

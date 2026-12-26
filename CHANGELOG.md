@@ -2,6 +2,14 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.59
+
+- **Performance and polish:** group potential duplicate payments by date, merchant, amount and time before checking the exact original conditions. Preserve the original first pair and use the existing day index for recent category medians. Avoid sorting the same history repeatedly; only compute medians needed by recent notices.
+- Coalesce one-handed dock and date-fitting layout measurements into animation frames; coalesce late bank alert scans into one pending timer. Foreground resume cancels redundant late work and runs repeating spends if no sheet is open. Keep keyboard, reduced motion, privacy, page navigation and scroll-to-top after logging.
+- Preserve the Kerala scenery and the budget-driven geometry; shorten its transition, limit animated SVG paint properties, and skip obsolete scene animation when returning from another tab.
+- Move independent alarm/widget startup housekeeping off the Android UI thread; pair WebView pause and resume with the activity lifecycle. Avoid rewriting byte-identical derived widget status, while maintaining synchronous safe ledger writes and still refreshing widgets.
+- Add parity, artificial large-ledger and coalescing checks and browser foreground, scroll and upgrade regressions. Native battery, startup and memory improvements must still be measured on a real device.
+
 ## New in 1.58
 
 Everything made after 1.51 comes out in this one version. It was built in seven steps, numbered 1.52 to 1.58, and

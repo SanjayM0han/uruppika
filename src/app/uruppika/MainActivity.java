@@ -136,13 +136,15 @@ public final class MainActivity extends Activity {
         applyLock();
         pendingAction = actionOf(getIntent());
         web.loadUrl(PAGE);
-        Alarms.schedule(this);
-        LeftWidget.refresh(this);
-        // catch up on the weekly backup if the midnight alarm was missed
+        // These independent housekeeping operations do not need the UI thread.
+        // Ledger loading, saving, app lock and pending actions remain unchanged.
+        // Also catch up on the weekly backup if the midnight alarm was missed.
         final Context app = getApplicationContext();
         new Thread(new Runnable() {
             @Override
             public void run() {
+                Alarms.schedule(app);
+                LeftWidget.refresh(app);
                 try { Backup.run(app, new Store(app.getFilesDir()), false); } catch (Throwable e) { /* tried again at midnight */ }
             }
         }).start();
@@ -243,11 +245,20 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (web != null) web.onResume();
         Notif.clear(this);
         front = this;
         // a listener the phone stopped to save battery is asked for again, so alerts are read without the user switching it off and on
         Heal.rebind(this);
         if (ready) js("window.TP&&TP.onResume()");
+    }
+
+    @Override
+    protected void onPause() {
+        // Pause this WebView, not the process-wide JavaScript timers. Android
+        // services still handle bank alerts and reminders normally.
+        if (web != null) web.onPause();
+        super.onPause();
     }
 
     /** Whether the user has already left the app out of battery optimisation. Only read: the app holds no permission to ask for that, and
@@ -812,7 +823,9 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public void status(String text) {
-            store.write("status.txt", text == null ? "" : text);
+            store.writeStatus(text == null ? "" : text);
+            // Pending widget entries and notification state can change even
+            // when the derived status is identical, so always refresh them.
             LeftWidget.refresh(MainActivity.this);
         }
 

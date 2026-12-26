@@ -62,6 +62,19 @@ public final class Store {
         }
     }
 
+    /** Derived widget state is frequently identical across refreshes. Keep
+     * ledger and queue writes unchanged; only avoid a redundant status fsync.
+     * Compare under the shared lock so an external writer cannot be missed. */
+    public boolean writeStatus(String text) {
+        if (text == null) return false;
+        synchronized (LOCK) {
+            if (!recover()) return false;
+            File f = new File(dir, "status.txt");
+            if (!text.isEmpty() && f.isFile() && text.equals(read("status.txt"))) return true;
+            return replace("status.txt", text);
+        }
+    }
+
     private static boolean ledgerName(String name) {
         return name != null && name.matches("core\\.json|m-\\d{4}-(0[1-9]|1[0-2])\\.json");
     }
