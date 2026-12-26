@@ -186,11 +186,25 @@ async function exercise(lang) {
   check(lang==='en'||$('#sheet-title').textContent!=='Cash reconciliation','translated cash title');
   check($('#sheet-body').scrollWidth<=$('#sheet-body').clientWidth+2&&box('#sheet [data-sact=compare]').height>=44,'cash actions fit and have full touch targets');
   click('.sheet-head .x');
+  ledgerTool('back','exrecap');
+  await fits('Annual recap');
+  check(lang==='en'||$('#sheet-title').textContent!=='Annual spending recap','translated recap title');
+  check($('#sheet-body').scrollWidth<=$('#sheet-body').clientWidth+2,'recap fits sheet');
+  if($('#sheet [data-sact=next]')){
+    click('#sheet [data-sact=next]');await fits('Recap monthly chart');
+    check(all('.ex-month').length===12&&box('.ex-month').height>=44,'months accessible');
+  }
+  click('.sheet-head .x');
+  click('[data-tab=cards]');
+  click('[data-mseg=all]');
+  await fits('Account carousel');
+  check(!!$('#ex-rail')&&box('.ex-account').width<=box('#ex-rail').width+2,'account card fits viewport');
   click('#bar-set');
   await fits('Settings');
   check(box('#set-list').bottom <= box('#set-made').top, 'settings before credits');
   click('[data-sec=gen][data-act=setsec]');
   await fits('General');
+  check(all('.ex-option').length===3&&box('.ex-option').height>=44,'accessibility preferences fit');
   click('[data-tab=home]');
   await settle();
   check($('#sheet').hidden && !!$('.hero'), 'home returns');
@@ -294,7 +308,7 @@ async function exercise(lang) {
 }
 
 function fixture(sample, lang, tz, now) {
-  const core = { ...sample.core, daily:850, ver:'1.53', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
+  const core = { ...sample.core, daily:850, ver:'1.54', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
   const data = JSON.parse(JSON.stringify({ ...sample, core }));
   for (let i = 0; i < 6; i++) {
     data.months['2026-12'].items.push({ id:'check' + i, d:'2026-12-20', t:+now - 172800000 - i*60000,
