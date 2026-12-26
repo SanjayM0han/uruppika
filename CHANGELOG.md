@@ -2,6 +2,15 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.58
+
+- **Release readiness:** synchronize manifest, native and web version identifiers (1.58, version code 59). Build-time preflight rejects inconsistent metadata and changes to production package, permissions, SDK range or debug/privacy configuration.
+- Support official API 36 SDK tools (D8 and aapt2) as well as the existing legacy toolchain. Rebuild offline assets automatically. Explicitly require the existing matching signing key/certificate for production builds; never silently generate a replacement. New-app key creation is explicit.
+- Add an isolated `app.uruppika.test` flavor and CI workflow for a test APK, independent compiled package/signature checks, disposable-key Play bundle validation, and desktop/browser regression tests. No Play publishing or production signing credential in the workflow.
+- Automatic backups now require a current, restorable envelope and settings outline before pruning any old backups. Unknown optional fields are kept; unsupported versions, malformed structural fields and duplicate keys in the envelope/core/month containers are refused. This does not verify each financial entry or an actual restoration on Android.
+- Landscape gallery adapts to narrow screens with readable rows, explicit accessible labels and preserved warm colours. The 1.57 preference survives upgrade. Release notes and version reporting updated.
+- Physical Android install, upgrade, backup provider, permissions, performance and Play Console verification remain release gates; see `docs/release-checklist.md`.
+
 ## New in 1.57
 
 - **Living landscape gallery:** choose Backwaters, Tea hills or Coastline from Customize Home. Original local vector artwork shares the warm Kerala palette and daily budget stages. The foreground, sun and boat respond smoothly on logging or undo; the card and its touch targets stay fixed. Backwaters remains the default for existing users and invalid settings. The chosen vista is included in backups; thumbnails are neutral and have isolated SVG definitions. No continuous animation or new permission.
