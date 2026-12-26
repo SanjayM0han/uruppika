@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=process.cwd(),out=path.join(root,'build','uruppika-review');
 const get=p=>fs.readFileSync(path.join(root,p),'utf8');
 const mock=require(path.join(root,'test','mock.js')), sweep=require(path.join(root,'test','sweep-data.js'));
-const tests=['tool-home-log', 'tool-home-failure', 'tool-home-other', 'tool-card-exhausted', 'tool-receipt-travel', 'tool-detect-week', 'tool-detect-six', 'tool-recovery-empty', 'tool-recovery', 'tool-recorded', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
+const tests=['tool-cp-home','tool-cp-returns','tool-cp-claims','tool-cp-calendar','tool-cp-inflation','tool-cp-search','tool-cp-backup','tool-home-log', 'tool-home-failure', 'tool-home-other', 'tool-card-exhausted', 'tool-receipt-travel', 'tool-detect-week', 'tool-detect-six', 'tool-recovery-empty', 'tool-recovery', 'tool-recorded', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
 const time=+new Date('2026-12-10T14:30:00+05:30');
 async function check(name){
  const $=s=>document.querySelector(s), click=s=>{if(!$(s)) throw Error('Missing '+s);$(s).click()};
@@ -33,6 +33,54 @@ async function check(name){
  };
  const act=a=>click('#sheet [data-sact='+a+']'),close=()=>click('.sheet-head .x');
  switch(name){
+ case 'tool-cp-home':{
+  click('[data-act=cphome]');click('#sheet [data-sact=toggle][data-v=week]');await sleep(100);
+  res(settings().x.tools.companion.home.hidden.includes('week'),'Hide setting persisted',settings().x.tools.companion.home);
+  click('#sheet [data-sact=down][data-v=shortcuts]');await sleep(90);
+  res(settings().x.tools.companion.home.order[0]==='upcoming','Home section reordering stored',settings().x.tools.companion.home);
+  act('done');res($('#upcoming').compareDocumentPosition($('#home-short'))&Node.DOCUMENT_POSITION_FOLLOWING,'Home reorders without hiding log',!!$('#q-go'));
+  click('[data-act=cphome]');act('reset');act('done');res(settings().x.tools.companion.home.hidden.length===0&&settings().x.tools.companion.home.order[0]==='shortcuts','Reset layout',settings().x.tools.companion.home);break;
+ }
+ case 'tool-cp-returns':{
+  tool('cpreturns');act('add');set('#cp-name','Amazon headphones');set('#cp-date','2026-12-12');act('save');await sleep(120);
+  const r=settings().x.tools.companion.returns[0];
+  res(r?.n==='Amazon headphones'&&r.d==='2026-12-12','Return deadline stored',r);
+  res(window.__st.status.includes('2026-12-10|r|Check return deadlines|0')&&!window.__st.status.includes('Amazon headphones'),'Generic reminder two days early',window.__st.status.includes('Check return deadlines'));
+  act('toggle');await sleep(90);res(settings().x.tools.companion.returns[0].done&&!window.__st.status.includes('Check return deadlines'),'Closing return clears reminder',settings().x.tools.companion.returns[0].done);
+  res(prev()===orig,'Return tracker never creates spend',prev());break;
+ }
+ case 'tool-cp-claims':{
+  tool('cpclaims');act('add');set('#cp-name','Office taxi');set('#cp-amount','500');set('#cp-received','AED 50');act('save');
+  res(!!$('#s-err')?.textContent,'Reject foreign currency', $('#s-err')?.textContent);
+  set('#cp-received','nonsense');act('save');res(!!$('#s-err')?.textContent,'Reject invalid received amount',$('#s-err')?.textContent);
+  set('#cp-received','600');act('save');res(!!$('#s-err')?.textContent,'Reject overpayment',$('#s-err')?.textContent);
+  set('#cp-received','150');set('#cp-date','2026-12-10');click('#cp-submitted');act('save');await sleep(100);
+  const r=settings().x.tools.companion.claims[0];res(r?.a===500&&r.received===150&&r.submitted,'Partial claim stored',r);
+  res($('#sheet').textContent.includes('350')&&window.__st.status.includes('Check pending claims'),'Outstanding amount and reminder',$('#sheet').textContent.slice(0,200));
+  act('edit');set('#cp-received','500');act('save');await sleep(100);
+  res(settings().x.tools.companion.claims[0].received===500&&!window.__st.status.includes('Check pending claims'),'Receipt completes claim',settings().x.tools.companion.claims[0]);
+  res(prev()===orig,'Claims never add or change transactions',prev());break;
+ }
+ case 'tool-cp-calendar':{
+  tool('cpcalendar');res($('#sheet').textContent.includes('Headphones')&&$('#sheet').textContent.includes('Office claim')&&$('#sheet').textContent.includes('Payday'),'Calendar includes reminders and salary',$('#sheet').textContent.slice(0,320));
+  act('next');res($('#sheet').textContent.includes('January 2027')&&!$('#sheet').textContent.includes('Headphones'),'Next month excludes earlier reminders',$('#sheet').textContent.slice(0,150));
+  act('prev');const r=[...document.querySelectorAll('#sheet [data-sact=event]')].find(b=>b.textContent.includes('Headphones'));r.click();res($('#cp-name')?.value==='Headphones','Calendar opens linked return',$('#cp-name')?.value);break;
+ }
+ case 'tool-cp-inflation':{
+  tool('cpinflation');const h=$('#sheet').textContent;
+  res(h.includes('+20.0%')&&h.includes('1 / 2')&&h.includes('Milk'),'Comparable same-window unit price change',h.slice(0,340));
+  act('item');set('#pb-u','packet');act('save');res($('#s-err')?.textContent.includes('different unit'),'Reject silently changing historical price unit',$('#s-err')?.textContent);break;
+ }
+ case 'tool-cp-search':{
+  click('[data-act=cpsearch]');set('#cp-search','bus');res($('#cp-results').textContent.includes('Bus'),'Find existing transaction',$('#cp-results').textContent.slice(0,180));
+  set('#cp-search','purchase impact');res($('#cp-results').textContent.includes('Purchase impact'),'Find existing tool',$('#cp-results').textContent.slice(0,180));
+  act('result');res($('#sheet-title').textContent==='Purchase impact','Search opens existing tool',$('#sheet-title').textContent);break;
+ }
+ case 'tool-cp-backup':{
+  const old=JSON.stringify(window.__st.files);window.__nv.importText=JSON.stringify(valid());window.TP.onImport();
+  act('health');res($('#sheet-title').textContent==='Backup health check'&&$('#sheet').textContent.includes('No changes were made'),'Dry-run backup check',$('#sheet').textContent.slice(0,220));
+  res(JSON.stringify(window.__st.files)===old,'Backup check never writes storage',prev());break;
+ }
  case 'tool-home-log':{
   const down=()=>{window.scrollTo(0,180);return window.scrollY>0};
   const atTop=()=>window.scrollY===0 && $('.hero-num').getBoundingClientRect().top>=0;
@@ -441,13 +489,17 @@ function fixtureFor(name,source,now){
  const d=JSON.parse(source);Object.assign(d.core,{ver:'1.45',lang:'en',tz:0,hide:0,auto:{on:0,asked:1},nf:{on:0,asked:1}});d.core.x={...d.core.x,bkAsk:now,s27:1,rep:[]};
  const month=d.months['2026-12'];
  if(name.startsWith('preview')||name.startsWith('tool-')){
-  d.core.ver='1.51';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
+  d.core.ver='1.52';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
   d.core.cycles=name==='preview-no-plan'?{}:{'2026-12-01':{salary:2000,bills:600,savings:300,daily:500,from:'2026-12-05',at:now}};
   if(name==='preview-tight')d.core.cycles['2026-12-01'].savings=850;
   if(name==='preview-fx')d.core.fxr={USD:85};
   const item=(id,date,a,extra={})=>({id,d:'2026-12-'+date,t:now-2000,a,n:'Bus',m:'cash',c:'travel',...extra});
   month.items=[item('old','03',250),item('last','09',200),item('today','10',100),item('bill','10',300,{o:1,x:'bill'}),item('held','10',40,{h:1})];
  }
+ if(name==='tool-cp-calendar'){
+  d.core.x.tools={companion:{returns:[{id:'r1',n:'Headphones',d:'2026-12-14'}],claims:[{id:'c1',n:'Office claim',a:500,received:150,d:'2026-12-20'}]}};
+ }
+ if(name==='tool-cp-inflation')d.core.x.pb=[{id:'milk',n:'Milk',u:'litre',e:[{d:'2026-09-15',p:50},{d:'2026-12-10',p:60}]},{id:'bread',n:'Bread',u:'loaf',e:[{d:'2026-12-10',p:30}]}];
  if(name==='tool-receipt-travel'){
   d.core.fxr={AED:23};d.core.x.tools={travel:'AED'};
  }

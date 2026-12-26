@@ -2,6 +2,20 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.52
+
+Built on the merged 1.51 release; keeps its Home scroll reset, currency-aware receipt matching, Purchase Impact and cashback check.
+
+- **Financial calendar:** a compact, month-by-month agenda for known salary dates, dated bills (including subscriptions and EMIs), savings, credit-card bill dates, estimated statement dates, return deadlines and claims. Tap a row to review its source; payment amounts are not treated as a single net total. The existing payment calendar remains available.
+- **Shopping returns:** record the deadline to request a return (separate from the existing refund-credit tracker). A generic local reminder starts two days before it; closing the return clears the reminder.
+- **Work reimbursements:** track claims, submission, receipt status, partial and full payments, expected dates and outstanding amounts. Link an existing spend from Edit spend; no automatic income or expense is recorded.
+- **Personal inflation:** compare unit prices actually recorded over 90, 180 or 365 days; exclude items without observations near both ends or at least 30 days apart. Equal-weight average, not a national CPI. Changing a price book item's unit requires a new item to avoid silently reinterpreting historical data.
+- **Search everywhere:** search the local transaction log, accounts, cards, wallets, bills, savings goals, claims, returns and tools from Home.
+- **Customize Home:** keep mandatory balance, entry, notices and recent-spend areas; move or hide shortcuts, upcoming payments and Money, and hide the seven-day panel. Restore defaults at any time. No extra account permissions.
+- **Backup health check:** from the backup restore confirmation, check decoded/normalized data and skipped entries without replacing files. It does not test actual storage writes or separately stored photos.
+- Primary labels for the new screens are also available in Malayalam, Hindi and Tamil. The existing light and dark themes and motion preferences remain unchanged.
+- All new tracker records and dashboard preferences are part of normal local backup data.
+
 ## New in 1.51
 
 Three additions from a review of 1.50: what a purchase would change before it is made, receipts that find the spend
