@@ -168,6 +168,24 @@ async function exercise(lang) {
   click('.sheet-head .x');
   click('[data-to=tools-h-track]');
   check($('[data-to=tools-h-track]').getAttribute('aria-current') === 'location', 'tool group highlighted');
+  // New 1.53 tools, including narrow screens and all supported languages.
+  const ledgerTool = (group,act) => { click('[data-tab=plan]');click('[data-to=tools-h-'+group+']');click('#tools-'+group+' [data-act='+act+']'); };
+  ledgerTool('track','lcmerchant');
+  await fits('Merchant recognition');
+  check(lang==='en'||$('#sheet-title').textContent!=='Merchant recognition','translated merchant title');
+  click('#sheet [data-sact=add]');
+  await fits('Merchant editor');
+  check($('#sheet-body').scrollWidth<=$('#sheet-body').clientWidth+2&&box('#lc-name').width<=box('#sheet-body').width,'merchant form fits sheet');
+  click('.sheet-head .x');
+  ledgerTool('papers','lchistory');
+  await fits('Transaction history');
+  check(lang==='en'||$('#sheet-title').textContent!=='Transaction history','translated history title');
+  click('.sheet-head .x');
+  ledgerTool('plan','lccash');
+  await fits('Cash reconciliation');
+  check(lang==='en'||$('#sheet-title').textContent!=='Cash reconciliation','translated cash title');
+  check($('#sheet-body').scrollWidth<=$('#sheet-body').clientWidth+2&&box('#sheet [data-sact=compare]').height>=44,'cash actions fit and have full touch targets');
+  click('.sheet-head .x');
   click('#bar-set');
   await fits('Settings');
   check(box('#set-list').bottom <= box('#set-made').top, 'settings before credits');
@@ -276,7 +294,7 @@ async function exercise(lang) {
 }
 
 function fixture(sample, lang, tz, now) {
-  const core = { ...sample.core, daily:850, ver:'1.52', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
+  const core = { ...sample.core, daily:850, ver:'1.53', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
   const data = JSON.parse(JSON.stringify({ ...sample, core }));
   for (let i = 0; i < 6; i++) {
     data.months['2026-12'].items.push({ id:'check' + i, d:'2026-12-20', t:+now - 172800000 - i*60000,

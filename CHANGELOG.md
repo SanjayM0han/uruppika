@@ -2,6 +2,16 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.53
+
+Built on the 1.52 finance-companion branch. All new state is offline and included in the regular backup.
+
+- **Transaction history:** ordinary edits to existing spends (including quick/category edits) keep the last ten prior values. A restore preview shows the current and selected values. Confirming moves or updates the same transaction, records a new revision and never creates a duplicate. Edits involving linked records are kept read-only; a restore does not rewind merchant learning, card metadata, or other financial records. History starts with this release, not with earlier edits.
+- **Merchant recognition:** explicitly group the different descriptions used by a merchant. Similar descriptions are suggested for confirmation; nothing is grouped automatically. Canonical names appear in the log, universal search and merchant totals; raw payment descriptions and notes are retained. Transfers, payments to people, fees and held items are not treated as shop purchases. Rules do not alter the expense category or card rewards.
+- **Cash reconciliation:** enter a physical cash count, see the opening balance, withdrawals, cash payments and difference, and review a chronological oldest-money-first allocation of recorded payments to withdrawals. A payment without enough recorded cash is flagged. The allocation is an estimate because physical cash is fungible. No opening balance is assumed. A confirmed count sets a new starting cash balance and persists the comparison in the last 24 cash checkpoints; no synthetic expense or income is created.
+- Fix cash accounting for a transaction dated before an already confirmed cash count but logged later. It was already reflected in the physical count.
+- New controls are located in the existing tool directory, with direct shortcuts from Edit spend and Cash in hand. Primary labels use the existing Malayalam, Hindi and Tamil dictionaries and preserve the original colour and motion preferences.
+
 ## New in 1.52
 
 Built on the merged 1.51 release; keeps its Home scroll reset, currency-aware receipt matching, Purchase Impact and cashback check.
