@@ -42,6 +42,20 @@ public final class JsonCheckTest {
         eq("something after the end", JsonCheck.backup("{" + core + ",\"months\":{}} {}"), false);
         eq("not an object at all", JsonCheck.backup("[]"), false);
         eq("empty", JsonCheck.backup(""), false);
+        // Automatic retention should never rotate the last good backup for an unreadable current core.
+        eq("restorable native backup", JsonCheck.restorableBackup(head + core + ",\"months\":{}}"), true);
+        eq("legacy core fields", JsonCheck.restorableBackup(head + "\"core\":{\"daily\":200},\"months\":{}}"), true);
+        eq("malformed cards", JsonCheck.restorableBackup(head + "\"core\":{\"v\":3,\"cards\":\"bad\"},\"months\":{}}"), false);
+        eq("malformed extension state", JsonCheck.restorableBackup(head + "\"core\":{\"v\":3,\"x\":[]},\"months\":{}}"), false);
+        eq("unsupported core version", JsonCheck.restorableBackup(head + "\"core\":{\"v\":9},\"months\":{}}"), false);
+        eq("no recognized core fields", JsonCheck.restorableBackup(head + "\"core\":{\"unrelated\":true},\"months\":{}}"), false);
+        eq("duplicate core field", JsonCheck.restorableBackup(head + "\"core\":{\"v\":3,\"v\":3},\"months\":{}}"), false);
+        eq("duplicate month", JsonCheck.restorableBackup(head + core + ",\"months\":{\"2026-12\":{},\"2026-12\":{}}}"), false);
+        eq("duplicate items", JsonCheck.restorableBackup(head + core + ",\"months\":{\"2026-12\":{\"items\":[],\"items\":[]}}}"), false);
+        eq("wrong envelope", JsonCheck.restorableBackup("{\"app\":\"other\",\"v\":1," + core + ",\"months\":{}}"), false);
+        eq("wrong envelope version type", JsonCheck.restorableBackup("{\"app\":\"till-payday\",\"v\":\"1\"," + core + ",\"months\":{}}"), false);
+        eq("unsupported envelope version", JsonCheck.restorableBackup("{\"app\":\"till-payday\",\"v\":2," + core + ",\"months\":{}}"), false);
+        eq("future unknown fields remain in a valid core", JsonCheck.restorableBackup(head + "\"core\":{\"v\":3,\"later\":123},\"months\":{}}"), true);
         System.out.println(n + " checks, " + bad + " failed");
         if (bad > 0) System.exit(1);
     }

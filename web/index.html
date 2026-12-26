@@ -1304,6 +1304,7 @@ function normItem(i){
   if (i.sc) o.sc = String(i.sc).slice(0, 24);   // its sub-category
   if (i.sg) o.sg = String(i.sg).slice(0, 24);   // part of a split payment: the id of the spend it started as
   if (i.rp) o.rp = String(i.rp).slice(0, 24);   // added by a repeating spend
+  const eh = normalizeEditHistory(i.eh); if (eh.length) o.eh = eh;
   if (i.rc) o.rc = 1;   // a scanned receipt was matched to it
   if (i.sh) o.sh = 1;   // ours, not only mine: it goes into the update the household gets
   if (i.tg) o.tg = String(i.tg).slice(0, 20);   // the trip or event it is under
@@ -1346,7 +1347,7 @@ function loadLocal(){
     const raw = localStorage.getItem(LS);
     if (!raw) { fresh = true; return; }
     const o = JSON.parse(raw);
-    if (!isObj(o) || !isObj(o.core)) { storageBlocked = badAll = true; return; }
+    if (!isObj(o) || !checkCore(o.core) || (o.months != null && (!isObj(o.months) || Object.keys(o.months).some(k=>!monthKey(k)||!monthFileOk(o.months[k]))))) { storageBlocked = badAll = true; return; }
     core = normCore(o.core);
     if (isObj(o.months)) for (const k in o.months) if (monthKey(k) && monthFileOk(o.months[k])) months[k] = normMonth(o.months[k]);
   } catch (e) { storageBlocked = badAll = true; }
@@ -1357,7 +1358,7 @@ function loadNative(){
   if (names.includes('core.json') || files.length) {
     let c = null;
     try { c = JSON.parse(NV.load('core.json')); } catch (e) {}
-    if (isObj(c)) core = normCore(c); else { core = normCore({}); badFiles.push('core.json'); }
+    if (checkCore(c)) core = normCore(c); else { core = normCore({}); badFiles.push('core.json'); }
     files.forEach(n => {
       let d = null;
       try { d = JSON.parse(NV.load(n)); } catch (e) {}
@@ -1510,6 +1511,7 @@ function syncText(){
 }
 function markDirty(id){
   idx = null;
+  if (renderReads) renderReads.clear();
   if (batching) { batching.add(id); return; }
   commitChanges([id]);
 }
@@ -1564,7 +1566,8 @@ function nextPay(start, pd){
   pd = pd || core.payday;
   return new Date(start.getFullYear(), start.getMonth() + 1, Math.min(pd, daysIn(start.getFullYear(), start.getMonth() + 1)));
 }
-function cycle(pd){
+function cycle(pd){ return renderRead('cycle',pd||core.payday,()=>cycleRaw(pd)); }
+function cycleRaw(pd){
   const t = today(), start = cycleStart(t, pd), end = nextPay(start, pd), key = iso(start), rec = core.cycles[key] || null;
   const from = rec && rec.from && rec.from > key && rec.from <= iso(t) ? fromIso(rec.from) : start;
   const ix = index(); let spent = 0;
@@ -1664,7 +1667,8 @@ const cardById = id => core.cards.find(c => c.id === id) || null;
 function cardSum(id, a, b){ const arr = index().byCard[id] || [], A = iso(a), B = iso(b); let s = 0; for (const it of arr) if (it.d >= A && it.d <= B) s += it.a; return s; }
 const dayOn = (y, m, day) => new Date(y, m, Math.min(day, daysIn(y, m)));
 function cardSumAfter(id, ts){ const arr = index().byCard[id] || [], D = iso(new Date(ts)); let s = 0; for (const it of arr) if (it.d > D || (it.d === D && it.t > ts)) s += it.a; return s; }
-function cardCycle(c){
+function cardCycle(c){ return renderRead('cardCycle',c,()=>cardCycleRaw(c)); }
+function cardCycleRaw(c){
   const t = today(), y = t.getFullYear(), m = t.getMonth();
   if (c.bill) {
     const ls = new Date(c.bill.at), day = new Date(ls.getFullYear(), ls.getMonth(), ls.getDate());
@@ -1682,21 +1686,24 @@ function cardCycle(c){
   return {known:true, ls, key, billed, open, paid:!!c.paid[key] || !(billed > 0), dueDate, inDays:dueDate ? diffDays(t, dueDate) : null};
 }
 /* What is owed on a credit card right now and what share of its limit that is. With a limit and an SMS that said what is left of it, the bank's own figure is used. */
-function cardUse(c){
+function cardUse(c){ return renderRead('cardUse',c,()=>cardUseRaw(c)); }
+function cardUseRaw(c){
   const cy = cardCycle(c), logged = cy.open + (cy.paid ? 0 : cy.billed);
   const bySms = c.limit > 0 && !!c.avl && c.avl.a <= c.limit;
   const used = r2((bySms ? Math.max(0, c.limit - c.avl.a) + cardSumAfter(c.id, c.avl.t) : logged));
   return {used, limit:c.limit, part:c.limit > 0 ? used / c.limit : null, bySms, at:bySms ? c.avl.t : 0};
 }
 /* Everything held right now, and what is owed on cards. */
-function haveNow(){
+function haveNow(){ return renderRead('haveNow',0,()=>haveNowRaw()); }
+function haveNowRaw(){
   const cn = cashNow(), cash = cn.set ? Math.max(0, cn.v) : 0, ak = Object.keys(core.accts);
   const known = ak.filter(k => !core.accts[k].u);
   const have = r2((sum(known.map(k => core.accts[k].b)) + sum(core.wallets.map(walletOwn)) + cash));
   return {have, owed:sum(core.cards.filter(c => c.kind === 'credit').map(c => cardUse(c).used)), cash, cashSet:cn.set, places:known.length + core.wallets.length + (cn.set ? 1 : 0)};
 }
 /* What is spare until payday: what is held, less everything with a date before payday, less the daily money still to be spent. */
-function freeNow(){
+function freeNow(){ return renderRead('freeNow',0,()=>freeNowRaw()); }
+function freeNowRaw(){
   const ci = cycle(), hv = haveNow(), items = dueItems().filter(x => x.amt > 0 && x.inDays < ci.daysLeft), due = sum(items.map(x => x.amt));
   const tb = index().byDay[iso(today())], daily = Math.max(0, ci.rec ? ci.money - ci.spent : limitsTotal(today(),ci.daysLeft) - (tb ? tb.total : 0));
   return {have:hv.have, places:hv.places, due, items, daily, free:r2((hv.have - due - daily)), end:ci.end, undated:undated().length};
@@ -1712,7 +1719,8 @@ function cardsSorted(){
   return core.cards.slice().sort((a, b) => (last[b.id] - last[a.id]) || ((a.kind === 'debit') - (b.kind === 'debit')) || a.name.localeCompare(b.name));
 }
 function payLabel(it){ if (it.m === 'wallet') { const w = walletById(it.k); return w ? w.name : 'Wallet'; } if (it.m === 'card') { const c = cardById(it.k); return c ? c.name : it.i ? 'Card ending ' + it.i : 'Card'; } return it.m === 'upi' ? 'UPI' : it.m === 'cash' ? 'Cash' : it.m === 'bank' ? 'Bank transfer' : ''; }
-function dueItems(){
+function dueItems(){ return renderRead('dueItems',0,()=>dueItemsRaw()); }
+function dueItemsRaw(){
   return core.bills.filter(b => !b.done).map(b => { const du = billDue(b); return {name:b.name, amt:billAmt(b), inDays:du.inDays, paid:du.paid, text:dueText(du), act:'paybill', id:b.id}; })
     .concat(core.cards.filter(c => c.kind === 'credit').map(c => { const cy = cardCycle(c); return {name:c.name + ' bill', amt:cy.billed, inDays:cy.inDays, paid:cy.paid, text:cy.dueDate ? dueLabel(cy.inDays, cy.dueDate) : '', act:'paycard', id:c.id}; }))
     .concat(core.goals.map(g => { const gd = goalDue(g); return {name:g.name, amt:g.monthly, inDays:gd.inDays, paid:gd.paid, text:gd.date ? 'Savings, ' + lc1(dueLabel(gd.inDays, gd.date)) : '', act:'paygoal', id:g.id, btn:'Mark done'}; }))
@@ -1727,16 +1735,24 @@ function dueItems(){
 const myWallets = () => core.wallets.filter(w => w.kind !== 'bank');
 const walletById = id => core.wallets.find(w => w.id === id && w.kind !== 'bank') || null;
 function firstWallet(k){ if (walletById(k)) return k; const ws = myWallets(); return ws.length ? ws[0].id : ''; }
-function walletSpent(w){
+function walletSpent(w){ return renderRead('walletSpent',w,()=>walletSpentRaw(w)); }
+function walletSpentRaw(w){
   let v = 0;
   for (const k in months) for (const it of months[k].items) if (it.m === 'wallet' && it.k === w.id && !it.h && it.t > w.t && it.x !== 'refund' && it.x !== 'refundin') v += spendIn(it, walletCur(w));
   return rIn(v, walletCur(w));
 }
 const walletNow = w => w.kind === 'bank' ? w.b : rIn(w.b - walletSpent(w), walletCur(w));   // in the wallet's own currency
-function cashNow(){
+// A later-entered spend dated before a physical count was already reflected in that count.
+function cashAfterCheckpoint(it,at){
+  if(!at)return it.t>0;
+  const day=iso(new Date(at));
+  return it.d>day || it.d===day && it.t>at;
+}
+function cashNow(){ return renderRead('cashNow',0,()=>cashNowRaw()); }
+function cashNowRaw(){
   const at = core.cash.at; let v = core.cash.base, set = at > 0;
   for (const k in months) for (const it of months[k].items) {
-    if (it.h || it.t <= at) continue;
+    if (it.h || !cashAfterCheckpoint(it,at)) continue;
     if (it.x === 'atm') { v += it.a; set = true; }
     else if (it.m === 'cash' && it.x !== 'refund' && it.x !== 'refundin') v -= it.a;
   }
@@ -1782,7 +1798,7 @@ function incRow(x, attr){
   return '<li><button class="row" ' + attr + ' data-id="' + esc(x.id) + '"><span class="row-main"><span class="row-title">' + esc(x.n) + (x.s ? '<span class="tag">Salary</span>' : '') + '</span><span class="row-meta">' + esc([fmtDay(fromIso(x.d)), x.i ? 'a/c ' + x.i : '', x.k ? (x.k[0] === 'b' ? 'from the bank app' : 'from SMS') : 'added by you'].filter(Boolean).join(', ')) + '</span></span><span class="amt">' + rs(x.a) + '</span></button></li>';
 }
 /* One row per category that has a monthly limit, plus one for everything else when that has a limit too. */
-function capSpent(mk){ const by = {}; (months[mk] ? months[mk].items : []).forEach(i => { if (i.o || i.h) return; const c = catOf(i.c).id; by[c] = (by[c] || 0) + i.a; }); return by; }
+function capSpent(mk){ const by = {}, now=iso(today()); (months[mk] ? months[mk].items : []).forEach(i => { if (i.o || i.h || i.d > now) return; const c = catOf(i.c).id; by[c] = (by[c] || 0) + i.a; }); return by; }
 /* With carry-over on (core.x.roll), what was left of a limit last month is added to this month's. Only one month back, and going over is not carried. */
 function capRows(mk){
   const by = capSpent(mk), pk = keyBack(mk, 1), pb = core.x.roll && months[pk] && months[pk].items.length ? capSpent(pk) : null;
@@ -1846,7 +1862,7 @@ function searchItems(q){
   const words = q.toLowerCase().split(/\s+/).filter(Boolean), out = [];
   for (const k in months) for (const it of months[k].items) {
     if (it.h) continue;
-    const hay = [it.n, it.w, it.pp, catOf(it.c).name, subName(it), payLabel(it), it.d, fmtDay(fromIso(it.d)), MONL[+it.d.slice(5, 7) - 1], String(it.a), it.lw, it.o ? (OUT_LABEL[it.x] || '') : ''].join(' ').toLowerCase();
+    const hay = [it.n, it.w, ledgerCompanion.merchantName(it), it.pp, catOf(it.c).name, subName(it), payLabel(it), it.d, fmtDay(fromIso(it.d)), MONL[+it.d.slice(5, 7) - 1], String(it.a), it.lw, it.o ? (OUT_LABEL[it.x] || '') : ''].join(' ').toLowerCase();
     if (words.every(w => hay.indexOf(w) > -1)) out.push(it);
   }
   return out.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.t - a.t);
@@ -1970,22 +1986,17 @@ function noticed(){
   if (big) out.push({id:'big-' + big.it.id, text:rs(big.it.a) + (big.it.n ? ' for ' + big.it.n : '') + ' is about ' + Math.round(big.it.a / big.med) + ' times what you usually spend at a time on ' + catOf(big.it.c).name.toLowerCase() + '.'});
   priceChanges().forEach(p => out.push({id:'price-' + p.key + '-' + p.d, text:p.name + ' charged ' + rs(p.now) + ' on ' + fmtDay(fromIso(p.d)) + ', ' + (p.now > p.was ? 'up' : 'down') + ' from ' + rs(p.was) + '.'}));
   const day = t.getDate(), dim = daysIn(t.getFullYear(), t.getMonth());
-  if (day >= 5 && day < dim) capRows(mk).forEach(r => {
-    if (!(r.spent > 0) || r.spent > r.cap) return;
+  if (day >= 8 && day < dim && outlook.observations(new Date(t.getFullYear(),t.getMonth(),1),day-1).every(Number.isFinite)) capRows(mk).forEach(r => {
+    if (!(r.spent > 0) || r.spent >= r.cap) return;
     const cross = Math.ceil(r.cap / (r.spent / day));
-    if (cross <= dim) out.push({id:'cap-' + r.id + '-' + mk, text:r.name + ' is on course to pass its ' + rs(r.cap) + ' limit around ' + cross + ' ' + MON[t.getMonth()] + '.'});
+    if (cross <= dim) out.push({id:'cap-' + r.id + '-' + mk, text:r.name + ' could pass its ' + rs(r.cap) + ' limit at the recorded pace around ' + cross + ' ' + MON[t.getMonth()] + '.'});
   });
   const wp = weekPace();
   if (wp) out.push({id:'pace-' + wp.c + '-' + wp.wk, text:catOf(wp.c).name + ' is at ' + rs(wp.a) + ' this week, about ' + (wp.a >= wp.med * 2.75 ? 'three times' : 'twice') + ' what the same days usually come to (' + r0(wp.med) + ').'});
   return out.filter(x => !gone.has(x.id)).slice(0, 3);
 }
 /* Where this month's daily spending ends up at the recent pace. Null until there are a few days to go on. */
-function monthForecast(){
-  const t = today(), y = t.getFullYear(), m = t.getMonth(), day = t.getDate(), dim = daysIn(y, m);
-  const spent = rangeTotal(new Date(y, m, 1), t), avg = avgDaily(14), pace = avg != null ? avg : day >= 3 ? spent / day : null;
-  if (pace == null) return null;
-  return {total:spent + pace * (dim - day), spent, pace, limit:limitsTotal(new Date(y,m,1),dim), left:dim - day};
-}
+function monthForecast(){ return outlook.month(); }
 function toTrash(it){ core.trash.push({it:clone(it), at:Date.now()}); core.trash = core.trash.slice(-30); [it.s, it.q].forEach(k => { if (k) core.smsSkip.push(k); }); core.smsSkip = core.smsSkip.slice(-400); touchCore(); }
 /* A loan month by month. extra is added to each payment from the month numbered extraFrom (0 is this month). */
 function simLoan(bal, rate, pay, extra, extraFrom){
@@ -2008,9 +2019,10 @@ function addSpend(o){
 }
 function findSpend(id){ for (const k in months) { const i = months[k].items.findIndex(x => x.id === id); if (i > -1) return {k, i, it:months[k].items[i]}; } return null; }
 function removeSpend(id){ const f = findSpend(id); if (!f) return null; months[f.k].items.splice(f.i, 1); touchMonth(f.k); return f.it; }
-function updateSpend(id, p){
+function updateSpend(id, p, audit){
   const f = findSpend(id); if (!f) return;
   const it = Object.assign({}, f.it, p), k2 = it.d.slice(0, 7);
+  if (audit) recordSpendEdit(f.it,it,audit);
   if (k2 !== f.k) {
     months[f.k].items.splice(f.i, 1); touchMonth(f.k);
     if (!months[k2]) months[k2] = {items:[], updatedAt:0};
@@ -2044,7 +2056,7 @@ const deep = () => (cur === 'plan' && (plSeg !== 'tools' || !!activeGroup || !!t
 function leaveTo(tab, seg){ closeSheet(); if (tab === 'cards' && seg) mnSeg = seg; if (tab === 'bills') blSeg = 'list'; if (cur === tab) { render(); window.scrollTo(0, 0); } else go(tab); }
 function goUp(){ if (cur === 'plan' && plSeg !== 'tools') plSeg = 'tools'; else if (cur === 'plan' && deep()) return showDirectory(); else if (cur === 'settings' && setSec) setSec = ''; else return go(prevTab); render(); window.scrollTo(0, 0); }
 let draft = {amt:'', note:'', cat:null, manual:false, m:pm.m, k:pm.k};
-let lastCut = null, lastSky = null;
+let lastCut = null, lastSky = null, lastSceneDate = null;
 let logDays = 30, logRows = 100, logQ = '', logF = 'all', logQT = 0;   // the log is drawn a part at a time: up to this many days, and no further once this many entries are on the screen
 let cardsAll = false, debitAll = false, rulesAll = false;
 let viewMonth = iso(today()).slice(0, 7);
@@ -2123,9 +2135,10 @@ function spendRow(it){
   const lab = OUT_LABEL[it.x] || OUT_LABEL.manual;
   const lent = it.x === 'lent' ? (owes(it) > 0 ? it.lw + ' owes ' + rs(owes(it)) : it.lw + ' paid it back') : '';
   const who = it.pp && !it.o ? it.pp : '';
+  const merchant = ledgerCompanion.merchantName(it), merchantTitle = ledgerCompanion.merchantTitle(it);
   const meta = cap((it.o ? [lent || (lab === it.n || it.x === 'manual' ? '' : lab), 'not in the daily limit', it.x === 'atm' ? '' : payLabel(it), it.sh && shOn() && shCan(it) ? 'ours' : '']
-    : [it.n ? c.name : '', subName(it), who ? (it.n ? 'to ' + who : 'tap to say what it was for') : '', payLabel(it), it.rf ? rs(it.rf) + ' refunded' : '', it.fx ? it.fx + (it.fq ? ', about right' : '') : '', it.sg ? 'part of a split' : '', it.rp ? 'repeats' : '', it.sh && shOn() ? 'ours' : '']).filter(Boolean).join(', '));
-  return '<li><button class="row' + (it.o ? ' out' : '') + '" data-act="edit" data-id="' + esc(it.id) + '">' + itemIcon(it) + '<span class="row-main"><span class="row-title">' + esc(it.n || (who ? 'To ' + who : it.x === 'lent' && it.lw ? 'To ' + it.lw : c.name)) + (it.s ? '<span class="tag">' + (it.nt && !it.q ? 'App' : 'SMS') + '</span>' : '') + '</span>' +
+    : [it.n ? c.name : '', merchant && !merchantTitle ? merchant : '', subName(it), who ? (it.n ? 'to ' + who : 'tap to say what it was for') : '', payLabel(it), it.rf ? rs(it.rf) + ' refunded' : '', it.fx ? it.fx + (it.fq ? ', about right' : '') : '', it.sg ? 'part of a split' : '', it.rp ? 'repeats' : '', it.sh && shOn() ? 'ours' : '']).filter(Boolean).join(', '));
+  return '<li><button class="row' + (it.o ? ' out' : '') + '" data-act="edit" data-id="' + esc(it.id) + '">' + itemIcon(it) + '<span class="row-main"><span class="row-title">' + esc(merchantTitle || it.n || (who ? 'To ' + who : it.x === 'lent' && it.lw ? 'To ' + it.lw : c.name)) + (it.s ? '<span class="tag">' + (it.nt && !it.q ? 'App' : 'SMS') + '</span>' : '') + '</span>' +
     (meta ? '<span class="row-meta">' + esc(meta) + '</span>' : '') + '</span><span class="amt">' + rs(it.a) + '</span></button></li>';
 }
 /* What the app says before Android asks for SMS access: what is read, what for, and where it stays. Said the same way wherever access is asked for. */
@@ -2271,7 +2284,7 @@ function vToday(){
   const asks = setup ? setup + qrCallout() : (nfCallout() || s27Callout()) + qrCallout() + linkCallout();
   // The connection prompt should never push the balance or manual entry off the first screen.
   const reminders = smsOffer + (asks || (crashText || core.x.demo ? '' : careCallout()));
-  let need = alertsHtml() + heldHtml() + budgetTools.refundNotice() + creditsHtml();
+  let need = alertsHtml() + heldHtml() + budgetTools.refundNotice() + companion.notice() + creditsHtml();
   if (NV && inrWaits() && ((core.auto.on && nvInfo().sms) || core.nf.on) && !core.x.demo) need += callout('Rupee bank messages are waiting for a rate', 'Bank messages are read in rupees. Say what a rupee comes to in your currency, and each rupee payment is logged at that rate.', 'Give the rate', 'inrrate');
   const due = oweOpen().filter(o => o.by && o.by <= iso(addDays(today(), 3))).sort((a, b) => a.by < b.by ? -1 : 1)[0];
   if (due) need += callout('You owe ' + esc(due.w) + ' ' + rs(oweLeft(due)), (due.by < iso(today()) ? 'It was to be given back by ' : 'It is to be given back by ') + fmtDay(fromIso(due.by)) + '.', 'See it', 'owe');
@@ -2287,15 +2300,13 @@ function vToday(){
   /* The streak is in the last seven days (weekPanel); the switch keeps its line at the foot of Home. */
   const streakLine = '<div class="streak">' + simpleHome() + '</div>' + chLine();
 
-  const stage = left < 0 ? ' is-over' : left === 0 ? ' is-out' : left <= limit * .2 ? ' is-low' : left <= limit * .5 ? ' is-half' : '';
-  /* How far the sun has gone down, from 0 to 1: the share of today's money that is spent. With amounts hidden it keeps to
-     its stage's place, so the picture says no more than the card's colour already does. */
-  const sunset = HIDE ? (left <= 0 ? 1 : left <= limit * .2 ? .85 : left <= limit * .5 ? .6 : .2) : Math.round(cut || 0) / 100;
-  h += '<div class="budget"><div class="daily' + stage + '" data-sky="' + sunset + '|' + stage.trim() + '" style="--set:' + sunset + '">' +
-    landscape() + '<div class="daily-head">';
-  h += '<p class="hero' + (left < 0 ? ' is-over' : '') + '"><span class="hero-num' + (heroLen > 6 ? ' long' : heroLen > 4 ? ' mid' : '') + '">' + (curSign().length > 1 ? '<small class="hero-code">' + CUR().s + '</small>' + heroTxt.slice(CUR().s.length) : heroTxt) + '</span> <span class="hero-tail">' + (left < 0 ? 'over today' : 'left today') + '</span></p>';
+  const stage = HIDE || storageBlocked ? '' : left < 0 ? ' is-over' : left === 0 ? ' is-out' : left <= limit * .2 ? ' is-low' : left <= limit * .5 ? ' is-half' : '';
+  const scene = landscapeState(day.total,limit,HIDE || storageBlocked), vista=landscapeChoice(toolsState().smart.landscape);
+  h += '<div class="budget"><div class="daily' + stage + '" data-sky="' + scene.used + '|' + stage.trim() + '|' + vista + '" style="' + landscapeStyle(scene) + '">' +
+    landscape(vista) + '<div class="daily-head">';
+  h += '<p class="hero' + (!HIDE && left < 0 ? ' is-over' : '') + '"><span class="hero-num' + (heroLen > 6 ? ' long' : heroLen > 4 ? ' mid' : '') + '">' + (curSign().length > 1 ? '<small class="hero-code">' + CUR().s + '</small>' + heroTxt.slice(CUR().s.length) : heroTxt) + '</span> <span class="hero-tail">' + (!HIDE && left < 0 ? 'over today' : 'left today') + '</span></p>';
   h += '</div><div class="note" role="img" aria-label="' + rs(day.total) + ' spent of ' + rs(limit) + ' today">' +
-    (left < 0 ? '<span class="stamp">Over the limit</span>' : (left === 0 ? '<span class="stamp">Limit reached</span>' : '')) + '</div>';
+    (HIDE || storageBlocked ? '' : left < 0 ? '<span class="stamp">Over the limit</span>' : (left === 0 ? '<span class="stamp">Limit reached</span>' : '')) + '</div>';
   h += '<div class="note-bg' + (HIDE ? ' masked' : '') + '" aria-hidden="true" style="--cut:' + (HIDE ? 0 : cut) + '%"><div class="note-face" id="note-face" data-cut="' + (HIDE ? 0 : cut) + '"></div></div>';
   h += '<p class="sub"><button type="button" class="link spent" data-act="btday">' + rs(day.total) + ' spent of ' + rs(limit) + '</button><button class="link" data-act="limit">Change limit</button></p></div>';
   h += '</div>';
@@ -2323,7 +2334,8 @@ function vToday(){
     (goMore ? '<div class="go-row' + (NV && NV.voice && qrCan() ? ' three' : '') + '"><button class="btn" data-act="log" id="q-go">Log spend</button>' + goMore + '</div>' : '<button class="btn" data-act="log" id="q-go">Log spend</button>') + againHtml() + '</div>';
   const hm = homeMore();   // with the other notices, below the figure for today and the box to log a spend
   if (reminders || need || hm) h += noticeDrawer(reminders + need + hm);
-  h += weekPanel(t, ix);
+  h += smartHome.focus();
+  if (companion.homeVisible('week')) h += weekPanel(t, ix);
   let extras = '';
   /* The newest first. A friend's share of a split spend is saved a moment after the spend itself, so it is placed just under it. */
   const latest = r => r.x === 'lent' ? r.t - 60 : r.t;
@@ -2338,21 +2350,24 @@ function vToday(){
   else h += '<p class="empty">Nothing logged yet. <button class="link" data-act="nospend">Mark a no-spend day</button></p>';
 
   if (rows.length > 3) h += '<button class="link day-more" data-act="spday" data-d="' + ti + '">' + uiWord('All today') + ' (' + rows.length + ')</button>';
-  h += shortHome() + extras;
+  h += '<div class="cp-home-controls"><button type="button" class="cp-search-home" data-act="cpsearch">' + uiIcon('search') + '<span>' + esc(uiWord('Search everywhere')) + '</span></button><button type="button" class="cp-custom-home" data-act="cphome" aria-label="'+esc(uiWord('Customize Home'))+'">' + uiIcon('yours') + '</button></div>' + extras;
+  const shortcuts = shortHome() + smartHome.suggestions();
+  let upcoming = '';
   const soon = dueItems().filter(x => x.inDays <= 7);
-  h += '<details class="fold" id="upcoming"><summary><span>Coming up</span><b>' + (soon.length || fmtDay(ci.end)) + '</b></summary><ul class="list">';
+  upcoming += '<details class="fold" id="upcoming"><summary><span>Coming up</span><b>' + (soon.length || fmtDay(ci.end)) + '</b></summary><ul class="list">';
   soon.forEach(x => {
-    h += '<li><div class="row">' + ico(x.act === 'paycard' ? 'card' : x.act === 'paygoal' ? 'save' : 'bill') + '<span class="row-main"><span class="row-title">' + esc(x.name) + '</span><span class="row-meta' + (x.inDays < 0 ? ' late' : '') + '">' + x.text + '</span></span>' +
+    upcoming += '<li><div class="row">' + ico(x.act === 'paycard' ? 'card' : x.act === 'paygoal' ? 'save' : 'bill') + '<span class="row-main"><span class="row-title">' + esc(x.name) + '</span><span class="row-meta' + (x.inDays < 0 ? ' late' : '') + '">' + x.text + '</span></span>' +
       '<span class="amt">' + rs(x.amt) + '</span><button class="btn small quiet" data-act="' + x.act + '" data-id="' + esc(x.id) + '">' + (x.btn || 'Mark paid') + '</button></div></li>';
   });
-  h += '<li><div class="row"><span class="row-main"><span class="row-title">Payday</span><span class="row-meta">' + fmtDay(ci.end) + '</span></span><span class="amt">' + (ci.daysLeft === 1 ? 'tomorrow' : 'in ' + ci.daysLeft + ' days') + '</span></div></li>';
+  upcoming += '<li><div class="row"><span class="row-main"><span class="row-title">Payday</span><span class="row-meta">' + fmtDay(ci.end) + '</span></span><span class="amt">' + (ci.daysLeft === 1 ? 'tomorrow' : 'in ' + ci.daysLeft + ' days') + '</span></div></li>';
   if (ci.money != null) {
     const ml = ci.money - ci.spent;
-    h += '<li><div class="row"><span class="row-main"><span class="row-title">Daily money left</span><span class="row-meta">' + (ml >= 0 ? r0(Math.floor(ml / ci.daysLeft)) + ' a day until payday' : 'overspent for this cycle') + '</span></span><span class="amt">' + rs(ml) + '</span></div></li>';
+    upcoming += '<li><div class="row"><span class="row-main"><span class="row-title">Daily money left</span><span class="row-meta">' + (ml >= 0 ? r0(Math.floor(ml / ci.daysLeft)) + ' a day until payday' : 'overspent for this cycle') + '</span></span><span class="amt">' + rs(ml) + '</span></div></li>';
   }
-  h += '</ul>';
+  upcoming += '</ul>';
   const accounts = moneyHtml();
-  h += '</details>' + (accounts ? '<details class="fold" id="my-accounts"><summary>Money</summary>' + accounts + '</details>' : '');
+  upcoming += '</details>';
+  h += companion.arrangeHome({shortcuts,upcoming,money:accounts ? '<details class="fold" id="my-accounts"><summary>Money</summary>' + accounts + '</details>' : ''});
   return h + streakLine + thoughtHtml() + madeHome();
 }
 
@@ -2431,7 +2446,8 @@ function vMonth(){
 
   h += monthMore(viewMonth, total, saved);
   const fc = viewMonth === curKey ? monthForecast() : null;
-  if (fc && fc.left > 0) h += '<p class="hint" id="forecast">On course for about ' + r0(fc.total) + ' by ' + n + ' ' + MON[m] + ', at ' + r0(fc.pace) + ' a day. ' + (fc.total > fc.limit ? 'That is ' + r0(fc.total - fc.limit) + ' more than your daily limit allows.' : 'Your daily limit allows ' + r0(fc.limit) + '.') + '</p>';
+  if (fc && fc.left > 0 && !HIDE) h += '<p class="hint" id="forecast">Estimated at the recorded pace: about ' + r0(fc.total) + ' by ' + n + ' ' + MON[m] + ', at ' + r0(fc.pace) + ' a day. ' + (fc.total > fc.limit ? 'That is ' + r0(fc.total - fc.limit) + ' more than your daily limit allows.' : 'Your daily limit allows ' + r0(fc.limit) + '.') + '</p>';
+  if(viewMonth===curKey&&!simpleOn())h+='<p class="sub"><button class="link" data-act="outlook">'+esc(uiWord('Spending outlook'))+'</button></p>';
   if (outSum > 0) h += '<p class="hint">' + rs(outSum) + ' more went out on bills, card payments and transfers, outside the daily limit.</p>';
   const inc = incomeIn(viewMonth), owedM = sum(allItems.filter(i => !i.h).map(owes));
   if (owedM > 0) h += '<p class="hint">' + rs(owedM) + ' paid for other people this month is still to come back.</p>';
@@ -2529,6 +2545,7 @@ function pLimits(){
    language's wording in the same order. One is read, through the phone, only when its language is first used, so a phone kept in English never opens
    them and one kept in Malayalam opens only Malayalam. The page itself is told just which languages there are. */
 const LANG_HAVE = /*LANGS*/[], LANG_SRC = {}, LANG_RE = [], LANG_PACK = {};
+var LANG_UI = null;   // the words kept beside the newer screens (uiWords), once that part of the page has run
 /* The lists can be reached inside the app, and on a website; a copy of the page opened as a file on a computer has English only. */
 const LANG_CAN = !!(NV ? NV.langPack : /^https?:$/.test(location.protocol));
 const langHas = l => LANG_CAN && LANG_HAVE.indexOf(l) >= 0;
@@ -2615,6 +2632,7 @@ function mlFits(re, k){
 }
 function mlOne(k, L){
   const t = L.t[k]; if (t != null) return t;
+  const u = LANG_UI && LANG_UI[k] && LANG_UI[k][['ml', 'hi', 'ta'].indexOf(L.c)]; if (u) return u;
   let out = null;
   for (const p of L.p) { if (p[2] && k.indexOf(p[2]) < 0) continue; if (mlFits(p[0], k)) { out = k.replace(p[0], p[1]); break; } }
   if (ML_AUDIT) { let slow = null; for (const p of L.p) if (mlFits(p[0], k)) { slow = k.replace(p[0], p[1]); break; } ML_AUDIT.n++; if (slow !== out) ML_AUDIT.bad.push(k); }
@@ -2705,6 +2723,7 @@ function setParts(){
   P.gen += '<h2>Solo, couple or family</h2><p class="muted" id="set-sh">' + (core.x.sh.mode === 'couple' ? 'Set for the two of you' + (core.x.sh.mem.length ? ', with ' + esc(core.x.sh.mem[0].n) + '.' : '.') : core.x.sh.mode === 'family' ? 'Set for the family' + (core.x.sh.mem.length ? ', with ' + plural(core.x.sh.mem.length, 'other', 'others') + '.' : '.') : 'Just you. A partner or family can each keep their own Uruppika and share some spends.') + '</p><div class="stack"><button class="btn quiet" data-act="shsetup">Change who this is for</button></div>';
   P.gen += '<h2>How much to show</h2><div class="seg3" id="set-simple" role="group" aria-label="How much to show" style="margin-bottom:6px"><button data-act="simple" data-v="1" aria-pressed="' + simpleOn() + '">The basics</button><button data-act="simple" data-v="0" aria-pressed="' + !simpleOn() + '">Everything</button></div><p class="muted">' + (simpleOn() ? 'Home, Spends and Bills. Cards, accounts, salary planning and the tools are put away, with everything in them kept.' : 'Every part of the app is shown.') + '</p>';
   P.gen += '<h2>Text size</h2><div class="seg3" id="tz" role="group" aria-label="Text size" style="margin-bottom:6px">' + [['0', 'Normal'], ['1', 'Large'], ['2', 'Larger']].map(x => '<button data-act="tz" data-v="' + x[0] + '" aria-pressed="' + (String(core.tz) === x[0]) + '">' + x[1] + '</button>').join('') + '</div>';
+  P.gen += experience.settings();
   /* the switches are written as one run, each part starting at its heading; cut there */
   if (NV) pAuto().split(/(?=<h2 id="set-h-)/).forEach(c => { const m = /^<h2 id="set-h-([a-z]+)"/.exec(c), k = m && P[m[1]] !== undefined ? m[1] : 'auto'; P[k] += c; });
   P.data += '<h2 id="set-h-data">Your data</h2><p class="muted" id="sync">' + syncText() + '</p><div class="stack"><button class="btn danger" data-act="erase">Erase all data</button></div>';
@@ -2967,6 +2986,7 @@ function pMoney(){
   let h = pcard('mn-have', 'Money you have', r0(have), where + (!(owed > 0) ? '' : ' ' + r0(owed) + ' is owed on cards' + (!parts.length ? '.' : have >= owed ? ', which leaves ' + r0(have - owed) + '.' : ', ' + r0(owed - have) + ' more than this.')), null, false);
 
   const walRow = w => '<li><button class="row" data-act="wallet" data-id="' + esc(w.id) + '">' + ico(w.kind === 'bank' ? 'bank' : 'wallet') + '<span class="row-main"><span class="row-title">' + esc(w.name) + '</span><span class="row-meta">' + (w.t ? 'Set by you on ' + fmtDay(new Date(w.t)) : 'Set by you') + (w.kind !== 'bank' && walletSpent(w) > 0 ? ', ' + (walletCur(w) ? '<span data-keep>' + fxs(w.cu, walletSpent(w)) + '</span>' : rs(walletSpent(w))) + ' paid from it since' : '') + '</span>' + (walletCur(w) ? '<span class="row-meta">' + (fxRate(w.cu) ? 'About ' + rs(walletOwn(w)) : 'Give a rate for it in Settings, Currency, to count it') + '</span>' : '') + '</span><span class="amt" data-keep>' + walletShow(w) + '</span></button></li>';
+  h += experience.accounts();
   h += '<h2>Bank accounts</h2>';
   if (nRows) h += '<ul class="list" id="mn-banks">' + aks.map(k => { const ac = core.accts[k]; return '<li><button class="row" data-act="acct" data-id="' + esc(k) + '">' + ico('bank') + '<span class="row-main"><span class="row-title">' + esc(acctName(k)) + '</span><span class="row-meta" style="white-space:normal">' + esc(acctFrom(k, k === main)) + '</span></span><span class="amt">' + (ac.u ? 'Set' : rs(ac.b)) + '</span></button></li>'; }).join('') + banks.map(walRow).join('') + '</ul>';
   else h += '<p class="empty">None yet. An account appears by itself when a bank SMS states its balance. One whose bank does not say can be added by hand.</p>';
@@ -3136,6 +3156,7 @@ function askSheet(q){
 const RENDER = {home:vToday, spends:vSpends, bills:pBills, cards:vMoney, plan:vPlan, settings:vSettings};
 RENDER.bills = vBills;
 const view = $('#view');
+let lastHeroText=null;
 function render0(){
   try { if (!storageBlocked && !batching && nwSnap()) touchCore(); } catch (e) {}
   const a = document.activeElement, fid = a && a.id && view.contains(a) ? a.id : null;
@@ -3150,27 +3171,29 @@ function render0(){
   view.dataset.page = cur;
   view.innerHTML = RENDER[cur]();
   prepareInterface();
+  experience.prepare();
   view.dataset.sec = cur === 'settings' ? (setSec || 'list') : '';   // which page of Settings this is
   $$('.tabs a').forEach(x => { x.hidden = simpleOn() && (x.dataset.tab === 'cards' || x.dataset.tab === 'plan'); if (x.dataset.tab === cur) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   if (fid) { const n = document.getElementById(fid); if (n) { n.focus({preventScroll:true}); try { if (sel) n.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
   if (cur === 'home') {
     const f = $('#note-face'), target = f.dataset.cut;
+    const figure = $('.hero-num'), heroText=figure?.textContent;
+    if (!HIDE && lastHeroText!==null && lastHeroText!==heroText && figure?.animate && motionOK()) figure.animate([{transform:'translateY(4px)',opacity:.7},{transform:'none',opacity:1}],{duration:220,easing:'ease-out'});
+    lastHeroText=HIDE?null:heroText;
     if (!HIDE && lastCut !== null && lastCut !== target && motionOK()) {
-      const figure = $('.hero-num');
-      if (figure && figure.animate && !HIDE) figure.animate([{transform:'translateY(4px)',opacity:.7},{transform:'none',opacity:1}], {duration:220,easing:'ease-out'});
       const bg = f.parentNode;
       bg.style.setProperty('--cut', lastCut + '%');
       requestAnimationFrame(() => requestAnimationFrame(() => bg.style.setProperty('--cut', target + '%')));
     }
     lastCut = HIDE ? null : target;
     /* The sun and the sky move from where they were to where they are now, with the bar. */
-    const card = f.closest('.daily'), sky = card.dataset.sky;
-    if (lastSky !== null && lastSky !== sky && motionOK()) {
+    const card = f.closest('.daily'), sky = card.dataset.sky, date=todayKey();
+    if (!HIDE && !storageBlocked && lastSceneDate===date && lastSky !== null && lastSky !== sky && motionOK()) {
       const was = lastSky.split('|'), now = sky.split('|');
-      card.style.setProperty('--set', was[0]); card.dataset.from = was[1] || 'day';
-      requestAnimationFrame(() => requestAnimationFrame(() => { card.style.setProperty('--set', now[0]); delete card.dataset.from; }));
+      if(was[2]===now[2]){setLandscape(card,landscapeState(+was[0],1,false)); card.dataset.from = was[1] || 'day';
+      requestAnimationFrame(() => requestAnimationFrame(() => { if(card.isConnected&&!HIDE){setLandscape(card,landscapeState(+now[0],1,false)); delete card.dataset.from;} }));}
     }
-    lastSky = sky;
+    lastSky = HIDE||storageBlocked?null:sky; lastSceneDate=date;
     drawSmart();
     if (draft.cat) requestAnimationFrame(revealCategory);
     requestAnimationFrame(fitDate);
@@ -3216,7 +3239,7 @@ $('#bar').addEventListener('click', e => {
 });
 
 /* 1.44: a tick under the finger when a gesture is taken. The phone's own setting for touch feedback decides whether it is felt. */
-function buzz(kind){ try { if (NV && NV.haptic) NV.haptic(kind || 'tick'); } catch (e) {} }
+function buzz(kind){ try { if (toolsState().experience.haptics && NV && NV.haptic) NV.haptic(kind || 'tick'); } catch (e) {} }
 function toggleHide(){ core.hide = core.hide ? 0 : 1; HIDE = !!core.hide; touchCore(); render(); toast(HIDE ? 'Amounts are hidden. Tap the eye again to show them.' : 'Amounts are showing.'); }
 
 /* ---------- toast + sheet ---------- */
@@ -3546,11 +3569,15 @@ function spendSheet(id, pre){
     (it.o ? '' : '<p style="margin:0 0 18px"><button type="button" class="link" data-sact="lend">Part of this was for someone else</button></p><div id="e-lend" hidden>' + '<div class="field"><label for="e-lw">Who owes you?</label><input id="e-lw" autocomplete="off" maxlength="160" placeholder="Arun" value=""><p class="hint" id="e-lw-h">For several people, put commas between the names. They share the amount below equally. A figure after a name sets that person’s share: Arun 300, Rahul.</p></div>' + moneyField('How much of it', 'e-la', '', 'That part stays out of your spending and is listed under To get back.') + '<p style="margin:-6px 0 16px"><button type="button" class="link" data-sact="lshare">Share it equally with me</button></p></div>') +
     (it.x === 'self' ? '<p class="hint" style="margin:0 0 16px">The same amount came into ' + (it.ti ? 'your account ending ' + esc(it.ti) : 'another of your accounts') + ' at about the same time, so this is taken as your own money moving and counts as neither a spend nor income. <button type="button" class="link" data-sact="unpair">It was not a transfer</button></p>' : '') +
     (it.r ? '<details class="raw"><summary>' + (it.nt ? 'The notification' : String(it.s || '')[0] === 'b' ? 'The bank app’s alert' : 'The bank SMS') + '</summary><p class="sms">' + esc(it.r) + '</p></details>' : '') +
+    (f && !it.h && !it.o && it.a > 0 && !it.sg ? '<div class="chips wrap" style="margin:0 0 16px"><button type="button" class="chip" data-sact="cpreturn">'+esc(uiWord('Track a return'))+'</button><button type="button" class="chip" data-sact="cpclaim">'+esc(uiWord('New claim'))+'</button></div>' : '') +
+    (f ? '<div class="chips wrap" style="margin:0 0 16px"><button type="button" class="chip" data-sact="lchist">'+esc(uiWord('Transaction history'))+'</button>' + (ledgerCompanion.rawMerchant(it) ? '<button type="button" class="chip" data-sact="lcmerchant">'+esc(uiWord('Recognise merchant'))+'</button>' : '') + '</div>' : '') +
     (f && it.rc ? '<p class="hint" id="e-rc" style="margin:0 0 16px">A receipt was matched to this spend.</p>' : '') +
     (f && core.x.biz.name && (!it.o || it.x === 'manual') ? '<button class="link" data-sact="tobiz" style="display:block;margin:0 0 14px">This was for ' + esc(core.x.biz.name) + '</button>' : '') +
     (f && !it.o && !core.x.docs.some(d => d.it === id) ? '<button class="link" data-sact="keepbill" style="display:block;margin:0 0 18px">Keep its bill, for the warranty</button>' : '') +
     (f && !it.h ? '<p id="e-more" style="margin:0 0 16px;display:flex;flex-wrap:wrap;gap:19px 18px">' + (canSplit(it) ? (it.sg && splitOf(it).length > 1 ? '<button type="button" class="link" data-sact="join">Join the split back into one</button>' : '<button type="button" class="link" data-sact="split">Split across categories</button>') : '') + (it.x !== 'lent' && !it.rp ? '<button type="button" class="link" data-sact="repeat">Repeat this spend</button>' : '') + '</p>' : '') +
     '<p class="err" id="s-err" role="alert"></p><div class="' + (f ? 'two' : '') + '">' + (f ? '<button class="btn danger" data-sact="del">Delete</button>' : '') + '<button class="btn" data-sact="save">' + (f ? 'Save changes' : 'Add spend') + '</button></div>', {
+    lchist(){ledgerCompanion.history(id);}, lcmerchant(){ledgerCompanion.merchantFromSpend(id);},
+    cpreturn(){ companion.editReturn('',it); }, cpclaim(){ companion.editClaim('',it); },
     tobiz(){ bizMove(id); },
     keepbill(){ docEditSheet('', {n:(it.n || catOf(it.c).name).slice(0, 40), d:it.d, a:it.a, it:id}); },
     noFocus: !!(f && it.s) && !(it.pp && !it.n), focus: it.pp && !it.n ? '#e-note' : '',
@@ -3633,7 +3660,7 @@ function spendSheet(id, pre){
       batch(() => {
         let made = null;
         if (cat && n && guessCat(n) !== cat) { learnWords(n, cat); touchCore(); }
-        if (f) updateSpend(id, p); else made = addSpend(p);
+        if (f) updateSpend(id, p, {why:'edit',safe:la<=0 && !(m==='card'&&k&&it.i&&cardById(k)&&!cardById(k).last)}); else made = addSpend(p);
         (whole ? owers.slice(1) : owers).forEach((o, i) => addSpend({d, t:(f ? it.t : made.t) + 1 + i, a:o.a, c, n, m, k:p.k, o:1, x:'lent', lw:o.w, tg}));
         if (f && it.w) { const wk = whoKey(it.w), old = core.learn[wk]; if (wk) { core.learn[wk] = p.pp ? {x:'person', p:p.pp} : out && old && (old.x === 'bill' || old.x === 'card' || old.x === 'manual' || old.x === 'save') ? Object.assign({}, old, {c, n}) : {x:out ? 'xfer' : 'spend', b:'', c, n}; touchCore(); } }
         const cd = m === 'card' && k && it.i ? cardById(k) : null;
@@ -3642,6 +3669,7 @@ function spendSheet(id, pre){
       if (!f && pre && pre.home) { editorOpen = false; draft = {amt:'', note:'', cat:null, manual:false, m:draft.m, k:draft.k}; }
       closeSheet(); render();
       if (!f) returnToBalance();
+      buzz('done');
       toast(owers.length > 1 ? listOf(owers.map(o => o.w)) + ' owe you ' + rs(la) + ' in all. It’s under To get back on the Home tab.'
         : la > 0 ? lw + ' owes you ' + rs(la) + '. It’s under To get back on the Home tab.'
         : p.pp && p.pp !== it.pp ? 'Marked as paid to ' + p.pp + '.' + (f && it.w ? ' Later payments to them will ask what they were for.' : '')
@@ -3649,7 +3677,7 @@ function spendSheet(id, pre){
     },
     del(){
       const gone = removeSpend(id); toTrash(gone);
-      closeSheet(); render();
+      closeSheet(); render(); buzz('done');
       toast('Deleted ' + rs(gone.a) + '.', () => { undoTrash(gone); render(); });
     }
   });
@@ -3675,7 +3703,7 @@ function quickSheet(id){
         const p = {c};
         if (it.sc && !subsOf(catOf(c).id).some(x => x.id === it.sc)) p.sc = undefined;   // a kind of Food is not a kind of Travel
         if (it.n && guessCat(it.n) !== c) learnWords(it.n, c);
-        updateSpend(id, p);
+        updateSpend(id, p, {why:'category'});
         if (it.w) { const wk = whoKey(it.w); if (wk) core.learn[wk] = it.pp ? {x:'person', p:it.pp} : {x:'spend', b:'', c, n:it.n}; }
         touchCore();
       });
@@ -3800,11 +3828,14 @@ function balQuick(kind, id){
 function cashSheet(){
   const cn = cashNow();
   openSheet('Cash in hand', moneyField('Cash you have right now', 'ch-amt', cn.set ? Math.max(0, cn.v) : '', 'Count what’s in your wallet. From here on, ATM withdrawals add to it and spends logged as Cash take from it.') +
-    '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save">Save</button>', {
+    '<p class="err" id="s-err" role="alert"></p><div class="stack"><button class="btn" data-sact="save">Save</button><button class="btn quiet" data-sact="reconcile">'+esc(uiWord('Cash reconciliation'))+'</button></div>', {
     save(){
-      const raw = $('#ch-amt').value.trim(); if (!/\d/.test(raw)) return fail('Enter an amount. It can be 0.');
-      core.cash = {base:num(raw), at:Date.now()}; touchCore(); closeSheet(); render(); toast('Cash in hand set to ' + rs(core.cash.base) + '.');
-    }
+      const a=ledgerCompanion.readCash($('#ch-amt').value);
+      if (!companionMoney(a)) return fail(uiWord('Enter a valid cash amount in your own currency.'));
+      if (!ledgerCompanion.recordCashCount(a)) return fail(uiWord('Check the dates and amounts of your cash records before comparing a count.'));
+      closeSheet(); render(); toast('Cash in hand set to ' + rs(core.cash.base) + '.');
+    },
+    reconcile(){ledgerCompanion.cash();}
   });
 }
 function acctSay(ac){
@@ -4041,7 +4072,7 @@ function applyBillPaid(b){
 /* This month's money for a goal has gone in. If the split already counted it towards the goal, only the month is ticked off. */
 function payGoal(g){
   const before = clone(g), t = today(), a = goalDone(g);
-  touchCore(); render();
+  touchCore(); render(); buzz('done');
   toast(a > 0 ? (g.saved >= g.target ? g.name + ' reached its target.' : 'Added ' + rs(a) + ' to ' + g.name + '.') : g.name + ' done for ' + MONL[t.getMonth()] + '. It was already counted when you split your salary.', () => { Object.assign(g, before); touchCore(); render(); });
 }
 /* Ticks this month off for a goal. Returns what was added to it: nothing when the salary split already counted the month. */
@@ -4972,7 +5003,7 @@ function restoreFrom(text){
   try {
     const src = o.months || {};
     for (const k of Object.keys(src)) {
-      if (!monthFileOk(src[k])) return bad();
+      if (!monthKey(k) || !monthFileOk(src[k])) return bad();
       for (const i of src[k].items || []) {
         if (!isObj(i) || i.id == null || !String(i.id).trim() || typeof i.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(i.d) || iso(fromIso(i.d)) !== i.d || !Number.isFinite(+i.a) || !(+i.a > 0)) { left++; continue; }
         let it = i; const key = String(i.id), sig = JSON.stringify(normItem(Object.assign({}, i, {id:key}))), had = seen.get(key);
@@ -5007,8 +5038,12 @@ function restoreFrom(text){
     (left ? '<p id="rs-left"' + gap + '>' + (left === 1 ? '1 entry in this file can’t be read and will be left out.' : left + ' entries in this file can’t be read and will be left out.') + '</p>' : '') +
     (lost.length ? '<p' + gap + '><span>Months it will empty</span>: <span id="rs-lost">' + lost.sort().map(k => '<span>' + MONL[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4) + '</span>').join(', ') + '</span></p>' : '');
   openSheet('Restore this backup?', warning + '<p style="margin-bottom:16px">Saved on ' + fmtDay(new Date(+o.at || Date.now())) + ', with ' + n + (n === 1 ? ' entry, ' : ' entries, ') + nc.bills.length + ' bills and ' + nc.cards.length + ' cards. It replaces everything in the app now.</p>' +
+    '<p><button type="button" class="btn quiet" data-sact="health">Check backup only</button></p>' +
     '<div class="two"><button class="btn quiet" data-close>Keep what I have</button><button class="btn" data-sact="go">Restore</button></div>', {
     noFocus: true,
+    health(){
+      openSheet('Backup health check', '<div class="bt"><div class="bt-box"><div class="bt-line"><span>Readable entries</span><strong>' + n + '</strong></div><div class="bt-line"><span>Skipped entries</span><strong>' + left + '</strong></div></div><p class="hint">' + (left ? 'This file can be read but some entries would be skipped.' : 'Every entry in this backup can be read.') + ' No changes were made to your data. This does not test a write to storage or verify photos stored separately.</p><button class="btn" data-close>Done</button></div>', {noFocus:true});
+    },
     go(){
       const now = Date.now(), next = Object.assign({}, ms);
       for (const k of existing) if (!next[k]) next[k] = {items:[]};
@@ -5022,6 +5057,7 @@ function restoreFrom(text){
         return toast('Restore failed. Your previous data was kept.');
       }
       storageBlocked = false; badFiles = []; badAll = false; pauseShow();
+      smartHome.reset();
       applyPreferences();
       draft = {amt:'', note:'', cat:null, manual:false, m:'upi', k:''};
       pushStatus();
@@ -5440,8 +5476,8 @@ const C = {
   },
   month(){
     const f = monthForecast(), t = today();
-    if (!f) return 'It’s too early in the month to say. Ask again after a few logged days.';
-    return 'At ' + r0(f.pace) + ' a day, ' + MONL[t.getMonth()] + ' comes to about ' + r0(f.total) + '. ' + rs(f.spent) + ' is spent so far, with ' + dayWord(f.left) + ' to go. ' + (f.total > f.limit ? 'That is ' + r0(f.total - f.limit) + ' more than your daily limit allows.' : 'Your daily limit allows ' + r0(f.limit) + ', so you’re inside it.');
+    if (!f) return 'There are not enough recorded days for an estimate yet. Log spending or mark no-spend days, then check Spending outlook.';
+    return 'At ' + r0(f.pace) + ' a day, ' + MONL[t.getMonth()] + ' comes to about ' + r0(f.total) + '. ' + rs(f.spent) + ' is spent so far, with ' + dayWord(f.left) + ' to go. ' + (f.total > f.limit ? 'That is ' + r0(f.total - f.limit) + ' more than your daily limit allows.' : 'Your daily limit allows ' + r0(f.limit) + '. This is an estimate from recorded days.');
   },
   income(p, s){
     const r = rangeOf(p || 'month'), from = iso(r[0]), to = iso(r[1]);
@@ -6749,7 +6785,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.51';
+const VER = '1.58';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -6819,9 +6855,9 @@ function catScan(){
     if (!(ts > 0) || !(a > 0) || !c || catOf(c).id !== c) return;
     const it = nearItem(a, ts, i => !i.o && !i.h && !!i.s);
     if (!it || it.c === c) return;
-    it.c = c; touchMonth(it.d.slice(0, 7)); n++;
+    updateSpend(it.id,{c,sc:it.sc&&!subsOf(c).some(s=>s.id===it.sc)?undefined:it.sc},{why:'category'}); n++;
     const wk = whoKey(it.w);
-    if (wk) { if (core.learn[wk]) { if (core.learn[wk].x !== 'person') core.learn[wk].c = c; } else learn(it, 'spend'); touchCore(); }
+    if (wk) { if (core.learn[wk]) { if (core.learn[wk].x !== 'person') core.learn[wk].c = c; } else learn((findSpend(it.id) || {it:Object.assign({}, it, {c})}).it, 'spend'); touchCore(); }
   });
   try { NV.remove('cat.txt'); } catch (e) {}
   return n;
@@ -6956,7 +6992,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, 'What a purchase changes before you buy, receipts that match logged spends, and a cashback check.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, 'A financial calendar, search, returns and claims, a Home you can arrange, and more.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -7311,6 +7347,7 @@ function vYear(){
   const y = viewYear, d = yearData(y), t = today(), ty = t.getFullYear(), curKey = iso(t).slice(0, 7), first = Object.keys(months).sort()[0];
   let h = '<div class="month-nav"><button class="nav-b" data-act="prevyear" aria-label="Previous year"' + (first && +first.slice(0, 4) < y ? '' : ' disabled') + '>‹</button><h1 data-keep>' + y + '</h1><button class="nav-b" data-act="nextyear" aria-label="Next year"' + (y >= ty ? ' disabled' : '') + '>›</button></div>';
   h += '<div class="totals three"><div><span class="t-num">' + r0(d.spent) + '</span><span class="t-lab">spent</span></div><div><span class="t-num">' + r0(d.inn) + '</span><span class="t-lab">came in</span></div><div><span class="t-num">' + r0(d.saved) + '</span><span class="t-lab">saved</span></div></div>';
+  h += '<div class="stack"><button class="btn quiet" data-act="exyear">'+esc(uiWord('Annual spending recap'))+'</button></div>';
   if (!d.live) return h + '<p class="empty">Nothing logged in ' + y + '.</p>';
   const spentMs = d.ms.filter(x => x.spent > 0), top = spentMs.slice().sort((a, b) => b.spent - a.spent)[0];
   h += '<p class="hint" id="yr-say">' + (spentMs.length ? 'About ' + r0(d.spent / spentMs.length) + ' a month over ' + spentMs.length + (spentMs.length === 1 ? ' month' : ' months') + (spentMs.length > 1 ? ', the most in ' + MONL[+top.k.slice(5) - 1] + ' at ' + r0(top.spent) : '') + '.' : 'No spends logged, only money in.') +
@@ -7386,9 +7423,27 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li('Financial calendar', 'Salary dates, bills, cards and reminders in one agenda.') +
+    li('Shopping returns', 'Keep the last day to request a return.') +
+    li('Work reimbursements', 'Track claims and repayments separately from the log.') +
+    li('Search everywhere', 'Find transactions, accounts, bills, goals and tools from Home.') +
+    li('Customize Home', 'Move or hide optional Home sections, without hiding urgent notices or the daily balance.') +
+    li('Living landscape', 'The scenery and sun become smaller as daily money is used. Choose a Kerala landscape in Customize Home.') +
+    li('Relevant reminders', 'Show one timely payment, payday or spending reminder.') +
+    li('Suggested tools', 'Use recent tool opens and relevant records. Learning stays on this device.') +
+    li('Spending outlook', 'Estimates based on sufficiently recorded days, calculated on your device.') +
+    li('Transaction history', 'See the previous values of an edited spend. Standalone transactions can be restored without adding another spend.') +
+    li('Merchant recognition', 'Group the different descriptions of a merchant that you confirm, and find its spends under one name.') +
+    li('Cash reconciliation', 'Compare counted cash with your recorded withdrawals and cash payments, and see the estimated use of each withdrawal.') +
+    li('Annual spending recap', 'Explore your recorded year in spending') +
+    li('Account overview', 'Swipe accounts and tap chart segments to explore.') +
+    li('Interaction and accessibility', 'Choose motion, feedback, quick actions and Home spacing.') +
+    li('Personal inflation', 'Compare the unit prices you recorded over time.') +
+    li('Safer saving and backups', 'Saving, recovery and backup password changes are more careful. A backup can be checked without replacing your data.') + '</ul>' +
+    (seen >= verNum('1.51') ? '' : '<h3 class="wn-h">Also new in 1.51</h3><ul class="checklist" id="wn-51" style="margin-bottom:16px">' +
     li('Purchase impact', 'Type a price and see what is left today and until payday, before and after. It also shows the time at work it costs and whether a savings goal is touched. Nothing is logged.') +
     li('Receipts find what is logged', 'If a scanned receipt has the same amount and day as a spend already here, you can attach it to that spend instead of logging it twice.') +
-    li('Cashback check', 'For each card with a reward rule, see the cashback expected for the last three months, what was credited and what has not come.') + '</ul>' +
+    li('Cashback check', 'For each card with a reward rule, see the cashback expected for the last three months, what was credited and what has not come.') + '</ul>') +
     (seen >= verNum('1.50') ? '' : '<h3 class="wn-h">Also new in 1.50</h3><ul class="checklist" id="wn-50" style="margin-bottom:16px">' +
     li('Back to what is left', 'After you log a spend, Home goes back to the top, so you see what is left today and the sun move. Editing a spend keeps your place.') +
     li('Receipts in Travel mode', 'A receipt printed in your own currency keeps its amount while Travel mode is on. If the currency is not clear, you are asked to check the total.') +
@@ -7529,7 +7584,7 @@ function backupPwSheet(){
       if (!ok) return fail('Couldn’t save the password.');
       closeSheet(); render(); toast('Backups are locked with your password from now on.');
     },
-    off(){ try { NV.backupPw(''); } catch (e) {} closeSheet(); render(); toast('Password removed. New backups are written unlocked.'); }
+    off(){ let ok=false; try { ok=NV.backupPw('')===true; } catch (e) {} if(!ok)return fail('Couldn’t remove the password.'); closeSheet(); render(); toast('Password removed. New backups are written unlocked.'); }
   });
 }
 function unlockSheet(text){
@@ -8289,13 +8344,17 @@ function maturing(){ const t = today(); return core.nw.items.filter(x => x.k ===
 
 /* ---------- a category running well above its usual week ---------- */
 function weekPace(){
-  const t = today(), dow = (t.getDay() + 6) % 7; if (dow < 2) return null;
-  const ws = addDays(t, -dow), tot = (a, b) => { const m = {}; itemsIn(a, b).forEach(i => { if (i.c !== 'fees') m[i.c] = (m[i.c] || 0) + i.a; }); return m; };
-  const first = Object.keys(months).sort()[0]; if (!first || first > iso(addDays(ws, -35)).slice(0, 7)) return null;
-  const cur = tot(ws, t), past = []; for (let w = 1; w <= 6; w++) past.push(tot(addDays(ws, -7 * w), addDays(ws, -7 * w + dow)));
-  let best = null;
-  Object.keys(cur).forEach(c => { const med = median(past.map(p => p[c] || 0)); if (cur[c] >= T(300) && med >= T(50) && cur[c] >= med * 2 && (!best || cur[c] - med > best.a - best.med)) best = {c, a:cur[c], med}; });
-  return best ? Object.assign(best, {wk:iso(ws)}) : null;
+  const t=today(), dow=(t.getDay()+6)%7;if(dow<3)return null;
+  const ws=addDays(t,-dow), end=addDays(t,-1);
+  const complete=a=>outlook.observations(a,dow).every(Number.isFinite);
+  if(!complete(ws))return null;
+  const tot=(a,b)=>{const m={};itemsIn(a,b).forEach(i=>{if(i.c!=='fees')m[i.c]=(m[i.c]||0)+i.a;});return m;};
+  const cur=tot(ws,end),past=[];
+  for(let w=1;w<=6;w++){const a=addDays(ws,-7*w);if(complete(a))past.push(tot(a,addDays(a,dow-1)));}
+  if(past.length<4)return null;
+  let best=null;
+  Object.keys(cur).forEach(c=>{const med=median(past.map(p=>p[c]||0));if(cur[c]>=T(300)&&med>=T(50)&&cur[c]>=med*2&&(!best||cur[c]-med>best.a-best.med))best={c,a:cur[c],med};});
+  return best?Object.assign(best,{wk:iso(ws)}):null;
 }
 
 /* ---------- several people owing parts of one spend ---------- */
@@ -9140,11 +9199,15 @@ function spendDaySheet(di){
 /* ---------- where it went, as a ring ---------- */
 /* The six largest categories as arcs of a ring, the rest as one. rows: [{cat, total}], largest first. */
 function donut(rows, total){
-  if (!(total > 0)) return '';
-  const top = rows.slice(0, 5), rest = sum(rows.slice(5).map(x => x.total)), segs = top.map(x => x.total).concat(rest > 0 ? [rest] : []), C = 2 * Math.PI * 40;
+  if (!(total > 0) || HIDE) return '';
+  const C = 2 * Math.PI * 40;
   let at = 0;
-  const arcs = segs.map((v, i) => { const len = v / total * C, a = '<circle class="dn dn-' + i + '" cx="50" cy="50" r="40" fill="none" stroke-width="13" stroke-dasharray="' + Math.max(0, len - 1.2).toFixed(2) + ' ' + (C - Math.max(0, len - 1.2)).toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '" transform="rotate(-90 50 50)"></circle>'; at += len; return a; }).join('');
-  return '<div class="donut" id="donut"><svg viewBox="0 0 100 100" role="img" aria-label="' + esc('Share of each category: ' + top.map(x => x.cat.name + ' ' + pct(x.total, total)).join(', ') + (rest > 0 ? ', the rest ' + pct(rest, total) : '')) + '">' + arcs + '</svg><div class="donut-mid"><span class="t-num">' + r0(total) + '</span><span class="t-lab">spent</span></div></div>';
+  const arcs = rows.map((x,i) => {
+    const len=x.total/total*C, stroke=Math.max(0,len-Math.min(1.2,len*.1));
+    const a='<circle class="dn dn-'+Math.min(i,5)+'" data-act="excategory" data-c="'+esc(x.cat.id)+'" role="button" tabindex="0" aria-label="'+esc(x.cat.name+': '+rs(x.total))+'" cx="50" cy="50" r="40" fill="none" stroke-width="13" stroke-dasharray="'+stroke.toFixed(3)+' '+(C-stroke).toFixed(3)+'" stroke-dashoffset="'+(-at).toFixed(3)+'" transform="rotate(-90 50 50)"><title>'+esc(x.cat.name+': '+rs(x.total))+'</title></circle>';
+    at+=len; return a;
+  }).join('');
+  return '<div class="donut" id="donut"><svg viewBox="0 0 100 100" role="group" aria-label="'+esc(uiWord('Tap a category to explore its spends.'))+'">'+arcs+'</svg><div class="donut-mid"><span class="t-num">'+r0(total)+'</span><span class="t-lab">spent</span></div></div><p class="hint ex-chart-hint">'+esc(uiWord('Tap a category to explore its spends.'))+'</p>';
 }
 
 /* ---------- a report between any two dates ---------- */
@@ -9487,7 +9550,7 @@ function yearCard(y, hide){
   return {h, text:[y + ' in review', ''].concat(L.map(x => x[0] + ': ' + x[1] + (x[2] ? ' (' + x[2] + ')' : ''))).concat(['', 'Kept with Uruppika']).join('\n'), any:d.live > 0 || days.length > 0};
 }
 function yearCardSheet(y){
-  let hide = false;
+  let hide = HIDE;
   const make = () => shown(() => yearCard(y, hide)), c0 = make();
   if (!c0.any) return toast('Nothing is logged in ' + y + ' yet.');
   const draw = () => { const c = make(); $('#yc-box').innerHTML = c.h; $('#yc-hide').setAttribute('aria-pressed', String(hide)); $('#yc-show').setAttribute('aria-pressed', String(!hide)); };
@@ -9527,6 +9590,7 @@ function wipeAll(){
   core = normCore(defCore()); core.updatedAt = Date.now();
   for (const k in months) { months[k] = {items:[], updatedAt:Date.now()}; markDirty('m-' + k); }
   markDirty('core');
+  smartHome.reset();
   thread = []; coachUsed = false; lastCut = null; lastSky = null;
 }
 function demoStart(){
@@ -10857,6 +10921,7 @@ function pbEdit(id){
       if (core.x.pb.some(q => q !== x && q.n.toLowerCase() === n.toLowerCase())) return fail('That is in the book already.');
       if (!x && !(p > 0)) return fail('Enter the price.');
       if (!x && core.x.pb.length >= 60) return fail('That is as many as the app keeps.');
+      if (x && x.e.length && u.toLowerCase() !== x.u.toLowerCase()) return fail('Create a new price book item for a different unit, so old prices stay comparable.');
       if (x) { x.n = n; x.u = u; } else core.x.pb.push({id:newId(), n, u, e:[{d:iso(today()), p}]});
       core.x = normX(core.x); touchCore(); render(); pbSheet(); toast(x ? 'Saved.' : 'Added ' + n + '.');
     },
@@ -11172,10 +11237,10 @@ function chaiSheet(){
 /* Every tool as the Tools list names it, read off that list so the two cannot drift apart, and a few things from Settings that are worth a shortcut. */
 let toolCatKey = '', toolCatVal = null, toolQ = '';
 function toolCat(){
-  const key = [core.lang, core.cur, core.x.fam.length ? 1 : 0, core.x.biz.name || '', today().getFullYear(), NV && NV.pickStatement ? 1 : 0, NV ? 1 : 0].join('|');
+  const key = [core.lang, core.cur, core.x.fam.length ? 1 : 0, shOn() ? 1 : 0, core.x.biz.name || '', today().getFullYear(), NV && NV.pickStatement ? 1 : 0, NV ? 1 : 0].join('|');
   if (toolCatVal && key === toolCatKey) return toolCatVal;
   const d = document.createElement('div'), out = []; let g = '';
-  d.innerHTML = groupedTools();
+  d.innerHTML = groupedTools(true);
   d.querySelectorAll('h2, button.row[data-act]').forEach(e => {
     if (e.tagName === 'H2') { g = e.textContent; return; }
     const sv = e.querySelector('.ico svg'), ti = e.querySelector('.row-title'), pg = e.dataset.pseg || '';
@@ -11627,78 +11692,98 @@ function otherSheet(id, pre){
 }
 
 /* ---------- Plan, Tools ---------- */
-function toolRow(act, icon, title, meta, amt){ return '<li data-en="' + esc(String(title).replace(/<[^>]+>/g, '')) + '"><button class="row" data-act="' + act + '">' + ico(icon) + '<span class="row-main"><span class="row-title">' + title + '</span><span class="row-meta">' + meta + '</span></span>' + (amt ? '<span class="amt">' + amt + '</span>' : '') + '</button></li>'; }
-function groupedTools(){
-  const f = billAcct() && core.accts[billAcct()] && !core.accts[billAcct()].u ? forecastFor(billAcct(), true) : null, debts = debtList(), yb = yearlyRows(), wv = waiverRows(), open = wv.filter(r => !r.y.done);
-  const t = today(), di = iso(t), live = tagById(tagFor(di)), yr = t.getFullYear(), y = String(yr), gy = core.x.gifts.filter(g => g.d.slice(0, 4) === y), tx = taxRows();
-  const ws = wishOpen(), iv = invSum(), pl = core.x.pledges, vs = core.x.veh, v1 = vs.map(v => ({v, i:vehInfo(v)})).filter(x => x.i.kmpl)[0], cbY = cbRows(yr), mn = core.x.mand.filter(m => !m.hide && m.st === 'on'), idle = mn.filter(mandIdle);
-  const sc = core.x.score[core.x.score.length - 1], bz = core.x.biz, bm = bz.name ? bizSum(bz.e.filter(e => e.d.slice(0, 7) === di.slice(0, 7))) : null, lm = lastMonth(), sal = salRows(), chl = chLive(), won = chWon(), lost = core.x.lost, ln = Object.keys(lost.c).length + Object.keys(lost.a).length + lost.x.filter(x => x.no).length;
+/* Whether a word is translated by the newer screens' own table alone. One the app already had keeps its translation, so a row and the sheet it opens share a name. */
+function uiOwn(k){ return Object.prototype.hasOwnProperty.call(uiWords, k) && !(LANG && LANG.t[k] != null); }
+function toolRow(act, icon, title, meta, amt){ return '<li data-en="' + esc(String(title).replace(/<[^>]+>/g, '')) + '"><button class="row" data-act="' + act + '">' + ico(icon) + '<span class="row-main"><span class="row-title">' + (uiOwn(title) ? esc(uiWord(title)) : title) + '</span><span class="row-meta">' + (uiOwn(meta) ? esc(uiWord(meta)) : meta) + '</span></span>' + (amt ? '<span class="amt">' + amt + '</span>' : '') + '</button></li>'; }
+function groupedTools(catalog=false){
+  const t=today(), di=iso(t), yr=t.getFullYear(), y=String(yr), bz=core.x.biz;
+  // Full summaries involve ledger scans, forecasts and external bridge reads.
+  // The catalogue needs only titles, icons, keys and visibility conditions.
+  const f=catalog?null:billAcct()&&core.accts[billAcct()]&&!core.accts[billAcct()].u?forecastFor(billAcct(),true):null,
+    debts=catalog?null:debtList(), yb=catalog?null:yearlyRows(), wv=catalog?null:waiverRows(), open=catalog?null:wv.filter(r=>!r.y.done),
+    live=catalog?null:tagById(tagFor(di)), gy=catalog?null:core.x.gifts.filter(g=>g.d.slice(0,4)===y), tx=catalog?null:taxRows(),
+    ws=catalog?null:wishOpen(), iv=catalog?null:invSum(), pl=core.x.pledges, vs=core.x.veh,
+    v1=catalog?null:vs.map(v=>({v,i:vehInfo(v)})).filter(x=>x.i.kmpl)[0], cbY=catalog?null:cbRows(yr),
+    mn=catalog?null:core.x.mand.filter(m=>!m.hide&&m.st==='on'), idle=catalog?null:mn.filter(mandIdle),
+    sc=core.x.score[core.x.score.length-1], bm=catalog?null:bz.name?bizSum(bz.e.filter(e=>e.d.slice(0,7)===di.slice(0,7))):null,
+    lm=catalog?null:lastMonth(), sal=catalog?null:salRows(), chl=catalog?null:chLive(), won=catalog?null:chWon(), lost=core.x.lost,
+    ln=catalog?0:Object.keys(lost.c).length+Object.keys(lost.a).length+lost.x.filter(x=>x.no).length;
   let h = toolSection('track',
-    toolRow('btreceipt', 'bill', 'Scan receipt', 'Read a receipt offline and review it') +
-    toolRow('shoplist', 'shop', 'Shopping list', shopOpen().length ? plural(shopOpen().length, 'thing', 'things') + ' to buy' : 'What to buy, to tick off or send') +
-    toolRow('repeats', 'bill', 'Repeating spends', core.x.rep.length ? plural(core.x.rep.filter(r => !r.off).length, 'spend adds itself', 'spends add themselves') : 'Milk every day, the paper every month') +
-    toolRow('btrefunds', 'xfer', 'Pending refunds', 'Check what is due back') +
-    toolRow('pricebook', 'shop', 'Price book', core.x.pb.length ? plural(core.x.pb.length, 'thing', 'things') + ' watched' : 'What your regular buys cost, and how that moves') +
-    toolRow('wish', 'shop', 'Wishlist', ws.length ? plural(ws.length, 'thing', 'things') + ' waiting, ' + rs(sum(ws.map(w => w.a))) + ' in all' : 'Give a want some days before you buy it') +
-    toolRow('donations', 'lent', 'Donations', (() => { const fy = fyOf(today()), r = core.x.don.filter(x => donIn(fy, x.d)); return r.length ? rs(r2(sum(r.map(x => x.a)))) + ' given this year' : 'What you gave, with 80G receipts marked'; })()));
+    toolRow('cpsearch', 'question', 'Search everywhere', catalog ? '' : 'Find transactions, accounts, bills, goals and tools') +
+    toolRow('lcmerchant', 'shop', 'Merchant recognition', catalog ? '' : 'Group different merchant descriptions') +
+    toolRow('btreceipt', 'bill', 'Scan receipt', catalog ? '' : 'Read a receipt offline and review it') +
+    toolRow('shoplist', 'shop', 'Shopping list', catalog ? '' : shopOpen().length ? plural(shopOpen().length, 'thing', 'things') + ' to buy' : 'What to buy, to tick off or send') +
+    toolRow('repeats', 'bill', 'Repeating spends', catalog ? '' : core.x.rep.length ? plural(core.x.rep.filter(r => !r.off).length, 'spend adds itself', 'spends add themselves') : 'Milk every day, the paper every month') +
+    toolRow('btrefunds', 'xfer', 'Pending refunds', catalog ? '' : 'Check what is due back') +
+    toolRow('cpreturns', 'shop', 'Shopping returns', catalog ? '' : 'Keep track of return deadlines') +
+    toolRow('cpclaims', 'wallet', 'Work reimbursements', catalog ? '' : 'Track claims and repayments') +
+    toolRow('pricebook', 'shop', 'Price book', catalog ? '' : core.x.pb.length ? plural(core.x.pb.length, 'thing', 'things') + ' watched' : 'What your regular buys cost, and how that moves') +
+    toolRow('wish', 'shop', 'Wishlist', catalog ? '' : ws.length ? plural(ws.length, 'thing', 'things') + ' waiting, ' + rs(sum(ws.map(w => w.a))) + ' in all' : 'Give a want some days before you buy it') +
+    toolRow('donations', 'lent', 'Donations', catalog ? '' : (() => { const fy = fyOf(today()), r = core.x.don.filter(x => donIn(fy, x.d)); return r.length ? rs(r2(sum(r.map(x => x.a)))) + ' given this year' : 'What you gave, with 80G receipts marked'; })()));
   h += toolSection('yours',
-    planRow('salary', 'wallet', 'Salary plan', 'This salary split into bills, savings and a daily limit') +
-    planRow('savings', 'save', 'Savings goals', 'What you are putting aside, and how far each goal is') +
-    planRow('limits', 'own', 'Monthly limits', 'A cap for each kind of spend, and what is left of it') +
-    toolRow('btrecover', 'save', 'Budget recovery', 'Spread today’s overage over 3, 5 or 7 days') +
-    toolRow('btweek', 'own', 'Flexible limits', 'Different limits for weekdays and weekends') +
-    toolRow('btdelay', 'bank', 'Salary delay', 'See what changes if payday slips') +
-    toolRow('btround', 'save', 'Round-up savings', 'Put spare change towards a goal') +
-    toolRow('forecast', 'bank', 'Balance forecast', f ? (f.short ? 'Runs short on ' + fmtDay(f.first.d) : 'Lowest ' + rs(f.min.v) + ' on ' + fmtDay(f.min.d)) : 'Your account day by day until payday') +
-    toolRow('yearly', 'save', 'Yearly costs', yb.length ? r0(Math.ceil(sum(yb.map(r => r.monthly)) / 10) * 10) + ' a month covers ' + plural(yb.length, 'bill', 'bills') : 'Spread insurance and fees over the months') +
-    toolRow('whatif', 'xfer', 'What if', 'Try a new EMI, a rent change or a raise') +
-    toolRow('btimpact', 'shop', 'Purchase impact', 'What a purchase changes before you make it') +
-    toolRow('efund', 'save', 'Emergency fund', (() => { const i = efInfo(); return i.set && i.ess.a > 0 ? efMonths(i.months) + ' of essentials covered, aiming for ' + core.x.ef.t : 'How many months you could live on what is set aside'; })()));
+    planRow('salary', 'wallet', 'Salary plan', catalog ? '' : 'This salary split into bills, savings and a daily limit') +
+    planRow('savings', 'save', 'Savings goals', catalog ? '' : 'What you are putting aside, and how far each goal is') +
+    planRow('limits', 'own', 'Monthly limits', catalog ? '' : 'A cap for each kind of spend, and what is left of it') +
+    toolRow('btrecover', 'save', 'Budget recovery', catalog ? '' : 'Spread today’s overage over 3, 5 or 7 days') +
+    toolRow('btweek', 'own', 'Flexible limits', catalog ? '' : 'Different limits for weekdays and weekends') +
+    toolRow('btdelay', 'bank', 'Salary delay', catalog ? '' : 'See what changes if payday slips') +
+    toolRow('btround', 'save', 'Round-up savings', catalog ? '' : 'Put spare change towards a goal') +
+    toolRow('forecast', 'bank', 'Balance forecast', catalog ? '' : f ? (f.short ? 'Runs short on ' + fmtDay(f.first.d) : 'Lowest ' + rs(f.min.v) + ' on ' + fmtDay(f.min.d)) : 'Your account day by day until payday') +
+    toolRow('yearly', 'save', 'Yearly costs', catalog ? '' : yb.length ? r0(Math.ceil(sum(yb.map(r => r.monthly)) / 10) * 10) + ' a month covers ' + plural(yb.length, 'bill', 'bills') : 'Spread insurance and fees over the months') +
+    toolRow('whatif', 'xfer', 'What if', catalog ? '' : 'Try a new EMI, a rent change or a raise') +
+    toolRow('btimpact', 'shop', 'Purchase impact', catalog ? '' : 'What a purchase changes before you make it') +
+    toolRow('efund', 'save', 'Emergency fund', catalog ? '' : (() => { const i = efInfo(); return i.set && i.ess.a > 0 ? efMonths(i.months) + ' of essentials covered, aiming for ' + core.x.ef.t : 'How many months you could live on what is set aside'; })()));
   h += toolSection('plan',
-    toolRow('btcheck', 'bank', 'Reconcile account', 'Check against your bank balance') +
-    toolRow('btcard', 'card', 'Card optimiser', 'Compare cashback before a purchase') +
-    toolRow('cashback', 'refund', 'Cashback and rewards', cbY.list.length ? rs(cbY.total) + ' in ' + y : 'What your bank and cards gave back') +
-    toolRow('mandates', 'xfer', 'Automatic payments', mn.length ? plural(mn.length, 'payee', 'payees') + (idle.length ? ', ' + idle.length + ' not used for three months' : '') : 'Who can take money by themselves') +
-    toolRow('waivers', 'card', 'Fee waivers', wv.length ? (open.length ? plural(open.length, 'card', 'cards') + ' still to reach, next by ' + fmtDay(open[0].end) : 'All reached for this card year') : 'What each card needs to waive its fee') +
-    toolRow('score', 'card', 'Credit score', sc ? sc.v + ' on ' + dayYear(fromIso(sc.d)) : 'Note it each time you check it') +
-    toolRow('owe', 'lent', 'Money I owe', oweOpen().length ? rs(oweTotal()) + ' still to give back' : 'Borrowed from a friend or the family') +
-    toolRow('debts', 'bill', 'Which debt first', debts.length ? plural(debts.length, 'loan', 'loans') + ', ' + rs(sum(debts.map(d => d.bal))) + ' left' : 'The order that costs the least interest') +
-    toolRow('pledges', 'own', 'Gold loans', pl.length ? rs(sum(pl.map(p => pledgeInfo(p).close))) + ' would close ' + (pl.length === 1 ? 'it today' : 'all ' + pl.length + ' today') : 'Interest and renewal dates of pledged gold'));
+    toolRow('btcheck', 'bank', 'Reconcile account', catalog ? '' : 'Check against your bank balance') +
+    toolRow('lccash', 'wallet', 'Cash reconciliation', catalog ? '' : 'Compare withdrawals, cash payments and your count') +
+    toolRow('btcard', 'card', 'Card optimiser', catalog ? '' : 'Compare cashback before a purchase') +
+    toolRow('cashback', 'refund', 'Cashback and rewards', catalog ? '' : cbY.list.length ? rs(cbY.total) + ' in ' + y : 'What your bank and cards gave back') +
+    toolRow('mandates', 'xfer', 'Automatic payments', catalog ? '' : mn.length ? plural(mn.length, 'payee', 'payees') + (idle.length ? ', ' + idle.length + ' not used for three months' : '') : 'Who can take money by themselves') +
+    toolRow('waivers', 'card', 'Fee waivers', catalog ? '' : wv.length ? (open.length ? plural(open.length, 'card', 'cards') + ' still to reach, next by ' + fmtDay(open[0].end) : 'All reached for this card year') : 'What each card needs to waive its fee') +
+    toolRow('score', 'card', 'Credit score', catalog ? '' : sc ? sc.v + ' on ' + dayYear(fromIso(sc.d)) : 'Note it each time you check it') +
+    toolRow('owe', 'lent', 'Money I owe', catalog ? '' : oweOpen().length ? rs(oweTotal()) + ' still to give back' : 'Borrowed from a friend or the family') +
+    toolRow('debts', 'bill', 'Which debt first', catalog ? '' : debts.length ? plural(debts.length, 'loan', 'loans') + ', ' + rs(sum(debts.map(d => d.bal))) + ' left' : 'The order that costs the least interest') +
+    toolRow('pledges', 'own', 'Gold loans', catalog ? '' : pl.length ? rs(sum(pl.map(p => pledgeInfo(p).close))) + ' would close ' + (pl.length === 1 ? 'it today' : 'all ' + pl.length + ' today') : 'Interest and renewal dates of pledged gold'));
   h += toolSection('back',
-    toolRow('range', 'bill', 'Report for any dates', 'What was spent between any two days') +
-    toolRow('btdetect', 'question', 'Spending detective', 'Find out which spending rose this week') +
-    toolRow('review', 'bill', 'Month-end review', MONL[+lm.slice(5) - 1] + (core.x.rev[lm] ? ', looked at' : ', not looked at yet')) +
-    toolRow('monthcard', 'fun', 'Month card', 'A picture of the month to share, with no amounts on it') +
-    toolRow('yearcard', 'fun', y + ' in review', 'The year on one card, to keep or to send') +
-    toolRow('salhist', 'bank', 'Salary history', sal.length ? rs(sal[sal.length - 1].a) + ' since ' + monthName(sal[sal.length - 1].d) : 'Each raise, and the parts of your payslip') +
-    toolRow('needs', 'own', 'Needs, wants and savings', (() => { const d = nwMonth(iso(today()).slice(0, 7)); return d.inn > 0 && d.n ? Math.round(d.needs / d.inn * 100) + '% needs, ' + Math.round(d.wants / d.inn * 100) + '% wants so far this month' : 'This month set against half, three tenths and a fifth'; })()));
+    toolRow('range', 'bill', 'Report for any dates', catalog ? '' : 'What was spent between any two days') +
+    toolRow('btdetect', 'question', 'Spending detective', catalog ? '' : 'Find out which spending rose this week') +
+    toolRow('cpinflation', 'shop', 'Personal inflation', catalog ? '' : 'Compare your recorded prices over time') +
+    toolRow('review', 'bill', 'Month-end review', catalog ? '' : MONL[+lm.slice(5) - 1] + (core.x.rev[lm] ? ', looked at' : ', not looked at yet')) +
+    toolRow('monthcard', 'fun', 'Month card', catalog ? '' : 'A picture of the month to share, with no amounts on it') +
+    toolRow('exrecap', 'fun', 'Annual spending recap', catalog ? '' : 'Explore your recorded year in spending') +
+    toolRow('yearcard', 'fun', y + ' in review', catalog ? '' : 'The year on one card, to keep or to send') +
+    toolRow('salhist', 'bank', 'Salary history', catalog ? '' : sal.length ? rs(sal[sal.length - 1].a) + ' since ' + monthName(sal[sal.length - 1].d) : 'Each raise, and the parts of your payslip') +
+    toolRow('needs', 'own', 'Needs, wants and savings', catalog ? '' : (() => { const d = nwMonth(iso(today()).slice(0, 7)); return d.inn > 0 && d.n ? Math.round(d.needs / d.inn * 100) + '% needs, ' + Math.round(d.wants / d.inn * 100) + '% wants so far this month' : 'This month set against half, three tenths and a fifth'; })()));
   h += toolSection('family',
-    toolRow('bttravel', 'travel', 'Travel mode', travelCode() ? travelCode() + ' → ' + core.cur : 'Enter foreign amounts on Home') +
-    toolRow('tags', 'travel', 'Trips and events', live ? esc(live.n) + ' is on now' : core.x.tags.length ? plural(core.x.tags.length, 'saved', 'saved') : 'What a trip or a festival came to') +
-    toolRow('senthome', 'xfer', 'Sent home', homeYear(yr).n ? rs(homeYear(yr).sent) + ' in ' + y : 'What you sent, what reached and the rate') +
-    toolRow('together', 'lent', 'Together', core.x.sh.mode === 'couple' ? 'The two of you: who paid what, and who owes whom' : core.x.sh.mode === 'family' ? 'The family: what is spent together, a budget and pocket money' : 'Share some spends with your partner or family') +
-    (core.x.fam.length ? toolRow('family', 'lent', 'Family', core.x.fam.length ? plural(new Set(core.x.fam.map(f => f.who.toLowerCase())).size, 'person', 'people') + ' sent their month' : 'The household’s month, from files you send each other') : '') +
-    toolRow('gifts', 'lent', 'Gift register', gy.length ? 'Given ' + rs(sum(gy.filter(g => g.k === 'g').map(g => g.a))) + ', received ' + rs(sum(gy.filter(g => g.k === 'r').map(g => g.a))) + ' this year' : 'Gifts at weddings and housewarmings') +
-    toolRow('vehicles', 'travel', 'Vehicles', vs.length ? (v1 ? '<span data-keep>' + esc(v1.v.n) + '</span>: ' + v1.i.kmpl.toFixed(1) + ' km a litre' : plural(vs.length, 'vehicle', 'vehicles') + ' saved') : 'Mileage, service and insurance dates'));
+    toolRow('bttravel', 'travel', 'Travel mode', catalog ? '' : travelCode() ? travelCode() + ' → ' + core.cur : 'Enter foreign amounts on Home') +
+    toolRow('tags', 'travel', 'Trips and events', catalog ? '' : live ? esc(live.n) + ' is on now' : core.x.tags.length ? plural(core.x.tags.length, 'saved', 'saved') : 'What a trip or a festival came to') +
+    toolRow('senthome', 'xfer', 'Sent home', catalog ? '' : homeYear(yr).n ? rs(homeYear(yr).sent) + ' in ' + y : 'What you sent, what reached and the rate') +
+    toolRow('together', 'lent', 'Together', catalog ? '' : core.x.sh.mode === 'couple' ? 'The two of you: who paid what, and who owes whom' : core.x.sh.mode === 'family' ? 'The family: what is spent together, a budget and pocket money' : 'Share some spends with your partner or family') +
+    (core.x.fam.length ? toolRow('family', 'lent', 'Family', catalog ? '' : core.x.fam.length ? plural(new Set(core.x.fam.map(f => f.who.toLowerCase())).size, 'person', 'people') + ' sent their month' : 'The household’s month, from files you send each other') : '') +
+    toolRow('gifts', 'lent', 'Gift register', catalog ? '' : gy.length ? 'Given ' + rs(sum(gy.filter(g => g.k === 'g').map(g => g.a))) + ', received ' + rs(sum(gy.filter(g => g.k === 'r').map(g => g.a))) + ' this year' : 'Gifts at weddings and housewarmings') +
+    toolRow('vehicles', 'travel', 'Vehicles', catalog ? '' : vs.length ? (v1 ? '<span data-keep>' + esc(v1.v.n) + '</span>: ' + v1.i.kmpl.toFixed(1) + ' km a litre' : plural(vs.length, 'vehicle', 'vehicles') + ' saved') : 'Mileage, service and insurance dates'));
   h += toolSection('calc',
-    toolRow('calcs', 'bank', 'Calculators', 'EMI, SIP, fixed and recurring deposits') +
-    toolRow('invest', 'save', 'Investments', iv.n ? plural(iv.n, 'holding', 'holdings') + ', ' + rs(iv.inv) + ' put in' : 'Mutual funds, shares, PF and NPS', iv.n ? r0(iv.v) : '') +
-    toolRow('tax', 'own', 'Tax-saving tally', tx.rows.length ? '80C ' + r0(tx.tot.c) + ' of ' + r0(tx.lim.c) + ', 80D ' + r0(tx.tot.d) + ' of ' + r0(tx.lim.d) : '80C and 80D payments this financial year') +
-    (core.cur === 'INR' ? toolRow('regime', 'own', 'Old or new tax regime', 'Which is cheaper for your salary this year') : '') +
-    (core.cur === 'INR' ? toolRow('pf', 'save', 'PF estimate', 'What your provident fund could grow to') : '') +
-    (core.cur === 'INR' ? toolRow('kseb', 'bill', 'KSEB bill estimate', 'From the meter reading, before the bill comes') : '') +
-    toolRow('gratuity', 'save', 'Gratuity', 'What a job pays when it ends, in India or the Gulf'));
+    toolRow('calcs', 'bank', 'Calculators', catalog ? '' : 'EMI, SIP, fixed and recurring deposits') +
+    toolRow('invest', 'save', 'Investments', catalog ? '' : iv.n ? plural(iv.n, 'holding', 'holdings') + ', ' + rs(iv.inv) + ' put in' : 'Mutual funds, shares, PF and NPS', catalog ? '' : iv.n ? r0(iv.v) : '') +
+    toolRow('tax', 'own', 'Tax-saving tally', catalog ? '' : tx.rows.length ? '80C ' + r0(tx.tot.c) + ' of ' + r0(tx.lim.c) + ', 80D ' + r0(tx.tot.d) + ' of ' + r0(tx.lim.d) : '80C and 80D payments this financial year') +
+    (core.cur === 'INR' ? toolRow('regime', 'own', 'Old or new tax regime', catalog ? '' : 'Which is cheaper for your salary this year') : '') +
+    (core.cur === 'INR' ? toolRow('pf', 'save', 'PF estimate', catalog ? '' : 'What your provident fund could grow to') : '') +
+    (core.cur === 'INR' ? toolRow('kseb', 'bill', 'KSEB bill estimate', catalog ? '' : 'From the meter reading, before the bill comes') : '') +
+    toolRow('gratuity', 'save', 'Gratuity', catalog ? '' : 'What a job pays when it ends, in India or the Gulf'));
   h += toolSection('life',
-    toolRow('challenges', 'tea', 'Challenges', chl.length ? esc(chName(chl[0].c)) + (won ? ', ' + won + ' won' : '') : won ? plural(won, 'challenge won', 'challenges won') : 'A no-spend weekend, or 52 weeks of saving') + toolsMore());
+    toolRow('cpcalendar', 'bill', 'Financial calendar', catalog ? '' : 'See payday, payments and reminders together') +
+    toolRow('challenges', 'tea', 'Challenges', catalog ? '' : chl.length ? esc(chName(chl[0].c)) + (won ? ', ' + won + ' won' : '') : won ? plural(won, 'challenge won', 'challenges won') : 'A no-spend weekend, or 52 weeks of saving') + toolsMore(catalog));
   h += toolSection('papers',
-    toolRow('docs', 'shop', 'Bills and warranties', core.x.docs.length ? plural(core.x.docs.length, 'bill', 'bills') + ' kept' + (docsDue().length ? ', ' + docsDue().length + ' ending soon' : '') : 'A photo of the bill, and when the warranty ends') +
-    toolRow('rent', 'bill', 'Rent receipts', core.x.rent.land && core.x.rent.amt > 0 ? rs(core.x.rent.amt) + ' a month, signed by the landlord' : 'For your employer, for HRA') +
-    toolRow('renewals', 'bill', 'Renewals', core.x.ren.length ? plural(core.x.ren.length, 'date', 'dates') + ' kept' + (renDue().length ? ', ' + renDue().length + ' coming up' : '') : 'Insurance, passport, licence and other dates') +
-    toolRow('lost', 'phone', 'Lost-phone sheet', ln ? plural(ln, 'number', 'numbers') + ' saved' : 'Who to call if your phone or wallet is lost') +
-    toolRow('biz', 'wallet', bz.name ? '<span data-keep>' + esc(bz.name) + '</span>' : 'A second book', bm ? (bm.n ? (bm.net < 0 ? 'A loss of ' : 'A profit of ') + rs(Math.abs(bm.net)) + ' this month' : 'Nothing noted this month') : 'Income and costs of a side business') +
-    toolRow('opensettings', 'other', 'Settings', 'Language, currency, auto-log, lock and backup') +
-    toolRow('support', 'own', 'About and support', 'Who made Uruppika, and how to reach him') +
-    (UPD ? toolRow('getnew', 'refund', 'Get the latest version', verAge() || 'Opens the download page in your browser') : ''));
+    toolRow('lchistory', 'bill', 'Transaction history', catalog ? '' : 'Review and restore previous spend values') +
+    toolRow('docs', 'shop', 'Bills and warranties', catalog ? '' : core.x.docs.length ? plural(core.x.docs.length, 'bill', 'bills') + ' kept' + (docsDue().length ? ', ' + docsDue().length + ' ending soon' : '') : 'A photo of the bill, and when the warranty ends') +
+    toolRow('rent', 'bill', 'Rent receipts', catalog ? '' : core.x.rent.land && core.x.rent.amt > 0 ? rs(core.x.rent.amt) + ' a month, signed by the landlord' : 'For your employer, for HRA') +
+    toolRow('renewals', 'bill', 'Renewals', catalog ? '' : core.x.ren.length ? plural(core.x.ren.length, 'date', 'dates') + ' kept' + (renDue().length ? ', ' + renDue().length + ' coming up' : '') : 'Insurance, passport, licence and other dates') +
+    toolRow('lost', 'phone', 'Lost-phone sheet', catalog ? '' : ln ? plural(ln, 'number', 'numbers') + ' saved' : 'Who to call if your phone or wallet is lost') +
+    toolRow('biz', 'wallet', bz.name ? '<span data-keep>' + esc(bz.name) + '</span>' : 'A second book', catalog ? '' : bm ? (bm.n ? (bm.net < 0 ? 'A loss of ' : 'A profit of ') + rs(Math.abs(bm.net)) + ' this month' : 'Nothing noted this month') : 'Income and costs of a side business') +
+    toolRow('cphome', 'own', 'Customize Home', catalog ? '' : 'Move or hide dashboard sections') +
+    toolRow('opensettings', 'other', 'Settings', catalog ? '' : 'Language, currency, auto-log, lock and backup') +
+    toolRow('support', 'own', 'About and support', catalog ? '' : 'Who made Uruppika, and how to reach him') +
+    (UPD ? toolRow('getnew', 'refund', 'Get the latest version', catalog ? '' : verAge() || 'Opens the download page in your browser') : ''));
   return h;
 }
 function planRow(seg, icon, title, meta){ return '<li data-en="' + esc(title) + '"><button class="row" data-act="pseg" data-pseg="' + seg + '">' + ico(icon) + '<span class="row-main"><span class="row-title">' + title + '</span><span class="row-meta">' + meta + '</span></span></button></li>'; }
@@ -11945,7 +12030,7 @@ const A = {
       editorOpen = false;
       draft = {amt:'', note:'', cat:null, manual:false, m:draft.m, k:draft.k};
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-      render(); returnToBalance();
+      render(); returnToBalance(); buzz('done');
       const cw = capWarn(made[0].c);
       toast('Logged ' + (made.length === 1 ? rs(tot) + (made[0].n ? ' for ' + made[0].n.toLowerCase() : '') : made.length + ' spends, ' + rs(tot)) + '.' + (cw ? ' ' + cw : ''), () => { made.forEach(x => removeSpend(x.id)); render(); });
       return;
@@ -11966,7 +12051,7 @@ const A = {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     editorOpen = false;
     draft = {amt:'', note:'', cat:null, manual:false, m:pm.m, k:pm.k};
-    render(); returnToBalance();
+    render(); returnToBalance(); buzz('done');
     const cw = capWarn(it.c);
     toast('Logged ' + rs(a) + '.' + (cw ? ' ' + cw : ''), () => { removeSpend(it.id); render(); });
   },
@@ -12151,7 +12236,8 @@ Object.assign(A, {
   tz(el){ core.tz = clamp(parseInt(el.dataset.v, 10) || 0, 0, 2); touchCore(); applyZoom(); render(); },
   bkpw(){ backupPwSheet(); }
 });
-view.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && A[el.dataset.act]) guardSave(() => A[el.dataset.act](el)); });
+view.addEventListener('keydown', e => { const el=e.target.closest('circle[data-act=excategory]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();guardSave(()=>A.catmonth(el));} });
+view.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && A[el.dataset.act]) guardSave(() => { A[el.dataset.act](el); smartHome.record(el); }); });
 /* 1.44: two taps on the day's note hide every amount, and two more show them: the eye, where the thumb already is. */
 let noteTap = {t:0, x:0, y:0};
 view.addEventListener('click', e => {
@@ -12249,13 +12335,13 @@ function launchSheet(){
       const act = el.dataset.act;
       if (simpleOn() || !A[act]) return;
       closeSheet();
-      A[act](el);
+      A[act](el); smartHome.record(el);
     }
   });
 }
 
 /* Only animate changed views. Keep the layout, scroll targets and keyboard focus in place. */
-const motionOK = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionOK = () => !toolsState().experience.reduced && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let pageMotion;
 function showPage(from, to){
   const shell = view.parentElement;
@@ -12285,7 +12371,7 @@ function showPage(from, to){
     const t = e.touches[0], up = nav.contains(e.target);
     if (t.clientX < 26 || t.clientX > innerWidth - 26) return;
     if (!up && (!view.contains(e.target) || !TABS.includes(cur) || deep() ||
-      e.target.closest('input,select,textarea,label,a,button:not(.row),.chips,.jump,.seg3,.segnav,.daygrid,canvas,[contenteditable]'))) return;
+      e.target.closest('input,select,textarea,label,a,button:not(.row),.chips,.jump,.seg3,.segnav,.daygrid,canvas,.ex-carousel,[contenteditable]'))) return;
     start = {up, x:t.clientX, y:t.clientY, id:t.identifier, time:e.timeStamp, page:cur, scroll:window.scrollY};
   }, {passive:true});
   document.addEventListener('touchmove', e => {
@@ -12973,20 +13059,20 @@ function boardSheet(){
 }
 
 /* ---------- the rows under Tools ---------- */
-function toolsMore(){
-  const m = MO(), dl = daysList(), td = todoOpen(), due = todoDue(), hl = habLeft(), ch = mChall(iso(today()).slice(0, 7)), won = badges().length;
+function toolsMore(catalog=false){
+  const m=MO(), dl=catalog?null:daysList(), td=catalog?null:todoOpen(), due=catalog?null:todoDue(), hl=catalog?null:habLeft(), ch=catalog?null:mChall(iso(today()).slice(0,7)), won=catalog?null:badges().length;
   return (
-    toolRow('planner', 'bill', 'Planner', 'A calendar of bills, special days, to-dos and trips') +
-    toolRow('days', 'fun', 'Special days', dl.length ? cnt(dl.length, 'day saved', 'days saved') : 'Birthdays and anniversaries, with a gift budget') +
-    toolRow('todo', 'own', 'Money to-dos', td.length ? cnt(td.length, 'thing to do', 'things to do') + (due.length ? ', <span data-keep>' + due.length + '</span> <span>for today</span>' : '') : 'Fees to pay and forms to send, each with a date') +
-    toolRow('habits', 'tea', 'Money habits', m.hab.length ? (hl.length ? cnt(hl.length, 'habit left today', 'habits left today') : 'All ticked for today') : 'One small thing a day, with its own streak') +
-    toolRow('yearch', 'fun', 'A challenge each month', '<span>' + ch.title + '</span>' + (won ? ', ' + cnt(won, 'badge', 'badges') : '')) +
-    (PLAY ? '' : toolRow('mood', 'own', 'Mood and money', m.mood.length ? cnt(m.mood.length, 'day noted', 'days noted') : 'Whether your spending follows your mood')) +
-    toolRow('memories', 'fun', 'Memories', m.mem.length ? cnt(m.mem.length, 'memory kept', 'memories kept') : 'A line and a photo from a day worth keeping') +
-    (shOn() ? toolRow('board', 'lent', 'Family board', 'A note with your update, and a streak together') : '') +
-    toolRow('tod', 'fun', 'Truth or dare', 'A money game for two, or for the family') +
-    toolRow('toss', 'fun', 'Toss', 'Let a coin choose between two things') +
-    toolRow('thoughtsw', 'tea', 'Thought for the day', m.thought ? 'Shown at the foot of Home' : 'Off'));
+    toolRow('planner', 'bill', 'Planner', catalog ? '' : 'A calendar of bills, special days, to-dos and trips') +
+    toolRow('days', 'fun', 'Special days', catalog ? '' : dl.length ? cnt(dl.length, 'day saved', 'days saved') : 'Birthdays and anniversaries, with a gift budget') +
+    toolRow('todo', 'own', 'Money to-dos', catalog ? '' : td.length ? cnt(td.length, 'thing to do', 'things to do') + (due.length ? ', <span data-keep>' + due.length + '</span> <span>for today</span>' : '') : 'Fees to pay and forms to send, each with a date') +
+    toolRow('habits', 'tea', 'Money habits', catalog ? '' : m.hab.length ? (hl.length ? cnt(hl.length, 'habit left today', 'habits left today') : 'All ticked for today') : 'One small thing a day, with its own streak') +
+    toolRow('yearch', 'fun', 'A challenge each month', catalog ? '' : '<span>' + ch.title + '</span>' + (won ? ', ' + cnt(won, 'badge', 'badges') : '')) +
+    (PLAY ? '' : toolRow('mood', 'own', 'Mood and money', catalog ? '' : m.mood.length ? cnt(m.mood.length, 'day noted', 'days noted') : 'Whether your spending follows your mood')) +
+    toolRow('memories', 'fun', 'Memories', catalog ? '' : m.mem.length ? cnt(m.mem.length, 'memory kept', 'memories kept') : 'A line and a photo from a day worth keeping') +
+    (shOn() ? toolRow('board', 'lent', 'Family board', catalog ? '' : 'A note with your update, and a streak together') : '') +
+    toolRow('tod', 'fun', 'Truth or dare', catalog ? '' : 'A money game for two, or for the family') +
+    toolRow('toss', 'fun', 'Toss', catalog ? '' : 'Let a coin choose between two things') +
+    toolRow('thoughtsw', 'tea', 'Thought for the day', catalog ? '' : m.thought ? 'Shown at the foot of Home' : 'Off'));
 }
 const swMore = (key, label, sub) => '<label class="switch"><span>' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span><input type="checkbox" data-more="' + key + '"' + (MO()[key] ? ' checked' : '') + '></label>';
 document.addEventListener('change', e => { const k = e.target && e.target.dataset && e.target.dataset.more; if (['brief', 'shLog', 'thought', 'capN', 'dayN', 'todoN', 'habN'].indexOf(k) < 0) return; MO()[k] = e.target.checked ? 1 : 0; touchCore(); pushStatus(); });
@@ -12999,6 +13085,7 @@ function statusMore(L){
   // One reminder covers all open refunds. Do not send names or amounts to the notification shade.
   const dueRefund = toolsState().returns.filter(r=>!r.done).map(r=>r.d).sort()[0];
   if (dueRefund) L.push('evt=' + dueRefund + '|r|' + clean(LANG ? mTr('Check pending refunds') : 'Check pending refunds') + '|0');
+  companion.notifications(L);
   todoOpen().filter(x => x.d).forEach(x => L.push('evt=' + x.d + '|t|' + clean(x.n) + '|' + (x.a || 0)));
   const hot = capHot(mk).map(v => clean(LANG ? mlText(v.r.name) || v.r.name : v.r.name) + '|' + Math.round(v.r.spent / v.r.cap * 100));
   if (hot.length) L.push('caps=' + hot.join(';'));
@@ -13081,8 +13168,19 @@ function bgSheet(){
 /* ---------- 1.41: one question to the phone for each draw of the screen, not one from each notice on it ----------
    Six notices on Home each asked the phone for its state, and each answer cost the phone several files read. While a screen is being drawn the
    first answer is kept. var, not let: nvInfo() is also called before this line is reached, when the page starts. */
-var infoHold = 0, infoMemo = null;
-function render(){ infoHold++; infoMemo = null; try { render0(); } finally { infoHold--; infoMemo = null; } }
+var infoHold = 0, infoMemo = null, renderReads = null;
+// Pure derived reads can be reused within one synchronous draw, never across
+// actions, restores, dates or render passes. Object keys distinguish cards/wallets.
+function renderRead(name, key, compute){
+  if(!renderReads)return compute();
+  let map=renderReads.get(name);if(!map){map=new Map();renderReads.set(name,map);}
+  if(map.has(key))return map.get(key);
+  const value=compute();map.set(key,value);return value;
+}
+function render(){
+  const previous=renderReads;renderReads=new Map();infoHold++;infoMemo=null;
+  try { render0(); } finally { infoHold--;infoMemo=null;renderReads=previous;if(previous)previous.clear(); }
+}
 
 /* ---------- 1.41: from 1 January 2027 a bank need not send an SMS for ₹500 or less ----------
    Until 31 March Home says so once to someone who relies on bank SMS and has app alerts or bank emails off, and offers what is missing.

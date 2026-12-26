@@ -1,6 +1,6 @@
 // Uruppika - Copyright (c) 2026 Sanjay Mohan - MIT licence.
 // After tools/assemble.py, run node test/ui-layout.js with Playwright installed.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const { pathToFileURL } = require('url');
 const path = require('path');
 const mock = require('./mock');
@@ -27,6 +27,14 @@ async function exercise(lang) {
   await document.fonts.ready;
   await fits('Home');
   const initial = $('.hero-num').textContent;
+  check(!!$('#smart-focus')&&box('.smart-focus-action').height>=44,'context reminder fits and is tappable');
+  check(!!$('.scene-art')&&!!$('.sun-disc'),'responsive living scenery exists');
+  if($('.outlook-link')){check(box('.outlook-link').height>=44,'outlook action tappable');click('.outlook-link');await fits('Spending outlook');check(!!$('#outlook-body'),'outlook opens');click('.sheet-head .x');}
+  if($('#smart-suggestions'))check(all('#smart-suggestions .chip').every(b=>b.getBoundingClientRect().height>=44),'suggested controls have touch targets');
+  click('[data-act=cphome]');await fits('Smart Home preferences');
+  check(all('.scene-choice').length===3&&box('.scene-choice').height>=44,'landscape gallery targets fit');
+  check(all('[data-sact=smarttoggle]').length===2&&box('[data-sact=smarttoggle]').height>=44,'personalisation switches fit');
+  click('[data-sact=done]');
   check(document.documentElement.lang === lang, 'requested language');
   check($('#spend-editor').hidden && !$('#review-box').open, 'Home opens with a compact summary');
   check(box('.home-actions').bottom <= box('#review-box').top, 'manual entry precedes notices');
@@ -168,11 +176,43 @@ async function exercise(lang) {
   click('.sheet-head .x');
   click('[data-to=tools-h-track]');
   check($('[data-to=tools-h-track]').getAttribute('aria-current') === 'location', 'tool group highlighted');
+  // New 1.53 tools, including narrow screens and all supported languages.
+  const ledgerTool = (group,act) => { click('[data-tab=plan]');click('[data-to=tools-h-'+group+']');click('#tools-'+group+' [data-act='+act+']'); };
+  ledgerTool('track','lcmerchant');
+  await fits('Merchant recognition');
+  check(lang==='en'||$('#sheet-title').textContent!=='Merchant recognition','translated merchant title');
+  click('#sheet [data-sact=add]');
+  await fits('Merchant editor');
+  check($('#sheet-body').scrollWidth<=$('#sheet-body').clientWidth+2&&box('#lc-name').width<=box('#sheet-body').width,'merchant form fits sheet');
+  click('.sheet-head .x');
+  ledgerTool('papers','lchistory');
+  await fits('Transaction history');
+  check(lang==='en'||$('#sheet-title').textContent!=='Transaction history','translated history title');
+  click('.sheet-head .x');
+  ledgerTool('plan','lccash');
+  await fits('Cash reconciliation');
+  check(lang==='en'||$('#sheet-title').textContent!=='Cash reconciliation','translated cash title');
+  check($('#sheet-body').scrollWidth<=$('#sheet-body').clientWidth+2&&box('#sheet [data-sact=compare]').height>=44,'cash actions fit and have full touch targets');
+  click('.sheet-head .x');
+  ledgerTool('back','exrecap');
+  await fits('Annual recap');
+  check(lang==='en'||$('#sheet-title').textContent!=='Annual spending recap','translated recap title');
+  check($('#sheet-body').scrollWidth<=$('#sheet-body').clientWidth+2,'recap fits sheet');
+  if($('#sheet [data-sact=next]')){
+    click('#sheet [data-sact=next]');await fits('Recap monthly chart');
+    check(all('.ex-month').length===12&&box('.ex-month').height>=44,'months accessible');
+  }
+  click('.sheet-head .x');
+  click('[data-tab=cards]');
+  click('[data-mseg=all]');
+  await fits('Account carousel');
+  check(!!$('#ex-rail')&&box('.ex-account').width<=box('#ex-rail').width+2,'account card fits viewport');
   click('#bar-set');
   await fits('Settings');
   check(box('#set-list').bottom <= box('#set-made').top, 'settings before credits');
   click('[data-sec=gen][data-act=setsec]');
   await fits('General');
+  check(all('.ex-option').length===3&&box('.ex-option').height>=44,'accessibility preferences fit');
   click('[data-tab=home]');
   await settle();
   check($('#sheet').hidden && !!$('.hero'), 'home returns');
@@ -276,8 +316,10 @@ async function exercise(lang) {
 }
 
 function fixture(sample, lang, tz, now) {
-  const core = { ...sample.core, daily:850, ver:'1.51', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
+  const core = { ...sample.core, daily:850, ver:'1.58', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
   const data = JSON.parse(JSON.stringify({ ...sample, core }));
+  data.core.bills.push({id:'test-smart-bill',name:'Internet bill',amount:499,day:22,paid:{},done:false});
+  data.core.x.tools={...data.core.x.tools,smart:{focus:true,suggestions:true}};
   for (let i = 0; i < 6; i++) {
     data.months['2026-12'].items.push({ id:'check' + i, d:'2026-12-20', t:+now - 172800000 - i*60000,
       a:1000+i, n:'Shop ' + i, c:'other', m:'upi', k:'', s:'sms-' + i, h:1 });
@@ -295,7 +337,7 @@ async function run() {
         page.on('pageerror', err => errors.push(err.message));
         const now = new Date('2026-12-22T11:00:00+05:30');
         await page.clock.setFixedTime(now);
-        await page.addInitScript(mock, { data:fixture(sample, lang, tz, now), store:width === 430 ? 'web' : 'play', theme, inbox:{normal:[],debug:[],bank:[]}, leave:true, folded:true });
+        await page.addInitScript(mock, { data:fixture(sample, lang, tz, now), version:'1.58', store:width === 430 ? 'web' : 'play', theme, inbox:{normal:[],debug:[],bank:[]}, leave:true, folded:true });
         await page.goto(pathToFileURL(path.resolve(__dirname, '../assets/index.html')).href);
         const result = await page.evaluate(exercise, lang);
         console.log(lang, width, result.count, result.failed, errors);

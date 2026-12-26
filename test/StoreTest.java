@@ -31,6 +31,23 @@ public final class StoreTest {
             check(!s.saveLedger("other.json\t{}", ""), "reject unrelated file");
             check(!s.saveLedger(batch + "\ncore.json\t{}", ""), "reject duplicate destination");
 
+            // 1.57: malformed JSON must fail before either a single or atomic ledger write.
+            check(!s.writeFromPage("core.json", "{broken}") && next.equals(s.read("core.json")), "single invalid JSON retained previous core");
+            check(!s.writeFromPage("m-2026-13.json", "{}"), "invalid calendar month");
+            check(!s.writeFromPage("core.json.tmp", "{}"), "reserved temporary name unavailable to page");
+            check(s.writeFromPage("core.json", next), "valid page JSON");
+            check(s.writeFromPage("status.txt", "test"), "page metadata still allowed");
+            check(!s.saveLedger("core.json\t" + old + "\n" + month + "\t{broken}", ""), "malformed batch blocked before writes");
+            check(next.equals(s.read("core.json")) && "{\"items\":[]}".equals(s.read(month)), "batch keeps both files");
+            check(s.removeBackupPassword(), "absent password removal idempotent");
+            check(s.write("bkpw.txt", "sample-secret") && s.removeBackupPassword() && s.read("bkpw.txt").isEmpty(), "real password removal");
+            Files.createDirectory(data.resolve("bkpw.txt"));
+            check(!s.removeBackupPassword(), "unexpected directory not reported removed");
+            boolean badRead = false;
+            try { s.read("bkpw.txt"); } catch (IllegalStateException e) { badRead = true; }
+            check(badRead, "non-file password cannot be read as absence");
+            Files.delete(data.resolve("bkpw.txt"));
+
             // Simulate interruption between two file renames, including a newly created month.
             Path undo = Files.createDirectory(data.resolve(".undo"));
             Files.write(undo.resolve("core.json"), old.getBytes(StandardCharsets.UTF_8));
