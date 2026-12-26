@@ -32,6 +32,7 @@ async function exercise(lang) {
   if($('.outlook-link')){check(box('.outlook-link').height>=44,'outlook action tappable');click('.outlook-link');await fits('Spending outlook');check(!!$('#outlook-body'),'outlook opens');click('.sheet-head .x');}
   if($('#smart-suggestions'))check(all('#smart-suggestions .chip').every(b=>b.getBoundingClientRect().height>=44),'suggested controls have touch targets');
   click('[data-act=cphome]');await fits('Smart Home preferences');
+  check(all('.scene-choice').length===3&&box('.scene-choice').height>=44,'landscape gallery targets fit');
   check(all('[data-sact=smarttoggle]').length===2&&box('[data-sact=smarttoggle]').height>=44,'personalisation switches fit');
   click('[data-sact=done]');
   check(document.documentElement.lang === lang, 'requested language');
@@ -315,7 +316,7 @@ async function exercise(lang) {
 }
 
 function fixture(sample, lang, tz, now) {
-  const core = { ...sample.core, daily:850, ver:'1.56', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
+  const core = { ...sample.core, daily:850, ver:'1.57', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
   const data = JSON.parse(JSON.stringify({ ...sample, core }));
   data.core.bills.push({id:'test-smart-bill',name:'Internet bill',amount:499,day:22,paid:{},done:false});
   data.core.x.tools={...data.core.x.tools,smart:{focus:true,suggestions:true}};

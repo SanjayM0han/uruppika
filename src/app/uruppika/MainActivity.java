@@ -514,7 +514,7 @@ public final class MainActivity extends Activity {
         public String load(String name) { return store.read(name); }
 
         @JavascriptInterface
-        public boolean save(String name, String text) { return store.write(name, text); }
+        public boolean save(String name, String text) { return store.writeFromPage(name, text); }
 
         @JavascriptInterface
         public boolean remove(String name) { return store.delete(name); }
@@ -1221,7 +1221,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public boolean backupPw(String pw) {
             String v = pw == null ? "" : pw.replace('\n', ' ').trim();
-            return v.isEmpty() ? store.delete("bkpw.txt") || true : store.write("bkpw.txt", v);
+            return v.isEmpty() ? store.removeBackupPassword() : store.write("bkpw.txt", v);
         }
 
         /** A backup's text, encrypted when a password is set, else as it is. Empty when encrypting failed, so nothing is written unprotected by mistake. */

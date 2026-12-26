@@ -1347,7 +1347,7 @@ function loadLocal(){
     const raw = localStorage.getItem(LS);
     if (!raw) { fresh = true; return; }
     const o = JSON.parse(raw);
-    if (!isObj(o) || !isObj(o.core)) { storageBlocked = badAll = true; return; }
+    if (!isObj(o) || !checkCore(o.core) || (o.months != null && (!isObj(o.months) || Object.keys(o.months).some(k=>!monthKey(k)||!monthFileOk(o.months[k]))))) { storageBlocked = badAll = true; return; }
     core = normCore(o.core);
     if (isObj(o.months)) for (const k in o.months) if (monthKey(k) && monthFileOk(o.months[k])) months[k] = normMonth(o.months[k]);
   } catch (e) { storageBlocked = badAll = true; }
@@ -1358,7 +1358,7 @@ function loadNative(){
   if (names.includes('core.json') || files.length) {
     let c = null;
     try { c = JSON.parse(NV.load('core.json')); } catch (e) {}
-    if (isObj(c)) core = normCore(c); else { core = normCore({}); badFiles.push('core.json'); }
+    if (checkCore(c)) core = normCore(c); else { core = normCore({}); badFiles.push('core.json'); }
     files.forEach(n => {
       let d = null;
       try { d = JSON.parse(NV.load(n)); } catch (e) {}
@@ -2300,13 +2300,13 @@ function vToday(){
   /* The streak is in the last seven days (weekPanel); the switch keeps its line at the foot of Home. */
   const streakLine = '<div class="streak">' + simpleHome() + '</div>' + chLine();
 
-  const stage = HIDE ? '' : left < 0 ? ' is-over' : left === 0 ? ' is-out' : left <= limit * .2 ? ' is-low' : left <= limit * .5 ? ' is-half' : '';
-  const scene = landscapeState(day.total,limit,HIDE);
-  h += '<div class="budget"><div class="daily' + stage + '" data-sky="' + scene.used + '|' + stage.trim() + '" style="' + landscapeStyle(scene) + '">' +
-    landscape() + '<div class="daily-head">';
-  h += '<p class="hero' + (left < 0 ? ' is-over' : '') + '"><span class="hero-num' + (heroLen > 6 ? ' long' : heroLen > 4 ? ' mid' : '') + '">' + (curSign().length > 1 ? '<small class="hero-code">' + CUR().s + '</small>' + heroTxt.slice(CUR().s.length) : heroTxt) + '</span> <span class="hero-tail">' + (left < 0 ? 'over today' : 'left today') + '</span></p>';
+  const stage = HIDE || storageBlocked ? '' : left < 0 ? ' is-over' : left === 0 ? ' is-out' : left <= limit * .2 ? ' is-low' : left <= limit * .5 ? ' is-half' : '';
+  const scene = landscapeState(day.total,limit,HIDE || storageBlocked), vista=landscapeChoice(toolsState().smart.landscape);
+  h += '<div class="budget"><div class="daily' + stage + '" data-sky="' + scene.used + '|' + stage.trim() + '|' + vista + '" style="' + landscapeStyle(scene) + '">' +
+    landscape(vista) + '<div class="daily-head">';
+  h += '<p class="hero' + (!HIDE && left < 0 ? ' is-over' : '') + '"><span class="hero-num' + (heroLen > 6 ? ' long' : heroLen > 4 ? ' mid' : '') + '">' + (curSign().length > 1 ? '<small class="hero-code">' + CUR().s + '</small>' + heroTxt.slice(CUR().s.length) : heroTxt) + '</span> <span class="hero-tail">' + (!HIDE && left < 0 ? 'over today' : 'left today') + '</span></p>';
   h += '</div><div class="note" role="img" aria-label="' + rs(day.total) + ' spent of ' + rs(limit) + ' today">' +
-    (left < 0 ? '<span class="stamp">Over the limit</span>' : (left === 0 ? '<span class="stamp">Limit reached</span>' : '')) + '</div>';
+    (HIDE || storageBlocked ? '' : left < 0 ? '<span class="stamp">Over the limit</span>' : (left === 0 ? '<span class="stamp">Limit reached</span>' : '')) + '</div>';
   h += '<div class="note-bg' + (HIDE ? ' masked' : '') + '" aria-hidden="true" style="--cut:' + (HIDE ? 0 : cut) + '%"><div class="note-face" id="note-face" data-cut="' + (HIDE ? 0 : cut) + '"></div></div>';
   h += '<p class="sub"><button type="button" class="link spent" data-act="btday">' + rs(day.total) + ' spent of ' + rs(limit) + '</button><button class="link" data-act="limit">Change limit</button></p></div>';
   h += '</div>';
@@ -3186,12 +3186,12 @@ function render0(){
     lastCut = HIDE ? null : target;
     /* The sun and the sky move from where they were to where they are now, with the bar. */
     const card = f.closest('.daily'), sky = card.dataset.sky, date=todayKey();
-    if (!HIDE && lastSceneDate===date && lastSky !== null && lastSky !== sky && motionOK()) {
+    if (!HIDE && !storageBlocked && lastSceneDate===date && lastSky !== null && lastSky !== sky && motionOK()) {
       const was = lastSky.split('|'), now = sky.split('|');
-      setLandscape(card,landscapeState(+was[0],1,false)); card.dataset.from = was[1] || 'day';
-      requestAnimationFrame(() => requestAnimationFrame(() => { if(card.isConnected&&!HIDE){setLandscape(card,landscapeState(+now[0],1,false)); delete card.dataset.from;} }));
+      if(was[2]===now[2]){setLandscape(card,landscapeState(+was[0],1,false)); card.dataset.from = was[1] || 'day';
+      requestAnimationFrame(() => requestAnimationFrame(() => { if(card.isConnected&&!HIDE){setLandscape(card,landscapeState(+now[0],1,false)); delete card.dataset.from;} }));}
     }
-    lastSky = HIDE?null:sky; lastSceneDate=date;
+    lastSky = HIDE||storageBlocked?null:sky; lastSceneDate=date;
     drawSmart();
     if (draft.cat) requestAnimationFrame(revealCategory);
     requestAnimationFrame(fitDate);
@@ -5001,7 +5001,7 @@ function restoreFrom(text){
   try {
     const src = o.months || {};
     for (const k of Object.keys(src)) {
-      if (!monthFileOk(src[k])) return bad();
+      if (!monthKey(k) || !monthFileOk(src[k])) return bad();
       for (const i of src[k].items || []) {
         if (!isObj(i) || i.id == null || !String(i.id).trim() || typeof i.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(i.d) || iso(fromIso(i.d)) !== i.d || !Number.isFinite(+i.a) || !(+i.a > 0)) { left++; continue; }
         let it = i; const key = String(i.id), sig = JSON.stringify(normItem(Object.assign({}, i, {id:key}))), had = seen.get(key);
@@ -6783,7 +6783,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.56';
+const VER = '1.57';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -7421,8 +7421,11 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li(esc(uiWord('Living landscape')), esc(uiWord('Choose a Kerala landscape in Customize Home.'))) +
+    li(esc(uiWord('Storage reliability')),esc(uiWord('Safer ledger writes, recovery checks and backup password changes.'))) + '</ul>' +
+    (seen >= verNum('1.56') ? '' : '<h3 class="wn-h">Also new in 1.56</h3><ul class="checklist" id="wn-56" style="margin-bottom:16px">' +
     li(esc(uiWord('Living landscape')), esc(uiWord('The scenery and sun become smaller as daily money is used.'))) +
-    li(esc(uiWord('Spending outlook')), esc(uiWord('Estimates based on sufficiently recorded days, calculated on your device.'))) + '</ul>' +
+    li(esc(uiWord('Spending outlook')), esc(uiWord('Estimates based on sufficiently recorded days, calculated on your device.'))) + '</ul>') +
     (seen >= verNum('1.55') ? '' : '<h3 class="wn-h">Also new in 1.55</h3><ul class="checklist" id="wn-55" style="margin-bottom:16px">' +
     li(esc(uiWord('Relevant reminders')), esc(uiWord('Show one timely payment, payday or spending reminder.'))) +
     li(esc(uiWord('Suggested tools')), esc(uiWord('Use recent tool opens and relevant records. Learning stays on this device.'))) +
@@ -7587,7 +7590,7 @@ function backupPwSheet(){
       if (!ok) return fail('Couldn’t save the password.');
       closeSheet(); render(); toast('Backups are locked with your password from now on.');
     },
-    off(){ try { NV.backupPw(''); } catch (e) {} closeSheet(); render(); toast('Password removed. New backups are written unlocked.'); }
+    off(){ let ok=false; try { ok=NV.backupPw('')===true; } catch (e) {} if(!ok)return fail('Couldn’t remove the password.'); closeSheet(); render(); toast('Password removed. New backups are written unlocked.'); }
   });
 }
 function unlockSheet(text){

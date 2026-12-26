@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=process.cwd(),out=path.join(root,'build','uruppika-review');
 const get=p=>fs.readFileSync(path.join(root,p),'utf8');
 const mock=require(path.join(root,'test','mock.js')), sweep=require(path.join(root,'test','sweep-data.js'));
-const tests=['tool-outlook-risk','tool-outlook-sparse','tool-outlook-scene','tool-smart-focus','tool-smart-payday','tool-smart-budget','tool-smart-quiet','tool-smart-suggestions','tool-smart-backup','tool-smart-perf','tool-ex-recap','tool-ex-empty','tool-ex-carousel','tool-ex-chart','tool-ex-settings','tool-ex-home','tool-lc-whatsnew','tool-lchistory','tool-lchistory-unsafe','tool-lcmerchant','tool-lcmerchant-conflict','tool-lccash','tool-lccash-first','tool-cp-home','tool-cp-returns','tool-cp-claims','tool-cp-calendar','tool-cp-inflation','tool-cp-search','tool-cp-backup','tool-home-log', 'tool-home-failure', 'tool-home-other', 'tool-card-exhausted', 'tool-receipt-travel', 'tool-detect-week', 'tool-detect-six', 'tool-recovery-empty', 'tool-recovery', 'tool-recorded', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
+const tests=['tool-landscape-gallery','tool-landscape-private','tool-landscape-restore','tool-password-failure','bad-core-shape','tool-outlook-risk','tool-outlook-sparse','tool-outlook-scene','tool-smart-focus','tool-smart-payday','tool-smart-budget','tool-smart-quiet','tool-smart-suggestions','tool-smart-backup','tool-smart-perf','tool-ex-recap','tool-ex-empty','tool-ex-carousel','tool-ex-chart','tool-ex-settings','tool-ex-home','tool-lc-whatsnew','tool-lchistory','tool-lchistory-unsafe','tool-lcmerchant','tool-lcmerchant-conflict','tool-lccash','tool-lccash-first','tool-cp-home','tool-cp-returns','tool-cp-claims','tool-cp-calendar','tool-cp-inflation','tool-cp-search','tool-cp-backup','tool-home-log', 'tool-home-failure', 'tool-home-other', 'tool-card-exhausted', 'tool-receipt-travel', 'tool-detect-week', 'tool-detect-six', 'tool-recovery-empty', 'tool-recovery', 'tool-recorded', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
 const time=+new Date('2026-12-10T14:30:00+05:30');
 async function check(name){
  const $=s=>document.querySelector(s), click=s=>{if(!$(s)) throw Error('Missing '+s);$(s).click()};
@@ -33,6 +33,47 @@ async function check(name){
  };
  const act=a=>click('#sheet [data-sact='+a+']'),close=()=>click('.sheet-head .x');
  switch(name){
+ case 'tool-landscape-gallery':{
+  const scene=()=>$('.daily .backwaters'),prop=k=>Number($('.daily').style.getPropertyValue(k));
+  const amount=summary(),before=prop('--scene-scale'),original=scene().outerHTML;
+  res(scene().dataset.landscape==='backwaters','Older settings keep original vista');
+  click('[data-act=cphome]');
+  res(document.querySelectorAll('.scene-choice').length===3&&document.querySelectorAll('.scene-choice[aria-pressed=true]').length===1,'Three accessible choices, one active');
+  const ids=[...document.querySelectorAll('.backwaters [id]')].map(o=>o.id);
+  res(new Set(ids).size===ids.length,'Gallery SVG definitions never collide with Home');
+  click('[data-sact=smartscene][data-v=tea]');
+  res(settings().x.tools.smart.landscape==='tea'&&scene().dataset.landscape==='tea'&&scene().outerHTML!==original,'Tea hills persists and changes actual artwork');
+  res(summary()===amount&&prop('--scene-scale')===before,'Changing art does not change amount or geometry');
+  click('[data-sact=smartscene][data-v=coast]');act('done');
+  res(settings().x.tools.smart.landscape==='coast'&&scene().querySelector('.lighthouse-light'),'Coastline shows its original lighthouse');
+  log('45');await sleep(130);
+  res(prev()===orig+1&&prop('--scene-scale')<before,'Coastline shrinks on spend',[before,prop('--scene-scale'),orig,prev()]);click('#toast button');await sleep(120);
+  res(prev()===orig&&Math.abs(prop('--scene-scale')-before)<.001,'Undo restores selected vista',[before,prop('--scene-scale'),orig,prev()]);
+  click('[data-tab=spends]');click('[data-tab=home]');res(scene().dataset.landscape==='coast','Selection survives navigation');break;
+ }
+ case 'tool-landscape-private':{
+  res($('.daily').classList.contains('is-over')&&!!$('.daily .stamp'),'Over-limit fixture shows night scene');
+  click('#bar-hide');
+  res($('.daily .backwaters').dataset.landscape==='tea'&&!$('.daily').classList.contains('is-over')&&Number($('.daily').style.getPropertyValue('--scene-scale'))===1,'Private selected vista neutral');
+  res(!$('.daily .stamp')&&!$('.daily .hero').classList.contains('is-over')&&!$('.hero-tail').textContent.includes('over'),'Private hero does not expose overage through labels');
+  click('#bar-hide');res($('.daily').classList.contains('is-over')&&$('.daily .backwaters').dataset.landscape==='tea','Reveal restores correct stage and vista');break;
+ }
+ case 'tool-landscape-restore':{
+  const x=valid();x.core.x.tools.smart={landscape:'coast',focus:false,suggestions:true};restore(x);
+  res(settings().x.tools.smart.landscape==='coast'&&$('.daily .backwaters').dataset.landscape==='coast','Backup restores landscape preference');
+  const y=valid();y.core.x.tools.smart={landscape:'__proto__'};restore(y);
+  res(settings().x.tools.smart.landscape==='backwaters'&&$('.daily .backwaters').dataset.landscape==='backwaters','Unknown or prototype-like choice safely falls back');break;
+ }
+ case 'tool-password-failure':{
+  const old=TPNative.backupPw;old('sample-secret');click('#bar-set');click('[data-act=setsec][data-sec=backup]');click('[data-act=bkpw]');
+  TPNative.backupPw=()=>false;act('off');
+  res(!$('#sheet').hidden&&$('#s-err').textContent.includes('Couldn’t remove')&&__st.bkpw==='sample-secret','Removal failure stays on sheet and keeps password');
+  TPNative.backupPw=old;act('off');res($('#sheet').hidden&&!__st.bkpw&&notice().includes('Password removed'),'Successful removal reports success');break;
+ }
+ case 'bad-core-shape':{
+  res(!$('#storage-warning').hidden,'Wrong-shaped core pauses changes');
+  const raw=__st.files['core.json'];log('40');res(__st.files['core.json']===raw&&prev()===orig,'Wrong-shaped core not overwritten by spend');break;
+ }
  case 'tool-outlook-risk':{
   const f=$('#smart-focus');res(f?.dataset.kind==='outlook'&&f.textContent.includes('Spending pace may exceed allowance'),'Risk reminder with complete history',f?.textContent);
   click('[data-act=smartfocus]');const b=$('#outlook-body');res(b?.textContent.includes('Estimated spending before payday')&&b.textContent.includes('₹6,200')&&b.textContent.includes('₹5,500'),'Projection and plan allowance calculated once',b?.textContent);
@@ -169,9 +210,9 @@ async function check(name){
  case 'tool-lc-whatsnew':{
   if($('#review-box')&&!$('#review-box').open)click('#review-box summary');
   click('[data-act=whatsnew]');const body=$('#wn-list').textContent;
-  res($('#sheet-title').textContent==='New in 1.56'&&body.includes('Living landscape')&&body.includes('Spending outlook')&&$('#wn-55').textContent.includes('Relevant reminders')&&$('#wn-54').textContent.includes('Annual spending recap')&&$('#wn-53').textContent.includes('Transaction history'),'Upgrade shows correct 1.56, 1.55, 1.54 and 1.53 changes',body.slice(0,280));
+  res($('#sheet-title').textContent==='New in 1.57'&&body.includes('Living landscape')&&body.includes('Storage reliability')&&$('#wn-56').textContent.includes('Spending outlook')&&$('#wn-55').textContent.includes('Relevant reminders')&&$('#wn-54').textContent.includes('Annual spending recap')&&$('#wn-53').textContent.includes('Transaction history'),'Upgrade shows correct 1.57 through 1.53 changes',body.slice(0,280));
   res(!$('#wn-52')&&!$('#wn-51'),'Upgrading from 1.52 only shows newer release notes',!!$('#wn-52'));act('ok');await sleep(100);
-  res(settings().ver==='1.56','Acknowledged release is saved',settings().ver);break;
+  res(settings().ver==='1.57','Acknowledged release is saved',settings().ver);break;
  }
  case 'tool-lchistory':{
   const initial=money().find(i=>i.id==='today'), originalCount=prev();
@@ -576,7 +617,8 @@ async function check(name){
   for(const [label,change] of [
    ['unknown version',x=>x.v=55],
    ['bad core',x=>x.core.cards='damaged'],
-   ['unknown core',x=>x.core={unrelated:true}]
+   ['unknown core',x=>x.core={unrelated:true}],
+   ['invalid month key',x=>{x.months['2026-13']=x.months['2026-12'];delete x.months['2026-12']}]
   ]){
     const x=valid();change(x);restore(x);
     res(prev()===orig&&settings().daily!==900&&$('#sheet').hidden,'Reject '+label,[prev(),notice()]);
@@ -694,14 +736,14 @@ function fixtureFor(name,source,now){
  const d=JSON.parse(source);Object.assign(d.core,{ver:'1.45',lang:'en',tz:0,hide:0,auto:{on:0,asked:1},nf:{on:0,asked:1}});d.core.x={...d.core.x,bkAsk:now,s27:1,rep:[]};
  const month=d.months['2026-12'];
  if(name.startsWith('preview')||name.startsWith('tool-')){
-  d.core.ver='1.56';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
+  d.core.ver='1.57';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
   d.core.cycles=name==='preview-no-plan'?{}:{'2026-12-01':{salary:2000,bills:600,savings:300,daily:500,from:'2026-12-05',at:now}};
   if(name==='preview-tight')d.core.cycles['2026-12-01'].savings=850;
   if(name==='preview-fx')d.core.fxr={USD:85};
   const item=(id,date,a,extra={})=>({id,d:'2026-12-'+date,t:now-2000,a,n:'Bus',m:'cash',c:'travel',...extra});
   month.items=[item('old','03',250),item('last','09',200),item('today','10',100),item('bill','10',300,{o:1,x:'bill'}),item('held','10',40,{h:1})];
  }
- if(name.startsWith('tool-outlook-')){
+ if(name.startsWith('tool-outlook-')||name==='tool-landscape-gallery'||name==='tool-landscape-private'){
   Object.assign(d.core,{bills:[],cards:[],goals:[],up:[],salary:0,checkins:{},caps:{},cycles:{'2026-12-01':{salary:5500,bills:0,savings:0,daily:500,from:'2026-12-01',at:now}}});
   d.core.x.tools={smart:{focus:true,suggestions:true},experience:{reduced:true}};
   if(name==='tool-outlook-risk'){
@@ -724,6 +766,7 @@ function fixtureFor(name,source,now){
   if(name==='tool-smart-payday'){d.core.salary=50000;d.core.payday=12;}
   if(name==='tool-smart-budget')month.items.find(i=>i.id==='today').a=750;
  }
+ if(name==='tool-landscape-private'){month.items.find(i=>i.id==='today').a=700;d.core.x.tools.smart.landscape='tea';}
  if(name==='tool-smart-suggestions')d.core.x.pins=['range','shoplist'];
  if(name==='tool-ex-carousel'||name==='tool-ex-home')d.core.x.tools={...d.core.x.tools,experience:{reduced:true}};
  if(name==='tool-ex-recap'){
@@ -793,6 +836,7 @@ const testName=new URLSearchParams(location.search).get('case');
 const initData=(${fixtureFor.toString()})(testName,${JSON.stringify(sweep(time))},stamp);
 (${mock.toString()})({data:initData,theme:'light',store:'play',leave:true,folded:true,inbox:{normal:[],bank:[],debug:[]}});
 if(testName==='damaged-restore'||testName==='preview-paused')__st.files['m-2026-11.json']='{"items":[';
+if(testName==='bad-core-shape')__st.files['core.json']='{"v":3,"daily":700,"cards":"broken"}';
 if(testName==='damaged-month')__st.files['m-2026-12.json']='{"items":[{"id":"incomplete"';
 const errors=[];
 addEventListener('error',e=>errors.push(e.message+' '+e.lineno));
