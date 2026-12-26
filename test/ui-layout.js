@@ -1,6 +1,6 @@
 // Uruppika - Copyright (c) 2026 Sanjay Mohan - MIT licence.
 // After tools/assemble.py, run node test/ui-layout.js with Playwright installed.
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const { pathToFileURL } = require('url');
 const path = require('path');
 const mock = require('./mock');
@@ -316,7 +316,7 @@ async function exercise(lang) {
 }
 
 function fixture(sample, lang, tz, now) {
-  const core = { ...sample.core, daily:850, ver:'1.57', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
+  const core = { ...sample.core, daily:850, ver:'1.58', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
   const data = JSON.parse(JSON.stringify({ ...sample, core }));
   data.core.bills.push({id:'test-smart-bill',name:'Internet bill',amount:499,day:22,paid:{},done:false});
   data.core.x.tools={...data.core.x.tools,smart:{focus:true,suggestions:true}};
@@ -337,7 +337,7 @@ async function run() {
         page.on('pageerror', err => errors.push(err.message));
         const now = new Date('2026-12-22T11:00:00+05:30');
         await page.clock.setFixedTime(now);
-        await page.addInitScript(mock, { data:fixture(sample, lang, tz, now), store:width === 430 ? 'web' : 'play', theme, inbox:{normal:[],debug:[],bank:[]}, leave:true, folded:true });
+        await page.addInitScript(mock, { data:fixture(sample, lang, tz, now), version:'1.58', store:width === 430 ? 'web' : 'play', theme, inbox:{normal:[],debug:[],bank:[]}, leave:true, folded:true });
         await page.goto(pathToFileURL(path.resolve(__dirname, '../assets/index.html')).href);
         const result = await page.evaluate(exercise, lang);
         console.log(lang, width, result.count, result.failed, errors);

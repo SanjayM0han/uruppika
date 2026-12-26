@@ -1,0 +1,95 @@
+name: Android release candidate
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install signing dependency and Android SDK
+        run: |
+          python -m pip install 'cryptography==46.0.3'
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          echo "ANDROID_SDK_ROOT=${ANDROID_HOME}" >> "$GITHUB_ENV"
+      - name: Release source and desktop tests
+        run: |
+          python tools/release_check.py
+          python test/release-test.py
+          mkdir -p build/jvm
+          javac --release 8 -d build/jvm src/app/uruppika/{SmsParser,Logic,PayNotif,Tx,Rules,Crypt,Sheets,Pdf,Store,JsonCheck}.java test/*.java
+          TZ=Asia/Kolkata java -cp build/jvm ParserTest test/sms-cases.txt
+          TZ=Asia/Kolkata java -cp build/jvm LogicTest
+          TZ=Asia/Kolkata java -cp build/jvm ExtraTest
+          java -cp build/jvm JsonCheckTest test/json-cases.txt
+          java -cp build/jvm StoreTest
+          TZ=Asia/Kolkata node test/outlook-test.cjs
+      - name: Build and verify isolated phone test APK
+        run: |
+          python build.py test
+          BT="$ANDROID_SDK_ROOT/build-tools/36.0.0"
+          apk="$(find dist -maxdepth 1 -name 'Uruppika-Test-*.apk' -print -quit)"
+          test -n "$apk"
+          "$BT/apksigner" verify --verbose --print-certs "$apk"
+          "$BT/zipalign" -c 4 "$apk"
+          "$BT/aapt2" dump badging "$apk" | tee build/test-badging.txt
+          python tools/verify_package.py "$apk" build/test-badging.txt test
+          (cd dist && sha256sum Uruppika-Test-*.apk > test-apk.sha256)
+      - name: Validate Play package and bundle using disposable CI key (not for publication)
+        run: |
+          export TP_SIGNING_DIR="$RUNNER_TEMP/uruppika-ci-signing"
+          python build.py init-key
+          python build.py play
+          BT="$ANDROID_SDK_ROOT/build-tools/36.0.0"
+          apk="$(find dist -maxdepth 1 -name 'Uruppika-Play-*.apk' -print -quit)"
+          aab="$(find dist -maxdepth 1 -name 'Uruppika-Play-*.aab' -print -quit)"
+          test -n "$apk" && test -n "$aab"
+          "$BT/apksigner" verify --verbose "$apk"
+          "$BT/aapt2" dump badging "$apk" | tee build/play-badging.txt
+          python tools/verify_package.py "$apk" build/play-badging.txt play "$aab"
+          jarsigner -verify "$aab"
+      - name: Upload only the isolated test APK and its checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: Uruppika-phone-test
+          path: |
+            dist/Uruppika-Test-*.apk
+            dist/test-apk.sha256
+          if-no-files-found: error
+          retention-days: 14
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test browser
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Build bundled offline app and run functional checks
+        run: |
+          python3 tools/release_check.py
+          python3 tools/assemble.py
+          TZ=Asia/Kolkata node test/ledger-run.js
+      - name: Responsive layout checks
+        run: TZ=Asia/Kolkata node test/ui-layout.js

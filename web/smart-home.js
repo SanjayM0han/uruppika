@@ -131,7 +131,7 @@ const smartHome=(()=>{
   function landscapeSettings(){
     const selected=landscapeChoice(pref().landscape);
     return '<h2>'+t('Choose your landscape')+'</h2><div class="scene-choices" role="group" aria-label="'+t('Choose your landscape')+'">'+
-      Object.keys(LANDSCAPES).map(k=>'<button type="button" class="scene-choice" data-sact="smartscene" data-v="'+k+'" aria-pressed="'+(k===selected)+'">'+
+      Object.keys(LANDSCAPES).map(k=>'<button type="button" class="scene-choice" data-sact="smartscene" data-v="'+k+'" aria-label="'+t(LANDSCAPES[k])+'" aria-pressed="'+(k===selected)+'">'+
       landscape(k,true)+'<span>'+t(LANDSCAPES[k])+'</span></button>').join('')+'</div>';
   }
   function chooseScene(key){

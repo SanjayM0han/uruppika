@@ -98,9 +98,9 @@ final class Backup {
     }
 
     // The whole unsealed copy is read through before a file is made or an older copy is removed. It must be well-formed and have
-    // a backup's outline. What each entry holds is not judged: a backup is a copy, and an odd entry is left out only on restore.
+    // an outline accepted by the current restore parser. What each entry holds is not judged: a backup is a copy, and an odd entry is left out only on restore.
     private static void validate(String text) {
-        if (!JsonCheck.backup(text)) throw invalid();
+        if (!JsonCheck.restorableBackup(text)) throw invalid();
     }
 
     private static void write(Context c, Uri tree, String name, String text) throws Exception {

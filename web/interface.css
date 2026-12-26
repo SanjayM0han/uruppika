@@ -420,4 +420,8 @@ html[data-reduce-motion=true] *,html[data-reduce-motion=true] *::before,html[dat
 @media(prefers-reduced-motion:no-preference){.backwaters .houseboat{transition:transform .7s cubic-bezier(.25,.8,.3,1)}}
 .scene-sample[data-landscape=tea],#view .daily:not([data-from]):not(.is-half):not(.is-low):not(.is-out):not(.is-over) .backwaters[data-landscape=tea],#view .daily[data-from=day] .backwaters[data-landscape=tea]{--h1:#d5ad59;--h2:#94904b;--h3:#626f39;--sil:#514e28}
 .scene-sample[data-landscape=coast],#view .daily:not([data-from]):not(.is-half):not(.is-low):not(.is-out):not(.is-over) .backwaters[data-landscape=coast],#view .daily[data-from=day] .backwaters[data-landscape=coast]{--h1:#86aba0;--h2:#db9e55;--h3:#bc7a3e;--ripple:#437e80;--sil:#70421b}
-@media(max-width:340px){.scene-choices{gap:4px}.scene-choice{padding:3px 3px 6px}}
+@media(max-width:340px){
+  .scene-choices{grid-template-columns:1fr;gap:6px}
+  .scene-choice{display:grid;grid-template-columns:minmax(64px,32%) minmax(0,1fr);align-items:center;padding:4px;gap:10px;text-align:start}
+  .scene-choice span{font-size:14px;padding-inline-end:4px;overflow-wrap:anywhere}
+}

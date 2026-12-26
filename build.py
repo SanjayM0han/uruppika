@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Builds the Uruppika APK without Gradle or the Android SDK manager.
 
-Needs, in TOOLS (default ../android-tools):
+Supports the official Android SDK via ANDROID_SDK_ROOT / ANDROID_HOME (API 36, build-tools 36.0.0).
+Legacy layout in TOOLS (default ../android-tools) remains supported:
   android-33.jar   the Android platform library to compile against
   bin/aapt2        Android's resource packer
   dx.jar           the dex compiler, built from AOSP source
@@ -9,7 +10,7 @@ and Python's `cryptography` package for signing.
 
 Steps: pack resources -> compile Java -> convert to dex -> zip (aligned) -> sign (APK Signature Scheme v2).
 
-Flavours: general (for sharing), personal (with personal/seed.json as starter data) and play (for Google Play: no website
+Flavours: test (isolated, debug-signed, empty), general (for sharing), personal (with personal/seed.json as starter data) and play (for Google Play: no website
 updates and no Buy me a chai, marked by assets/store.txt). The code is in app.uruppika, which is also the Play build's name on
 the phone and in the store (PLAY_PACKAGE). The general and personal builds keep the install ID they have had since 1.0
 (WEBSITE_PACKAGE), so updates install over old copies. The play flavour also makes an Android App Bundle (.aab) for the Play
@@ -20,22 +21,34 @@ import datetime
 import glob
 import hashlib
 import os
+from pathlib import Path
 import shutil
 import struct
 import subprocess
 import sys
 import zipfile
 import zlib
+from tools.release_check import identity
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.environ.get('TP_TOOLS', os.path.join(HERE, '..', 'android-tools'))
-ANDROID_JAR = os.path.join(TOOLS, 'android-33.jar')
-AAPT2 = os.path.join(TOOLS, 'bin', 'aapt2')
-DX_JAR = os.path.join(TOOLS, 'dx.jar')
+SDK = os.environ.get('ANDROID_SDK_ROOT') or os.environ.get('ANDROID_HOME')
+BUILD_TOOLS = os.environ.get('TP_BUILD_TOOLS', '36.0.0')
+if SDK and 'TP_TOOLS' not in os.environ:
+    ANDROID_JAR = os.path.join(SDK, 'platforms', 'android-36', 'android.jar')
+    AAPT2 = os.path.join(SDK, 'build-tools', BUILD_TOOLS, 'aapt2')
+    D8 = os.path.join(SDK, 'build-tools', BUILD_TOOLS, 'd8')
+    DX_JAR = None
+else:
+    ANDROID_JAR = os.path.join(TOOLS, 'android-33.jar')
+    AAPT2 = os.path.join(TOOLS, 'bin', 'aapt2')
+    D8 = None
+    DX_JAR = os.path.join(TOOLS, 'dx.jar')
 BUILD = os.path.join(HERE, 'build')
 OUT = os.path.join(HERE, 'dist')
 MIN_SDK = '26'
 PLAY_PACKAGE = 'app.uruppika'      # the Play build's name on the phone and in the store, and the Java package
+TEST_PACKAGE = 'app.uruppika.test'  # coexists with Play and website builds, never used for production
 WEBSITE_PACKAGE = 'app.tillpayday'  # the install ID of the website and Personal builds since 1.0: kept, so updates install over old copies
 
 
@@ -95,7 +108,7 @@ def content_digest(sections):
 def sign_v2(unsigned, signed, key, cert):
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import padding
-    data = open(unsigned, 'rb').read()
+    data = Path(unsigned).read_bytes()
     eocd = data.rfind(b'PK\x05\x06')
     assert eocd >= 0 and eocd + 22 == len(data), 'zip must end with a comment-free end record'
     cd_size, cd_off = struct.unpack('<II', data[eocd + 12:eocd + 20])
@@ -177,19 +190,19 @@ def build_bundle(assets, res_zip, ids, dex, out, key, cert, manifest):
                 files.append(('base/' + n, z.read(n)))
             else:
                 sys.exit('FAILED: unexpected file in the protobuf APK: ' + n)
-    files.append(('base/dex/classes.dex', open(dex, 'rb').read()))
+    files.append(('base/dex/classes.dex', Path(dex).read_bytes()))
     sign_jar(files, out, key, cert)
 
 
-def website_sources():
+def website_sources(package=WEBSITE_PACKAGE, test=False):
     """The manifest and resources for the website and Personal builds: the same files, with the install ID they have had since 1.0
     (WEBSITE_PACKAGE) wherever the package name is written out. The Java classes stay in app.uruppika, so the manifest names
     them in full. Returns (manifest, res folder)."""
-    text = open(os.path.join(HERE, 'AndroidManifest.xml'), encoding='utf-8').read()
+    text = Path(HERE, 'AndroidManifest.xml').read_text(encoding='utf-8')
     pkg = text.split('package="')[1].split('"')[0]
     if pkg != PLAY_PACKAGE:
         sys.exit('FAILED: the manifest should name the package %s, not %s' % (PLAY_PACKAGE, pkg))
-    d = os.path.join(BUILD, 'website')
+    d = os.path.join(BUILD, 'test-sources' if test else 'website')
     shutil.rmtree(d, ignore_errors=True)
     shutil.copytree(os.path.join(HERE, 'res'), os.path.join(d, 'res'))
 
@@ -200,58 +213,83 @@ def website_sources():
     names = text.count('android:name=".')
     if names < 8:
         sys.exit('FAILED: the website build found too few components in the manifest')
-    text = swap(text, 'package="%s"' % pkg, 'package="%s"' % WEBSITE_PACKAGE, 1, 'the manifest')
+    text = swap(text, 'package="%s"' % pkg, 'package="%s"' % package, 1, 'the manifest')
     text = text.replace('android:name=".', 'android:name="%s.' % pkg)
-    text = swap(text, 'android:authorities="%s.files"' % pkg, 'android:authorities="%s.files"' % WEBSITE_PACKAGE, 1, 'the manifest')
+    text = swap(text, 'android:authorities="%s.files"' % pkg, 'android:authorities="%s.files"' % package, 1, 'the manifest')
+    if test:
+        text = swap(text, 'android:label="Uruppika"', 'android:label="Uruppika Test" android:debuggable="true"', 1, 'test manifest')
+        text = text.replace('Uruppika: bank and payment alerts', 'Uruppika Test: bank and payment alerts')
     manifest = os.path.join(d, 'AndroidManifest.xml')
     with open(manifest, 'w', encoding='utf-8') as f:
         f.write(text)
     sc = os.path.join(d, 'res', 'xml', 'shortcuts.xml')
-    s = open(sc, encoding='utf-8').read()
+    s = Path(sc).read_text(encoding='utf-8')
     shortcuts = s.count('android:shortcutId=')   # every shortcut names the package once: four since 1.40
     if shortcuts < 4:
         sys.exit('FAILED: the website build found %d shortcuts in shortcuts.xml, expected at least 4' % shortcuts)
-    s = swap(s, 'android:targetPackage="%s"' % pkg, 'android:targetPackage="%s"' % WEBSITE_PACKAGE, shortcuts, 'shortcuts.xml')
+    s = swap(s, 'android:targetPackage="%s"' % pkg, 'android:targetPackage="%s"' % package, shortcuts, 'shortcuts.xml')
     with open(sc, 'w', encoding='utf-8') as f:
         f.write(s)
     return manifest, os.path.join(d, 'res')
 
 
-def load_or_make_key():
+def load_or_make_key(directory=None, create=False):
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
     from cryptography.x509.oid import NameOID
-    d = os.path.join(HERE, 'signing')
+    d = directory or os.environ.get('TP_SIGNING_DIR') or os.path.join(HERE, 'signing')
     kp, cp = os.path.join(d, 'key.pem'), os.path.join(d, 'cert.pem')
-    if os.path.exists(kp) and os.path.exists(cp):
-        key = serialization.load_pem_private_key(open(kp, 'rb').read(), None)
-        cert = x509.load_pem_x509_certificate(open(cp, 'rb').read())
+    has_key, has_cert = os.path.exists(kp), os.path.exists(cp)
+    if has_key != has_cert:
+        raise SystemExit('Signing directory has only one of key.pem and cert.pem. Restore the matching pair; nothing overwritten.')
+    if has_key and has_cert:
+        key = serialization.load_pem_private_key(Path(kp).read_bytes(), None)
+        cert = x509.load_pem_x509_certificate(Path(cp).read_bytes())
+        if not isinstance(key, rsa.RSAPrivateKey) or key.public_key().public_numbers() != cert.public_key().public_numbers():
+            raise SystemExit('Signing key and certificate do not match; nothing overwritten.')
         return key, cert
-    os.makedirs(d, exist_ok=True)
+    if not create:
+        raise SystemExit('Existing signing key required. Restore signing/key.pem and cert.pem (or TP_SIGNING_DIR). For a new app only: python3 build.py init-key.')
+    os.makedirs(d, mode=0o700, exist_ok=True)
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, 'Uruppika (self-built)')])
-    now = datetime.datetime(2026, 12, 1, tzinfo=datetime.timezone.utc)
+    now = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=1)
     cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
             .serial_number(x509.random_serial_number()).not_valid_before(now)
             .not_valid_after(now + datetime.timedelta(days=365 * 40)).sign(key, hashes.SHA256()))
-    with open(kp, 'wb') as f:
+    fd = os.open(kp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, 'wb') as f:
         f.write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
-    with open(cp, 'wb') as f:
+    with open(cp, 'xb') as f:
         f.write(cert.public_bytes(serialization.Encoding.PEM))
     os.chmod(kp, 0o600)
     return key, cert
 
 
+def check_tools():
+    need = [ANDROID_JAR, AAPT2, D8 or DX_JAR]
+    missing = [str(p) for p in need if not p or not os.path.isfile(p)]
+    if missing:
+        raise SystemExit('Android build tools missing: ' + ', '.join(missing) + '. Set ANDROID_SDK_ROOT (API 36/build-tools 36.0.0) or TP_TOOLS.')
+    for command in ('java', 'javac'):
+        if not shutil.which(command):
+            raise SystemExit('Java development kit missing: ' + command)
+
 def main(flavor='general'):
     """general: starts empty, for sharing. personal: also carries personal/seed.json as starter data.
     play: like general, without website updates or Buy me a chai, and also as an App Bundle for Google Play."""
-    if flavor not in ('general', 'personal', 'play'):
-        raise SystemExit('usage: build.py [general|personal|play]')
-    version = '1.0'
-    for line in open(os.path.join(HERE, 'AndroidManifest.xml'), encoding='utf-8'):
-        if 'android:versionName=' in line:
-            version = line.split('android:versionName="')[1].split('"')[0]
+    if flavor == 'init-key':
+        load_or_make_key(create=True)
+        print('Signing pair ready. Keep it private and back it up.')
+        return
+    if flavor not in ('general', 'personal', 'play', 'test'):
+        raise SystemExit('usage: build.py [general|personal|play|test|init-key]')
+    version, _ = identity()
+    check_tools()
+    # Test never reads the developer's production key or personal seed.
+    key, cert = load_or_make_key(os.path.join(BUILD, 'test-signing'), create=True) if flavor == 'test' else load_or_make_key()
+    run([sys.executable, os.path.join(HERE, 'tools', 'assemble.py')])
     for d in ('gen', 'classes'):
         shutil.rmtree(os.path.join(BUILD, d), ignore_errors=True)
     os.makedirs(os.path.join(BUILD, 'gen'), exist_ok=True)
@@ -271,13 +309,13 @@ def main(flavor='general'):
         if not os.path.exists(seed):
             raise SystemExit('personal/seed.json is missing: the personal build needs its starter data')
         shutil.copy(seed, os.path.join(assets, 'seed.json'))
-    if flavor == 'play':
+    if flavor in ('play', 'test'):
         with open(os.path.join(assets, 'store.txt'), 'w') as f:
             f.write('play\n')
 
     manifest, res_dir = os.path.join(HERE, 'AndroidManifest.xml'), os.path.join(HERE, 'res')
     if flavor != 'play':
-        manifest, res_dir = website_sources()
+        manifest, res_dir = website_sources(TEST_PACKAGE if flavor == 'test' else WEBSITE_PACKAGE, test=flavor == 'test')
     custom = ['--custom-package', PLAY_PACKAGE]   # R.java goes where the Java code looks for it, in app.uruppika
 
     print('1/5 resources (' + flavor + ')')
@@ -297,20 +335,36 @@ def main(flavor='general'):
 
     print('3/5 dex')
     dex = os.path.join(BUILD, 'classes.dex')
-    run(['java', '-cp', DX_JAR, 'com.android.dx.command.Main', '--dex', '--min-sdk-version=' + MIN_SDK,
-         '--output=' + dex, os.path.join(BUILD, 'classes')])
+    if D8:
+        classes_jar = os.path.join(BUILD, 'classes.jar')
+        with zipfile.ZipFile(classes_jar, 'w', zipfile.ZIP_DEFLATED) as jar:
+            root = os.path.join(BUILD, 'classes')
+            for path, _, files in os.walk(root):
+                for name in sorted(files):
+                    if name.endswith('.class'):
+                        full = os.path.join(path, name)
+                        jar.write(full, os.path.relpath(full, root))
+        dex_dir = os.path.join(BUILD, 'dex')
+        shutil.rmtree(dex_dir, ignore_errors=True)
+        os.makedirs(dex_dir)
+        run([D8, '--release', '--min-api', MIN_SDK, '--lib', ANDROID_JAR, '--output', dex_dir, classes_jar])
+        if sorted(glob.glob(os.path.join(dex_dir, '*.dex'))) != [os.path.join(dex_dir, 'classes.dex')]:
+            raise SystemExit('Expected exactly one classes.dex; review D8 output')
+        shutil.copy(os.path.join(dex_dir, 'classes.dex'), dex)
+    else:
+        run(['java', '-cp', DX_JAR, 'com.android.dx.command.Main', '--dex', '--min-sdk-version=' + MIN_SDK,
+             '--output=' + dex, os.path.join(BUILD, 'classes')])
 
     print('4/5 package')
     entries = []
     with zipfile.ZipFile(base_apk) as z:
         for n in z.namelist():
             entries.append((n, z.read(n), n == 'resources.arsc'))
-    entries.insert(1, ('classes.dex', open(dex, 'rb').read(), False))
+    entries.insert(1, ('classes.dex', Path(dex).read_bytes(), False))
     unsigned = os.path.join(BUILD, 'unsigned.apk')
     write_apk(unsigned, entries)
 
     print('5/5 sign')
-    key, cert = load_or_make_key()
     final = os.path.join(OUT, 'Uruppika-%s-%s.apk' % (flavor.capitalize(), version))
     fp = sign_v2(unsigned, final, key, cert)
     print('built %s  (%.1f KB)' % (final, os.path.getsize(final) / 1024))
