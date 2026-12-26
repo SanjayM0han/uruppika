@@ -63,7 +63,7 @@ const touch = (page, sel, steps) => page.evaluate(([sel, steps]) => {
   return true; }, [sel, steps]);
 const swipe = (page, sel, dx) => touch(page, sel, [['touchstart', 0, 0], ['touchmove', dx / 2, 0], ['touchmove', dx, 0], ['touchend', dx, 0]]);
 // the made-up person of the sweep, with bank SMS and app alerts on and this version seen
-const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.50'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 7200000;
+const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.51'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 7200000;
   d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1, hold: 1 }); if (f) f(d); return JSON.stringify(d); };
 // one account that the salary comes into and the bills leave from, with nothing else moving it
 const ONE = f => DATA(d => { const k = Object.keys(d.core.accts)[0]; for (const o in d.core.accts) if (o !== k) delete d.core.accts[o];
@@ -333,18 +333,18 @@ const RECEIPT = 'SREE MURUGAN STORES\nChinnakada, Kollam\nInvoice 4471 Date 08/1
   ok(await sheetTitle(page) === 'Scan receipt' && !s.errs.length, 'and each one opens what it names', await sheetTitle(page));
   await s.ctx.close();
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.47'; }) }); ({ page, tick } = s);
-  ok((await callouts(page)).some(x => /^New in 1\.50\s*After a spend, Home goes back to what is left today\. Receipts and card hints are more careful\./.test(x)), 'someone coming from 1.47 is told on Home what is new', await callouts(page));
+  ok((await callouts(page)).some(x => /^New in 1\.51\s*What a purchase changes before you buy, receipts that match logged spends, and a cashback check\./.test(x)), 'someone coming from 1.47 is told on Home what is new', await callouts(page));
   if (await page.$('#review-box:not([open]) [data-act=whatsnew]')) await page.click('#review-box summary');
   await page.click('[data-act=whatsnew]'); await tick(300);
-  ok(await sheetTitle(page) === 'New in 1.50' && (await page.$$eval('#wn-48 li .row-title', e => e.map(x => x.textContent))).join('|') === 'See what a spend leaves you|Three tools to plan with|Five tools to keep track|Read a receipt with no internet|Travel mode|A bill that leaves on payday|The shortcut on the app’s icon does more' && await page.$('#wn-47') === null,
+  ok(await sheetTitle(page) === 'New in 1.51' && (await page.$$eval('#wn-48 li .row-title', e => e.map(x => x.textContent))).join('|') === 'See what a spend leaves you|Three tools to plan with|Five tools to keep track|Read a receipt with no internet|Travel mode|A bill that leaves on payday|The shortcut on the app’s icon does more' && await page.$('#wn-47') === null,
     'What’s new lists the seven things of 1.48 under this version’s, and does not repeat 1.47', await page.$$eval('#wn-48 li .row-title', e => e.map(x => x.textContent)));
   await sact(s, 'ok').catch(() => {}); await shut(s);
-  ok((await coreOf(page)).ver === '1.50' && !(await callouts(page)).some(x => /New in 1\.50/.test(x)), 'once seen, it does not come back');
+  ok((await coreOf(page)).ver === '1.51' && !(await callouts(page)).some(x => /New in 1\.51/.test(x)), 'once seen, it does not come back');
   await s.ctx.close();
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.46'; }) }); ({ page, tick } = s);
   if (await page.$('#review-box:not([open]) [data-act=whatsnew]')) await page.click('#review-box summary');
   await page.click('[data-act=whatsnew]'); await tick(300);
-  ok((await page.$$('#wn-47 li')).length === 6 && (await page.$$eval('.wn-h', e => e.map(x => x.textContent))).slice(0, 3).join('|') === 'Also new in 1.49|Also new in 1.48|Also new in 1.47' && await page.$('#wn-46') === null, 'someone coming from 1.46 also gets what 1.47 brought');
+  ok((await page.$$('#wn-47 li')).length === 6 && (await page.$$eval('.wn-h', e => e.map(x => x.textContent))).slice(0, 4).join('|') === 'Also new in 1.50|Also new in 1.49|Also new in 1.48|Also new in 1.47' && await page.$('#wn-46') === null, 'someone coming from 1.46 also gets what 1.47 brought');
   await shut(s);
   await page.click('[data-nav=settings]'); await tick(300); await page.click('[data-act=support]').catch(() => {}); await tick(400);
   if (await sheetTitle(page) !== 'About and support') { await shut(s); await page.evaluate(() => { const b = [...document.querySelectorAll('[data-act]')].find(x => /About and support/.test(x.textContent)); if (b) b.click(); }); await tick(400); }
@@ -359,7 +359,7 @@ const RECEIPT = 'SREE MURUGAN STORES\nChinnakada, Kollam\nInvoice 4471 Date 08/1
     const take = async (name, sel) => { const t = await page.evaluate(sel => { const s = document.querySelector('#sheet'); const root = sel ? document.querySelector(sel) : s; const out = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
       while ((n = w.nextNode())) { if (n.parentElement.closest('[hidden], [data-keep], option, textarea, svg, #leave')) continue; out.push(n.nodeValue); }
       return out.join(' ') + ' ' + [...root.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')).join(' '); }, sel || ''); const l = latin(t); if (l.length) seen.push(name + ': ' + [...new Set(l)].slice(0, 8).join(' ')); };
-    const note = (await callouts(page)).filter(x => /1\.50/.test(x)).join(' ');
+    const note = (await callouts(page)).filter(x => /1\.51/.test(x)).join(' ');
     if (await page.$('#review-box:not([open]) [data-act=whatsnew]')) await page.click('#review-box summary');
     await page.click('[data-act=whatsnew]'); await tick(300); await take('what is new');
     const wn = (await page.$$('#wn-list li')).length; await shut(s);
@@ -379,7 +379,7 @@ const RECEIPT = 'SREE MURUGAN STORES\nChinnakada, Kollam\nInvoice 4471 Date 08/1
     await act(s, 'bttravel'); await take('travel mode'); await sact(s, 'save'); await take('travel mode, no rate'); await page.selectOption('#bt-cur', 'AED'); await fill(s, '#bt-rate', '22.8'); await sact(s, 'save');
     await go(s, 'home'); await take('Home in travel mode, the line', '.bt-travel'); await take('Home in travel mode, the amount', '#view .quick .money');
     await act(s, 'limit'); await take('change limit'); await shut(s);
-    ok(!latin(note).length && note.length > 20 && wn === 4 && !latin(tst).length, lang + ': the note on Home, What’s new and the line that confirms a spend are in the language', [note.slice(0, 60), wn, tst]);
+    ok(!latin(note).length && note.length > 20 && wn === 3 && !latin(tst).length, lang + ': the note on Home, What’s new and the line that confirms a spend are in the language', [note.slice(0, 60), wn, tst]);
     ok(!seen.length, lang + ': nothing of the new tools is left in English, in ' + 28 + ' states of them', seen.slice(0, 12));
     ok(!s.errs.length, lang + ': no script errors', s.errs);
     await s.ctx.close();

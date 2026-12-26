@@ -157,7 +157,32 @@ function receiptReview(raw){
         const source=amountValue(entered,false,curOf(r.currency).m);
         const a=code?r2(source*fxRate(code)):source;
         if(!d || d>todayKey() || iso(fromIso(d))!==d || !(a>0 && a<1e12))return fail('Check the amount and date.');
-        spendSheet('',Object.assign({n,d,a,c:guessCat(n)},code?{fx:code+' '+source}:{}));
+        const pre = Object.assign({n,d,a,c:guessCat(n)},code?{fx:code+' '+source}:{}), same = receiptMatches(d,a);
+        if (same.length) return receiptMatchSheet(raw,pre,same);
+        spendSheet('',pre);
+      }
+    });
+}
+// 1.51: a receipt for a spend that is already logged is attached to it, not logged a second time.
+// The same day and the same amount; not a hidden entry, money moved between your own accounts, cash taken out, or a refund coming in.
+function receiptMatches(d,a){
+  const mo = months[d.slice(0,7)];
+  return mo ? mo.items.filter(x => x.d === d && Math.abs(x.a-a) < 0.005 && !x.h && !x.rc && x.x !== 'self' && x.x !== 'atm' && x.x !== 'refundin').slice(0,5) : [];
+}
+function receiptMatchSheet(raw,pre,same){
+  openSheet('Already logged?','<div class="bt"><p class="lede" style="margin-top:0">A spend of this amount is already logged for that day. Attach the receipt to it, or log a new spend.</p>' +
+    '<ul class="list" id="rc-same">' + same.map(x => tapRow('use',x.id,x.n ? '<span data-keep>' + esc(x.n) + '</span>' : esc(catOf(x.c).name),
+      x.s ? 'Read from a message' : 'Added by you',rs(x.a))).join('') + '</ul>' +
+    '<div class="stack"><button class="btn quiet" data-sact="fresh">Log it as a new spend</button><button class="btn quiet" data-sact="back">Back to the receipt</button></div></div>',{
+      noFocus:true,
+      fresh(){ spendSheet('',pre); },
+      back(){ receiptReview(raw); },
+      use(el){
+        const f = findSpend(el.dataset.id); if (!f) return receiptReview(raw);
+        const was = f.it, p = {rc:1};
+        if (pre.n && !was.n) { p.n = pre.n.slice(0,60); if (catOf(was.c).id === 'other') p.c = pre.c; }   // a name is filled in only where there was none
+        updateSpend(was.id,p); closeSheet(); render();
+        toast('Receipt attached. No new spend was added.',() => { const g = findSpend(was.id); if (g) { months[g.k].items[g.i] = was; touchMonth(g.k); render(); } });
       }
     });
 }

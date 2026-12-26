@@ -86,6 +86,13 @@ input[type=month],input[type=date]{min-width:0}
 .bt-line strong{font-variant-numeric:tabular-nums}
 .bt-low{color:var(--over)}
 .bt-good{color:var(--save)}
+.bt-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;font-size:16px}
+.bt-pair>span{grid-column:1/-1;margin-top:10px}
+.bt-pair>span:first-child{margin-top:0}
+.bt-pair>div{display:flex;flex-direction:column;min-width:0}
+.bt-pair small{font-size:13px;color:var(--ink-2)}
+.bt-pair strong{font-variant-numeric:tabular-nums}
+.bt-pair+.bt-line{margin-top:12px}
 .bt-select{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);display:block;width:100%;min-height:48px;border:1.5px solid var(--line-2);border-radius:12px;padding:6px 12px}
 .bt .btn{height:auto;white-space:normal;line-height:1.25;min-height:48px;padding:10px}
 .bt .bt-stack,.bt .bt-hint,.bt .bt-box>.btn{margin:12px 0}
@@ -1297,6 +1304,7 @@ function normItem(i){
   if (i.sc) o.sc = String(i.sc).slice(0, 24);   // its sub-category
   if (i.sg) o.sg = String(i.sg).slice(0, 24);   // part of a split payment: the id of the spend it started as
   if (i.rp) o.rp = String(i.rp).slice(0, 24);   // added by a repeating spend
+  if (i.rc) o.rc = 1;   // a scanned receipt was matched to it
   if (i.sh) o.sh = 1;   // ours, not only mine: it goes into the update the household gets
   if (i.tg) o.tg = String(i.tg).slice(0, 20);   // the trip or event it is under
   if (i.sx) o.sx = String(i.sx).slice(0, 24);   // brought in from a statement: its key there
@@ -3538,6 +3546,7 @@ function spendSheet(id, pre){
     (it.o ? '' : '<p style="margin:0 0 18px"><button type="button" class="link" data-sact="lend">Part of this was for someone else</button></p><div id="e-lend" hidden>' + '<div class="field"><label for="e-lw">Who owes you?</label><input id="e-lw" autocomplete="off" maxlength="160" placeholder="Arun" value=""><p class="hint" id="e-lw-h">For several people, put commas between the names. They share the amount below equally. A figure after a name sets that person’s share: Arun 300, Rahul.</p></div>' + moneyField('How much of it', 'e-la', '', 'That part stays out of your spending and is listed under To get back.') + '<p style="margin:-6px 0 16px"><button type="button" class="link" data-sact="lshare">Share it equally with me</button></p></div>') +
     (it.x === 'self' ? '<p class="hint" style="margin:0 0 16px">The same amount came into ' + (it.ti ? 'your account ending ' + esc(it.ti) : 'another of your accounts') + ' at about the same time, so this is taken as your own money moving and counts as neither a spend nor income. <button type="button" class="link" data-sact="unpair">It was not a transfer</button></p>' : '') +
     (it.r ? '<details class="raw"><summary>' + (it.nt ? 'The notification' : String(it.s || '')[0] === 'b' ? 'The bank app’s alert' : 'The bank SMS') + '</summary><p class="sms">' + esc(it.r) + '</p></details>' : '') +
+    (f && it.rc ? '<p class="hint" id="e-rc" style="margin:0 0 16px">A receipt was matched to this spend.</p>' : '') +
     (f && core.x.biz.name && (!it.o || it.x === 'manual') ? '<button class="link" data-sact="tobiz" style="display:block;margin:0 0 14px">This was for ' + esc(core.x.biz.name) + '</button>' : '') +
     (f && !it.o && !core.x.docs.some(d => d.it === id) ? '<button class="link" data-sact="keepbill" style="display:block;margin:0 0 18px">Keep its bill, for the warranty</button>' : '') +
     (f && !it.h ? '<p id="e-more" style="margin:0 0 16px;display:flex;flex-wrap:wrap;gap:19px 18px">' + (canSplit(it) ? (it.sg && splitOf(it).length > 1 ? '<button type="button" class="link" data-sact="join">Join the split back into one</button>' : '<button type="button" class="link" data-sact="split">Split across categories</button>') : '') + (it.x !== 'lent' && !it.rp ? '<button type="button" class="link" data-sact="repeat">Repeat this spend</button>' : '') + '</p>' : '') +
@@ -6740,7 +6749,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.50';
+const VER = '1.51';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -6947,7 +6956,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, 'After a spend, Home goes back to what is left today. Receipts and card hints are more careful.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, 'What a purchase changes before you buy, receipts that match logged spends, and a cashback check.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -7377,10 +7386,14 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li('Purchase impact', 'Type a price and see what is left today and until payday, before and after. It also shows the time at work it costs and whether a savings goal is touched. Nothing is logged.') +
+    li('Receipts find what is logged', 'If a scanned receipt has the same amount and day as a spend already here, you can attach it to that spend instead of logging it twice.') +
+    li('Cashback check', 'For each card with a reward rule, see the cashback expected for the last three months, what was credited and what has not come.') + '</ul>' +
+    (seen >= verNum('1.50') ? '' : '<h3 class="wn-h">Also new in 1.50</h3><ul class="checklist" id="wn-50" style="margin-bottom:16px">' +
     li('Back to what is left', 'After you log a spend, Home goes back to the top, so you see what is left today and the sun move. Editing a spend keeps your place.') +
     li('Receipts in Travel mode', 'A receipt printed in your own currency keeps its amount while Travel mode is on. If the currency is not clear, you are asked to check the total.') +
     li('Card hints that agree', 'Home and Card optimiser work out the same reward for the same spend. A card whose cashback for the month is used up is not suggested.') +
-    li('Spending detective waits a week', 'It compares weeks once seven days have something recorded, so one logged day no longer looks like a jump.') + '</ul>' +
+    li('Spending detective waits a week', 'It compares weeks once seven days have something recorded, so one logged day no longer looks like a jump.') + '</ul>') +
     (seen >= verNum('1.49') ? '' : '<h3 class="wn-h">Also new in 1.49</h3><ul class="checklist" id="wn-49" style="margin-bottom:16px">' +
     li('A simpler Home', 'Home opens with what is left today, three buttons and your last seven days. The sun on the card goes down as the day’s money is spent. Tap Log spend to open the box where a spend is typed. Notices, upcoming bills and accounts open when you tap them.') +
     li('The last seven days', 'A bar for each day shows what was spent. Tap a day to see its spends.') +
@@ -8488,22 +8501,23 @@ function cbSheet(){
     (r.by.length > 1 ? '<ul class="list" id="cb-by" style="margin-top:12px">' + r.by.slice(0, 8).map(b => flatRow(esc(b.n), plural(b.c, 'credit', 'credits'), rs(b.a))).join('') + '</ul>' : '') +
     '<h2>Each one</h2><ul class="list" id="cb-list">' + r.list.slice(0, 40).map(c => tapRow('open', c.id, esc(c._n), dayYear(fromIso(c.d)) + (c.k ? ', from a message' : ', added by you'), rs(c.a), 'in')).join('') + '</ul>'
     : '<p class="lede" style="margin-top:0">' + (all > 0 ? 'No cashback has come in ' + y + ' yet. ' + rs(all) + ' came before.' : 'Cashback your bank or card tells you about is added here by itself. Points you redeem can be added by hand.') + '</p>') +
-    '<div class="stack"><button class="btn quiet" data-sact="add">Add cashback or a reward</button></div>', {
-    noFocus: true, open(el){ cbItemSheet(el.dataset.id); }, add(){ cbItemSheet(''); }
+    '<div class="stack"><button class="btn quiet" data-sact="add">Add cashback or a reward</button>' +
+    (core.cards.some(c => c.kind === 'credit') ? '<button class="btn quiet" data-sact="check">Check it against your card rules</button>' : '') + '</div>', {
+    noFocus: true, open(el){ cbItemSheet(el.dataset.id); }, add(){ cbItemSheet(''); }, check(){ budgetTools.cashbackCheck(); }
   });
 }
-function cbItemSheet(id){
-  const c = id ? core.x.cb.find(x => x.id === id) : null;
-  openSheet(c ? 'Edit cashback' : 'Add cashback or a reward', textField('From', 'cb-n', c ? c.n : '', 'Tiffin Rewards card', '') + moneyField('Amount', 'cb-a', c ? c.a : '') + dateField('Date', 'cb-d', c ? c.d : iso(today()), '', iso(today())) + saveRow(c), {
+function cbItemSheet(id, pre){
+  const c = id ? core.x.cb.find(x => x.id === id) : null, done = () => pre && pre.then ? pre.then() : cbSheet();   // 1.51: Cashback check starts a credit for a card, and comes back to itself
+  openSheet(c ? 'Edit cashback' : 'Add cashback or a reward', textField('From', 'cb-n', c ? c.n : pre && pre.n || '', 'Tiffin Rewards card', '') + moneyField('Amount', 'cb-a', c ? c.a : '') + dateField('Date', 'cb-d', c ? c.d : iso(today()), '', iso(today())) + saveRow(c), {
     noFocus: !!c,
     save(){
       const n = $('#cb-n').value.replace(/\s+/g, ' ').trim().slice(0, 40), a = num($('#cb-a').value), d = $('#cb-d').value;
       if (!(a > 0)) return fail('Enter the amount.');
       if (!isoDay(d)) return fail('Pick the date.');
       if (c) Object.assign(c, {n, a, d}); else core.x.cb.push({id:newId(), d, a, n, i:'', k:''});
-      touchCore(); render(); cbSheet(); toast(c ? 'Saved changes.' : 'Added.');
+      touchCore(); render(); done(); toast(c ? 'Saved changes.' : 'Added.');
     },
-    del(){ core.x.cb = core.x.cb.filter(x => x.id !== id); touchCore(); render(); cbSheet(); toast('Deleted.'); }
+    del(){ core.x.cb = core.x.cb.filter(x => x.id !== id); touchCore(); render(); done(); toast('Deleted.'); }
   });
 }
 
@@ -8612,14 +8626,16 @@ function wishSheet(){
     noFocus: true, open(el){ wishItemSheet(el.dataset.id); }, add(){ wishItemSheet(''); }
   });
 }
-function wishItemSheet(id){
+function wishItemSheet(id, pre){
   const w = id ? core.x.wish.find(x => x.id === id) : null, i = w ? wishInfo(w) : null; let wait = w ? w.w : 30;
   const draw = () => { $('#ws-w').innerHTML = [[7, '1 week'], [14, '2 weeks'], [30, '30 days'], [60, '60 days']].map(x => '<button type="button" class="chip" data-sact="wait" data-v="' + x[0] + '" aria-pressed="' + (wait === x[0]) + '">' + x[1] + '</button>').join(''); };
   openSheet(w ? w.n : 'Add something you want',
-    (w ? '<p class="lede" style="margin-top:0">' + (i.left > 0 ? 'On the list since ' + fmtDay(fromIso(w.d)) + '. ' + plural(i.left, 'day', 'days') + ' of the wait ' + (i.left === 1 ? 'is' : 'are') + ' left.' : 'The wait ended on ' + fmtDay(i.until) + '.') + (i.days > 0 ? ' It costs ' + plural(i.days, 'day', 'days') + ' of your daily money.' : '') + '</p><div class="two" style="margin-bottom:16px"><button class="btn" data-sact="got">I bought it</button><button class="btn quiet" data-sact="drop">I let it go</button></div>' : '') +
-    textField('What it is', 'ws-n', w ? w.n : '', 'Running shoes', '') + moneyField('What it costs', 'ws-a', w ? w.a : '') +
+    (w ? '<p class="lede" style="margin-top:0">' + (i.left > 0 ? 'On the list since ' + fmtDay(fromIso(w.d)) + '. ' + plural(i.left, 'day', 'days') + ' of the wait ' + (i.left === 1 ? 'is' : 'are') + ' left.' : 'The wait ended on ' + fmtDay(i.until) + '.') + (i.days > 0 ? ' It costs ' + plural(i.days, 'day', 'days') + ' of your daily money.' : '') + '</p><div class="two" style="margin-bottom:16px"><button class="btn" data-sact="got">I bought it</button><button class="btn quiet" data-sact="drop">I let it go</button></div>' +
+      '<p style="margin:-4px 0 16px"><button type="button" class="link" data-sact="impact">See what buying it changes</button></p>' : '') +
+    textField('What it is', 'ws-n', w ? w.n : '', 'Running shoes', '') + moneyField('What it costs', 'ws-a', w ? w.a : pre && pre.a || '') +
     '<div class="field"><label id="ws-wl">Wait before deciding</label><div class="chips wrap" id="ws-w" role="group" aria-labelledby="ws-wl"></div></div>' + saveRow(w), {
     init: draw, noFocus: !!w,
+    impact(){ budgetTools.impact({a:w.a, n:w.n, id:w.id}); },
     wait(el){ wait = +el.dataset.v; draw(); },
     save(){
       const n = $('#ws-n').value.replace(/\s+/g, ' ').trim().slice(0, 40), a = num($('#ws-a').value);
@@ -11636,6 +11652,7 @@ function groupedTools(){
     toolRow('forecast', 'bank', 'Balance forecast', f ? (f.short ? 'Runs short on ' + fmtDay(f.first.d) : 'Lowest ' + rs(f.min.v) + ' on ' + fmtDay(f.min.d)) : 'Your account day by day until payday') +
     toolRow('yearly', 'save', 'Yearly costs', yb.length ? r0(Math.ceil(sum(yb.map(r => r.monthly)) / 10) * 10) + ' a month covers ' + plural(yb.length, 'bill', 'bills') : 'Spread insurance and fees over the months') +
     toolRow('whatif', 'xfer', 'What if', 'Try a new EMI, a rent change or a raise') +
+    toolRow('btimpact', 'shop', 'Purchase impact', 'What a purchase changes before you make it') +
     toolRow('efund', 'save', 'Emergency fund', (() => { const i = efInfo(); return i.set && i.ess.a > 0 ? efMonths(i.months) + ' of essentials covered, aiming for ' + core.x.ef.t : 'How many months you could live on what is set aside'; })()));
   h += toolSection('plan',
     toolRow('btcheck', 'bank', 'Reconcile account', 'Check against your bank balance') +
