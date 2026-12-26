@@ -2271,7 +2271,7 @@ function vToday(){
   const asks = setup ? setup + qrCallout() : (nfCallout() || s27Callout()) + qrCallout() + linkCallout();
   // The connection prompt should never push the balance or manual entry off the first screen.
   const reminders = smsOffer + (asks || (crashText || core.x.demo ? '' : careCallout()));
-  let need = alertsHtml() + heldHtml() + budgetTools.refundNotice() + creditsHtml();
+  let need = alertsHtml() + heldHtml() + budgetTools.refundNotice() + companion.notice() + creditsHtml();
   if (NV && inrWaits() && ((core.auto.on && nvInfo().sms) || core.nf.on) && !core.x.demo) need += callout('Rupee bank messages are waiting for a rate', 'Bank messages are read in rupees. Say what a rupee comes to in your currency, and each rupee payment is logged at that rate.', 'Give the rate', 'inrrate');
   const due = oweOpen().filter(o => o.by && o.by <= iso(addDays(today(), 3))).sort((a, b) => a.by < b.by ? -1 : 1)[0];
   if (due) need += callout('You owe ' + esc(due.w) + ' ' + rs(oweLeft(due)), (due.by < iso(today()) ? 'It was to be given back by ' : 'It is to be given back by ') + fmtDay(fromIso(due.by)) + '.', 'See it', 'owe');
@@ -2323,7 +2323,7 @@ function vToday(){
     (goMore ? '<div class="go-row' + (NV && NV.voice && qrCan() ? ' three' : '') + '"><button class="btn" data-act="log" id="q-go">Log spend</button>' + goMore + '</div>' : '<button class="btn" data-act="log" id="q-go">Log spend</button>') + againHtml() + '</div>';
   const hm = homeMore();   // with the other notices, below the figure for today and the box to log a spend
   if (reminders || need || hm) h += noticeDrawer(reminders + need + hm);
-  h += weekPanel(t, ix);
+  if (companion.homeVisible('week')) h += weekPanel(t, ix);
   let extras = '';
   /* The newest first. A friend's share of a split spend is saved a moment after the spend itself, so it is placed just under it. */
   const latest = r => r.x === 'lent' ? r.t - 60 : r.t;
@@ -2338,21 +2338,24 @@ function vToday(){
   else h += '<p class="empty">Nothing logged yet. <button class="link" data-act="nospend">Mark a no-spend day</button></p>';
 
   if (rows.length > 3) h += '<button class="link day-more" data-act="spday" data-d="' + ti + '">' + uiWord('All today') + ' (' + rows.length + ')</button>';
-  h += shortHome() + extras;
+  h += '<div class="cp-home-controls"><button type="button" class="cp-search-home" data-act="cpsearch">' + uiIcon('search') + '<span>' + esc(uiWord('Search everywhere')) + '</span></button><button type="button" class="cp-custom-home" data-act="cphome" aria-label="'+esc(uiWord('Customize Home'))+'">' + uiIcon('yours') + '</button></div>' + extras;
+  const shortcuts = shortHome();
+  let upcoming = '';
   const soon = dueItems().filter(x => x.inDays <= 7);
-  h += '<details class="fold" id="upcoming"><summary><span>Coming up</span><b>' + (soon.length || fmtDay(ci.end)) + '</b></summary><ul class="list">';
+  upcoming += '<details class="fold" id="upcoming"><summary><span>Coming up</span><b>' + (soon.length || fmtDay(ci.end)) + '</b></summary><ul class="list">';
   soon.forEach(x => {
-    h += '<li><div class="row">' + ico(x.act === 'paycard' ? 'card' : x.act === 'paygoal' ? 'save' : 'bill') + '<span class="row-main"><span class="row-title">' + esc(x.name) + '</span><span class="row-meta' + (x.inDays < 0 ? ' late' : '') + '">' + x.text + '</span></span>' +
+    upcoming += '<li><div class="row">' + ico(x.act === 'paycard' ? 'card' : x.act === 'paygoal' ? 'save' : 'bill') + '<span class="row-main"><span class="row-title">' + esc(x.name) + '</span><span class="row-meta' + (x.inDays < 0 ? ' late' : '') + '">' + x.text + '</span></span>' +
       '<span class="amt">' + rs(x.amt) + '</span><button class="btn small quiet" data-act="' + x.act + '" data-id="' + esc(x.id) + '">' + (x.btn || 'Mark paid') + '</button></div></li>';
   });
-  h += '<li><div class="row"><span class="row-main"><span class="row-title">Payday</span><span class="row-meta">' + fmtDay(ci.end) + '</span></span><span class="amt">' + (ci.daysLeft === 1 ? 'tomorrow' : 'in ' + ci.daysLeft + ' days') + '</span></div></li>';
+  upcoming += '<li><div class="row"><span class="row-main"><span class="row-title">Payday</span><span class="row-meta">' + fmtDay(ci.end) + '</span></span><span class="amt">' + (ci.daysLeft === 1 ? 'tomorrow' : 'in ' + ci.daysLeft + ' days') + '</span></div></li>';
   if (ci.money != null) {
     const ml = ci.money - ci.spent;
-    h += '<li><div class="row"><span class="row-main"><span class="row-title">Daily money left</span><span class="row-meta">' + (ml >= 0 ? r0(Math.floor(ml / ci.daysLeft)) + ' a day until payday' : 'overspent for this cycle') + '</span></span><span class="amt">' + rs(ml) + '</span></div></li>';
+    upcoming += '<li><div class="row"><span class="row-main"><span class="row-title">Daily money left</span><span class="row-meta">' + (ml >= 0 ? r0(Math.floor(ml / ci.daysLeft)) + ' a day until payday' : 'overspent for this cycle') + '</span></span><span class="amt">' + rs(ml) + '</span></div></li>';
   }
-  h += '</ul>';
+  upcoming += '</ul>';
   const accounts = moneyHtml();
-  h += '</details>' + (accounts ? '<details class="fold" id="my-accounts"><summary>Money</summary>' + accounts + '</details>' : '');
+  upcoming += '</details>';
+  h += companion.arrangeHome({shortcuts,upcoming,money:accounts ? '<details class="fold" id="my-accounts"><summary>Money</summary>' + accounts + '</details>' : ''});
   return h + streakLine + thoughtHtml() + madeHome();
 }
 
@@ -3546,11 +3549,13 @@ function spendSheet(id, pre){
     (it.o ? '' : '<p style="margin:0 0 18px"><button type="button" class="link" data-sact="lend">Part of this was for someone else</button></p><div id="e-lend" hidden>' + '<div class="field"><label for="e-lw">Who owes you?</label><input id="e-lw" autocomplete="off" maxlength="160" placeholder="Arun" value=""><p class="hint" id="e-lw-h">For several people, put commas between the names. They share the amount below equally. A figure after a name sets that person’s share: Arun 300, Rahul.</p></div>' + moneyField('How much of it', 'e-la', '', 'That part stays out of your spending and is listed under To get back.') + '<p style="margin:-6px 0 16px"><button type="button" class="link" data-sact="lshare">Share it equally with me</button></p></div>') +
     (it.x === 'self' ? '<p class="hint" style="margin:0 0 16px">The same amount came into ' + (it.ti ? 'your account ending ' + esc(it.ti) : 'another of your accounts') + ' at about the same time, so this is taken as your own money moving and counts as neither a spend nor income. <button type="button" class="link" data-sact="unpair">It was not a transfer</button></p>' : '') +
     (it.r ? '<details class="raw"><summary>' + (it.nt ? 'The notification' : String(it.s || '')[0] === 'b' ? 'The bank app’s alert' : 'The bank SMS') + '</summary><p class="sms">' + esc(it.r) + '</p></details>' : '') +
+    (f && !it.h && !it.o && it.a > 0 && !it.sg ? '<div class="chips wrap" style="margin:0 0 16px"><button type="button" class="chip" data-sact="cpreturn">'+esc(uiWord('Track a return'))+'</button><button type="button" class="chip" data-sact="cpclaim">'+esc(uiWord('New claim'))+'</button></div>' : '') +
     (f && it.rc ? '<p class="hint" id="e-rc" style="margin:0 0 16px">A receipt was matched to this spend.</p>' : '') +
     (f && core.x.biz.name && (!it.o || it.x === 'manual') ? '<button class="link" data-sact="tobiz" style="display:block;margin:0 0 14px">This was for ' + esc(core.x.biz.name) + '</button>' : '') +
     (f && !it.o && !core.x.docs.some(d => d.it === id) ? '<button class="link" data-sact="keepbill" style="display:block;margin:0 0 18px">Keep its bill, for the warranty</button>' : '') +
     (f && !it.h ? '<p id="e-more" style="margin:0 0 16px;display:flex;flex-wrap:wrap;gap:19px 18px">' + (canSplit(it) ? (it.sg && splitOf(it).length > 1 ? '<button type="button" class="link" data-sact="join">Join the split back into one</button>' : '<button type="button" class="link" data-sact="split">Split across categories</button>') : '') + (it.x !== 'lent' && !it.rp ? '<button type="button" class="link" data-sact="repeat">Repeat this spend</button>' : '') + '</p>' : '') +
     '<p class="err" id="s-err" role="alert"></p><div class="' + (f ? 'two' : '') + '">' + (f ? '<button class="btn danger" data-sact="del">Delete</button>' : '') + '<button class="btn" data-sact="save">' + (f ? 'Save changes' : 'Add spend') + '</button></div>', {
+    cpreturn(){ companion.editReturn('',it); }, cpclaim(){ companion.editClaim('',it); },
     tobiz(){ bizMove(id); },
     keepbill(){ docEditSheet('', {n:(it.n || catOf(it.c).name).slice(0, 40), d:it.d, a:it.a, it:id}); },
     noFocus: !!(f && it.s) && !(it.pp && !it.n), focus: it.pp && !it.n ? '#e-note' : '',
@@ -5007,8 +5012,12 @@ function restoreFrom(text){
     (left ? '<p id="rs-left"' + gap + '>' + (left === 1 ? '1 entry in this file can’t be read and will be left out.' : left + ' entries in this file can’t be read and will be left out.') + '</p>' : '') +
     (lost.length ? '<p' + gap + '><span>Months it will empty</span>: <span id="rs-lost">' + lost.sort().map(k => '<span>' + MONL[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4) + '</span>').join(', ') + '</span></p>' : '');
   openSheet('Restore this backup?', warning + '<p style="margin-bottom:16px">Saved on ' + fmtDay(new Date(+o.at || Date.now())) + ', with ' + n + (n === 1 ? ' entry, ' : ' entries, ') + nc.bills.length + ' bills and ' + nc.cards.length + ' cards. It replaces everything in the app now.</p>' +
+    '<p><button type="button" class="btn quiet" data-sact="health">Check backup only</button></p>' +
     '<div class="two"><button class="btn quiet" data-close>Keep what I have</button><button class="btn" data-sact="go">Restore</button></div>', {
     noFocus: true,
+    health(){
+      openSheet('Backup health check', '<div class="bt"><div class="bt-box"><div class="bt-line"><span>Readable entries</span><strong>' + n + '</strong></div><div class="bt-line"><span>Skipped entries</span><strong>' + left + '</strong></div></div><p class="hint">' + (left ? 'This file can be read but some entries would be skipped.' : 'The backup passed the restore parser.') + ' No changes were made to your data. This does not test a write to storage or verify photos stored separately.</p><button class="btn" data-close>Done</button></div>', {noFocus:true});
+    },
     go(){
       const now = Date.now(), next = Object.assign({}, ms);
       for (const k of existing) if (!next[k]) next[k] = {items:[]};
@@ -6749,7 +6758,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.51';
+const VER = '1.52';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -10857,6 +10866,7 @@ function pbEdit(id){
       if (core.x.pb.some(q => q !== x && q.n.toLowerCase() === n.toLowerCase())) return fail('That is in the book already.');
       if (!x && !(p > 0)) return fail('Enter the price.');
       if (!x && core.x.pb.length >= 60) return fail('That is as many as the app keeps.');
+      if (x && x.e.length && u.toLowerCase() !== x.u.toLowerCase()) return fail('Create a new price book item for a different unit, so old prices stay comparable.');
       if (x) { x.n = n; x.u = u; } else core.x.pb.push({id:newId(), n, u, e:[{d:iso(today()), p}]});
       core.x = normX(core.x); touchCore(); render(); pbSheet(); toast(x ? 'Saved.' : 'Added ' + n + '.');
     },
@@ -11627,17 +11637,20 @@ function otherSheet(id, pre){
 }
 
 /* ---------- Plan, Tools ---------- */
-function toolRow(act, icon, title, meta, amt){ return '<li data-en="' + esc(String(title).replace(/<[^>]+>/g, '')) + '"><button class="row" data-act="' + act + '">' + ico(icon) + '<span class="row-main"><span class="row-title">' + title + '</span><span class="row-meta">' + meta + '</span></span>' + (amt ? '<span class="amt">' + amt + '</span>' : '') + '</button></li>'; }
+function toolRow(act, icon, title, meta, amt){ return '<li data-en="' + esc(String(title).replace(/<[^>]+>/g, '')) + '"><button class="row" data-act="' + act + '">' + ico(icon) + '<span class="row-main"><span class="row-title">' + (Object.prototype.hasOwnProperty.call(uiWords,title) ? esc(uiWord(title)) : title) + '</span><span class="row-meta">' + (Object.prototype.hasOwnProperty.call(uiWords,meta) ? esc(uiWord(meta)) : meta) + '</span></span>' + (amt ? '<span class="amt">' + amt + '</span>' : '') + '</button></li>'; }
 function groupedTools(){
   const f = billAcct() && core.accts[billAcct()] && !core.accts[billAcct()].u ? forecastFor(billAcct(), true) : null, debts = debtList(), yb = yearlyRows(), wv = waiverRows(), open = wv.filter(r => !r.y.done);
   const t = today(), di = iso(t), live = tagById(tagFor(di)), yr = t.getFullYear(), y = String(yr), gy = core.x.gifts.filter(g => g.d.slice(0, 4) === y), tx = taxRows();
   const ws = wishOpen(), iv = invSum(), pl = core.x.pledges, vs = core.x.veh, v1 = vs.map(v => ({v, i:vehInfo(v)})).filter(x => x.i.kmpl)[0], cbY = cbRows(yr), mn = core.x.mand.filter(m => !m.hide && m.st === 'on'), idle = mn.filter(mandIdle);
   const sc = core.x.score[core.x.score.length - 1], bz = core.x.biz, bm = bz.name ? bizSum(bz.e.filter(e => e.d.slice(0, 7) === di.slice(0, 7))) : null, lm = lastMonth(), sal = salRows(), chl = chLive(), won = chWon(), lost = core.x.lost, ln = Object.keys(lost.c).length + Object.keys(lost.a).length + lost.x.filter(x => x.no).length;
   let h = toolSection('track',
+    toolRow('cpsearch', 'question', 'Search everywhere', 'Find transactions, accounts, bills, goals and tools') +
     toolRow('btreceipt', 'bill', 'Scan receipt', 'Read a receipt offline and review it') +
     toolRow('shoplist', 'shop', 'Shopping list', shopOpen().length ? plural(shopOpen().length, 'thing', 'things') + ' to buy' : 'What to buy, to tick off or send') +
     toolRow('repeats', 'bill', 'Repeating spends', core.x.rep.length ? plural(core.x.rep.filter(r => !r.off).length, 'spend adds itself', 'spends add themselves') : 'Milk every day, the paper every month') +
     toolRow('btrefunds', 'xfer', 'Pending refunds', 'Check what is due back') +
+    toolRow('cpreturns', 'shop', 'Shopping returns', 'Keep track of return deadlines') +
+    toolRow('cpclaims', 'wallet', 'Work reimbursements', 'Track claims and repayments') +
     toolRow('pricebook', 'shop', 'Price book', core.x.pb.length ? plural(core.x.pb.length, 'thing', 'things') + ' watched' : 'What your regular buys cost, and how that moves') +
     toolRow('wish', 'shop', 'Wishlist', ws.length ? plural(ws.length, 'thing', 'things') + ' waiting, ' + rs(sum(ws.map(w => w.a))) + ' in all' : 'Give a want some days before you buy it') +
     toolRow('donations', 'lent', 'Donations', (() => { const fy = fyOf(today()), r = core.x.don.filter(x => donIn(fy, x.d)); return r.length ? rs(r2(sum(r.map(x => x.a)))) + ' given this year' : 'What you gave, with 80G receipts marked'; })()));
@@ -11667,6 +11680,7 @@ function groupedTools(){
   h += toolSection('back',
     toolRow('range', 'bill', 'Report for any dates', 'What was spent between any two days') +
     toolRow('btdetect', 'question', 'Spending detective', 'Find out which spending rose this week') +
+    toolRow('cpinflation', 'shop', 'Personal inflation', 'Compare your recorded prices over time') +
     toolRow('review', 'bill', 'Month-end review', MONL[+lm.slice(5) - 1] + (core.x.rev[lm] ? ', looked at' : ', not looked at yet')) +
     toolRow('monthcard', 'fun', 'Month card', 'A picture of the month to share, with no amounts on it') +
     toolRow('yearcard', 'fun', y + ' in review', 'The year on one card, to keep or to send') +
@@ -11689,6 +11703,7 @@ function groupedTools(){
     (core.cur === 'INR' ? toolRow('kseb', 'bill', 'KSEB bill estimate', 'From the meter reading, before the bill comes') : '') +
     toolRow('gratuity', 'save', 'Gratuity', 'What a job pays when it ends, in India or the Gulf'));
   h += toolSection('life',
+    toolRow('cpcalendar', 'bill', 'Financial calendar', 'See payday, payments and reminders together') +
     toolRow('challenges', 'tea', 'Challenges', chl.length ? esc(chName(chl[0].c)) + (won ? ', ' + won + ' won' : '') : won ? plural(won, 'challenge won', 'challenges won') : 'A no-spend weekend, or 52 weeks of saving') + toolsMore());
   h += toolSection('papers',
     toolRow('docs', 'shop', 'Bills and warranties', core.x.docs.length ? plural(core.x.docs.length, 'bill', 'bills') + ' kept' + (docsDue().length ? ', ' + docsDue().length + ' ending soon' : '') : 'A photo of the bill, and when the warranty ends') +
@@ -11696,6 +11711,7 @@ function groupedTools(){
     toolRow('renewals', 'bill', 'Renewals', core.x.ren.length ? plural(core.x.ren.length, 'date', 'dates') + ' kept' + (renDue().length ? ', ' + renDue().length + ' coming up' : '') : 'Insurance, passport, licence and other dates') +
     toolRow('lost', 'phone', 'Lost-phone sheet', ln ? plural(ln, 'number', 'numbers') + ' saved' : 'Who to call if your phone or wallet is lost') +
     toolRow('biz', 'wallet', bz.name ? '<span data-keep>' + esc(bz.name) + '</span>' : 'A second book', bm ? (bm.n ? (bm.net < 0 ? 'A loss of ' : 'A profit of ') + rs(Math.abs(bm.net)) + ' this month' : 'Nothing noted this month') : 'Income and costs of a side business') +
+    toolRow('cphome', 'own', 'Customize Home', 'Move or hide dashboard sections') +
     toolRow('opensettings', 'other', 'Settings', 'Language, currency, auto-log, lock and backup') +
     toolRow('support', 'own', 'About and support', 'Who made Uruppika, and how to reach him') +
     (UPD ? toolRow('getnew', 'refund', 'Get the latest version', verAge() || 'Opens the download page in your browser') : ''));
@@ -12999,6 +13015,7 @@ function statusMore(L){
   // One reminder covers all open refunds. Do not send names or amounts to the notification shade.
   const dueRefund = toolsState().returns.filter(r=>!r.done).map(r=>r.d).sort()[0];
   if (dueRefund) L.push('evt=' + dueRefund + '|r|' + clean(LANG ? mTr('Check pending refunds') : 'Check pending refunds') + '|0');
+  companion.notifications(L);
   todoOpen().filter(x => x.d).forEach(x => L.push('evt=' + x.d + '|t|' + clean(x.n) + '|' + (x.a || 0)));
   const hot = capHot(mk).map(v => clean(LANG ? mlText(v.r.name) || v.r.name : v.r.name) + '|' + Math.round(v.r.spent / v.r.cap * 100));
   if (hot.length) L.push('caps=' + hot.join(';'));

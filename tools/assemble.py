@@ -26,7 +26,7 @@ html = html.replace('/*UI_CSS*/', open(os.path.join(HERE, 'web', 'interface.css'
 assert html.count('/*BUDGET_TOOLS*/') == 1
 html = html.replace('/*BUDGET_TOOLS*/', '\n'.join(
     open(os.path.join(HERE, 'web', name), encoding='utf-8').read()
-    for name in ('budget-tools.js', 'receipt.js', 'interface.js')))
+    for name in ('budget-tools.js', 'receipt.js', 'interface.js', 'companion.js')))
 before, script = html.split('<script>', 1)
 script, after = script.split('</script>', 1)
 script = re.sub(r'(?m)^[ \t]*(?:// [^\n]*|/\* ---[^\n]*--- \*/)$', '', script)
