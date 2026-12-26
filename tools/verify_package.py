@@ -11,7 +11,10 @@ def verify(apk, badging, flavor, bundle=None):
     text = Path(badging).read_text()
     line = next((s for s in text.splitlines() if s.startswith("package:")), "")
     assert f"name='{package}'" in line and f"versionName='{version}'" in line and f"versionCode='{code}'" in line, line
-    assert "sdkVersion:'26'" in text and "targetSdkVersion:'36'" in text
+    # AAPT2 36 prints minSdkVersion; older versions print sdkVersion.
+    fields = set(text.splitlines())
+    assert fields & {"minSdkVersion:'26'", "sdkVersion:'26'"}, "Unexpected min SDK"
+    assert "targetSdkVersion:'36'" in fields, "Unexpected target SDK"
     assert "android.permission.INTERNET" not in text
     assert ("application-debuggable" in text) == (flavor == "test")
     if flavor == "test":
