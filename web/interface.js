@@ -87,6 +87,7 @@ function pTools(){
 const toolAliases = {
   btreceipt:'ocr photo bill scan invoice', btcheck:'statement match balance', salary:'payday income budgeting',
   btcard:'credit cashback best rewards', range:'report dates history', mandates:'upi autopay subscriptions',
+  btimpact:'afford buy cost before after hours work', cashback:'expected missing verify check',
   calcs:'emi sip loan fd rd deposit', btrecover:'overspent budget', bttravel:'foreign exchange currency fx',
   btdetect:'trends analytics', owe:'loans borrowed debt', opensettings:'privacy backup restore language lock'
 };

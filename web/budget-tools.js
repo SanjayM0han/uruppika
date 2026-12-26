@@ -19,7 +19,8 @@ function normalTools(raw){
     returns:rows(o.returns,300).filter(x => id(x.id) && text(x.name,60) && valid(x.d) && money(x.a)).map(x =>
       ({id:id(x.id), name:text(x.name,60), a:x.a, d:x.d, done:!!x.done, source:id(x.source)})),
     rounded:Array.isArray(o.rounded) ? o.rounded.map(id).filter(Boolean).slice(-2000) : [],
-    step:money(o.step) ? o.step : 10
+    step:money(o.step) ? o.step : 10,
+    hours:Number.isFinite(o.hours) && o.hours >= 1 && o.hours <= 168 ? o.hours : 0   // worked in a week, for Purchase impact
   };
 }
 const toolsState = () => core.x.tools;
@@ -214,7 +215,8 @@ const budgetTools = (() => {
     show('Card optimiser',hint('Estimates use your rules and logged purchases this calendar month. Check exclusions with your bank.') +
       moneyField('Purchase amount','bt-purchase',purchase.a||'') +
       select('Category','bt-category',cats().map(c=>[c.id,c.name]),purchase.c) +
-      '<div id="bt-ranks"></div>', {init:draw,input:draw,rule(el){rewardRule(el.dataset.v,val('bt-purchase'),val('bt-category'));}});
+      '<div id="bt-ranks"></div>' + stack(button('check','Check cashback received','',true)),
+      {init:draw,input:draw,rule(el){rewardRule(el.dataset.v,val('bt-purchase'),val('bt-category'));},check(){cashbackCheck();}});
   }
   function rewardRule(id,purchase,category){
     const p = toolsState(), r = p.rewards.find(x=>x.card===id), card = cardById(id);
@@ -391,7 +393,110 @@ const budgetTools = (() => {
         stop(){if(draft.amt)return fail('Clear the amount on Home first.');p.travel='';saved();}
       });
   }
-  return {breakdown,weekend,recovery,delay,rankCards,compareCards,refundSheet,refundEdit,refundNotice,detective,reconcile,roundups,travel};
+  // ---- 1.51: what a purchase would change, before it is made. Nothing is logged from here.
+  const pair = (label,capA,a,capB,b,warn=false) => '<span>' + label + '</span><div><small>' + capA + '</small><strong>' + a + '</strong></div>' +
+    '<div' + (warn ? ' class="bt-low"' : '') + '><small>' + capB + '</small><strong>' + b + '</strong></div>';
+  const workTime = h => h < 1 ? plural(Math.max(1,Math.round(h*60)),'minute','minutes') :
+    h < 10 && Math.round(h*10)%10 ? (Math.round(h*10)/10) + ' hours' : plural(Math.round(h),'hour','hours');
+  function impactOf(a){
+    const c = cycle(), ti = todayKey(), limit = limitFor(ti), free = r2(limit - daySpent(ti));
+    const o = {a, days:c.daysLeft, limit, free, freeAfter:r2(free - a), limitDays:limit > 0 ? Math.round(a/limit*10)/10 : 0, plan:c.money != null};
+    if (o.plan) {
+      // the same sum as the preview on Home: this salary less its bills and savings, less what is spent so far
+      o.left = r2(c.money - c.spent); o.after = r2(o.left - a); o.short = o.after < 0 ? r2(-o.after) : 0;
+      o.day = r2(Math.max(0,o.left)/c.daysLeft); o.dayAfter = r2(Math.max(0,o.after)/c.daysLeft);
+    }
+    o.goal = core.goals.filter(g => g.monthly > 0 && g.saved < g.target).sort((x,y) => y.monthly - x.monthly)[0] || null;
+    o.late = o.goal && o.short ? Math.max(1,Math.ceil(o.short/o.goal.monthly)) : 0;
+    const hrs = toolsState().hours, pay = (c.rec && c.rec.salary) || core.salary;
+    o.work = hrs > 0 && pay > 0 ? a/(pay*12/(52*hrs)) : 0;
+    return o;
+  }
+  function impact(from){
+    const pre = isObj(from) && validAmount(from.a) ? from : null, paid = core.salary > 0 || !!(cycle().rec && cycle().rec.salary > 0);
+    const over = (n,word) => n < 0 ? rs(-n) + ' ' + word : rs(n);
+    const draw = () => {
+      const box = $('#bt-impact'), hb = $('#bt-hours');
+      if (hb) {
+        const raw = hb.value.trim(), h = Number(raw), was = toolsState().hours, now = raw === '' ? 0 : h >= 1 && h <= 168 ? h : was;
+        if (now !== was) { toolsState().hours = now; touchCore(); }
+      }
+      const a = amount('bt-price');
+      $('#bt-impact-more').hidden = !validAmount(a);
+      if (!validAmount(a)) { box.innerHTML = hint('Type a price to see what it changes.'); return; }
+      const o = impactOf(a);
+      box.innerHTML = panel('<div class="bt-pair">' + pair('Left today','Now',over(o.free,'over'),'After',over(o.freeAfter,'over'),o.freeAfter < 0) +
+          (o.plan ? pair('Left to spend until payday','Now',over(o.left,'short'),'After',over(o.after,'short'),o.after < 0) +
+            pair('For each day until payday','Now',r0(o.day),'After',r0(o.dayAfter),o.after < 0) : '') + '</div>' +
+          (o.plan ? '' : hint('Set this month’s salary in Salary plan to see what is left until payday.'))) +
+        panel(stat('Days until payday',String(o.days)) +
+          (o.limitDays > 0 ? stat('Days of your daily limit',String(o.limitDays)) : '') +
+          (o.work > 0 ? stat('Time at work to earn it',workTime(o.work)) : '') +
+          (o.goal && o.plan ? (o.short ? stat('Savings goals','May be delayed',true) + hint('If what is short came out of the goal you save the most for:') +
+            stat('<span data-keep>' + esc(o.goal.name) + '</span>',plural(o.late,'month','months') + ' later',true)
+            : stat('Savings goals','<span class="bt-good">On schedule</span>')) : ''));
+    };
+    show('Purchase impact',hint('Nothing is logged. This only shows what the purchase would change.') +
+      (pre && pre.n ? hint('<span data-keep>' + esc(pre.n) + '</span>') : '') +
+      moneyField('Price','bt-price',pre ? pre.a : '') +
+      (paid ? textField('Hours you work in a week','bt-hours',toolsState().hours || '','48','decimal','With your salary, this shows the price as time at work.') : '') +
+      '<div id="bt-impact" aria-live="polite"></div><div id="bt-impact-more" hidden>' +
+      stack(pre && pre.id ? button('back','Back to Wishlist','',true) : button('wish','Add to Wishlist','',true)) + '</div>', {
+        init:draw,input:draw,
+        wish(){ const a = amount('bt-price'); wishItemSheet('',validAmount(a) ? {a} : null); },
+        back(){ wishItemSheet(pre.id); }
+      });
+  }
+  // ---- 1.51: the cashback the reward rules promise for a month, against the credits that came after it
+  const monthBack = n => { const t = today(); return iso(new Date(t.getFullYear(),t.getMonth()-n,1)).slice(0,7); };
+  const earnedIn = (mk,c,rule) => {
+    const e = r2(sum(((months[mk] || {items:[]}).items).filter(i => eligible(i) && i.m === 'card' && i.k === c.id && (!rule.cat || i.c === rule.cat)).map(i=>i.a))*rule.rate/100);
+    return rule.cap ? Math.min(e,rule.cap) : e;
+  };
+  const creditsFor = c => core.x.cb.filter(x => {
+    const cd = x.i ? cardByDigits(x.i,1) : null;
+    return (cd && cd.id === c.id) || (!!x.n && x.n.trim().toLowerCase() === c.name.trim().toLowerCase());
+  });
+  // The three months before this one, oldest first. A month can only be met by credits dated after it ends, and each credit is used once.
+  function cashbackRows(c,rule){
+    const pool = creditsFor(c).map(x => ({d:x.d,a:x.a})).sort((x,y) => x.d < y.d ? -1 : x.d > y.d ? 1 : 0);
+    const rows = [3,2,1].map(n => {
+      const mk = monthBack(n), after = monthBack(n-1) + '-01', want = earnedIn(mk,c,rule);
+      let got = 0;
+      for (const x of pool) {
+        if (x.d < after || !(x.a > 0) || got >= want) continue;
+        const take = Math.min(x.a,r2(want-got)); x.a = r2(x.a-take); got = r2(got+take);
+      }
+      return {mk,want,got,short:Math.max(0,r2(want-got)),last:n === 1};
+    });
+    return {rows,now:earnedIn(thisMonthKey(),c,rule)};
+  }
+  function cashbackCheck(){
+    const title = 'Cashback check', p = toolsState();
+    if (!credit().length) return show(title,hint('Add a credit card to compare rewards.')+stack(button('add','Add a card')),{add(){cardSheet(null);}});
+    const ruled = credit().map(c => ({c,rule:p.rewards.find(x => x.card === c.id)})).filter(x => x.rule);
+    if (!ruled.length) return show(title,hint('Set a reward rule for a card first. Card optimiser keeps the rules.')+stack(button('rules','Card optimiser')),{rules(){compareCards();}});
+    let missing = false;
+    const cards = ruled.map(({c,rule}) => {
+      const r = cashbackRows(c,rule), shown = r.rows.filter(x => x.want > 0);
+      const late = r2(sum(shown.filter(x => !x.last).map(x => x.short))), wait = r2(sum(shown.filter(x => x.last).map(x => x.short)));
+      if (late > 0) missing = true;
+      return panel('<b data-keep>' + esc(c.name) + '</b>' +
+        hint('<span>' + (rule.cat ? esc(catOf(rule.cat).name) : 'All categories') + '</span> · '+rule.rate+'%') +
+        (shown.length ? '<div class="bt-pair">' + shown.map(x => pair(monthName(x.mk),'Expected',rs(x.want),'Credited',rs(x.got),x.short > 0 && !x.last)).join('') + '</div>' +
+          (late > 0 ? stat('Not credited for earlier months',rs(late),true) : '') +
+          (wait > 0 ? stat('Last month, still to come',rs(wait)) : '') +
+          (late <= 0 && wait <= 0 ? '<div class="bt-line bt-good"><b>All of it has come</b></div>' : '')
+          : hint('No purchase on this card earned cashback in the last three months.')) +
+        (r.now > 0 ? stat('Expected so far this month',rs(r.now)) : '') +
+        button('credit','Add a credit for this card',c.id,true));
+    }).join('');
+    show(title,hint('Uses your reward rules and the purchases logged on each card. Cashback for a month is looked for in credits dated after that month.') + cards +
+      (missing ? hint('Ask the bank about what has not come, or add the credit if it came another way.') : ''), {
+        credit(el){ const c = cardById(el.dataset.v); cbItemSheet('',{n:c ? c.name : '',then:cashbackCheck}); }
+      });
+  }
+  return {breakdown,weekend,recovery,delay,rankCards,compareCards,refundSheet,refundEdit,refundNotice,detective,reconcile,roundups,travel,impact,impactOf,cashbackCheck,cashbackRows};
 })();
 function travelCode(){
   const c=toolsState().travel;
@@ -409,5 +514,5 @@ function homeAmount(){
 Object.assign(A,{
   btday:budgetTools.breakdown, btrecover:budgetTools.recovery, btweek:budgetTools.weekend, btdelay:budgetTools.delay,
   btcard:budgetTools.compareCards, btrefunds:budgetTools.refundSheet, btcheck:budgetTools.reconcile, btdetect:budgetTools.detective,
-  btround:budgetTools.roundups, bttravel:budgetTools.travel
+  btround:budgetTools.roundups, bttravel:budgetTools.travel, btimpact:() => budgetTools.impact()
 });

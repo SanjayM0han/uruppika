@@ -37,7 +37,7 @@ const callouts = page => page.$$eval('.callout', e => e.map(x => x.textContent.r
 const latin = t => (t.replace(/Uruppika|UPI|SMS|EMI|Android/g, ' ').match(/[A-Za-z]{3,}/g) || []);
 const log = async (s, amt, note) => { await s.page.fill('#q-amt', amt); await s.page.fill('#q-note', note || 'Tea'); await s.page.click('#q-go'); await s.tick(400); };
 const NOV = [{ id: 'nov1', d: '2026-11-05', t: 1, a: 30, c: 'food', n: 'Tea', m: 'cash' }, { id: 'nov2', d: '2026-11-09', t: 2, a: 120, c: 'travel', n: 'Bus pass', m: 'upi' }];
-const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.50'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 7200000;
+const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.51'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 7200000;
   d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1, hold: 1 }); d.months['2026-11'] = { items: NOV.map(x => Object.assign({}, x)), updatedAt: 1 }; if (f) f(d); return JSON.stringify(d); };
 const CUT = '{"items":[{"id":"nov1","d":"2026-11-0';
 
@@ -112,7 +112,7 @@ const CUT = '{"items":[{"id":"nov1","d":"2026-11-0';
   await page.click('#sheet [data-sact=go]'); await tick(400);
   fs = await files(page); aside = Object.keys(fs).filter(n => /^bad-core-\d+\.txt$/.test(n));
   const c2 = JSON.parse(fs['core.json']);
-  ok(aside.length === 1 && fs[aside[0]] === '{"v":3,"daily":7' && c2.ver === '1.50' && Array.isArray(c2.bills) && !c2.bills.length && JSON.parse(fs['m-2026-11.json']).items.length === 2 && await page.$eval('#storage-warning', e => e.hidden) && !s.errs.length,
+  ok(aside.length === 1 && fs[aside[0]] === '{"v":3,"daily":7' && c2.ver === '1.51' && Array.isArray(c2.bills) && !c2.bills.length && JSON.parse(fs['m-2026-11.json']).items.length === 2 && await page.$eval('#storage-warning', e => e.hidden) && !s.errs.length,
     'the old settings are set aside, new ones start empty, and the spends are all there', [aside, c2.ver, s.errs]);
   await s.ctx.close();
 
@@ -197,18 +197,18 @@ const CUT = '{"items":[{"id":"nov1","d":"2026-11-0';
 
   console.log('H. What’s new, and the other languages');
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.46'; }) }); ({ page, tick } = s);
-  ok((await callouts(page)).some(c => /^New in 1\.50\s*After a spend, Home goes back to what is left today\. Receipts and card hints are more careful\./.test(c)), 'someone coming from 1.46 is told what is new', await callouts(page));
+  ok((await callouts(page)).some(c => /^New in 1\.51\s*What a purchase changes before you buy, receipts that match logged spends, and a cashback check\./.test(c)), 'someone coming from 1.46 is told what is new', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(300);
-  ok(await sheetTitle(page) === 'New in 1.50' && (await page.$$eval('#wn-47 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Saving that says when it fails|Sums that don’t work out are refused|Restore shows what it will change|Backups are read back|If a saved file is damaged|Wallets on the widget and repeating spends' && await page.$('#wn-46') === null,
+  ok(await sheetTitle(page) === 'New in 1.51' && (await page.$$eval('#wn-47 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Saving that says when it fails|Sums that don’t work out are refused|Restore shows what it will change|Backups are read back|If a saved file is damaged|Wallets on the widget and repeating spends' && await page.$('#wn-46') === null,
     'What’s new lists the six things of 1.47 under this version’s, and does not repeat 1.46', await page.$$eval('#wn-47 li .row-title', e => e.map(x => x.textContent)));
   await s.ctx.close();
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.45'; }) }); ({ page, tick } = s);
   await page.click('[data-act=whatsnew]'); await tick(300);
-  ok((await page.$$eval('#wn-46 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Two fixes on the bills calendar' && await page.$('#wn-45') === null && (await page.$$eval('.wn-h', e => e.map(x => x.textContent))).slice(0, 4).join('|') === 'Also new in 1.49|Also new in 1.48|Also new in 1.47|Also new in 1.46', 'someone coming from 1.45 also gets what 1.46 brought');
+  ok((await page.$$eval('#wn-46 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Two fixes on the bills calendar' && await page.$('#wn-45') === null && (await page.$$eval('.wn-h', e => e.map(x => x.textContent))).slice(0, 5).join('|') === 'Also new in 1.50|Also new in 1.49|Also new in 1.48|Also new in 1.47|Also new in 1.46', 'someone coming from 1.45 also gets what 1.46 brought');
   await s.ctx.close();
   for (const lang of ['ml', 'hi', 'ta']) {
     s = await open(browser, { data: DATA(d => { d.core.ver = '1.46'; d.core.lang = lang; }), raw: { 'm-2026-11.json': CUT } }); ({ page, tick } = s);
-    const note = (await callouts(page)).filter(c => /1\.50/.test(c)).join(' '), ban = await txt(page, '#storage-warning');
+    const note = (await callouts(page)).filter(c => /1\.51/.test(c)).join(' '), ban = await txt(page, '#storage-warning');
     await page.click('#sw-go'); await tick(300);
     const sh = await sheetTitle(page) + ' ' + await txt(page, '#sheet-body');
     await page.click('#sheet [data-sact=drop]'); await tick(300);
@@ -221,7 +221,7 @@ const CUT = '{"items":[{"id":"nov1","d":"2026-11-0';
     await page.evaluate(t => { window.__nv.importText = t; window.TP.onImport(); }, BK(o => { o.core.lang = lang; o.months['2026-12'].items.push({ id: 'z1', d: '2026-12-02', a: 0 }, { id: 'z2', d: '2026-12-03', a: 0 }); })); await tick(400);
     const rs = await sheetTitle(page) + ' ' + await txt(page, '#sheet-body');
     const all = { note, ban, sh, sh2, t1, wn, rs }, bad = Object.keys(all).filter(k => latin(all[k]).length || all[k].length < 8);
-    ok(/1\.50/.test(note) && !bad.length && wn.length > 200 && !s.errs.length, lang + ': the notice, both sheets, the toast, What’s new and the restore sheet are in the language', bad.map(k => [k, latin(all[k]).slice(0, 6)]).concat([s.errs]));
+    ok(/1\.51/.test(note) && !bad.length && wn.length > 200 && !s.errs.length, lang + ': the notice, both sheets, the toast, What’s new and the restore sheet are in the language', bad.map(k => [k, latin(all[k]).slice(0, 6)]).concat([s.errs]));
     await s.ctx.close();
   }
 

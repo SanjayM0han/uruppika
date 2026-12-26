@@ -2,6 +2,44 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.51
+
+Three additions from a review of 1.50: what a purchase would change before it is made, receipts that find the spend
+they belong to, and a check of cashback against the card rules.
+
+**Purchase impact** (`budgetTools.impact()`, `impactOf()`; Tools, under Budget & goals)
+- A price typed shows, before and after: what is left today, what is left to spend until payday, and what each
+  remaining day would get. The sums are the ones the preview on Home uses: this salary less its bills and savings, less
+  what is spent so far.
+- Below them: the days until payday, how many days of the daily limit the price is, and the time at work it takes to
+  earn, from the salary and the hours worked in a week (`core.x.tools.hours`, asked for on the same screen and kept).
+- A savings goal is said to be on schedule while the price fits in what is left. When it does not, the goal saved most
+  for each month is named with the months it would be set back if the shortfall came out of it.
+- Nothing is logged from this screen. It can start a Wishlist entry with the price filled in, and a thing on the
+  Wishlist opens in it (`wishItemSheet(id, pre)`).
+- With no plan for the current salary it shows today's figures only and says where to set the salary.
+
+**Receipts** (`receiptMatches()`, `receiptMatchSheet()`)
+- When a reviewed receipt has the day and the amount of a spend already logged, the spend is offered before a new one
+  is made. Attaching the receipt adds no spend. The spend is marked (`rc`), so the next receipt of the same amount does
+  not land on it, and its edit screen says a receipt was matched. A name is filled in only where the spend had none.
+  The toast has an Undo.
+- Hidden entries, money moved between the person's own accounts, cash withdrawals and refunds coming in are not offered.
+
+**Cashback check** (`budgetTools.cashbackCheck()`, `cashbackRows()`; from Cashback and rewards and from Card optimiser)
+- For each credit card with a reward rule: the cashback the rule gives for each of the three months before this one,
+  worked out as Card optimiser does, against the credits noted for that card (`core.x.cb`, by the card's digits or by a
+  credit typed in the card's name).
+- A month can only be met by credits dated after it ends, oldest month first, and each credit is used once. What an
+  earlier month is short by is marked; last month's is shown as still to come.
+- A credit can be added for a card from the same screen (`cbItemSheet(id, pre)`).
+
+**Tests**
+- `test/v151-test.js` (76 checks): the figures of Purchase impact with and without a plan, a salary, goals and hours;
+  receipts that match a spend typed by hand and one read from a bank message, the entries that are never offered, Undo,
+  and the mark kept across a restart; Cashback check with credits before, inside and after a month, a cap, a category
+  rule, no rule and no credit card; What's new; all of it in Malayalam, Hindi and Tamil at 320 wide.
+
 ## New in 1.50
 
 Home after a spend, and three fixes to figures. Built on the `fix/home-after-spend` branch (pull request #10), with one

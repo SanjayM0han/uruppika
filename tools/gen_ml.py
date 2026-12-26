@@ -2711,6 +2711,70 @@ _GONE50 = [
 ]
 for _k in _GONE50: T.pop(_k, None)
 
+# ---- 1.51: Purchase impact, a receipt for a spend already logged, and Cashback check
+_T51 = {
+ "Purchase impact":"വാങ്ങലിന്റെ ഫലം",
+ "What a purchase changes before you make it":"വാങ്ങും മുൻപ് അത് എന്തെല്ലാം മാറ്റുമെന്ന് കാണാം",
+ "Nothing is logged. This only shows what the purchase would change.":"ഒന്നും ചേർക്കപ്പെടില്ല. വാങ്ങിയാൽ എന്തെല്ലാം മാറുമെന്ന് മാത്രമാണ് ഇത് കാണിക്കുന്നത്.",
+ "Hours you work in a week":"ആഴ്ചയിൽ ജോലി ചെയ്യുന്ന മണിക്കൂർ",
+ "With your salary, this shows the price as time at work.":"നിങ്ങളുടെ ശമ്പളം വെച്ച്, ഈ വില എത്ര നേരത്തെ ജോലിയാണെന്ന് കാണിക്കും.",
+ "Type a price to see what it changes.":"എന്തെല്ലാം മാറുമെന്ന് കാണാൻ ഒരു വില ടൈപ്പ് ചെയ്യൂ.",
+ "After":"വാങ്ങിയ ശേഷം",
+ "For each day until payday":"ശമ്പളം വരെ ഓരോ ദിവസത്തിനും",
+ "Set this month’s salary in Salary plan to see what is left until payday.":"ശമ്പളം വരെ എത്ര ബാക്കിയുണ്ടെന്ന് കാണാൻ ‘ശമ്പള പ്ലാനി’ൽ ഈ മാസത്തെ ശമ്പളം ചേർക്കൂ.",
+ "Days until payday":"ശമ്പളം വരെ ദിവസങ്ങൾ",
+ "Days of your daily limit":"ദിവസ പരിധിയുടെ എത്ര ദിവസം",
+ "Time at work to earn it":"ഇത് സമ്പാദിക്കാൻ വേണ്ട ജോലിസമയം",
+ "May be delayed":"വൈകിയേക്കാം",
+ "On schedule":"സമയത്തുതന്നെ",
+ "If what is short came out of the goal you save the most for:":"കുറവുള്ള തുക നിങ്ങൾ ഏറ്റവും കൂടുതൽ മാറ്റിവെക്കുന്ന ലക്ഷ്യത്തിൽ നിന്ന് എടുത്താൽ:",
+ "1 month later":"1 മാസം വൈകും",
+ "1 hour":"1 മണിക്കൂർ",
+ "1 minute":"1 മിനിറ്റ്",
+ "Add to Wishlist":"വിഷ്‌ലിസ്റ്റിൽ ചേർക്കുക",
+ "Back to Wishlist":"വിഷ്‌ലിസ്റ്റിലേക്ക് മടങ്ങുക",
+ "See what buying it changes":"ഇത് വാങ്ങിയാൽ എന്തെല്ലാം മാറുമെന്ന് കാണുക",
+ "Already logged?":"നേരത്തേ ചേർത്തതാണോ?",
+ "A spend of this amount is already logged for that day. Attach the receipt to it, or log a new spend.":"ഈ തുകയുടെ ഒരു ചെലവ് ആ ദിവസം നേരത്തേ ചേർത്തിട്ടുണ്ട്. രസീത് അതിനോട് ചേർക്കാം, അല്ലെങ്കിൽ പുതിയ ചെലവായി ചേർക്കാം.",
+ "Read from a message":"സന്ദേശത്തിൽ നിന്ന് വായിച്ചത്",
+ "Log it as a new spend":"പുതിയ ചെലവായി ചേർക്കുക",
+ "Back to the receipt":"രസീതിലേക്ക് മടങ്ങുക",
+ "Receipt attached. No new spend was added.":"രസീത് ചേർത്തു. പുതിയ ചെലവ് ചേർത്തിട്ടില്ല.",
+ "A receipt was matched to this spend.":"ഈ ചെലവിനോട് ഒരു രസീത് ചേർത്തിട്ടുണ്ട്.",
+ "Cashback check":"ക്യാഷ്ബാക്ക് പരിശോധന",
+ "Set a reward rule for a card first. Card optimiser keeps the rules.":"ആദ്യം ഒരു കാർഡിന് ആനുകൂല്യ വ്യവസ്ഥ ചേർക്കൂ. വ്യവസ്ഥകൾ ‘കാർഡ് താരതമ്യ’ത്തിലാണ്.",
+ "Uses your reward rules and the purchases logged on each card. Cashback for a month is looked for in credits dated after that month.":"നിങ്ങളുടെ ആനുകൂല്യ വ്യവസ്ഥകളും ഓരോ കാർഡിലും ചേർത്ത വാങ്ങലുകളും വെച്ചാണ് ഈ കണക്ക്. ഒരു മാസത്തെ ക്യാഷ്ബാക്ക് ആ മാസം കഴിഞ്ഞുള്ള തീയതികളിൽ വന്ന ക്രെഡിറ്റുകളിലാണ് നോക്കുന്നത്.",
+ "Expected":"പ്രതീക്ഷിച്ചത്",
+ "Credited":"വന്നത്",
+ "Not credited for earlier months":"മുൻ മാസങ്ങളിലേത് വരാത്തത്",
+ "Last month, still to come":"കഴിഞ്ഞ മാസത്തേത്, ഇനി വരാനുള്ളത്",
+ "All of it has come":"എല്ലാം വന്നു",
+ "No purchase on this card earned cashback in the last three months.":"കഴിഞ്ഞ മൂന്ന് മാസത്തിൽ ഈ കാർഡിലെ ഒരു വാങ്ങലിനും ക്യാഷ്ബാക്ക് കിട്ടാനില്ല.",
+ "Expected so far this month":"ഈ മാസം ഇതുവരെ പ്രതീക്ഷിക്കുന്നത്",
+ "Add a credit for this card":"ഈ കാർഡിന് ഒരു ക്രെഡിറ്റ് ചേർക്കുക",
+ "Ask the bank about what has not come, or add the credit if it came another way.":"വരാത്ത തുകയെക്കുറിച്ച് ബാങ്കിനോട് ചോദിക്കൂ; മറ്റൊരു വഴിക്ക് വന്നിട്ടുണ്ടെങ്കിൽ ആ ക്രെഡിറ്റ് ചേർക്കൂ.",
+ "Check it against your card rules":"കാർഡ് വ്യവസ്ഥകളുമായി ഒത്തുനോക്കുക",
+ "Check cashback received":"കിട്ടിയ ക്യാഷ്ബാക്ക് പരിശോധിക്കുക",
+ "What a purchase changes before you buy, receipts that match logged spends, and a cashback check.":"വാങ്ങും മുൻപ് അത് എന്തെല്ലാം മാറ്റുമെന്ന് കാണാം; രസീതുകൾ നേരത്തേ ചേർത്ത ചെലവുകളുമായി ഒത്തുനോക്കും; ക്യാഷ്ബാക്ക് പരിശോധനയും.",
+ "Type a price and see what is left today and until payday, before and after. It also shows the time at work it costs and whether a savings goal is touched. Nothing is logged.":"ഒരു വില ടൈപ്പ് ചെയ്താൽ ഇന്നും ശമ്പളം വരെയും ബാക്കിയുള്ളത് വാങ്ങും മുൻപും ശേഷവും കാണാം. അതിന് വേണ്ട ജോലിസമയവും ഒരു സമ്പാദ്യ ലക്ഷ്യത്തെ ബാധിക്കുമോ എന്നും കാണിക്കും. ഒന്നും ചേർക്കപ്പെടില്ല.",
+ "Receipts find what is logged":"രസീതുകൾ ചേർത്ത ചെലവ് കണ്ടെത്തും",
+ "If a scanned receipt has the same amount and day as a spend already here, you can attach it to that spend instead of logging it twice.":"വായിച്ച രസീതിലെ തുകയും ദിവസവും നേരത്തേ ചേർത്ത ഒരു ചെലവിന്റേതുതന്നെയാണെങ്കിൽ, അത് രണ്ടാമതും ചേർക്കാതെ ആ ചെലവിനോട് ചേർക്കാം.",
+ "For each card with a reward rule, see the cashback expected for the last three months, what was credited and what has not come.":"ആനുകൂല്യ വ്യവസ്ഥയുള്ള ഓരോ കാർഡിനും കഴിഞ്ഞ മൂന്ന് മാസത്തിൽ പ്രതീക്ഷിച്ച ക്യാഷ്ബാക്കും വന്നതും വരാത്തതും കാണാം.",
+ "Also new in 1.50":"1.50-ൽ വന്നവയും",
+}
+for _k, _v in _T51.items(): T[_k] = _v
+P51 = [
+ ("^(\\d+) months later$", "$1 മാസം വൈകും"),
+ ("^([\\d.]+) hours$", "$1 മണിക്കൂർ"),
+ ("^(\\d+) minutes$", "$1 മിനിറ്റ്"),
+ ("^{A} short$", "$1 കുറവ്"),
+]
+P += [(_fill(src), out) for src, out in P51]
+_GONE51 = [
+ "After a spend, Home goes back to what is left today. Receipts and card hints are more careful.",
+]
+for _k in _GONE51: T.pop(_k, None)
+
 _same = [k for k, v in T.items() if k.split(':', 1)[-1] == v]
 if _same: print('MAPS TO ITSELF', _same)
 

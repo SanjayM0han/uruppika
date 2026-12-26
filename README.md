@@ -77,6 +77,13 @@ reward rules, travel currency or refund reminders selected. The new settings liv
   Check the converted value before logging. The home currency stays unchanged.
 - Scan an English receipt or paste its text, correct the fields, then review the single spend before saving.
   Item lines are for checking only. Camera and image picker access use the existing photo bridge.
+- Purchase impact sets a price against today's limit and what is left to spend until payday, and shows it as
+  time at work from the salary and the hours worked in a week. It logs nothing. A goal is only named when the
+  price is more than what is left.
+- A reviewed receipt with the day and amount of a spend already logged is offered to that spend. Attaching it
+  marks the spend and adds no second one.
+- Cashback check sets what a reward rule gives for each of the three months before this one against credits
+  dated after that month. Last month's is shown as still to come. Bank statement cycles can differ.
 - Hold a spend for its actions, which include **Track a refund**. A sideways swipe on a spend changes tab, as
   anywhere else. Hold the daily balance, or tap the line under it, for the day in figures.
   Double-tap a scrolled tab to go to the top, swipe a monthly chart to change months, or long-press the
@@ -165,6 +172,7 @@ node test/v147-test.js                                # odd entries that do not 
 node test/v148-test.js                                # the forecast on payday, swipes on a spend, the preview, the money tools and what they save, a receipt read from text and from a photo, travel mode
 node test/v149-test.js                                # Home as it opens, the box behind Log spend, Tools in categories and its search, the card through the day, the streak, the icon's files
 node test/v150-test.js                                # where Home stands after a spend, the card hint, receipts at home and in travel mode, Spending detective's seven days
+node test/v151-test.js                                # Purchase impact's figures, a receipt that finds the spend it belongs to, Cashback check against credits, all in four languages
 node test/ledger-run.js                               # saves, restores, amounts, wallets, repeating spends and the widget under failure (builds and opens the pages of test/ledger-test.cjs)
 node test/ui-layout.js                                # Home, the forms, Settings, Tools, the swipes and reduced motion in four languages at four widths
 node test/sweep.js                                    # every screen, sheet and tool in four languages: English left over, cut titles, tap targets under 40 px, text off the screen

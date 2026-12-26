@@ -34,7 +34,7 @@ const callouts = page => page.$$eval('.callout strong', e => e.map(x => x.textCo
 const tabs = page => page.$$eval('.tabs a', e => e.filter(x => !x.hidden && x.offsetParent).map(x => x.textContent.trim()));
 const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringify(d); };
 // a phone where the SMS question is answered already, so Home has room for the next one
-const SMS_DONE = withData(d => { d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.ver = '1.50'; });
+const SMS_DONE = withData(d => { d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.ver = '1.51'; });
 const PLAY = { store: 'play' };
 
 // 1.39: a new install opens the list of what to connect after the welcome sheet; these parts are about what comes after it
@@ -85,7 +85,7 @@ const pastList = async (page, tick) => { if (await page.isVisible('#lk-done')) {
   ok((await core(page)).x.simple === 0 && (await tabs(page)).join() === 'Home,Spends,Bills,Money,Tools' && (await txt(page, '#toast')).replace(/Undo$/, '') === 'Showing everything: cards, accounts, planning and tools too.', 'switching it on brings every tab back, and says what that adds', await tabs(page));
   ok(!s.errs.length, 'no page errors', s.errs);
   await s.ctx.close();
-  s = await open(browser, { data: withData(d => { d.core.ver = '1.50'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; d.core.lang = 'ml'; }) }); ({ page, tick } = s);
+  s = await open(browser, { data: withData(d => { d.core.ver = '1.51'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; d.core.lang = 'ml'; }) }); ({ page, tick } = s);
   ok(await txt(page, '#home-all') === 'എല്ലാം' && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'in Malayalam it fits the screen', await txt(page, '#home-all'));
   await page.screenshot({ path: path.join(SHOTS, 'v135-home-switch-ml.png') });
   await s.ctx.close();
@@ -133,7 +133,7 @@ const pastList = async (page, tick) => { if (await page.isVisible('#lk-done')) {
   await s.ctx.close();
 
   // the list of apps: the Save is at the bottom of a long list
-  s = await open(browser, { data: withData(d => { d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1 }; d.core.ver = '1.50'; }), mock: {} }); ({ page, tick } = s);
+  s = await open(browser, { data: withData(d => { d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1 }; d.core.ver = '1.51'; }), mock: {} }); ({ page, tick } = s);
   await page.evaluate(() => { window.__st.nl = true; window.__persist(); window.TP.onResume(); }); await tick(200);
   const appsOpen = async () => { await page.click('[data-nav=settings]'); await tick(200); await page.click('[data-act=setsec][data-sec=apps]'); await tick(200); await page.click('[data-act=pickapps]'); await tick(250); };
   await appsOpen();
@@ -163,7 +163,7 @@ const pastList = async (page, tick) => { if (await page.isVisible('#lk-done')) {
   await s.ctx.close();
 
   // in Malayalam
-  s = await open(browser, { data: withData(d => { d.core.lang = 'ml'; d.core.ver = '1.50'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 0 }; }) }); ({ page, tick } = s);
+  s = await open(browser, { data: withData(d => { d.core.lang = 'ml'; d.core.ver = '1.51'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 0 }; }) }); ({ page, tick } = s);
   ok((await callouts(page)).indexOf('SMS വരാത്ത പേയ്മെന്റുകളും പിടിക്കാം') > -1, 'Home’s offer is in Malayalam', await callouts(page));
   await page.click('[data-act=nfask]'); await tick(250);
   ok(await txt(page, '#sheet-title') === 'ബാങ്ക്, പേയ്മെന്റ് ആപ്പ് അറിയിപ്പുകൾ' && /^നിങ്ങളുടെ ബാങ്കിന്റെ ആപ്പിന്റെയും Google Pay, PhonePe, Paytm, BHIM/.test(await txt(page, '#nf-why')), 'and so is what it will read', await txt(page, '#sheet-title'));
@@ -172,14 +172,14 @@ const pastList = async (page, tick) => { if (await page.isVisible('#lk-done')) {
   await page.click('.sheet-head .x'); await tick(200);
   await s.ctx.close();
   for (const [l, title, askT] of [['hi', 'बिना SMS वाले पेमेंट भी पकड़ें', 'बदलाव सेव करें?'], ['ta', 'SMS வராத பேமெண்ட்களையும் பிடிக்கலாம்', 'மாற்றங்களைச் சேமிக்கவா?'], ['ml', 'SMS വരാത്ത പേയ്മെന്റുകളും പിടിക്കാം', 'മാറ്റങ്ങൾ സേവ് ചെയ്യണോ?']]) {
-    s = await open(browser, { data: withData(d => { d.core.lang = l; d.core.ver = '1.50'; d.core.auto = { on: 1, asked: 1 }; }) }); ({ page, tick } = s);
+    s = await open(browser, { data: withData(d => { d.core.lang = l; d.core.ver = '1.51'; d.core.auto = { on: 1, asked: 1 }; }) }); ({ page, tick } = s);
     ok((await callouts(page)).indexOf(title) > -1, l + ': Home’s offer is translated', await callouts(page));
     ok(await page.evaluate(() => document.querySelector('#leave-t').textContent) === askT, l + ': so is the question before closing', await page.evaluate(() => document.querySelector('#leave-t').textContent));
     await s.ctx.close();
   }
 
   console.log('C. bank and payment app alerts, offered on Home');
-  s = await open(browser, { data: withData(d => { d.core.ver = '1.50'; }) }); ({ page, tick } = s);
+  s = await open(browser, { data: withData(d => { d.core.ver = '1.51'; }) }); ({ page, tick } = s);
   ok((await callouts(page))[0] === 'Log spends automatically' && (await callouts(page)).indexOf('Catch payments that send no SMS') < 0, 'while the SMS question is open, Home asks only that', await callouts(page));
   await page.click('[data-act=autolater]'); await tick(200);
   ok((await callouts(page))[0] === 'Catch payments that send no SMS', 'once it is answered, Home offers app alerts', await callouts(page));
@@ -257,14 +257,14 @@ const pastList = async (page, tick) => { if (await page.isVisible('#lk-done')) {
   ok(!(await page.$('#nf-mailhint')), 'and says nothing of it once chats and mail are not read');
   await s.ctx.close();
 
-  s = await open(browser, { data: withData(d => { d.core.ver = '1.50'; d.core.auto = { on: 1, asked: 1 }; d.core.cur = 'AED'; }) }); ({ page, tick } = s);
+  s = await open(browser, { data: withData(d => { d.core.ver = '1.51'; d.core.auto = { on: 1, asked: 1 }; d.core.cur = 'AED'; }) }); ({ page, tick } = s);
   await page.click('[data-act=nfask]'); await tick(250);
   ok(!(await page.$('#nf-2027')), 'with dirhams as the main currency, the line about Indian banks is left out');
   await s.ctx.close();
 
   console.log('D. what is new, and the source code');
   s = await open(browser, { data: withData(d => { d.core.ver = '1.34'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 0, asked: 1 }; }) }); ({ page, tick } = s);
-  ok((await callouts(page)).indexOf('New in 1.50') > -1, 'someone coming from 1.34 sees a note about 1.35', await callouts(page));
+  ok((await callouts(page)).indexOf('New in 1.51') > -1, 'someone coming from 1.34 sees a note about 1.35', await callouts(page));
   await page.click('[data-act=whatsnew]'); await tick(250);
   let wn = await page.$$eval('#wn-39 .row-title', e => e.map(x => x.textContent));
   ok(wn.join('|') === 'Is everything connected, on Home|Basics or Everything, in one line|Possible duplicates for the month|Buttons that look like buttons|Text size on the first screen' && (await page.$$eval('#wn-38 .row-title', e => e.map(x => x.textContent))).join('|') === 'Back up to Google Drive|More answers in Hindi and Tamil|Its own letters for each language|The statement, from the notice|One payment, counted once' && (await page.$$eval('#wn-37 .row-title', e => e.map(x => x.textContent))).join('|') === 'Opens faster|A statement check each month|A backup off the phone' && (await page.$$eval('#wn-36 .row-title', e => e.map(x => x.textContent))).join('|') === 'Scan to pay|Money that left with no message|Is everything connected?|Ask in Hindi and Tamil' && (await page.$$eval('#wn-35 .row-title', e => e.map(x => x.textContent))).join('|') === 'It asks before closing|App alerts, from Home|Ready for fewer bank SMS|Everything from the start|Basics or everything, on Home|The code is public|Set up once more', 'What’s new lists 1.39 under the newest, then each version back to what 1.35 brought, with the widget, tile and alerts to set up once more', wn);

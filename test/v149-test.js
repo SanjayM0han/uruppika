@@ -60,7 +60,7 @@ const brokenWords = (page, sel) => page.evaluate(sel => { const out = [];
 const bar = page => page.evaluate(() => { const f = document.querySelector('#note-face'), bg = document.querySelector('.note-bg');
   return { cut: f.dataset.cut, left: Math.round(100 * f.getBoundingClientRect().width / bg.getBoundingClientRect().width), masked: getComputedStyle(bg).visibility === 'hidden', cls: document.querySelector('.daily').className.replace('daily', '').trim() }; });
 // the made-up person of the sweep, with bank SMS and app alerts on and this version seen
-const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.50'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 7200000;
+const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.51'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 7200000;
   d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1, hold: 1 }); if (f) f(d); return JSON.stringify(d); };
 const GROUPS = 'Daily spending|Budget & goals|Banks & cards|Reports|Travel & family|Calculators|Daily planner|Records & app';
 
@@ -136,7 +136,7 @@ const GROUPS = 'Daily spending|Budget & goals|Banks & cards|Reports|Travel & fam
   console.log('C. The row of notices');
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.48'; d.core.auto = { on: 0, asked: 0 }; }) }); ({ page, tick } = s);
   const sum0 = await txt(page, '#review-box summary'), all0 = await callouts(page);
-  ok(await page.$eval('#review-box', e => !e.open) && all0[0] === 'Is everything connected?' && sum0 === 'Is everything connected?' + all0.length && all0.indexOf('New in 1.50') > 0, 'the row is named after its first notice, the card that connects the app, and counts them all', [sum0, all0]);
+  ok(await page.$eval('#review-box', e => !e.open) && all0[0] === 'Is everything connected?' && sum0 === 'Is everything connected?' + all0.length && all0.indexOf('New in 1.51') > 0, 'the row is named after its first notice, the card that connects the app, and counts them all', [sum0, all0]);
   ok(!(await shown(page, '#review-box .callout')), 'closed, its notices take no room');
   await page.click('#review-box summary'); await tick(200);
   ok(await page.$eval('#review-box', e => e.open) && await shown(page, '#review-box [data-act=whatsnew]'), 'a tap opens them');
@@ -254,19 +254,19 @@ const GROUPS = 'Daily spending|Budget & goals|Banks & cards|Reports|Travel & fam
 
   console.log('H. What’s new');
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.48'; }) }); ({ page, tick } = s);
-  ok((await page.$$eval('.callout', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()))).some(x => /^New in 1\.50\s*After a spend, Home goes back to what is left today\. Receipts and card hints are more careful\./.test(x)), 'someone coming from 1.48 is told on Home what is new');
+  ok((await page.$$eval('.callout', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()))).some(x => /^New in 1\.51\s*What a purchase changes before you buy, receipts that match logged spends, and a cashback check\./.test(x)), 'someone coming from 1.48 is told on Home what is new');
   await page.click('#review-box summary'); await tick(200); await page.click('[data-act=whatsnew]'); await tick(300);
-  ok(await sheetTitle(page) === 'New in 1.50' && (await page.$$eval('#wn-49 li .row-title', e => e.map(x => x.textContent))).join('|') === 'A simpler Home|The last seven days|Tools in categories|Quick buttons on Spends, Bills and Money|The best card as you type|Only the days you logged|A new icon' && await page.$('#wn-48') === null,
+  ok(await sheetTitle(page) === 'New in 1.51' && (await page.$$eval('#wn-49 li .row-title', e => e.map(x => x.textContent))).join('|') === 'A simpler Home|The last seven days|Tools in categories|Quick buttons on Spends, Bills and Money|The best card as you type|Only the days you logged|A new icon' && await page.$('#wn-48') === null,
     'What’s new lists the seven things of 1.49 under this version’s, and does not repeat 1.48', await page.$$eval('#wn-49 li .row-title', e => e.map(x => x.textContent)));
   await page.click('#sheet [data-sact=ok]'); await tick(300);
-  ok((await coreOf(page)).ver === '1.50' && (await callouts(page)).indexOf('New in 1.50') < 0, 'once seen, it does not come back');
+  ok((await coreOf(page)).ver === '1.51' && (await callouts(page)).indexOf('New in 1.51') < 0, 'once seen, it does not come back');
   await s.ctx.close();
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.47'; }) }); ({ page, tick } = s);
   await page.click('#review-box summary'); await tick(200); await page.click('[data-act=whatsnew]'); await tick(300);
-  ok((await page.$$('#wn-48 li')).length === 7 && (await page.$$eval('.wn-h', e => e.map(x => x.textContent))).slice(0, 2).join('|') === 'Also new in 1.49|Also new in 1.48' && await page.$('#wn-47') === null, 'someone coming from 1.47 also gets what 1.48 brought');
+  ok((await page.$$('#wn-48 li')).length === 7 && (await page.$$eval('.wn-h', e => e.map(x => x.textContent))).slice(0, 3).join('|') === 'Also new in 1.50|Also new in 1.49|Also new in 1.48' && await page.$('#wn-47') === null, 'someone coming from 1.47 also gets what 1.48 brought');
   await shut(s);
   await page.click('#bar-set'); await tick(300);
-  ok(/Uruppika 1\.50/.test(await txt(page, '#view')), 'Settings says the version', (await txt(page, '#view')).match(/Uruppika \d\.\d+/));
+  ok(/Uruppika 1\.51/.test(await txt(page, '#view')), 'Settings says the version', (await txt(page, '#view')).match(/Uruppika \d\.\d+/));
   await s.ctx.close();
 
   console.log('I. The other languages, and a narrow screen');
@@ -289,7 +289,7 @@ const GROUPS = 'Daily spending|Budget & goals|Banks & cards|Reports|Travel & fam
     ok(hits >= 2 && await page.isHidden('#tl-none'), tag + ': the box finds tools by a word in the language', hits);
     await take('Tools, found'); await page.click('#tl-clear'); await tick(150);
     for (const t of ['spends', 'bills', 'cards']) { await go(s, t); await take(t, '.related'); await fits(t); }
-    ok(!seenLatin.length && wn === 4, tag + ': nothing on the new screens is left in English', seenLatin);
+    ok(!seenLatin.length && wn === 3, tag + ': nothing on the new screens is left in English', seenLatin);
     ok(!cut.length, tag + ': nothing is too wide, and no word of a button or a title is broken in two', cut);
     ok(!s.errs.length, tag + ': no script errors', s.errs);
     await s.ctx.close();
