@@ -1304,6 +1304,7 @@ function normItem(i){
   if (i.sc) o.sc = String(i.sc).slice(0, 24);   // its sub-category
   if (i.sg) o.sg = String(i.sg).slice(0, 24);   // part of a split payment: the id of the spend it started as
   if (i.rp) o.rp = String(i.rp).slice(0, 24);   // added by a repeating spend
+  const eh = normalizeEditHistory(i.eh); if (eh.length) o.eh = eh;
   if (i.rc) o.rc = 1;   // a scanned receipt was matched to it
   if (i.sh) o.sh = 1;   // ours, not only mine: it goes into the update the household gets
   if (i.tg) o.tg = String(i.tg).slice(0, 20);   // the trip or event it is under
@@ -1733,10 +1734,16 @@ function walletSpent(w){
   return rIn(v, walletCur(w));
 }
 const walletNow = w => w.kind === 'bank' ? w.b : rIn(w.b - walletSpent(w), walletCur(w));   // in the wallet's own currency
+// A later-entered spend dated before a physical count was already reflected in that count.
+function cashAfterCheckpoint(it,at){
+  if(!at)return it.t>0;
+  const day=iso(new Date(at));
+  return it.d>day || it.d===day && it.t>at;
+}
 function cashNow(){
   const at = core.cash.at; let v = core.cash.base, set = at > 0;
   for (const k in months) for (const it of months[k].items) {
-    if (it.h || it.t <= at) continue;
+    if (it.h || !cashAfterCheckpoint(it,at)) continue;
     if (it.x === 'atm') { v += it.a; set = true; }
     else if (it.m === 'cash' && it.x !== 'refund' && it.x !== 'refundin') v -= it.a;
   }
@@ -1846,7 +1853,7 @@ function searchItems(q){
   const words = q.toLowerCase().split(/\s+/).filter(Boolean), out = [];
   for (const k in months) for (const it of months[k].items) {
     if (it.h) continue;
-    const hay = [it.n, it.w, it.pp, catOf(it.c).name, subName(it), payLabel(it), it.d, fmtDay(fromIso(it.d)), MONL[+it.d.slice(5, 7) - 1], String(it.a), it.lw, it.o ? (OUT_LABEL[it.x] || '') : ''].join(' ').toLowerCase();
+    const hay = [it.n, it.w, ledgerCompanion.merchantName(it), it.pp, catOf(it.c).name, subName(it), payLabel(it), it.d, fmtDay(fromIso(it.d)), MONL[+it.d.slice(5, 7) - 1], String(it.a), it.lw, it.o ? (OUT_LABEL[it.x] || '') : ''].join(' ').toLowerCase();
     if (words.every(w => hay.indexOf(w) > -1)) out.push(it);
   }
   return out.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.t - a.t);
@@ -2008,9 +2015,10 @@ function addSpend(o){
 }
 function findSpend(id){ for (const k in months) { const i = months[k].items.findIndex(x => x.id === id); if (i > -1) return {k, i, it:months[k].items[i]}; } return null; }
 function removeSpend(id){ const f = findSpend(id); if (!f) return null; months[f.k].items.splice(f.i, 1); touchMonth(f.k); return f.it; }
-function updateSpend(id, p){
+function updateSpend(id, p, audit){
   const f = findSpend(id); if (!f) return;
   const it = Object.assign({}, f.it, p), k2 = it.d.slice(0, 7);
+  if (audit) recordSpendEdit(f.it,it,audit);
   if (k2 !== f.k) {
     months[f.k].items.splice(f.i, 1); touchMonth(f.k);
     if (!months[k2]) months[k2] = {items:[], updatedAt:0};
@@ -2123,9 +2131,10 @@ function spendRow(it){
   const lab = OUT_LABEL[it.x] || OUT_LABEL.manual;
   const lent = it.x === 'lent' ? (owes(it) > 0 ? it.lw + ' owes ' + rs(owes(it)) : it.lw + ' paid it back') : '';
   const who = it.pp && !it.o ? it.pp : '';
+  const merchant = ledgerCompanion.merchantName(it), merchantTitle = ledgerCompanion.merchantTitle(it);
   const meta = cap((it.o ? [lent || (lab === it.n || it.x === 'manual' ? '' : lab), 'not in the daily limit', it.x === 'atm' ? '' : payLabel(it), it.sh && shOn() && shCan(it) ? 'ours' : '']
-    : [it.n ? c.name : '', subName(it), who ? (it.n ? 'to ' + who : 'tap to say what it was for') : '', payLabel(it), it.rf ? rs(it.rf) + ' refunded' : '', it.fx ? it.fx + (it.fq ? ', about right' : '') : '', it.sg ? 'part of a split' : '', it.rp ? 'repeats' : '', it.sh && shOn() ? 'ours' : '']).filter(Boolean).join(', '));
-  return '<li><button class="row' + (it.o ? ' out' : '') + '" data-act="edit" data-id="' + esc(it.id) + '">' + itemIcon(it) + '<span class="row-main"><span class="row-title">' + esc(it.n || (who ? 'To ' + who : it.x === 'lent' && it.lw ? 'To ' + it.lw : c.name)) + (it.s ? '<span class="tag">' + (it.nt && !it.q ? 'App' : 'SMS') + '</span>' : '') + '</span>' +
+    : [it.n ? c.name : '', merchant && !merchantTitle ? merchant : '', subName(it), who ? (it.n ? 'to ' + who : 'tap to say what it was for') : '', payLabel(it), it.rf ? rs(it.rf) + ' refunded' : '', it.fx ? it.fx + (it.fq ? ', about right' : '') : '', it.sg ? 'part of a split' : '', it.rp ? 'repeats' : '', it.sh && shOn() ? 'ours' : '']).filter(Boolean).join(', '));
+  return '<li><button class="row' + (it.o ? ' out' : '') + '" data-act="edit" data-id="' + esc(it.id) + '">' + itemIcon(it) + '<span class="row-main"><span class="row-title">' + esc(merchantTitle || it.n || (who ? 'To ' + who : it.x === 'lent' && it.lw ? 'To ' + it.lw : c.name)) + (it.s ? '<span class="tag">' + (it.nt && !it.q ? 'App' : 'SMS') + '</span>' : '') + '</span>' +
     (meta ? '<span class="row-meta">' + esc(meta) + '</span>' : '') + '</span><span class="amt">' + rs(it.a) + '</span></button></li>';
 }
 /* What the app says before Android asks for SMS access: what is read, what for, and where it stays. Said the same way wherever access is asked for. */
@@ -3550,11 +3559,13 @@ function spendSheet(id, pre){
     (it.x === 'self' ? '<p class="hint" style="margin:0 0 16px">The same amount came into ' + (it.ti ? 'your account ending ' + esc(it.ti) : 'another of your accounts') + ' at about the same time, so this is taken as your own money moving and counts as neither a spend nor income. <button type="button" class="link" data-sact="unpair">It was not a transfer</button></p>' : '') +
     (it.r ? '<details class="raw"><summary>' + (it.nt ? 'The notification' : String(it.s || '')[0] === 'b' ? 'The bank app’s alert' : 'The bank SMS') + '</summary><p class="sms">' + esc(it.r) + '</p></details>' : '') +
     (f && !it.h && !it.o && it.a > 0 && !it.sg ? '<div class="chips wrap" style="margin:0 0 16px"><button type="button" class="chip" data-sact="cpreturn">'+esc(uiWord('Track a return'))+'</button><button type="button" class="chip" data-sact="cpclaim">'+esc(uiWord('New claim'))+'</button></div>' : '') +
+    (f ? '<div class="chips wrap" style="margin:0 0 16px"><button type="button" class="chip" data-sact="lchist">'+esc(uiWord('Transaction history'))+'</button>' + (ledgerCompanion.rawMerchant(it) ? '<button type="button" class="chip" data-sact="lcmerchant">'+esc(uiWord('Recognise merchant'))+'</button>' : '') + '</div>' : '') +
     (f && it.rc ? '<p class="hint" id="e-rc" style="margin:0 0 16px">A receipt was matched to this spend.</p>' : '') +
     (f && core.x.biz.name && (!it.o || it.x === 'manual') ? '<button class="link" data-sact="tobiz" style="display:block;margin:0 0 14px">This was for ' + esc(core.x.biz.name) + '</button>' : '') +
     (f && !it.o && !core.x.docs.some(d => d.it === id) ? '<button class="link" data-sact="keepbill" style="display:block;margin:0 0 18px">Keep its bill, for the warranty</button>' : '') +
     (f && !it.h ? '<p id="e-more" style="margin:0 0 16px;display:flex;flex-wrap:wrap;gap:19px 18px">' + (canSplit(it) ? (it.sg && splitOf(it).length > 1 ? '<button type="button" class="link" data-sact="join">Join the split back into one</button>' : '<button type="button" class="link" data-sact="split">Split across categories</button>') : '') + (it.x !== 'lent' && !it.rp ? '<button type="button" class="link" data-sact="repeat">Repeat this spend</button>' : '') + '</p>' : '') +
     '<p class="err" id="s-err" role="alert"></p><div class="' + (f ? 'two' : '') + '">' + (f ? '<button class="btn danger" data-sact="del">Delete</button>' : '') + '<button class="btn" data-sact="save">' + (f ? 'Save changes' : 'Add spend') + '</button></div>', {
+    lchist(){ledgerCompanion.history(id);}, lcmerchant(){ledgerCompanion.merchantFromSpend(id);},
     cpreturn(){ companion.editReturn('',it); }, cpclaim(){ companion.editClaim('',it); },
     tobiz(){ bizMove(id); },
     keepbill(){ docEditSheet('', {n:(it.n || catOf(it.c).name).slice(0, 40), d:it.d, a:it.a, it:id}); },
@@ -3638,7 +3649,7 @@ function spendSheet(id, pre){
       batch(() => {
         let made = null;
         if (cat && n && guessCat(n) !== cat) { learnWords(n, cat); touchCore(); }
-        if (f) updateSpend(id, p); else made = addSpend(p);
+        if (f) updateSpend(id, p, {why:'edit',safe:la<=0 && !(m==='card'&&k&&it.i&&cardById(k)&&!cardById(k).last)}); else made = addSpend(p);
         (whole ? owers.slice(1) : owers).forEach((o, i) => addSpend({d, t:(f ? it.t : made.t) + 1 + i, a:o.a, c, n, m, k:p.k, o:1, x:'lent', lw:o.w, tg}));
         if (f && it.w) { const wk = whoKey(it.w), old = core.learn[wk]; if (wk) { core.learn[wk] = p.pp ? {x:'person', p:p.pp} : out && old && (old.x === 'bill' || old.x === 'card' || old.x === 'manual' || old.x === 'save') ? Object.assign({}, old, {c, n}) : {x:out ? 'xfer' : 'spend', b:'', c, n}; touchCore(); } }
         const cd = m === 'card' && k && it.i ? cardById(k) : null;
@@ -3680,7 +3691,7 @@ function quickSheet(id){
         const p = {c};
         if (it.sc && !subsOf(catOf(c).id).some(x => x.id === it.sc)) p.sc = undefined;   // a kind of Food is not a kind of Travel
         if (it.n && guessCat(it.n) !== c) learnWords(it.n, c);
-        updateSpend(id, p);
+        updateSpend(id, p, {why:'category'});
         if (it.w) { const wk = whoKey(it.w); if (wk) core.learn[wk] = it.pp ? {x:'person', p:it.pp} : {x:'spend', b:'', c, n:it.n}; }
         touchCore();
       });
@@ -3805,11 +3816,14 @@ function balQuick(kind, id){
 function cashSheet(){
   const cn = cashNow();
   openSheet('Cash in hand', moneyField('Cash you have right now', 'ch-amt', cn.set ? Math.max(0, cn.v) : '', 'Count what’s in your wallet. From here on, ATM withdrawals add to it and spends logged as Cash take from it.') +
-    '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save">Save</button>', {
+    '<p class="err" id="s-err" role="alert"></p><div class="stack"><button class="btn" data-sact="save">Save</button><button class="btn quiet" data-sact="reconcile">'+esc(uiWord('Cash reconciliation'))+'</button></div>', {
     save(){
-      const raw = $('#ch-amt').value.trim(); if (!/\d/.test(raw)) return fail('Enter an amount. It can be 0.');
-      core.cash = {base:num(raw), at:Date.now()}; touchCore(); closeSheet(); render(); toast('Cash in hand set to ' + rs(core.cash.base) + '.');
-    }
+      const a=ledgerCompanion.readCash($('#ch-amt').value);
+      if (!companionMoney(a)) return fail(uiWord('Enter a valid cash amount in your own currency.'));
+      if (!ledgerCompanion.recordCashCount(a)) return fail(uiWord('Check the dates and amounts of your cash records before comparing a count.'));
+      closeSheet(); render(); toast('Cash in hand set to ' + rs(core.cash.base) + '.');
+    },
+    reconcile(){ledgerCompanion.cash();}
   });
 }
 function acctSay(ac){
@@ -6758,7 +6772,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.52';
+const VER = '1.53';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -6828,7 +6842,7 @@ function catScan(){
     if (!(ts > 0) || !(a > 0) || !c || catOf(c).id !== c) return;
     const it = nearItem(a, ts, i => !i.o && !i.h && !!i.s);
     if (!it || it.c === c) return;
-    it.c = c; touchMonth(it.d.slice(0, 7)); n++;
+    updateSpend(it.id,{c,sc:it.sc&&!subsOf(c).some(s=>s.id===it.sc)?undefined:it.sc},{why:'category'}); n++;
     const wk = whoKey(it.w);
     if (wk) { if (core.learn[wk]) { if (core.learn[wk].x !== 'person') core.learn[wk].c = c; } else learn(it, 'spend'); touchCore(); }
   });
@@ -6965,7 +6979,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, 'What a purchase changes before you buy, receipts that match logged spends, and a cashback check.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, 'Review spend edits, recognise merchant descriptions, and reconcile cash in hand.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -7395,9 +7409,21 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li(esc(uiWord('Transaction history')), 'See the previous values of an edited spend. Standalone transactions can be restored without adding another spend.') +
+    li(esc(uiWord('Merchant recognition')), 'Group the different descriptions of a merchant that you confirm, and find its spends under one name.') +
+    li(esc(uiWord('Cash reconciliation')), 'Compare counted cash with your recorded withdrawals and cash payments, and see the estimated use of each withdrawal.') + '</ul>' +
+    (seen >= verNum('1.52') ? '' : '<h3 class="wn-h">Also new in 1.52</h3><ul class="checklist" id="wn-52" style="margin-bottom:16px">' +
+    li(esc(uiWord('Financial calendar')), 'Salary dates, bills, cards and reminders in one agenda.') +
+    li(esc(uiWord('Shopping returns')), 'Keep the last day to request a return.') +
+    li(esc(uiWord('Work reimbursements')), 'Track claims and repayments separately from the log.') +
+    li(esc(uiWord('Personal inflation')), 'Compare the unit prices you recorded over time.') +
+    li(esc(uiWord('Search everywhere')), 'Find transactions, accounts, bills, goals and tools from Home.') +
+    li(esc(uiWord('Customize Home')), 'Move or hide optional Home sections, without hiding urgent notices or the daily balance.') +
+    li('Backup health check', 'Check the backup parser without replacing your data.') + '</ul>') +
+    (seen >= verNum('1.51') ? '' : '<h3 class="wn-h">Also new in 1.51</h3><ul class="checklist" id="wn-51" style="margin-bottom:16px">' +
     li('Purchase impact', 'Type a price and see what is left today and until payday, before and after. It also shows the time at work it costs and whether a savings goal is touched. Nothing is logged.') +
     li('Receipts find what is logged', 'If a scanned receipt has the same amount and day as a spend already here, you can attach it to that spend instead of logging it twice.') +
-    li('Cashback check', 'For each card with a reward rule, see the cashback expected for the last three months, what was credited and what has not come.') + '</ul>' +
+    li('Cashback check', 'For each card with a reward rule, see the cashback expected for the last three months, what was credited and what has not come.') + '</ul>') +
     (seen >= verNum('1.50') ? '' : '<h3 class="wn-h">Also new in 1.50</h3><ul class="checklist" id="wn-50" style="margin-bottom:16px">' +
     li('Back to what is left', 'After you log a spend, Home goes back to the top, so you see what is left today and the sun move. Editing a spend keeps your place.') +
     li('Receipts in Travel mode', 'A receipt printed in your own currency keeps its amount while Travel mode is on. If the currency is not clear, you are asked to check the total.') +
@@ -11645,6 +11671,7 @@ function groupedTools(){
   const sc = core.x.score[core.x.score.length - 1], bz = core.x.biz, bm = bz.name ? bizSum(bz.e.filter(e => e.d.slice(0, 7) === di.slice(0, 7))) : null, lm = lastMonth(), sal = salRows(), chl = chLive(), won = chWon(), lost = core.x.lost, ln = Object.keys(lost.c).length + Object.keys(lost.a).length + lost.x.filter(x => x.no).length;
   let h = toolSection('track',
     toolRow('cpsearch', 'question', 'Search everywhere', 'Find transactions, accounts, bills, goals and tools') +
+    toolRow('lcmerchant', 'shop', 'Merchant recognition', 'Group different merchant descriptions') +
     toolRow('btreceipt', 'bill', 'Scan receipt', 'Read a receipt offline and review it') +
     toolRow('shoplist', 'shop', 'Shopping list', shopOpen().length ? plural(shopOpen().length, 'thing', 'things') + ' to buy' : 'What to buy, to tick off or send') +
     toolRow('repeats', 'bill', 'Repeating spends', core.x.rep.length ? plural(core.x.rep.filter(r => !r.off).length, 'spend adds itself', 'spends add themselves') : 'Milk every day, the paper every month') +
@@ -11669,6 +11696,7 @@ function groupedTools(){
     toolRow('efund', 'save', 'Emergency fund', (() => { const i = efInfo(); return i.set && i.ess.a > 0 ? efMonths(i.months) + ' of essentials covered, aiming for ' + core.x.ef.t : 'How many months you could live on what is set aside'; })()));
   h += toolSection('plan',
     toolRow('btcheck', 'bank', 'Reconcile account', 'Check against your bank balance') +
+    toolRow('lccash', 'wallet', 'Cash reconciliation', 'Compare withdrawals, cash payments and your count') +
     toolRow('btcard', 'card', 'Card optimiser', 'Compare cashback before a purchase') +
     toolRow('cashback', 'refund', 'Cashback and rewards', cbY.list.length ? rs(cbY.total) + ' in ' + y : 'What your bank and cards gave back') +
     toolRow('mandates', 'xfer', 'Automatic payments', mn.length ? plural(mn.length, 'payee', 'payees') + (idle.length ? ', ' + idle.length + ' not used for three months' : '') : 'Who can take money by themselves') +
@@ -11706,6 +11734,7 @@ function groupedTools(){
     toolRow('cpcalendar', 'bill', 'Financial calendar', 'See payday, payments and reminders together') +
     toolRow('challenges', 'tea', 'Challenges', chl.length ? esc(chName(chl[0].c)) + (won ? ', ' + won + ' won' : '') : won ? plural(won, 'challenge won', 'challenges won') : 'A no-spend weekend, or 52 weeks of saving') + toolsMore());
   h += toolSection('papers',
+    toolRow('lchistory', 'bill', 'Transaction history', 'Review and restore previous spend values') +
     toolRow('docs', 'shop', 'Bills and warranties', core.x.docs.length ? plural(core.x.docs.length, 'bill', 'bills') + ' kept' + (docsDue().length ? ', ' + docsDue().length + ' ending soon' : '') : 'A photo of the bill, and when the warranty ends') +
     toolRow('rent', 'bill', 'Rent receipts', core.x.rent.land && core.x.rent.amt > 0 ? rs(core.x.rent.amt) + ' a month, signed by the landlord' : 'For your employer, for HRA') +
     toolRow('renewals', 'bill', 'Renewals', core.x.ren.length ? plural(core.x.ren.length, 'date', 'dates') + ' kept' + (renDue().length ? ', ' + renDue().length + ' coming up' : '') : 'Insurance, passport, licence and other dates') +

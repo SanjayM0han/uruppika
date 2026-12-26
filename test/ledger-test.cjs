@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=process.cwd(),out=path.join(root,'build','uruppika-review');
 const get=p=>fs.readFileSync(path.join(root,p),'utf8');
 const mock=require(path.join(root,'test','mock.js')), sweep=require(path.join(root,'test','sweep-data.js'));
-const tests=['tool-cp-home','tool-cp-returns','tool-cp-claims','tool-cp-calendar','tool-cp-inflation','tool-cp-search','tool-cp-backup','tool-home-log', 'tool-home-failure', 'tool-home-other', 'tool-card-exhausted', 'tool-receipt-travel', 'tool-detect-week', 'tool-detect-six', 'tool-recovery-empty', 'tool-recovery', 'tool-recorded', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
+const tests=['tool-lc-whatsnew','tool-lchistory','tool-lchistory-unsafe','tool-lcmerchant','tool-lcmerchant-conflict','tool-lccash','tool-lccash-first','tool-cp-home','tool-cp-returns','tool-cp-claims','tool-cp-calendar','tool-cp-inflation','tool-cp-search','tool-cp-backup','tool-home-log', 'tool-home-failure', 'tool-home-other', 'tool-card-exhausted', 'tool-receipt-travel', 'tool-detect-week', 'tool-detect-six', 'tool-recovery-empty', 'tool-recovery', 'tool-recorded', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
 const time=+new Date('2026-12-10T14:30:00+05:30');
 async function check(name){
  const $=s=>document.querySelector(s), click=s=>{if(!$(s)) throw Error('Missing '+s);$(s).click()};
@@ -33,6 +33,78 @@ async function check(name){
  };
  const act=a=>click('#sheet [data-sact='+a+']'),close=()=>click('.sheet-head .x');
  switch(name){
+ case 'tool-lc-whatsnew':{
+  if($('#review-box')&&!$('#review-box').open)click('#review-box summary');
+  click('[data-act=whatsnew]');const body=$('#wn-list').textContent;
+  res($('#sheet-title').textContent==='New in 1.53'&&body.includes('Transaction history')&&body.includes('Merchant recognition')&&body.includes('Cash reconciliation'),'Upgrade shows correct 1.53 changes',body.slice(0,280));
+  res(!$('#wn-52')&&!$('#wn-51'),'Upgrading from 1.52 only shows newer release notes',!!$('#wn-52'));act('ok');await sleep(100);
+  res(settings().ver==='1.53','Acknowledged release is saved',settings().ver);break;
+ }
+ case 'tool-lchistory':{
+  const initial=money().find(i=>i.id==='today'), originalCount=prev();
+  click('[data-act=edit][data-id=today]');set('#e-amt','175');set('#e-note','New bus note');set('#e-date','2026-11-30');act('save');await sleep(100);
+  const edited=file('m-2026-11.json').items.find(i=>i.id==='today');
+  res(edited?.a===175&&edited.n==='New bus note'&&edited.eh?.length===1&&edited.eh[0].before.a===100,'Cross-month edit records original amount/date/description',edited);
+  res(prev()===originalCount-1&&!money().some(i=>i.id==='today'),'Date move does not duplicate transaction',prev());
+  tool('lchistory');click('#sheet [data-sact=open][data-v=today]');res($('#sheet').textContent.includes('New bus note')&&$('#sheet').textContent.includes('Bus'),'History shows current and previous values',$('#sheet').textContent.slice(0,260));
+  act('restore');res($('#sheet-title').textContent==='Restore previous values?','Explicit restore preview',$('#sheet-title').textContent);act('go');await sleep(100);
+  const restored=money().find(i=>i.id==='today');
+  res(restored?.a===initial.a&&restored.n===initial.n&&restored.d===initial.d&&restored.eh?.length===2&&restored.eh[1].why==='restore','Restore reuses ID and records its own revision',restored);
+  res(prev()===originalCount&&!file('m-2026-11.json').items.some(i=>i.id==='today'),'Restore moves rather than copies transaction',prev());
+  close();const saved={app:'till-payday',v:1,at:Date.now(),core:settings(),months:{}};
+  Object.keys(__st.files).filter(k=>/^m-.*\.json$/.test(k)).forEach(k=>saved.months[k.slice(2,-5)]=file(k));restore(saved);await sleep(120);
+  res(money().find(i=>i.id==='today')?.eh?.length===2,'History survives backup restore',money().find(i=>i.id==='today')?.eh?.length);break;
+ }
+ case 'tool-lchistory-unsafe':{
+  click('[data-act=edit][data-id=today]');set('#e-note','Linked receipt changed');act('save');await sleep(80);
+  const i=money().find(x=>x.id==='today');
+  res(i?.eh?.length===1&&i.eh[0].safe===false&&i.rc===1,'Linked spend retains view-only edit history',i);
+  tool('lchistory');click('#sheet [data-sact=open][data-v=today]');
+  res(!$('#sheet [data-sact=restore]')&&$('#sheet').textContent.includes('View only'),'No unsafe restore for receipt-linked spend',$('#sheet').textContent.slice(0,230));break;
+ }
+ case 'tool-lcmerchant':{
+  const ledger=JSON.stringify(money());click('[data-act=edit][data-id=today]');act('lcmerchant');act('new');set('#lc-name','Coffee and co');
+  res($('#lc-found').textContent.toLowerCase().includes('pos-coffee house-654321'),'Suggests similar unassigned merchant descriptions',$('#lc-found').textContent);
+  act('choose');act('save');await sleep(90);
+  const g=settings().x.tools.ledger.merchants[0];
+  res(g?.n==='Coffee and co'&&g.aliases.length===2,'Confirmed aliases saved',g);
+  res(JSON.stringify(money())===ledger,'Merchant mapping never rewrites ledger entries',prev());
+  res($('#sheet').textContent.includes('₹300'),'Merchant totals only matching ordinary spends',$('#sheet').textContent.slice(0,230));
+  close();click('[data-tab=home]');click('[data-act=cpsearch]');set('#cp-search','Coffee and co');
+  res(document.querySelectorAll('#cp-results [data-sact=result]').length===2,'Universal search finds both descriptions by canonical name',$('#cp-results').textContent.slice(0,240));
+  close();log('40','POS-COFFEE HOUSE-654321');await sleep(80);
+  res(last().a===40&&last().n.toLowerCase().includes('pos-coffee house')&&$('#view').textContent.includes('Coffee and co'),'New matching description gets canonical display without rewriting',last());
+  const saved={app:'till-payday',v:1,at:Date.now(),core:settings(),months:{}};
+  Object.keys(__st.files).filter(k=>/^m-.*\.json$/.test(k)).forEach(k=>saved.months[k.slice(2,-5)]=file(k));restore(saved);await sleep(80);
+  res(settings().x.tools.ledger.merchants[0].aliases.length===2,'Merchant aliases survive backup and restore',settings().x.tools.ledger.merchants);break;
+ }
+ case 'tool-lcmerchant-conflict':{
+  tool('lcmerchant');act('add');set('#lc-name','Different shop');set('#lc-aliases','POS-COFFEE HOUSE-654321');act('save');
+  res($('#s-err').textContent.includes('another merchant'),'Rejects alias owned by another group',$('#s-err').textContent);
+  res(settings().x.tools.ledger.merchants.length===1,'No duplicate merchant groups',settings().x.tools.ledger.merchants);break;
+ }
+ case 'tool-lccash':{
+  const count=prev(),ledger=JSON.stringify(money());tool('lccash');
+  const h=$('#sheet').textContent;
+  res(h.includes('₹1,500')&&h.includes('₹950')&&h.includes('₹750'),'Cash totals and opening balance reconcile',h.slice(0,260));
+  res(h.includes('₹100')&&h.includes('₹350')&&h.includes('₹500'),'Oldest-cash estimate shows unallocated earlier payments and withdrawal remainders',h.slice(-950));
+  click('#sheet [data-sact=allocation][data-v=atm1]');
+  res($('#sheet').textContent.includes('food')&&$('#sheet').textContent.includes('shop')&&$('#sheet').textContent.includes('₹250')&&$('#sheet').textContent.includes('₹400'),'Withdrawal drilldown opens its estimated cash payments',$('#sheet').textContent.slice(0,230));act('back');
+  click('#sheet [data-sact=unmatched]');res($('#sheet').textContent.includes('before')&&$('#sheet').textContent.includes('₹100'),'Early unmatched payment remains visible',$('#sheet').textContent.slice(0,200));act('back');
+  set('#lc-cash','AED 20');act('compare');res($('#s-err').textContent.includes('valid cash amount'),'Rejects foreign-currency count',$('#s-err').textContent);
+  set('#lc-cash','700');act('compare');res($('#sheet-title').textContent==='Less cash than expected'&&$('#sheet').textContent.includes('−₹50'),'Explicit count comparison shows shortage',$('#sheet').textContent.slice(0,230));
+  res(settings().cash.base===200,'Comparing does not set cash balance',settings().cash);
+  act('confirm');await sleep(100);const c=settings().x.tools.ledger.cash[0];
+  res(c?.actual===700&&c.expected===750&&c.spent===950&&c.withdrawn===1500,'Count stores full reconciliation checkpoint',c);
+  res(settings().cash.base===700&&prev()===count&&JSON.stringify(money())===ledger,'Confirm sets new cash opening only',settings().cash);
+  res($('#sheet').textContent.includes('Previous cash counts'),'Count history visible',$('#sheet-title').textContent);break;
+ }
+ case 'tool-lccash-first':{
+  tool('lccash');res($('#sheet').textContent.includes('Not confirmed'),'No assumed cash balance without opening count',$('#sheet').textContent.slice(0,240));
+  set('#lc-cash','0');act('compare');res($('#sheet-title').textContent==='Set opening cash'&&!$('#sheet').textContent.includes('Difference'),'First count does not invent discrepancy',$('#sheet').textContent.slice(0,200));
+  act('confirm');await sleep(90);const c=settings().x.tools.ledger.cash[0];
+  res(c?.actual===0&&c.expected===null&&settings().cash.base===0,'Zero count is valid and no estimate persisted',c);break;
+ }
  case 'tool-cp-home':{
   click('[data-act=cphome]');click('#sheet [data-sact=toggle][data-v=week]');await sleep(100);
   res(settings().x.tools.companion.home.hidden.includes('week'),'Hide setting persisted',settings().x.tools.companion.home);
@@ -292,7 +364,7 @@ async function check(name){
   click('[data-tab=spends]');await sleep(120);await hold('button.row[data-act=edit][data-id=today]');
   res(!!$('#qk-what')&&!!$('#sheet [data-sact=del]')&&prev()===orig,'Holding a spend shows edit and delete without deleting');act('track');
   res($('#bt-return').value==='100','Refund prefills from spend');close();
-  click('[data-seg=month]');swipe($('#view .chart')||$('#view .donut'),90,265);
+  click('[data-seg=month]');await sleep(180);swipe($('#view .chart')||$('#view .donut'),90,265);
   res($('.month-nav h1')?.textContent.includes('November'),'Swipe monthly chart goes back a month',$('#view').innerText.slice(0,90));
   window.scrollTo(0,280);const tab=$('[data-tab=spends]');
   for(let n=1;n<=2;n++)tab.dispatchEvent(new MouseEvent('click',{detail:n,cancelable:true,bubbles:true}));
@@ -489,12 +561,28 @@ function fixtureFor(name,source,now){
  const d=JSON.parse(source);Object.assign(d.core,{ver:'1.45',lang:'en',tz:0,hide:0,auto:{on:0,asked:1},nf:{on:0,asked:1}});d.core.x={...d.core.x,bkAsk:now,s27:1,rep:[]};
  const month=d.months['2026-12'];
  if(name.startsWith('preview')||name.startsWith('tool-')){
-  d.core.ver='1.52';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
+  d.core.ver='1.53';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
   d.core.cycles=name==='preview-no-plan'?{}:{'2026-12-01':{salary:2000,bills:600,savings:300,daily:500,from:'2026-12-05',at:now}};
   if(name==='preview-tight')d.core.cycles['2026-12-01'].savings=850;
   if(name==='preview-fx')d.core.fxr={USD:85};
   const item=(id,date,a,extra={})=>({id,d:'2026-12-'+date,t:now-2000,a,n:'Bus',m:'cash',c:'travel',...extra});
   month.items=[item('old','03',250),item('last','09',200),item('today','10',100),item('bill','10',300,{o:1,x:'bill'}),item('held','10',40,{h:1})];
+ }
+ if(name==='tool-lc-whatsnew')d.core.ver='1.52';
+ if(name==='tool-lchistory-unsafe')month.items.find(i=>i.id==='today').rc=1;
+ if(name==='tool-lcmerchant'||name==='tool-lcmerchant-conflict'){
+  const mk=(id,n,a,extra={})=>({id,d:'2026-12-10',t:now-5000,a,n,w:n,c:'food',m:'upi',...extra});
+  month.items=[mk('today','UPI-COFFEE HOUSE-123456',100),mk('second','POS-COFFEE HOUSE-654321',200),
+    mk('different','COFFEE HOUSE WAREHOUSE',100),mk('person','UPI-COFFEE HOUSE-123456',50,{pp:'Coffee Person'}),mk('xfer','POS-COFFEE HOUSE-654321',400,{o:1,x:'xfer'})];
+  if(name==='tool-lcmerchant-conflict')d.core.x.tools={ledger:{merchants:[{id:'merchant1',n:'Coffee House',aliases:['POS-COFFEE HOUSE-654321']}]}};
+ }
+ if(name==='tool-lccash'||name==='tool-lccash-first'){
+  const at=+new Date('2026-12-07T09:00:00+05:30');
+  d.core.cash=name==='tool-lccash'?{at,base:200}:{at:0,base:0};
+  const row=(id,date,hh,a,extra={})=>({id,d:date,t:+new Date(date+'T'+hh+':00+05:30'),a,n:id,c:'food',m:'cash',...extra});
+  month.items=[row('before','2026-12-07','10:00',300),row('atm1','2026-12-08','09:00',1000,{o:1,x:'atm',m:'bank'}),row('food','2026-12-08','12:00',250),
+    row('shop','2026-12-09','13:00',400),row('atm2','2026-12-10','10:00',500,{o:1,x:'atm',m:'bank'}),
+    row('backdated','2026-12-06','12:00',70,{t:now-1000}),row('held','2026-12-10','09:00',55,{h:1}),row('refund','2026-12-10','09:00',25,{o:1,x:'refund'}),row('upi','2026-12-10','11:00',50,{m:'upi'})];
  }
  if(name==='tool-cp-calendar'){
   d.core.x.tools={companion:{returns:[{id:'r1',n:'Headphones',d:'2026-12-14'}],claims:[{id:'c1',n:'Office claim',a:500,received:150,d:'2026-12-20'}]}};

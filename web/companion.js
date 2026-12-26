@@ -182,7 +182,7 @@ const companion = (() => {
       if(q.length<2){output.innerHTML=hint('Type at least two characters.');return;}
       const words=q.split(/\s+/), match=s=>words.every(w=>String(s).toLowerCase().includes(w));
       const add=(group,list)=>list.slice(0,12).forEach(x=>results.push({group,...x}));
-      add('Transactions',searchItems(q).map(i=>({n:i.n||catOf(i.c).name,meta:fmt(i.d),amount:rs(i.a),open:()=>spendSheet(i.id)})));
+      add('Transactions',searchItems(q).map(i=>({n:ledgerCompanion.merchantTitle(i)||i.n||catOf(i.c).name,meta:fmt(i.d)+(ledgerCompanion.merchantName(i)&&!ledgerCompanion.merchantTitle(i)?' · '+name(ledgerCompanion.merchantName(i)):''),amount:rs(i.a),open:()=>spendSheet(i.id)})));
       add('Accounts',Object.keys(core.accts).filter(k=>match(acctName(k)+' '+k)).map(k=>({n:acctName(k),open:()=>acctSheet(k)}))
         .concat(core.wallets.filter(w=>match(w.name)).map(w=>({n:w.name,open:()=>walletSheet(w.id)})),core.cards.filter(c=>match(c.name+' '+c.last)).map(c=>({n:c.name,open:()=>cardSheet(c.id)}))));
       add('Bills',core.bills.filter(b=>match(b.name+' '+billKind(b))).map(b=>({n:b.name,open:()=>billSheet(b.id)})));
