@@ -3,6 +3,30 @@
 let editorOpen = false, activeGroup = '';
 const openFolds = new Set();
 const uiWords = {
+  "Living landscape":["ജീവിക്കുന്ന കായൽദൃശ്യം", "जीवंत नज़ारा", "உயிரோட்டமான காட்சி"],
+  "The scenery and sun become smaller as daily money is used.":["ദിവസത്തെ പണം ചെലവാകുമ്പോൾ കാഴ്ചയും സൂര്യനും ചെറുതാകും.", "दैनिक पैसे खर्च होने पर नज़ारा और सूरज छोटे होते हैं।", "தினசரிப் பணம் செலவாகும்போது காட்சியும் சூரியனும் சிறிதாகும்."],
+  "Spending outlook":["ചെലവ് പ്രവചനം", "खर्च का अनुमान", "செலவுக் கணிப்பு"],
+  "Estimates based on sufficiently recorded days, calculated on your device.":["മതിയായ ദിവസങ്ങളിലെ രേഖകൾ ഉപയോഗിച്ച് ഫോണിൽ കണക്കാക്കുന്ന പ്രവചനം.", "पर्याप्त दर्ज दिनों के आधार पर फ़ोन पर निकाला गया अनुमान।", "போதிய பதிவு நாட்களின் அடிப்படையில் சாதனத்தில் கணக்கிடப்படும் மதிப்பீடு."],
+  "Based on recorded days":["രേഖപ്പെടുത്തിയ ദിവസങ്ങൾ അനുസരിച്ച്", "दर्ज दिनों के आधार पर", "பதிவு செய்த நாட்களின் அடிப்படையில்"],
+  "Needs more recorded days":["കൂടുതൽ ദിവസങ്ങൾ രേഖപ്പെടുത്തണം", "और दिन दर्ज करें", "மேலும் நாட்களைப் பதிவு செய்யவும்"],
+  "per day":["ഒരു ദിവസം", "प्रति दिन", "ஒரு நாளுக்கு"],
+  "Spending pace may exceed allowance":["ചെലവ് അനുവദിച്ച തുകയേക്കാൾ കൂടാം", "खर्च बजट से बढ़ सकता है", "செலவு வரம்பை மீறலாம்"],
+  "An estimate of daily spending, not your bank balance or guaranteed savings.":["ദിവസച്ചെലവിന്റെ ഏകദേശ കണക്ക്; ബാങ്ക് ബാലൻസോ ഉറപ്പായ സമ്പാദ്യമോ അല്ല.", "यह दैनिक खर्च का अनुमान है, बैंक बैलेंस या बचत की गारंटी नहीं।", "தினசரிச் செலவின் மதிப்பீடு; வங்கி இருப்போ உறுதியான சேமிப்போ அல்ல."],
+  "Recorded days (last 14)":["രേഖപ്പെടുത്തിയ ദിവസങ്ങൾ (കഴിഞ്ഞ 14)", "दर्ज दिन (पिछले 14)", "பதிவு நாட்கள் (கடந்த 14)"],
+  "Recorded days in this cycle":["ഈ കാലയളവിൽ രേഖപ്പെടുത്തിയ ദിവസങ്ങൾ", "इस चक्र में दर्ज दिन", "இந்தச் சுழற்சியில் பதிவு நாட்கள்"],
+  "Estimated spending before payday":["ശമ്പളദിവസത്തിന് മുമ്പുള്ള ഏകദേശ ചെലവ്", "वेतन दिवस से पहले अनुमानित खर्च", "சம்பள நாளுக்கு முன் மதிப்பிடப்பட்ட செலவு"],
+  "Average recorded day":["രേഖപ്പെടുത്തിയ ദിവസത്തെ ശരാശരി", "दर्ज दिन का औसत", "பதிவு நாள் சராசரி"],
+  "Recorded so far":["ഇതുവരെ രേഖപ്പെടുത്തിയത്", "अब तक दर्ज", "இதுவரை பதிவு"],
+  "Salary plan spending allowance":["ശമ്പളപദ്ധതിയിലെ ചെലവ് വിഹിതം", "वेतन योजना का खर्च बजट", "சம்பளத் திட்ட செலவு ஒதுக்கீடு"],
+  "Combined daily limits":["ആകെ ദിവസപരിധി", "कुल दैनिक सीमाएँ", "மொத்த தினசரி வரம்புகள்"],
+  "Estimated over allowance":["അനുവദിച്ച തുകയിൽ അധികം (ഏകദേശം)", "बजट से अनुमानित अधिक", "வரம்புக்கு மேல் மதிப்பீடு"],
+  "Estimated unused allowance":["ഏകദേശം ബാക്കിവരുന്ന വിഹിതം", "अनुमानित बचा बजट", "மதிப்பிடப்பட்ட மீதி ஒதுக்கீடு"],
+  "Last 7 vs previous 7 complete days":["കഴിഞ്ഞ 7 പൂർണ്ണ ദിവസം മുൻ 7 ദിവസവുമായി", "पिछले 7 बनाम उससे पहले के 7 पूरे दिन", "கடந்த 7 மற்றும் முந்தைய 7 முழு நாட்கள்"],
+  "Assumes the recorded daily pace continues. Missing or unlogged expenses can change the result; bills, transfers and held payments are excluded.":["ഇതേ ചെലവുരീതി തുടരുമെന്ന അനുമാനം. രേഖപ്പെടുത്താത്ത ചെലവ് കണക്ക് മാറ്റാം; ബില്ലുകളും കൈമാറ്റങ്ങളും തീർപ്പാക്കാത്ത പേയ്‌മെന്റുകളും ഉൾപ്പെടുത്തിയിട്ടില്ല.", "दर्ज दैनिक खर्च जारी रहने का अनुमान। छूटे खर्च परिणाम बदल सकते हैं; बिल, ट्रांसफ़र और लंबित भुगतान शामिल नहीं हैं।", "பதிவு வேகம் தொடரும் என்ற கணிப்பு. பதிவாகாத செலவுகள் முடிவை மாற்றலாம்; பில்கள், பரிமாற்றங்கள், நிலுவைப் பணங்கள் சேர்க்கப்படவில்லை."],
+  "Not enough history for a reliable estimate":["വിശ്വസനീയമായ കണക്കിന് മതിയായ രേഖകളില്ല", "विश्वसनीय अनुमान के लिए पर्याप्त रिकॉर्ड नहीं", "நம்பகமான கணிப்புக்குப் போதிய பதிவுகள் இல்லை"],
+  "Log spending or mark no-spend days. At least 12 of the last 14 days (6 in each week) and 80% of elapsed cycle days are needed.":["ചെലവ് ചേർക്കുക അല്ലെങ്കിൽ ചെലവില്ലാത്ത ദിവസങ്ങൾ അടയാളപ്പെടുത്തുക. കഴിഞ്ഞ 14-ൽ 12 ദിവസവും (ഓരോ ആഴ്ചയിലും 6) കാലയളവിലെ കഴിഞ്ഞ ദിവസങ്ങളിൽ 80% ഉം വേണം.", "खर्च दर्ज करें या बिना खर्च के दिन चिह्नित करें। पिछले 14 में कम से कम 12 दिन (हर सप्ताह 6) और चक्र के बीते दिनों के 80% चाहिए।", "செலவைப் பதிவு செய்யவும் அல்லது செலவில்லா நாட்களைக் குறிக்கவும். கடந்த 14இல் 12 (வாரத்திற்கு 6), சுழற்சியில் கடந்த நாட்களில் 80% தேவை."],
+  "View spending":["ചെലവ് കാണുക", "खर्च देखें", "செலவைக் காண்க"],
+
   "Relevant reminders":["പ്രസക്തമായ ഓർമ്മപ്പെടുത്തലുകൾ", "ज़रूरी याद दिलाने वाले संकेत", "தொடர்புடைய நினைவூட்டல்கள்"],
   "Suggested tools":["നിർദ്ദേശിക്കുന്ന ഉപകരണങ്ങൾ", "सुझाए गए टूल", "பரிந்துரைக்கப்பட்ட கருவிகள்"],
   "Personalise Home":["ഹോം വ്യക്തിഗതമാക്കുക", "होम को अपने अनुसार बनाएँ", "முகப்பைத் தனிப்பயனாக்கு"],
@@ -346,10 +370,17 @@ Object.assign(A, {
 });
 
 
-/* Static, scalable backwaters illustration. No downloaded images or continuous animation. */
-/* The card's picture. The sun stands for today's money: all of it shows over the hills while nothing is spent, and it has
-   set when the limit is reached. The colours come from the card's stage (interface.css), so the same drawing is morning,
-   afternoon, sunset, dusk and night. */
+/* The landscape is entirely local artwork. The visual scale tracks the same
+   remaining budget as the bar; the card and all monetary text stay fixed. */
+function landscapeStyle(scene){
+  return '--set:'+scene.used+';--scene-scale:'+scene.scale+';--sun-scale:'+scene.sun+';--sun-travel:'+scene.travel+'px';
+}
+function setLandscape(card,scene){
+  card.style.setProperty('--set',scene.used);
+  card.style.setProperty('--scene-scale',scene.scale);
+  card.style.setProperty('--sun-scale',scene.sun);
+  card.style.setProperty('--sun-travel',scene.travel+'px');
+}
 function landscape(){
   const palm = at => '<g class="sil" transform="' + at + '"><path d="M0 0Q-12-43-34-69Q-10-45 6 0Z"/><path transform="translate(-34 -69)" d="M0 0Q-13-23-35-11L-20-9l-3-3Q-10-10 0 0Q-27-13-39 8L-27 3l-1-2 9 1-2-3Q-8-2 0 0Q-25 3-23 26l8-13-1-2 6-2V7L0 1Q-11 13 2 25L1 10l-2 1L0 1Q20 2 23 21l3-9Q23-6 0 0Q14-7 27 1l-1-3 10 8Q30-19 0 0Q10-16 24-15Q15-23 7-15Z"/></g>';
   return '<svg class="backwaters" aria-hidden="true" viewBox="0 0 360 176" preserveAspectRatio="xMaxYMin meet">' +
@@ -359,20 +390,24 @@ function landscape(){
     '<linearGradient id="shore" x2="0" y2="1"><stop offset=".56" stop-color="white"/><stop offset=".74" stop-color="white" stop-opacity="0"/></linearGradient>' +
     '<mask id="scene-left"><rect width="360" height="176" fill="url(#haze)"/></mask>' +
     '<mask id="scene-base"><rect width="360" height="176" fill="url(#shore)"/></mask>' +
-    '<clipPath id="sky-only"><path d="M0 0h360v99H0z"/></clipPath></defs>' +
+    '<clipPath id="sky-only"><path d="M0 0h360v99H0z"/></clipPath>'+
+    '<radialGradient id="sun-glow"><stop class="halo-core"/><stop offset="1" class="halo-edge"/></radialGradient></defs>' +
     '<g mask="url(#scene-left)"><g mask="url(#scene-base)"><path fill="url(#lagoon)" d="M0 0h360v176H0z"/>' +
     '<g class="stars"><circle cx="176" cy="9" r="1.1"/><circle cx="212" cy="13" r=".8"/><circle cx="238" cy="7" r="1.2"/><circle cx="292" cy="9" r=".9"/><circle cx="286" cy="60" r=".8"/><circle cx="231" cy="24" r=".7"/></g>' +
     '<path class="moon" d="M258 22a19 19 0 1 0 15 30a15 15 0 0 1-15-30z"/>' +
-    '<g clip-path="url(#sky-only)"><g class="sun"><circle class="halo" cx="267" cy="61" r="34"/><circle class="disc" cx="267" cy="61" r="24"/></g></g>' +
+    '<g class="clouds" fill="none" stroke-linecap="round"><path d="M180 24q13-5 25 0h21M294 31q13-5 25 0h16M192 42h19M312 48h30"/></g>' +
+    '<g clip-path="url(#sky-only)"><g class="sun"><g class="sun-disc"><circle class="halo" cx="267" cy="61" r="42"/><circle class="disc" cx="267" cy="61" r="24"/></g></g></g>' +
+    '<g class="scene-art"><path class="ridge" d="M103 79q23-15 39-10l31-15 28 19 19-8 23 14 36-20 43 17 38-17v45H103z"/>' +
     '<path class="h1" d="M80 77q23-19 60-6t48-2q18-13 46 3t49 1q20-13 43 1l34-7v32H80z"/>' +
     '<path class="h2" d="M125 65q44-16 76 6t69 12q15-6 30-1t60-9v25H125z"/>' +
     '<path class="h3" d="M0 73q92-30 144-1t98 18l15 7H0ZM275 96q20-6 43-6t42-14v20z"/>' +
     '<g stroke-linecap="round" fill="none"><path class="glint" d="M240 98h48m-39 3h26m-37 3h21m2 2h19m-27 3h10m-25 5h34m-17 4h9"/>' +
-    '<path class="ripple" d="M180 102h53m48 2h36m-117 6h37m40 1h47m-94 12h36"/>' +
+    '<path class="ripple" d="M180 102h53m48 2h36m-117 6h37m40 1h47m-94 12h36m-58-2h23m58-4h31"/>' +
     '<path class="birds" stroke-width="1.5" d="M215 36q6-1 8 4 1-5 6-6m-2-5q4 0 6 3 1-3 5-4m-27 18q4-1 6 2 1-4 5-4"/></g>' +
-    '<path class="sil" d="M201 105q18 6 49 0l-7 5h-33zM218 106q-2-7 3-8h12q4 0 5 8z"/>' +
+    '<g class="houseboat"><path class="sil" d="M200 106q26 5 52-1l-8 7h-35z"/><path class="boat-roof" d="M214 105v-6q13-12 26 0v6z"/><path class="boat-detail" d="M218 103h18m-13-4v6m8-6v6"/></g>' +
     '<path class="pole" d="m211 99 9 14"/>' + palm('translate(356 103) scale(.99)') + palm('translate(328 101) scale(.62)') +
-    '<path class="sil" d="M360 86q-9 9-30 7t-48 10l78 9z"/></g></g></svg>';
+    '<path class="sil" d="M360 86q-9 9-30 7t-48 10l78 9z"/>'+
+    '<path class="sil" d="M291 101q2-8 7-10l-2 8q7-6 11-5l-4 7m10-1q3-11 8-12l-2 8 8-5-3 8"/></g></g></g></svg>';
 }
 function entryLabel(){
   return editorOpen ? uiWord('Close entry') : draft.amt || draft.note ? uiWord('Resume spend') : 'Log spend';
@@ -431,7 +466,7 @@ function weekPanel(t, ix){
   const streak = '<p class="streak-say' + (st ? '' : ' none') + '">' + uiIcon('flame') + '<span>' +
     (st ? '<b>' + st + '-day streak</b>' + (checked(iso(t)) ? '' : ', log today to keep it') : 'No streak yet. Log today to start one.') + '</span></p>';
   return '<section class="week-panel"><div><h2>' + uiWord('Last 7 days') + '</h2><strong>' +
-    rs(sum(days.map(x => x.amount))) + '</strong></div>' + streak + '<div class="day-bars" role="group" aria-label="Logged on ' + days.filter(x => x.recorded).length + ' of the last 7 days">' + bars + '</div>' + homeHealth() + '</section>';
+    rs(sum(days.map(x => x.amount))) + '</strong></div>' + streak + '<div class="day-bars" role="group" aria-label="Logged on ' + days.filter(x => x.recorded).length + ' of the last 7 days">' + bars + '</div>' + outlook.summary() + homeHealth() + '</section>';
 }
 function prepareInterface(){
   $('#brand-symbol').toggleAttribute('hidden',cur !== 'home');

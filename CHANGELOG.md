@@ -2,6 +2,13 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.56
+
+- **Living landscape:** keep Home's golden Kerala backwaters palette, add a layered ridge, clouds, glow and houseboat, and let both the scene and sun shrink smoothly as the daily limit is used. The balance card and its touch targets do not resize. Undo restores the scene; reduced-motion and amount-hide preferences are respected.
+- **Spending outlook:** review a salary-cycle estimate from the last 14 *completed* days (at least 12 recorded, at least six per week and 80% of elapsed cycle days). Shows recorded pace, projected daily spend before payday, actual recorded spending and salary-plan spending allowance or combined daily limits. An optional Home reminder flags a material projected overage (5% of allowance) behind current deadlines and today's overage. A projection is not a cash balance, guaranteed savings, or future bill estimate.
+- Missing days are unknown, not zero; held payments, transfers, future-dated spends and bills do not become daily spending. Today's recorded amount is counted once; no assumptions are made about unrecorded transactions. No projections or week-over-week percentage comparisons without adequate history. Monthly spending and category pace notices now also require recorded history; category pace uses matched completed weekday windows.
+- New surfaces translated into Malayalam, Hindi and Tamil. All analytics run locally with bounded history and existing render-scoped caching. No new network requests or permissions.
+
 ## New in 1.55
 
 - **Relevant Home reminders:** show at most one timely action, based on recorded payment dates, return deadlines, outstanding claims, scheduled payday, today's recorded overage or the seasonal spending recap. Estimates and income expectations are labelled; opening a reminder never marks a payment made.
