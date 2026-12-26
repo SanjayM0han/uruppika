@@ -67,6 +67,9 @@ const smartHome=(()=>{
       const date=ci.key===day&&!ci.rec?ci.start:ci.end,gap=diffDays(now,date);
       if(gap>=0&&gap<=3)return {kind:'salary',title:'Scheduled payday',date:iso(date),gap,action:'Review salary plan'};
     }
+    const projection=outlook.cycleEstimate();
+    if(!HIDE&&projection.ready&&projection.risk)
+      return {kind:'outlook',title:'Spending pace may exceed allowance',amount:projection.over,action:'Spending outlook'};
     // Only show a year review when there are actual recorded daily spends.
     const y=now.getMonth()===0&&now.getDate()<=15?now.getFullYear()-1:now.getFullYear();
     if((now.getMonth()===11&&now.getDate()>=25||now.getMonth()===0&&now.getDate()<=15)&&
@@ -102,6 +105,7 @@ const smartHome=(()=>{
       case 'salary':return A.pseg({dataset:{pseg:'salary'}});
       case 'budget':return A.btrecover();
       case 'recap':return experience.recap(f.year);
+      case 'outlook':return outlook.open();
     }
   }
   function suggested(){

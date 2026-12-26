@@ -1798,7 +1798,7 @@ function incRow(x, attr){
   return '<li><button class="row" ' + attr + ' data-id="' + esc(x.id) + '"><span class="row-main"><span class="row-title">' + esc(x.n) + (x.s ? '<span class="tag">Salary</span>' : '') + '</span><span class="row-meta">' + esc([fmtDay(fromIso(x.d)), x.i ? 'a/c ' + x.i : '', x.k ? (x.k[0] === 'b' ? 'from the bank app' : 'from SMS') : 'added by you'].filter(Boolean).join(', ')) + '</span></span><span class="amt">' + rs(x.a) + '</span></button></li>';
 }
 /* One row per category that has a monthly limit, plus one for everything else when that has a limit too. */
-function capSpent(mk){ const by = {}; (months[mk] ? months[mk].items : []).forEach(i => { if (i.o || i.h) return; const c = catOf(i.c).id; by[c] = (by[c] || 0) + i.a; }); return by; }
+function capSpent(mk){ const by = {}, now=iso(today()); (months[mk] ? months[mk].items : []).forEach(i => { if (i.o || i.h || i.d > now) return; const c = catOf(i.c).id; by[c] = (by[c] || 0) + i.a; }); return by; }
 /* With carry-over on (core.x.roll), what was left of a limit last month is added to this month's. Only one month back, and going over is not carried. */
 function capRows(mk){
   const by = capSpent(mk), pk = keyBack(mk, 1), pb = core.x.roll && months[pk] && months[pk].items.length ? capSpent(pk) : null;
@@ -1986,22 +1986,17 @@ function noticed(){
   if (big) out.push({id:'big-' + big.it.id, text:rs(big.it.a) + (big.it.n ? ' for ' + big.it.n : '') + ' is about ' + Math.round(big.it.a / big.med) + ' times what you usually spend at a time on ' + catOf(big.it.c).name.toLowerCase() + '.'});
   priceChanges().forEach(p => out.push({id:'price-' + p.key + '-' + p.d, text:p.name + ' charged ' + rs(p.now) + ' on ' + fmtDay(fromIso(p.d)) + ', ' + (p.now > p.was ? 'up' : 'down') + ' from ' + rs(p.was) + '.'}));
   const day = t.getDate(), dim = daysIn(t.getFullYear(), t.getMonth());
-  if (day >= 5 && day < dim) capRows(mk).forEach(r => {
-    if (!(r.spent > 0) || r.spent > r.cap) return;
+  if (day >= 8 && day < dim && outlook.observations(new Date(t.getFullYear(),t.getMonth(),1),day-1).every(Number.isFinite)) capRows(mk).forEach(r => {
+    if (!(r.spent > 0) || r.spent >= r.cap) return;
     const cross = Math.ceil(r.cap / (r.spent / day));
-    if (cross <= dim) out.push({id:'cap-' + r.id + '-' + mk, text:r.name + ' is on course to pass its ' + rs(r.cap) + ' limit around ' + cross + ' ' + MON[t.getMonth()] + '.'});
+    if (cross <= dim) out.push({id:'cap-' + r.id + '-' + mk, text:r.name + ' could pass its ' + rs(r.cap) + ' limit at the recorded pace around ' + cross + ' ' + MON[t.getMonth()] + '.'});
   });
   const wp = weekPace();
   if (wp) out.push({id:'pace-' + wp.c + '-' + wp.wk, text:catOf(wp.c).name + ' is at ' + rs(wp.a) + ' this week, about ' + (wp.a >= wp.med * 2.75 ? 'three times' : 'twice') + ' what the same days usually come to (' + r0(wp.med) + ').'});
   return out.filter(x => !gone.has(x.id)).slice(0, 3);
 }
 /* Where this month's daily spending ends up at the recent pace. Null until there are a few days to go on. */
-function monthForecast(){
-  const t = today(), y = t.getFullYear(), m = t.getMonth(), day = t.getDate(), dim = daysIn(y, m);
-  const spent = rangeTotal(new Date(y, m, 1), t), avg = avgDaily(14), pace = avg != null ? avg : day >= 3 ? spent / day : null;
-  if (pace == null) return null;
-  return {total:spent + pace * (dim - day), spent, pace, limit:limitsTotal(new Date(y,m,1),dim), left:dim - day};
-}
+function monthForecast(){ return outlook.month(); }
 function toTrash(it){ core.trash.push({it:clone(it), at:Date.now()}); core.trash = core.trash.slice(-30); [it.s, it.q].forEach(k => { if (k) core.smsSkip.push(k); }); core.smsSkip = core.smsSkip.slice(-400); touchCore(); }
 /* A loan month by month. extra is added to each payment from the month numbered extraFrom (0 is this month). */
 function simLoan(bal, rate, pay, extra, extraFrom){
@@ -2061,7 +2056,7 @@ const deep = () => (cur === 'plan' && (plSeg !== 'tools' || !!activeGroup || !!t
 function leaveTo(tab, seg){ closeSheet(); if (tab === 'cards' && seg) mnSeg = seg; if (tab === 'bills') blSeg = 'list'; if (cur === tab) { render(); window.scrollTo(0, 0); } else go(tab); }
 function goUp(){ if (cur === 'plan' && plSeg !== 'tools') plSeg = 'tools'; else if (cur === 'plan' && deep()) return showDirectory(); else if (cur === 'settings' && setSec) setSec = ''; else return go(prevTab); render(); window.scrollTo(0, 0); }
 let draft = {amt:'', note:'', cat:null, manual:false, m:pm.m, k:pm.k};
-let lastCut = null, lastSky = null;
+let lastCut = null, lastSky = null, lastSceneDate = null;
 let logDays = 30, logRows = 100, logQ = '', logF = 'all', logQT = 0;   // the log is drawn a part at a time: up to this many days, and no further once this many entries are on the screen
 let cardsAll = false, debitAll = false, rulesAll = false;
 let viewMonth = iso(today()).slice(0, 7);
@@ -2305,11 +2300,9 @@ function vToday(){
   /* The streak is in the last seven days (weekPanel); the switch keeps its line at the foot of Home. */
   const streakLine = '<div class="streak">' + simpleHome() + '</div>' + chLine();
 
-  const stage = left < 0 ? ' is-over' : left === 0 ? ' is-out' : left <= limit * .2 ? ' is-low' : left <= limit * .5 ? ' is-half' : '';
-  /* How far the sun has gone down, from 0 to 1: the share of today's money that is spent. With amounts hidden it keeps to
-     its stage's place, so the picture says no more than the card's colour already does. */
-  const sunset = HIDE ? (left <= 0 ? 1 : left <= limit * .2 ? .85 : left <= limit * .5 ? .6 : .2) : Math.round(cut || 0) / 100;
-  h += '<div class="budget"><div class="daily' + stage + '" data-sky="' + sunset + '|' + stage.trim() + '" style="--set:' + sunset + '">' +
+  const stage = HIDE ? '' : left < 0 ? ' is-over' : left === 0 ? ' is-out' : left <= limit * .2 ? ' is-low' : left <= limit * .5 ? ' is-half' : '';
+  const scene = landscapeState(day.total,limit,HIDE);
+  h += '<div class="budget"><div class="daily' + stage + '" data-sky="' + scene.used + '|' + stage.trim() + '" style="' + landscapeStyle(scene) + '">' +
     landscape() + '<div class="daily-head">';
   h += '<p class="hero' + (left < 0 ? ' is-over' : '') + '"><span class="hero-num' + (heroLen > 6 ? ' long' : heroLen > 4 ? ' mid' : '') + '">' + (curSign().length > 1 ? '<small class="hero-code">' + CUR().s + '</small>' + heroTxt.slice(CUR().s.length) : heroTxt) + '</span> <span class="hero-tail">' + (left < 0 ? 'over today' : 'left today') + '</span></p>';
   h += '</div><div class="note" role="img" aria-label="' + rs(day.total) + ' spent of ' + rs(limit) + ' today">' +
@@ -2453,7 +2446,8 @@ function vMonth(){
 
   h += monthMore(viewMonth, total, saved);
   const fc = viewMonth === curKey ? monthForecast() : null;
-  if (fc && fc.left > 0) h += '<p class="hint" id="forecast">On course for about ' + r0(fc.total) + ' by ' + n + ' ' + MON[m] + ', at ' + r0(fc.pace) + ' a day. ' + (fc.total > fc.limit ? 'That is ' + r0(fc.total - fc.limit) + ' more than your daily limit allows.' : 'Your daily limit allows ' + r0(fc.limit) + '.') + '</p>';
+  if (fc && fc.left > 0 && !HIDE) h += '<p class="hint" id="forecast">Estimated at the recorded pace: about ' + r0(fc.total) + ' by ' + n + ' ' + MON[m] + ', at ' + r0(fc.pace) + ' a day. ' + (fc.total > fc.limit ? 'That is ' + r0(fc.total - fc.limit) + ' more than your daily limit allows.' : 'Your daily limit allows ' + r0(fc.limit) + '.') + '</p>';
+  if(viewMonth===curKey&&!simpleOn())h+='<p class="sub"><button class="link" data-act="outlook">'+esc(uiWord('Spending outlook'))+'</button></p>';
   if (outSum > 0) h += '<p class="hint">' + rs(outSum) + ' more went out on bills, card payments and transfers, outside the daily limit.</p>';
   const inc = incomeIn(viewMonth), owedM = sum(allItems.filter(i => !i.h).map(owes));
   if (owedM > 0) h += '<p class="hint">' + rs(owedM) + ' paid for other people this month is still to come back.</p>';
@@ -3191,13 +3185,13 @@ function render0(){
     }
     lastCut = HIDE ? null : target;
     /* The sun and the sky move from where they were to where they are now, with the bar. */
-    const card = f.closest('.daily'), sky = card.dataset.sky;
-    if (lastSky !== null && lastSky !== sky && motionOK()) {
+    const card = f.closest('.daily'), sky = card.dataset.sky, date=todayKey();
+    if (!HIDE && lastSceneDate===date && lastSky !== null && lastSky !== sky && motionOK()) {
       const was = lastSky.split('|'), now = sky.split('|');
-      card.style.setProperty('--set', was[0]); card.dataset.from = was[1] || 'day';
-      requestAnimationFrame(() => requestAnimationFrame(() => { card.style.setProperty('--set', now[0]); delete card.dataset.from; }));
+      setLandscape(card,landscapeState(+was[0],1,false)); card.dataset.from = was[1] || 'day';
+      requestAnimationFrame(() => requestAnimationFrame(() => { if(card.isConnected&&!HIDE){setLandscape(card,landscapeState(+now[0],1,false)); delete card.dataset.from;} }));
     }
-    lastSky = sky;
+    lastSky = HIDE?null:sky; lastSceneDate=date;
     drawSmart();
     if (draft.cat) requestAnimationFrame(revealCategory);
     requestAnimationFrame(fitDate);
@@ -5480,8 +5474,8 @@ const C = {
   },
   month(){
     const f = monthForecast(), t = today();
-    if (!f) return 'It’s too early in the month to say. Ask again after a few logged days.';
-    return 'At ' + r0(f.pace) + ' a day, ' + MONL[t.getMonth()] + ' comes to about ' + r0(f.total) + '. ' + rs(f.spent) + ' is spent so far, with ' + dayWord(f.left) + ' to go. ' + (f.total > f.limit ? 'That is ' + r0(f.total - f.limit) + ' more than your daily limit allows.' : 'Your daily limit allows ' + r0(f.limit) + ', so you’re inside it.');
+    if (!f) return 'There are not enough recorded days for an estimate yet. Log spending or mark no-spend days, then check Spending outlook.';
+    return 'At ' + r0(f.pace) + ' a day, ' + MONL[t.getMonth()] + ' comes to about ' + r0(f.total) + '. ' + rs(f.spent) + ' is spent so far, with ' + dayWord(f.left) + ' to go. ' + (f.total > f.limit ? 'That is ' + r0(f.total - f.limit) + ' more than your daily limit allows.' : 'Your daily limit allows ' + r0(f.limit) + '. This is an estimate from recorded days.');
   },
   income(p, s){
     const r = rangeOf(p || 'month'), from = iso(r[0]), to = iso(r[1]);
@@ -6789,7 +6783,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.55';
+const VER = '1.56';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -7427,9 +7421,12 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li(esc(uiWord('Living landscape')), esc(uiWord('The scenery and sun become smaller as daily money is used.'))) +
+    li(esc(uiWord('Spending outlook')), esc(uiWord('Estimates based on sufficiently recorded days, calculated on your device.'))) + '</ul>' +
+    (seen >= verNum('1.55') ? '' : '<h3 class="wn-h">Also new in 1.55</h3><ul class="checklist" id="wn-55" style="margin-bottom:16px">' +
     li(esc(uiWord('Relevant reminders')), esc(uiWord('Show one timely payment, payday or spending reminder.'))) +
     li(esc(uiWord('Suggested tools')), esc(uiWord('Use recent tool opens and relevant records. Learning stays on this device.'))) +
-    li(esc(uiWord('Faster dashboards')), esc(uiWord('Less repeated calculation when opening screens.'))) + '</ul>' +
+    li(esc(uiWord('Faster dashboards')), esc(uiWord('Less repeated calculation when opening screens.'))) + '</ul>') +
     (seen >= verNum('1.54') ? '' : '<h3 class="wn-h">Also new in 1.54</h3><ul class="checklist" id="wn-54" style="margin-bottom:16px">' +
     li(esc(uiWord('Annual spending recap')), esc(uiWord('Explore your recorded year in spending'))) +
     li(esc(uiWord('Account overview')), esc(uiWord('Swipe accounts and tap chart segments to explore.'))) +
@@ -8350,13 +8347,17 @@ function maturing(){ const t = today(); return core.nw.items.filter(x => x.k ===
 
 /* ---------- a category running well above its usual week ---------- */
 function weekPace(){
-  const t = today(), dow = (t.getDay() + 6) % 7; if (dow < 2) return null;
-  const ws = addDays(t, -dow), tot = (a, b) => { const m = {}; itemsIn(a, b).forEach(i => { if (i.c !== 'fees') m[i.c] = (m[i.c] || 0) + i.a; }); return m; };
-  const first = Object.keys(months).sort()[0]; if (!first || first > iso(addDays(ws, -35)).slice(0, 7)) return null;
-  const cur = tot(ws, t), past = []; for (let w = 1; w <= 6; w++) past.push(tot(addDays(ws, -7 * w), addDays(ws, -7 * w + dow)));
-  let best = null;
-  Object.keys(cur).forEach(c => { const med = median(past.map(p => p[c] || 0)); if (cur[c] >= T(300) && med >= T(50) && cur[c] >= med * 2 && (!best || cur[c] - med > best.a - best.med)) best = {c, a:cur[c], med}; });
-  return best ? Object.assign(best, {wk:iso(ws)}) : null;
+  const t=today(), dow=(t.getDay()+6)%7;if(dow<3)return null;
+  const ws=addDays(t,-dow), end=addDays(t,-1);
+  const complete=a=>outlook.observations(a,dow).every(Number.isFinite);
+  if(!complete(ws))return null;
+  const tot=(a,b)=>{const m={};itemsIn(a,b).forEach(i=>{if(i.c!=='fees')m[i.c]=(m[i.c]||0)+i.a;});return m;};
+  const cur=tot(ws,end),past=[];
+  for(let w=1;w<=6;w++){const a=addDays(ws,-7*w);if(complete(a))past.push(tot(a,addDays(a,dow-1)));}
+  if(past.length<4)return null;
+  let best=null;
+  Object.keys(cur).forEach(c=>{const med=median(past.map(p=>p[c]||0));if(cur[c]>=T(300)&&med>=T(50)&&cur[c]>=med*2&&(!best||cur[c]-med>best.a-best.med))best={c,a:cur[c],med};});
+  return best?Object.assign(best,{wk:iso(ws)}):null;
 }
 
 /* ---------- several people owing parts of one spend ---------- */

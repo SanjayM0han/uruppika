@@ -608,19 +608,15 @@ const toastOf = page => txt(page, '#toast');
   await page.click('[data-act=autoask]'); await tick(200); await page.click('[data-sact=month]'); await tick(300);
   ok(/Logged 4 spends from SMS, ₹2,049\./.test(await toastOf(page)), 'scan summary', await toastOf(page));
 
-  // where the month is heading
-  const all = await page.evaluate(() => { const f = window.__st.files, out = []; for (const n in f) if (/^m-/.test(n)) JSON.parse(f[n]).items.forEach(i => { if (!i.o && !i.h) out.push([i.d, i.a]); }); return out; });
-  const dayTot = {}; all.forEach(x => { dayTot[x[0]] = (dayTot[x[0]] || 0) + x[1]; });
-  const recentDays = Object.keys(dayTot).filter(d => d >= '2026-11-19'), pace = recentDays.reduce((a, d) => a + dayTot[d], 0) / recentDays.length;
-  const decSpent = Object.keys(dayTot).filter(d => d >= '2026-12-01').reduce((a, d) => a + dayTot[d], 0), endAt = decSpent + pace * 29;
+  // Sparse imported history must not masquerade as a monthly projection.
   await nav(page, 'month'); await tick(100);
-  ok(recentDays.length === 4 && await txt(page, '#forecast') === 'On course for about ' + inr(endAt) + ' by 31 Dec, at ' + inr(pace) + ' a day. That is ' + inr(endAt - 7750) + ' more than your daily limit allows.', 'the month’s forecast', [await txt(page, '#forecast'), inr(endAt), inr(pace)]);
+  ok(await page.$('#forecast') === null, 'monthly forecast waits for sufficient recorded days');
   ok((await page.$$('#weeks li')).length === 1 && /1–6 Dec/.test(await txt(page, '#weeks')), 'weeks that haven’t begun are left out', await txt(page, '#weeks'));
   await nav(page, 'ask'); await tick(150);
   ok(await txt(page, '#sheet-title') === 'Ask' && (await page.$$('#sheet [data-sact=ask]')).length === 12, 'Ask opens from the top bar');
   await page.click('[data-sact=ask][data-q="How will this month end?"]'); await tick(100);
   ans = await page.$$eval('.msg.coach', e => e[e.length - 1].textContent);
-  ok(ans === 'At ' + inr(pace) + ' a day, December comes to about ' + inr(endAt) + '. ' + inr(decSpent) + ' is spent so far, with 29 days to go. That is ' + inr(endAt - 7750) + ' more than your daily limit allows.', 'the same forecast from a question', ans);
+  ok(/not enough recorded days for an estimate/.test(ans), 'the same insufficient-history safeguard applies to Ask', ans);
   await page.fill('#c-in', 'which card today?'); await page.press('#c-in', 'Enter'); await tick(100);
   ok(/I need the statement and due days/.test(await page.$$eval('.msg.coach', e => e[e.length - 1].textContent)) && await page.inputValue('#c-in') === '' && (await page.$$('.msg.you')).length === 2, 'Enter sends, and the box clears');
 
@@ -2469,7 +2465,7 @@ const toastOf = page => txt(page, '#toast');
   await page.click('.callout[data-al=seenit] [data-act=seenit]'); await tick(150);
   ok(!/more to waive its fee/.test(await txt(page, '#view')), 'OK puts the notice away');
   await page.fill('#q-amt', '360'); await page.fill('#q-note', 'Biryani'); await page.click('#q-go'); await tick(200);
-  ok(/Food is at ₹500 this week, about three times what the same days usually come to \(₹100\)\./.test(await txt(page, '#noticed')), 'a category well above its usual week is noticed', await txt(page, '#view'));
+  ok(!/this week, about/.test(await txt(page, '#view')), 'sparse historical weeks and an incomplete current day do not trigger an exaggerated increase');
   ok(s.errs.length === 0, 'no script errors in the second run', s.errs);
   await s.ctx.close();
   }

@@ -368,3 +368,40 @@ html[data-reduce-motion=true] *,html[data-reduce-motion=true] *::before,html[dat
 #smart-suggestions h3{margin:0 0 6px;font-size:15px;font-weight:620;color:var(--ink-2)}
 #smart-suggestions .chip.sc{white-space:normal;min-height:44px}
 #smart-suggestions .chip.sc span{overflow-wrap:anywhere}
+
+/* 1.56 living landscape: calm, bounded geometric transitions on budget changes.
+   The artwork is isolated from text layout and remains legible at large text sizes. */
+.daily{--scene-scale:1;--sun-scale:1;--sun-travel:-7px}
+.backwaters .scene-art{transform-box:view-box;transform-origin:330px 99px;transform:scale(var(--scene-scale))}
+.backwaters .sun{transform:translateY(var(--sun-travel))}
+.backwaters .sun-disc{transform-box:view-box;transform-origin:267px 61px;transform:scale(var(--sun-scale))}
+.backwaters .halo{fill:url(#sun-glow);opacity:var(--glow)}
+.backwaters .halo-core{stop-color:var(--halo);stop-opacity:.9}
+.backwaters .halo-edge{stop-color:var(--halo);stop-opacity:0}
+.backwaters .clouds{stroke:var(--disc);stroke-width:1.3;opacity:calc(var(--birds)*.28)}
+.backwaters .ridge{fill:var(--h1);opacity:.48}
+.backwaters .boat-roof{fill:var(--sil)}
+.backwaters .boat-detail{stroke:var(--glint);stroke-width:.8;fill:none;opacity:.7}
+@media(prefers-reduced-motion:no-preference){
+  .backwaters .scene-art,.backwaters .sun-disc{transition:transform .7s cubic-bezier(.25,.8,.3,1)}
+  .backwaters .clouds{transition:opacity .7s ease}
+}
+.outlook-link{display:flex;justify-content:space-between;align-items:center;text-align:start;width:100%;min-height:48px;padding:10px 0 4px;margin:8px 0 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);gap:8px}
+.outlook-link>span:first-child{min-width:0;overflow-wrap:anywhere}
+.outlook-link strong,.outlook-link small{display:block}
+.week-panel .outlook-link strong{font-size:15px;font-weight:620;letter-spacing:0}
+.outlook-link small{font-size:12px;color:var(--ink-2)}
+.outlook-link-right{display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0;position:relative;padding-inline-end:17px}
+.outlook-link-right b{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+.outlook-link-right>span{position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:21px}
+.outlook-body{display:grid;gap:10px;min-width:0}
+.outlook-body .hint{margin:0;line-height:1.45}
+.outlook-coverage,.outlook-stat{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.outlook-coverage span:first-child,.outlook-stat span{min-width:0;overflow-wrap:anywhere}
+.outlook-coverage strong,.outlook-stat strong{font-variant-numeric:tabular-nums;text-align:end;overflow-wrap:anywhere;max-width:49%}
+.outlook-hero{display:grid;gap:4px;border-radius:18px;background:var(--surface);border:1px solid var(--line);padding:16px;overflow-wrap:anywhere}
+.outlook-hero strong{font-size:clamp(24px,8vw,36px);line-height:1.1;font-weight:680;font-variant-numeric:tabular-nums}
+.outlook-hero small{color:var(--ink-2)}
+.outlook-over strong{color:var(--bad,#aa263c)}
+.outlook-empty{padding:16px;border:1px solid var(--line);border-radius:15px;background:var(--surface);overflow-wrap:anywhere}
+.outlook-empty p{font-size:14px;line-height:1.4;margin:8px 0 0}
