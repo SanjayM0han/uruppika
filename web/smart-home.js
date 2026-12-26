@@ -2,7 +2,7 @@
 // and never contains the user's amounts, merchants, account IDs or queries.
 function normalizeSmartHome(raw){
   const o=isObj(raw)?raw:{};
-  return {focus:o.focus!==false,suggestions:o.suggestions!==false};
+  return {focus:o.focus!==false,suggestions:o.suggestions!==false,landscape:landscapeChoice(o.landscape)};
 }
 const smartHome=(()=>{
   const pref=()=>toolsState().smart, t=s=>esc(uiWord(s)), keep=s=>'<span data-keep>'+esc(s)+'</span>';
@@ -128,6 +128,16 @@ const smartHome=(()=>{
     return '<section id="smart-suggestions" aria-label="'+t('Suggested tools')+'"><h3>'+t('Suggested tools')+'</h3><div class="chips wrap short">'+list.map(({tool,learned})=>
       '<button type="button" class="chip sc" '+scAttr(tool)+' title="'+t(learned?'Used on recent days':'Relevant to your records')+'">'+tool.svg+'<span>'+tool.title+'</span></button>').join('')+'</div></section>';
   }
+  function landscapeSettings(){
+    const selected=landscapeChoice(pref().landscape);
+    return '<h2>'+t('Choose your landscape')+'</h2><div class="scene-choices" role="group" aria-label="'+t('Choose your landscape')+'">'+
+      Object.keys(LANDSCAPES).map(k=>'<button type="button" class="scene-choice" data-sact="smartscene" data-v="'+k+'" aria-pressed="'+(k===selected)+'">'+
+      landscape(k,true)+'<span>'+t(LANDSCAPES[k])+'</span></button>').join('')+'</div>';
+  }
+  function chooseScene(key){
+    if(landscapeChoice(key)!==key||pref().landscape===key)return;
+    pref().landscape=key;touchCore();
+  }
   function settings(){
     const p=pref();
     const sw=(k,label,desc)=>'<button type="button" role="switch" aria-checked="'+p[k]+'" class="row ex-option" data-sact="smarttoggle" data-v="'+k+'"><span class="row-main"><span class="row-title">'+t(label)+'</span><span class="row-meta">'+t(desc)+'</span></span><span class="ex-switch" aria-hidden="true"></span></button>';
@@ -141,6 +151,6 @@ const smartHome=(()=>{
     const p=pref();p[key]=!p[key];touchCore();
     if(key==='suggestions'&&!p[key])reset();
   }
-  return {focus,focusData,openFocus,suggestions,suggested,record,reset,settings,toggle,usage};
+  return {focus,focusData,openFocus,suggestions,suggested,record,reset,settings,toggle,usage,landscapeSettings,chooseScene};
 })();
 Object.assign(A,{smartfocus:()=>smartHome.openFocus()});

@@ -2,6 +2,13 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.57
+
+- **Living landscape gallery:** choose Backwaters, Tea hills or Coastline from Customize Home. Original local vector artwork shares the warm Kerala palette and daily budget stages. The foreground, sun and boat respond smoothly on logging or undo; the card and its touch targets stay fixed. Backwaters remains the default for existing users and invalid settings. The chosen vista is included in backups; thumbnails are neutral and have isolated SVG definitions. No continuous animation or new permission.
+- Amount hiding neutralizes the scenery and the balance hero's overage label and stamp; unreadable saved data also neutralizes scenery. Respects reduced motion, and changing vistas does not animate from the old scene. New gallery labels are translated into Malayalam, Hindi and Tamil.
+- **Storage reliability:** reject syntactically invalid ledger JSON before a single or atomic multi-file WebView write; reject invalid month keys on backup restore. A wrong-shaped core or browser ledger pauses changes rather than replacing damaged data with defaults. A non-file storage path is an error instead of silent absence. Backup password removal verifies the actual result and reports failure rather than claiming success.
+- Add focused desktop and browser regressions for the gallery, privacy, backup preference compatibility, malformed storage, and password removal.
+
 ## New in 1.56
 
 - **Living landscape:** keep Home's golden Kerala backwaters palette, add a layered ridge, clouds, glow and houseboat, and let both the scene and sun shrink smoothly as the daily limit is used. The balance card and its touch targets do not resize. Undo restores the scene; reduced-motion and amount-hide preferences are respected.

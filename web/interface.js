@@ -3,6 +3,13 @@
 let editorOpen = false, activeGroup = '';
 const openFolds = new Set();
 const uiWords = {
+  "Backwaters":["കായൽ", "बैकवाटर्स", "உப்பங்கழி"],
+  "Tea hills":["തേയില മലകൾ", "चाय की पहाड़ियाँ", "தேயிலை மலைகள்"],
+  "Coastline":["കടൽത്തീരം", "समुद्र तट", "கடற்கரை"],
+  "Choose your landscape":["നിങ്ങളുടെ ദൃശ്യം തിരഞ്ഞെടുക്കുക", "अपना नज़ारा चुनें", "உங்கள் காட்சியைத் தேர்ந்தெடுக்கவும்"],
+  "Choose a Kerala landscape in Customize Home.":["ഹോം ക്രമീകരണത്തിൽ കേരളത്തിന്റെ ഒരു ദൃശ്യം തിരഞ്ഞെടുക്കുക.", "होम कस्टमाइज़ में केरल का नज़ारा चुनें।", "முகப்பைத் தனிப்பயனாக்குவதில் கேரளக் காட்சியைத் தேர்வுசெய்யவும்."],
+  "Storage reliability":["സംഭരണ വിശ്വാസ്യത", "स्टोरेज की विश्वसनीयता", "சேமிப்பக நம்பகத்தன்மை"],
+  "Safer ledger writes, recovery checks and backup password changes.":["സുരക്ഷിത രേഖസംഭരണം, വീണ്ടെടുക്കൽ പരിശോധന, ബാക്കപ്പ് പാസ്‌വേഡ് മാറ്റങ്ങൾ.", "सुरक्षित बही लेखन, रिकवरी जाँच और बैकअप पासवर्ड बदलाव।", "பாதுகாப்பான பதிவேடு எழுதுதல், மீட்புச் சோதனைகள் மற்றும் காப்புப் பிரதி கடவுச்சொல் மாற்றங்கள்."],
   "Living landscape":["ജീവിക്കുന്ന കായൽദൃശ്യം", "जीवंत नज़ारा", "உயிரோட்டமான காட்சி"],
   "The scenery and sun become smaller as daily money is used.":["ദിവസത്തെ പണം ചെലവാകുമ്പോൾ കാഴ്ചയും സൂര്യനും ചെറുതാകും.", "दैनिक पैसे खर्च होने पर नज़ारा और सूरज छोटे होते हैं।", "தினசரிப் பணம் செலவாகும்போது காட்சியும் சூரியனும் சிறிதாகும்."],
   "Spending outlook":["ചെലവ് പ്രവചനം", "खर्च का अनुमान", "செலவுக் கணிப்பு"],
@@ -381,33 +388,57 @@ function setLandscape(card,scene){
   card.style.setProperty('--sun-scale',scene.sun);
   card.style.setProperty('--sun-travel',scene.travel+'px');
 }
-function landscape(){
+const LANDSCAPES = Object.freeze({backwaters:'Backwaters',tea:'Tea hills',coast:'Coastline'});
+function landscapeChoice(raw){return typeof raw==='string'&&Object.prototype.hasOwnProperty.call(LANDSCAPES,raw)?raw:'backwaters';}
+function landscape(choice='backwaters', preview=false){
+  choice=landscapeChoice(choice);
+  const id=k=>k+'-'+(preview?'sample-'+choice:'home');
+  const url=k=>'url(#'+id(k)+')';
+  const defs=(name)=>'id="'+id(name)+'"';
   const palm = at => '<g class="sil" transform="' + at + '"><path d="M0 0Q-12-43-34-69Q-10-45 6 0Z"/><path transform="translate(-34 -69)" d="M0 0Q-13-23-35-11L-20-9l-3-3Q-10-10 0 0Q-27-13-39 8L-27 3l-1-2 9 1-2-3Q-8-2 0 0Q-25 3-23 26l8-13-1-2 6-2V7L0 1Q-11 13 2 25L1 10l-2 1L0 1Q20 2 23 21l3-9Q23-6 0 0Q14-7 27 1l-1-3 10 8Q30-19 0 0Q10-16 24-15Q15-23 7-15Z"/></g>';
-  return '<svg class="backwaters" aria-hidden="true" viewBox="0 0 360 176" preserveAspectRatio="xMaxYMin meet">' +
-    '<defs>' +
-    '<linearGradient id="lagoon" x2="0" y2="1"><stop class="sk1"/><stop class="sk2" offset=".54"/><stop class="sk3" offset=".56"/><stop class="sk4" offset="1"/></linearGradient>' +
-    '<linearGradient id="haze"><stop offset=".32" stop-color="white" stop-opacity="0"/><stop offset=".65" stop-color="white"/></linearGradient>' +
-    '<linearGradient id="shore" x2="0" y2="1"><stop offset=".56" stop-color="white"/><stop offset=".74" stop-color="white" stop-opacity="0"/></linearGradient>' +
-    '<mask id="scene-left"><rect width="360" height="176" fill="url(#haze)"/></mask>' +
-    '<mask id="scene-base"><rect width="360" height="176" fill="url(#shore)"/></mask>' +
-    '<clipPath id="sky-only"><path d="M0 0h360v99H0z"/></clipPath>'+
-    '<radialGradient id="sun-glow"><stop class="halo-core"/><stop offset="1" class="halo-edge"/></radialGradient></defs>' +
-    '<g mask="url(#scene-left)"><g mask="url(#scene-base)"><path fill="url(#lagoon)" d="M0 0h360v176H0z"/>' +
-    '<g class="stars"><circle cx="176" cy="9" r="1.1"/><circle cx="212" cy="13" r=".8"/><circle cx="238" cy="7" r="1.2"/><circle cx="292" cy="9" r=".9"/><circle cx="286" cy="60" r=".8"/><circle cx="231" cy="24" r=".7"/></g>' +
-    '<path class="moon" d="M258 22a19 19 0 1 0 15 30a15 15 0 0 1-15-30z"/>' +
-    '<g class="clouds" fill="none" stroke-linecap="round"><path d="M180 24q13-5 25 0h21M294 31q13-5 25 0h16M192 42h19M312 48h30"/></g>' +
-    '<g clip-path="url(#sky-only)"><g class="sun"><g class="sun-disc"><circle class="halo" cx="267" cy="61" r="42"/><circle class="disc" cx="267" cy="61" r="24"/></g></g></g>' +
-    '<g class="scene-art"><path class="ridge" d="M103 79q23-15 39-10l31-15 28 19 19-8 23 14 36-20 43 17 38-17v45H103z"/>' +
+  const backwaters = '<path class="ridge" d="M103 79q23-15 39-10l31-15 28 19 19-8 23 14 36-20 43 17 38-17v45H103z"/>' +
     '<path class="h1" d="M80 77q23-19 60-6t48-2q18-13 46 3t49 1q20-13 43 1l34-7v32H80z"/>' +
     '<path class="h2" d="M125 65q44-16 76 6t69 12q15-6 30-1t60-9v25H125z"/>' +
     '<path class="h3" d="M0 73q92-30 144-1t98 18l15 7H0ZM275 96q20-6 43-6t42-14v20z"/>' +
     '<g stroke-linecap="round" fill="none"><path class="glint" d="M240 98h48m-39 3h26m-37 3h21m2 2h19m-27 3h10m-25 5h34m-17 4h9"/>' +
     '<path class="ripple" d="M180 102h53m48 2h36m-117 6h37m40 1h47m-94 12h36m-58-2h23m58-4h31"/>' +
     '<path class="birds" stroke-width="1.5" d="M215 36q6-1 8 4 1-5 6-6m-2-5q4 0 6 3 1-3 5-4m-27 18q4-1 6 2 1-4 5-4"/></g>' +
-    '<g class="houseboat"><path class="sil" d="M200 106q26 5 52-1l-8 7h-35z"/><path class="boat-roof" d="M214 105v-6q13-12 26 0v6z"/><path class="boat-detail" d="M218 103h18m-13-4v6m8-6v6"/></g>' +
-    '<path class="pole" d="m211 99 9 14"/>' + palm('translate(356 103) scale(.99)') + palm('translate(328 101) scale(.62)') +
+    '<g class="houseboat"><path class="sil" d="M200 106q26 5 52-1l-8 7h-35z"/><path class="boat-roof" d="M214 105v-6q13-12 26 0v6z"/><path class="boat-detail" d="M218 103h18m-13-4v6m8-6v6"/><path class="pole" d="m211 99 9 14"/></g>' + palm('translate(356 103) scale(.99)') + palm('translate(328 101) scale(.62)') +
     '<path class="sil" d="M360 86q-9 9-30 7t-48 10l78 9z"/>'+
-    '<path class="sil" d="M291 101q2-8 7-10l-2 8q7-6 11-5l-4 7m10-1q3-11 8-12l-2 8 8-5-3 8"/></g></g></g></svg>';
+    '<path class="sil" d="M291 101q2-8 7-10l-2 8q7-6 11-5l-4 7m10-1q3-11 8-12l-2 8 8-5-3 8"/>';
+  const tea =
+    '<path class="ridge" d="M105 87l39-32 13 8 32-30 22 11 18-8 37 33 33-22 61 33v28H105z"/>'+
+    '<path class="h1" d="M96 94q33-29 76-37t66 24q30-19 50-24t72 20v52H96z"/>'+
+    '<path class="h2" d="M135 107q36-51 70-47t47 35q50-36 108-25v60H135z"/>'+
+    '<path class="h3" d="M150 128q48-43 87-26t49-6q41-24 74-23v57H150z"/>'+
+    '<g class="terraces" fill="none" stroke-linecap="round"><path d="M170 101q20-26 40-28m-29 31q21-27 38-25m-24 26q14-16 33-17m32 12q37-24 94-24m-91 31q36-23 91-23m-84 29q36-21 84-20m-72 26q33-19 72-18m-57 24q28-16 57-15m-144 13q20-16 47-15m-38 18q22-16 47-13"/></g>'+
+    '<g class="sil"><path d="M309 95l11-10 11 10v10h-22z"/><path d="M305 96l15-14 15 14h-3l-12-10-12 10z"/><path d="M344 95v-21h2v21z"/><path d="M345 72q-8-12-11 1q-8 5 1 11q4 9 10 1q7 7 11-1q7-5 1-11q-4-10-12-1z"/></g>'+
+    '<path class="boat-detail" d="M315 105v-6h4v6m4-6h4v3h-4z"/>'+
+    '<path class="trail" fill="none" d="M278 124q20-14 30-16t9-3"/>';
+  const coast =
+    '<path class="ridge" d="M104 92q29-14 48-15t53 5 52 1 50 7 53-6v25H104z"/>'+
+    '<path class="h1" d="M112 99q53-7 82-2t67 1 99-4v34H112z"/>'+
+    '<g class="tide" fill="none" stroke-linecap="round"><path class="glint" d="M239 98h54m-41 5h28m-45 4h48m-24 5h17"/><path class="ripple" d="M178 111q17-3 35 0t37 0m31-8q16-4 37 0m-131 17q17-5 41-1t38 0m19-6q17-4 37 0"/></g>'+
+    '<path class="h2" d="M293 111q29-14 67-15v30h-83z"/><path class="h3" d="M311 116q21-11 49-12v23h-61z"/>'+
+    '<g class="houseboat"><path class="sil" d="M212 111q18 2 33-1l-7 5h-19z"/><path class="sail" d="M228 88l-2 18h-12zM230 96l10 11h-10z"/><path class="pole" d="M229 87v24"/></g>'+
+    '<g class="sil"><path d="M328 96l2-25h11l2 25zM326 70l9-8 10 8z"/><path d="M333 61h4v3h-4z"/></g>'+
+    '<path class="lighthouse-light" d="M332 75h7v6h-7z"/>'+palm('translate(360 105) scale(.86)');
+  return '<svg class="backwaters'+(preview?' scene-sample':'')+'" data-landscape="'+choice+'" aria-hidden="true" focusable="false" viewBox="'+(preview?'168 0 192 126':'0 0 360 176')+'" preserveAspectRatio="'+(preview?'xMidYMid slice':'xMaxYMin meet')+'">'+
+    '<defs>'+
+    '<linearGradient '+defs('lagoon')+' x2="0" y2="1"><stop class="sk1"/><stop class="sk2" offset=".54"/><stop class="sk3" offset=".56"/><stop class="sk4" offset="1"/></linearGradient>'+
+    '<linearGradient '+defs('haze')+'><stop offset=".32" stop-color="white" stop-opacity="0"/><stop offset=".65" stop-color="white"/></linearGradient>'+
+    '<linearGradient '+defs('shore')+' x2="0" y2="1"><stop offset=".56" stop-color="white"/><stop offset=".74" stop-color="white" stop-opacity="0"/></linearGradient>'+
+    '<mask '+defs('scene-left')+'><rect width="360" height="176" fill="'+url('haze')+'"/></mask>'+
+    '<mask '+defs('scene-base')+'><rect width="360" height="176" fill="'+url('shore')+'"/></mask>'+
+    '<clipPath '+defs('sky-only')+'><path d="M0 0h360v99H0z"/></clipPath>'+
+    '<radialGradient '+defs('sun-glow')+'><stop class="halo-core"/><stop offset="1" class="halo-edge"/></radialGradient></defs>'+
+    '<g'+(preview?'':' mask="'+url('scene-left')+'"')+'><g'+(preview?'':' mask="'+url('scene-base')+'"')+'><path fill="'+url('lagoon')+'" d="M0 0h360v176H0z"/>'+
+    '<g class="stars"><circle cx="176" cy="9" r="1.1"/><circle cx="212" cy="13" r=".8"/><circle cx="238" cy="7" r="1.2"/><circle cx="292" cy="9" r=".9"/><circle cx="286" cy="60" r=".8"/><circle cx="231" cy="24" r=".7"/></g>'+
+    '<path class="moon" d="M258 22a19 19 0 1 0 15 30a15 15 0 0 1-15-30z"/>'+
+    '<g class="clouds" fill="none" stroke-linecap="round"><path d="M180 24q13-5 25 0h21M294 31q13-5 25 0h16M192 42h19M312 48h30"/></g>'+
+    '<g clip-path="'+url('sky-only')+'"><g class="sun"><g class="sun-disc"><circle class="halo" fill="'+url('sun-glow')+'" cx="267" cy="61" r="42"/><circle class="disc" cx="267" cy="61" r="24"/></g></g></g>'+
+    '<g class="scene-art">'+({backwaters,tea,coast})[choice]+'</g></g></g></svg>';
+
 }
 function entryLabel(){
   return editorOpen ? uiWord('Close entry') : draft.amt || draft.note ? uiWord('Resume spend') : 'Log spend';
