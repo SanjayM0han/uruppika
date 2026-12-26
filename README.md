@@ -84,6 +84,22 @@ reward rules, travel currency or refund reminders selected. The new settings liv
   marks the spend and adds no second one.
 - Cashback check sets what a reward rule gives for each of the three months before this one against credits
   dated after that month. Last month's is shown as still to come. Bank statement cycles can differ.
+- Financial calendar puts payday, bills, savings, card dates, return deadlines and expected reimbursements in one
+  agenda. A future statement date is called an estimate. The calendar on the Bills tab is still there.
+- Shopping returns and Work reimbursements are trackers. A return, a claim and a repayment add no spend and change
+  no account, wallet or cash figure. A return shows on Home from two days before its last day.
+- Transaction history keeps up to ten earlier sets of values for an edited spend. Restoring one changes that spend
+  only and adds no second one. Edits made before 1.58 are not in it.
+- Merchant recognition groups the descriptions you confirm under one name. The description, category and amount of
+  each spend stay as stored.
+- Cash reconciliation compares cash you counted with the last count, withdrawals and cash payments since. Confirming
+  makes the count the cash in hand and adds no expense or income. A cash spend logged later but dated before a count
+  is taken to be in that count.
+- Spending outlook gives an estimate only when at least 12 of the last 14 days are recorded. A day with nothing
+  logged is unknown, not zero.
+- Customize Home moves or hides the optional parts of Home and chooses the picture on the card. With amounts hidden
+  the card and its picture are neutral.
+- A backup picked for restoring can be checked first. The check reads the file and changes nothing.
 - Hold a spend for its actions, which include **Track a refund**. A sideways swipe on a spend changes tab, as
   anywhere else. Hold the daily balance, or tap the line under it, for the day in figures.
   Double-tap a scrolled tab to go to the top, swipe a monthly chart to change months, or long-press the
@@ -96,21 +112,21 @@ launcher actions, notification delivery, dark mode and widget rollover before re
 
 ## Build
 
-Needs Java 17+, Python 3 with `cryptography`, and three tools in `../android-tools` (or point `TP_TOOLS` at them):
+Needs Java 17+, Python 3 with `cryptography`, and the official Android SDK with platform 36 and build-tools 36.0.0 (set `ANDROID_SDK_ROOT` or `ANDROID_HOME`). The SDK build uses aapt2 and D8. The previous `TP_TOOLS` layout with `android-33.jar`, `bin/aapt2` and `dx.jar` remains supported. See [release checklist](docs/release-checklist.md).
 
-- `android-33.jar`: the Android 13 platform library (any SDK's `platforms/android-33/android.jar`)
-- `bin/aapt2`: Android's resource packer (from SDK build-tools)
-- `dx.jar`: the dex compiler, built from the AOSP `dalvik/dx` sources (`javac` over `dx/src`, then `jar cf`)
-
-```
-python3 tools/gen_ml.py       # the wording in each language -> web/lang-*.json (only after changing a string or a translation)
-python3 tools/assemble.py     # web/index.html -> assets/index.html
-python3 build.py general      # -> dist/Uruppika-General-<version>.apk, starts empty
-python3 build.py play         # -> dist/Uruppika-Play-<version>.apk to try on a phone, and dist/Uruppika-Play-<version>.aab for the Play Console
-python3 tools/inspect_apk.py dist/Uruppika-General-<version>.apk
+```sh
+sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+python3 tools/release_check.py
+python3 build.py test         # isolated Uruppika Test APK; disposable key, does not replace Play or website app
+python3 build.py general      # with existing signing key; website APK
+python3 build.py play         # with existing signing key; Play APK and AAB
 ```
 
-For an update, raise `android:versionCode` and `android:versionName` in `AndroidManifest.xml` (and `BuildInfo.VERSION`).
+The builder regenerates assets automatically, rejects mismatched native/web/manifest versions, and refuses release signing without the existing matching key/certificate pair. `python3 build.py init-key` is for a genuinely new app only; do not use a new key for a Play update. Keep the key under `signing/` or set `TP_SIGNING_DIR` privately.
+
+GitHub Actions validates source, tests and builds both an isolated phone-testing APK and a disposable-key Play package/bundle. Only the isolated APK and its checksum are uploaded as workflow artifacts; **nothing is published to Google Play**. The test APK uses `app.uruppika.test` and is debug-enabled, so use sample data. Test APKs from different CI runs may have different certificates and cannot necessarily upgrade one another. Do not uninstall the production app to install a test APK.
+
+For an update, raise `android:versionCode` and synchronize `android:versionName`, `BuildInfo.VERSION` and the web `VER`. Run `python3 test/release-test.py` to check release safeguards without a phone.
 
 **The Play build.** It is the General build with `assets/store.txt` saying `play`. The app reads that file (`BuildInfo.play`) and
 tells the page (`store` in `info()`), which then leaves out what Google Play does not allow: the website's download page for new
@@ -120,8 +136,7 @@ the Java code's, so on a phone and in the store it is a separate app from the we
 has had since 1.0, `app.tillpayday` (`WEBSITE_PACKAGE`), so it keeps updating over old installs: `build.py` writes its manifest
 with that ID, the classes named in full and the file provider's own address, and the shortcuts pointing at it. The `.aab` is built without bundletool: the resources are linked a second time in aapt2's protobuf
 format (with the same resource ids), laid out as bundletool's base module, given a `BundleConfig.pb` naming bundletool 1.18.3,
-and signed as a JAR with the key in `signing/`, which is then the upload key. The app targets Android 16 (API 36) because Play
-requires it for new apps; it still runs from Android 8 (API 26).
+and signed as a JAR with the key in `signing/`, which is then the upload key. The app targets Android 16 (API 36) as declared by the manifest; it still runs from Android 8 (API 26).
 
 ## Test
 
@@ -173,6 +188,8 @@ node test/v148-test.js                                # the forecast on payday, 
 node test/v149-test.js                                # Home as it opens, the box behind Log spend, Tools in categories and its search, the card through the day, the streak, the icon's files
 node test/v150-test.js                                # where Home stands after a spend, the card hint, receipts at home and in travel mode, Spending detective's seven days
 node test/v151-test.js                                # Purchase impact's figures, a receipt that finds the spend it belongs to, Cashback check against credits, all in four languages
+node test/v158-test.js                                # the tools of 1.58, the update from 1.51, trackers that must move no money, and Malayalam, Hindi and Tamil on each new screen at 320 px
+node test/outlook-test.cjs                            # the sums of Spending outlook and the picture on the card, without a browser
 node test/ledger-run.js                               # saves, restores, amounts, wallets, repeating spends and the widget under failure (builds and opens the pages of test/ledger-test.cjs)
 node test/ui-layout.js                                # Home, the forms, Settings, Tools, the swipes and reduced motion in four languages at four widths
 node test/sweep.js                                    # every screen, sheet and tool in four languages: English left over, cut titles, tap targets under 40 px, text off the screen
@@ -197,7 +214,7 @@ read as that app's alerts by `ScanSim`, and reach the page tests under `bank`.
 
 ## Signing
 
-`build.py` signs with the key in `signing/key.pem`, and makes a new key there the first time you build. Keep that folder to
+`build.py` signs with the key in `signing/key.pem`, and requires the existing matching certificate. For a new application only, initialize a key explicitly with `python3 build.py init-key`. Keep that folder to
 yourself: whoever has the key can sign an update that installs over the app.
 
 An app you build yourself is signed with your own key, so Android will not install it over Uruppika from Google Play or from

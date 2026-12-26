@@ -124,7 +124,7 @@ const savePic = async (page, name) => { const im = await page.evaluate(() => win
   await nav(page, 'log'); await tick(150); await page.click('[data-act=addpast]'); await tick(250);
   await page.fill('#e-amt', '500'); await page.fill('#e-note', 'Lunch'); await page.click('#e-chips [data-cat=food]'); await page.fill('#e-date', '2026-11-20'); await page.click('#sheet [data-sact=save]'); await tick(250);
   await nav(page, 'tools'); await tick(150);
-  ok(/Month card\s*A picture of the month to share, with no amounts on it/.test(await txt(page, '#tools-back')) && (await page.$$('#tools-back li')).length === 7, 'Tools has the month card', await txt(page, '#tools-back'));
+  ok(/Month card\s*A picture of the month to share, with no amounts on it/.test(await txt(page, '#tools-back')) && (await page.$$('#tools-back li')).length === 9, 'Tools has the month card', await txt(page, '#tools-back'));
   await page.click('#view [data-act=monthcard]'); await tick(300);
   ok(await txt(page, '#sheet-title') === 'Month card' && /November 2026/.test(await txt(page, '#sheet-body')), 'early in a month it opens on the month just ended', (await txt(page, '#sheet-body')).slice(0, 80));
   await page.click('#sheet [data-sact=next]'); await tick(300);

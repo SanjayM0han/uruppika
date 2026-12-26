@@ -3,6 +3,201 @@
 let editorOpen = false, activeGroup = '';
 const openFolds = new Set();
 const uiWords = {
+  "Release readiness":["റിലീസിനുള്ള തയ്യാറെടുപ്പ്", "रिलीज़ की तैयारी", "வெளியீட்டுக்கான தயார்நிலை"],
+  "Safer backups, consistent version information and landscape accessibility.":["സുരക്ഷിത ബാക്കപ്പുകൾ, ശരിയായ പതിപ്പ് വിവരങ്ങൾ, ദൃശ്യങ്ങളുടെ ഉപയോഗസൗകര്യം.", "सुरक्षित बैकअप, सही संस्करण जानकारी और नज़ारों की सुगम्यता।", "பாதுகாப்பான காப்புகள், சரியான பதிப்புத் தகவல் மற்றும் காட்சிகளின் அணுகல்தன்மை."],
+  "Backwaters":["കായൽ", "बैकवाटर्स", "உப்பங்கழி"],
+  "Tea hills":["തേയില മലകൾ", "चाय की पहाड़ियाँ", "தேயிலை மலைகள்"],
+  "Coastline":["കടൽത്തീരം", "समुद्र तट", "கடற்கரை"],
+  "Choose your landscape":["നിങ്ങളുടെ ദൃശ്യം തിരഞ്ഞെടുക്കുക", "अपना नज़ारा चुनें", "உங்கள் காட்சியைத் தேர்ந்தெடுக்கவும்"],
+  "Choose a Kerala landscape in Customize Home.":["ഹോം ക്രമീകരണത്തിൽ കേരളത്തിന്റെ ഒരു ദൃശ്യം തിരഞ്ഞെടുക്കുക.", "होम कस्टमाइज़ में केरल का नज़ारा चुनें।", "முகப்பைத் தனிப்பயனாக்குவதில் கேரளக் காட்சியைத் தேர்வுசெய்யவும்."],
+  "Storage reliability":["സംഭരണ വിശ്വാസ്യത", "स्टोरेज की विश्वसनीयता", "சேமிப்பக நம்பகத்தன்மை"],
+  "Safer ledger writes, recovery checks and backup password changes.":["സുരക്ഷിത രേഖസംഭരണം, വീണ്ടെടുക്കൽ പരിശോധന, ബാക്കപ്പ് പാസ്‌വേഡ് മാറ്റങ്ങൾ.", "सुरक्षित बही लेखन, रिकवरी जाँच और बैकअप पासवर्ड बदलाव।", "பாதுகாப்பான பதிவேடு எழுதுதல், மீட்புச் சோதனைகள் மற்றும் காப்புப் பிரதி கடவுச்சொல் மாற்றங்கள்."],
+  "Living landscape":["ജീവിക്കുന്ന കായൽദൃശ്യം", "जीवंत नज़ारा", "உயிரோட்டமான காட்சி"],
+  "The scenery and sun become smaller as daily money is used.":["ദിവസത്തെ പണം ചെലവാകുമ്പോൾ കാഴ്ചയും സൂര്യനും ചെറുതാകും.", "दैनिक पैसे खर्च होने पर नज़ारा और सूरज छोटे होते हैं।", "தினசரிப் பணம் செலவாகும்போது காட்சியும் சூரியனும் சிறிதாகும்."],
+  "Spending outlook":["ചെലവ് പ്രവചനം", "खर्च का अनुमान", "செலவுக் கணிப்பு"],
+  "Estimates based on sufficiently recorded days, calculated on your device.":["മതിയായ ദിവസങ്ങളിലെ രേഖകൾ ഉപയോഗിച്ച് ഫോണിൽ കണക്കാക്കുന്ന പ്രവചനം.", "पर्याप्त दर्ज दिनों के आधार पर फ़ोन पर निकाला गया अनुमान।", "போதிய பதிவு நாட்களின் அடிப்படையில் சாதனத்தில் கணக்கிடப்படும் மதிப்பீடு."],
+  "Based on recorded days":["രേഖപ്പെടുത്തിയ ദിവസങ്ങൾ അനുസരിച്ച്", "दर्ज दिनों के आधार पर", "பதிவு செய்த நாட்களின் அடிப்படையில்"],
+  "Needs more recorded days":["കൂടുതൽ ദിവസങ്ങൾ രേഖപ്പെടുത്തണം", "और दिन दर्ज करें", "மேலும் நாட்களைப் பதிவு செய்யவும்"],
+  "per day":["ഒരു ദിവസം", "प्रति दिन", "ஒரு நாளுக்கு"],
+  "Spending pace may exceed allowance":["ചെലവ് അനുവദിച്ച തുകയേക്കാൾ കൂടാം", "खर्च बजट से बढ़ सकता है", "செலவு வரம்பை மீறலாம்"],
+  "An estimate of daily spending, not your bank balance or guaranteed savings.":["ദിവസച്ചെലവിന്റെ ഏകദേശ കണക്ക്; ബാങ്ക് ബാലൻസോ ഉറപ്പായ സമ്പാദ്യമോ അല്ല.", "यह दैनिक खर्च का अनुमान है, बैंक बैलेंस या बचत की गारंटी नहीं।", "தினசரிச் செலவின் மதிப்பீடு; வங்கி இருப்போ உறுதியான சேமிப்போ அல்ல."],
+  "Recorded days (last 14)":["രേഖപ്പെടുത്തിയ ദിവസങ്ങൾ (കഴിഞ്ഞ 14)", "दर्ज दिन (पिछले 14)", "பதிவு நாட்கள் (கடந்த 14)"],
+  "Recorded days in this cycle":["ഈ കാലയളവിൽ രേഖപ്പെടുത്തിയ ദിവസങ്ങൾ", "इस चक्र में दर्ज दिन", "இந்தச் சுழற்சியில் பதிவு நாட்கள்"],
+  "Estimated spending before payday":["ശമ്പളദിവസത്തിന് മുമ്പുള്ള ഏകദേശ ചെലവ്", "वेतन दिवस से पहले अनुमानित खर्च", "சம்பள நாளுக்கு முன் மதிப்பிடப்பட்ட செலவு"],
+  "Average recorded day":["രേഖപ്പെടുത്തിയ ദിവസത്തെ ശരാശരി", "दर्ज दिन का औसत", "பதிவு நாள் சராசரி"],
+  "Recorded so far":["ഇതുവരെ രേഖപ്പെടുത്തിയത്", "अब तक दर्ज", "இதுவரை பதிவு"],
+  "Salary plan spending allowance":["ശമ്പളപദ്ധതിയിലെ ചെലവ് വിഹിതം", "वेतन योजना का खर्च बजट", "சம்பளத் திட்ட செலவு ஒதுக்கீடு"],
+  "Combined daily limits":["ആകെ ദിവസപരിധി", "कुल दैनिक सीमाएँ", "மொத்த தினசரி வரம்புகள்"],
+  "Estimated over allowance":["അനുവദിച്ച തുകയിൽ അധികം (ഏകദേശം)", "बजट से अनुमानित अधिक", "வரம்புக்கு மேல் மதிப்பீடு"],
+  "Estimated unused allowance":["ഏകദേശം ബാക്കിവരുന്ന വിഹിതം", "अनुमानित बचा बजट", "மதிப்பிடப்பட்ட மீதி ஒதுக்கீடு"],
+  "Last 7 vs previous 7 complete days":["കഴിഞ്ഞ 7 പൂർണ്ണ ദിവസം മുൻ 7 ദിവസവുമായി", "पिछले 7 बनाम उससे पहले के 7 पूरे दिन", "கடந்த 7 மற்றும் முந்தைய 7 முழு நாட்கள்"],
+  "Assumes the recorded daily pace continues. Missing or unlogged expenses can change the result; bills, transfers and held payments are excluded.":["ഇതേ ചെലവുരീതി തുടരുമെന്ന അനുമാനം. രേഖപ്പെടുത്താത്ത ചെലവ് കണക്ക് മാറ്റാം; ബില്ലുകളും കൈമാറ്റങ്ങളും തീർപ്പാക്കാത്ത പേയ്‌മെന്റുകളും ഉൾപ്പെടുത്തിയിട്ടില്ല.", "दर्ज दैनिक खर्च जारी रहने का अनुमान। छूटे खर्च परिणाम बदल सकते हैं; बिल, ट्रांसफ़र और लंबित भुगतान शामिल नहीं हैं।", "பதிவு வேகம் தொடரும் என்ற கணிப்பு. பதிவாகாத செலவுகள் முடிவை மாற்றலாம்; பில்கள், பரிமாற்றங்கள், நிலுவைப் பணங்கள் சேர்க்கப்படவில்லை."],
+  "Not enough history for a reliable estimate":["വിശ്വസനീയമായ കണക്കിന് മതിയായ രേഖകളില്ല", "विश्वसनीय अनुमान के लिए पर्याप्त रिकॉर्ड नहीं", "நம்பகமான கணிப்புக்குப் போதிய பதிவுகள் இல்லை"],
+  "Log spending or mark no-spend days. At least 12 of the last 14 days (6 in each week) and 80% of elapsed cycle days are needed.":["ചെലവ് ചേർക്കുക അല്ലെങ്കിൽ ചെലവില്ലാത്ത ദിവസങ്ങൾ അടയാളപ്പെടുത്തുക. കഴിഞ്ഞ 14-ൽ 12 ദിവസവും (ഓരോ ആഴ്ചയിലും 6) കാലയളവിലെ കഴിഞ്ഞ ദിവസങ്ങളിൽ 80% ഉം വേണം.", "खर्च दर्ज करें या बिना खर्च के दिन चिह्नित करें। पिछले 14 में कम से कम 12 दिन (हर सप्ताह 6) और चक्र के बीते दिनों के 80% चाहिए।", "செலவைப் பதிவு செய்யவும் அல்லது செலவில்லா நாட்களைக் குறிக்கவும். கடந்த 14இல் 12 (வாரத்திற்கு 6), சுழற்சியில் கடந்த நாட்களில் 80% தேவை."],
+  "View spending":["ചെലവ് കാണുക", "खर्च देखें", "செலவைக் காண்க"],
+
+  "Relevant reminders":["പ്രസക്തമായ ഓർമ്മപ്പെടുത്തലുകൾ", "ज़रूरी याद दिलाने वाले संकेत", "தொடர்புடைய நினைவூட்டல்கள்"],
+  "Suggested tools":["നിർദ്ദേശിക്കുന്ന ഉപകരണങ്ങൾ", "सुझाए गए टूल", "பரிந்துரைக்கப்பட்ட கருவிகள்"],
+  "Personalise Home":["ഹോം വ്യക്തിഗതമാക്കുക", "होम को अपने अनुसार बनाएँ", "முகப்பைத் தனிப்பயனாக்கு"],
+  "Show one timely payment, payday or spending reminder.":["പണമടയ്ക്കൽ, ശമ്പളദിവസം, ചെലവ് എന്നിവയ്ക്കുള്ള സമയോചിതമായ ഒരു ഓർമ്മപ്പെടുത്തൽ കാണിക്കുക.", "भुगतान, वेतन दिवस या खर्च का एक समय पर संकेत दिखाएँ।", "கட்டணம், சம்பள நாள் அல்லது செலவு குறித்த ஒரு சரியான நேர நினைவூட்டலைக் காட்டு."],
+  "Use recent tool opens and relevant records. Learning stays on this device.":["അടുത്തിടെ തുറന്ന ഉപകരണങ്ങളും പ്രസക്തമായ രേഖകളും ഉപയോഗിക്കുക. ഉപയോഗവിവരം ഈ ഉപകരണത്തിൽ മാത്രം സൂക്ഷിക്കും.", "हाल में खोले गए टूल और संबंधित रिकॉर्ड इस्तेमाल करें। सीखने का डेटा इसी डिवाइस पर रहता है।", "சமீபத்தில் திறந்த கருவிகளையும் தொடர்புடைய பதிவுகளையும் பயன்படுத்து. கற்றல் இந்தச் சாதனத்திலேயே இருக்கும்."],
+  "Clear learned shortcuts":["പഠിച്ച കുറുക്കുവഴികൾ മായ്ക്കുക", "सीखे हुए शॉर्टकट मिटाएँ", "கற்ற குறுக்குவழிகளை அழி"],
+  "Learned shortcuts cleared.":["പഠിച്ച കുറുക്കുവഴികൾ മായ്ച്ചു.", "सीखे हुए शॉर्टकट मिट गए।", "கற்ற குறுக்குவழிகள் அழிக்கப்பட்டன."],
+  "Used on recent days":["അടുത്ത ദിവസങ്ങളിൽ ഉപയോഗിച്ചത്", "हाल के दिनों में इस्तेमाल किया", "சமீப நாட்களில் பயன்படுத்தப்பட்டது"],
+  "Relevant to your records":["നിങ്ങളുടെ രേഖകൾക്ക് പ്രസക്തം", "आपके रिकॉर्ड से संबंधित", "உங்கள் பதிவுகளுடன் தொடர்புடையது"],
+  "Payment needs attention":["പണമടയ്ക്കൽ ശ്രദ്ധിക്കണം", "भुगतान पर ध्यान दें", "கட்டணத்தைக் கவனிக்க வேண்டும்"],
+  "Estimated card payment":["കണക്കാക്കിയ കാർഡ് അടവ്", "अनुमानित कार्ड भुगतान", "மதிப்பிடப்பட்ட அட்டைக் கட்டணம்"],
+  "Savings contribution":["സമ്പാദ്യത്തിലേക്കുള്ള തുക", "बचत में योगदान", "சேமிப்புக்கான பங்களிப்பு"],
+  "Scheduled automatic payment":["നിശ്ചയിച്ച സ്വയമേവയുള്ള അടവ്", "निर्धारित स्वचालित भुगतान", "திட்டமிட்ட தானியங்கு கட்டணம்"],
+  "Recorded spending exceeds today’s limit":["രേഖപ്പെടുത്തിയ ചെലവ് ഇന്നത്തെ പരിധി കടന്നു", "दर्ज खर्च आज की सीमा से अधिक है", "பதிவு செய்த செலவு இன்றைய வரம்பை மீறியது"],
+  "Review recovery options":["ബജറ്റ് വീണ്ടെടുക്കാനുള്ള വഴികൾ", "बजट सुधार के विकल्प देखें", "பட்ஜெட்டை மீட்கும் வழிகளைப் பார்"],
+  "Scheduled payday":["നിശ്ചയിച്ച ശമ്പളദിവസം", "निर्धारित वेतन दिवस", "திட்டமிட்ட சம்பள நாள்"],
+  "Review salary plan":["ശമ്പള പദ്ധതി പരിശോധിക്കുക", "वेतन योजना देखें", "சம்பளத் திட்டத்தைப் பாருங்கள்"],
+  "Past expected date":["പ്രതീക്ഷിച്ച തീയതി കഴിഞ്ഞു", "अपेक्षित तारीख बीत गई", "எதிர்பார்த்த தேதி கடந்தது"],
+  "Expected today":["ഇന്ന് പ്രതീക്ഷിക്കുന്നു", "आज अपेक्षित है", "இன்று எதிர்பார்க்கப்படுகிறது"],
+  "A more relevant Home, personalised shortcuts and faster tools.":["കൂടുതൽ പ്രസക്തമായ ഹോം, വ്യക്തിഗത കുറുക്കുവഴികൾ, വേഗത്തിലുള്ള ഉപകരണങ്ങൾ.", "अधिक उपयोगी होम, व्यक्तिगत शॉर्टकट और तेज़ टूल।", "மிகவும் பொருத்தமான முகப்பு, தனிப்பயன் குறுக்குவழிகள், வேகமான கருவிகள்."],
+  "Faster dashboards":["വേഗത്തിലുള്ള ഡാഷ്ബോർഡുകൾ", "तेज़ डैशबोर्ड", "வேகமான முகப்புப் பலகைகள்"],
+  "Less repeated calculation when opening screens.":["സ്ക്രീനുകൾ തുറക്കുമ്പോൾ ആവർത്തിച്ചുള്ള കണക്കുകൂട്ടൽ കുറയ്ക്കുന്നു.", "स्क्रीन खोलते समय कम दोहराव वाली गणना।", "திரைகளைத் திறக்கும்போது மீண்டும் செய்யும் கணக்கீடுகள் குறையும்."],
+
+  "Annual spending recap":["വാർഷിക ചെലവ് അവലോകനം", "वार्षिक खर्च की झलक", "ஆண்டு செலவுச் சுருக்கம்"],
+  "Explore your recorded year in spending":["വർഷത്തിൽ രേഖപ്പെടുത്തിയ ചെലവുകൾ നോക്കൂ", "साल भर के दर्ज खर्च देखें", "ஆண்டில் பதிவு செய்த செலவுகளைப் பாருங்கள்"],
+  "Your year in spending":["ഈ വർഷത്തെ ചെലവുകൾ", "आपके साल के खर्च", "இந்த ஆண்டின் உங்கள் செலவுகள்"],
+  "Your recorded highlights":["രേഖപ്പെടുത്തിയ പ്രധാന വിവരങ്ങൾ", "दर्ज खर्च की झलकियाँ", "பதிவு செய்த செலவின் சிறப்புகள்"],
+  "Recorded daily spending":["രേഖപ്പെടുത്തിയ ദൈനംദിന ചെലവ്", "दर्ज दैनिक खर्च", "பதிவு செய்த தினசரிச் செலவு"],
+  "Months with spends":["ചെലവ് രേഖപ്പെടുത്തിയ മാസങ്ങൾ", "खर्च दर्ज वाले महीने", "செலவு பதிவு செய்த மாதங்கள்"],
+  "Days with spends":["ചെലവ് രേഖപ്പെടുത്തിയ ദിവസങ്ങൾ", "खर्च दर्ज वाले दिन", "செலவு பதிவு செய்த நாட்கள்"],
+  "No recorded spends":["ചെലവ് രേഖപ്പെടുത്തിയിട്ടില്ല", "कोई दर्ज खर्च नहीं", "செலவு பதிவு இல்லை"],
+  "No recorded spends in this year yet.":["ഈ വർഷം ചെലവുകൾ ഇതുവരെ രേഖപ്പെടുത്തിയിട്ടില്ല.", "इस साल अभी कोई खर्च दर्ज नहीं है।", "இந்த ஆண்டில் இன்னும் செலவு பதிவு இல்லை."],
+  "Tap a month to see its recorded spends.":["മാസത്തിൽ തൊട്ട് രേഖപ്പെടുത്തിയ ചെലവുകൾ കാണാം.", "दर्ज खर्च देखने के लिए महीने पर टैप करें।", "பதிவு செய்த செலவுகளைக் காண மாதத்தைத் தட்டவும்."],
+  "Months without logs are not zero-spend months.":["രേഖകളില്ലാത്ത മാസങ്ങൾ ചെലവില്ലാത്ത മാസങ്ങളല്ല.", "बिना रिकॉर्ड वाले महीने शून्य खर्च वाले नहीं हैं।", "பதிவில்லாத மாதங்கள் செலவில்லாத மாதங்கள் அல்ல."],
+  "Tap a category to explore its spends.":["വിഭാഗത്തിൽ തൊട്ട് ചെലവുകൾ കാണാം.", "खर्च देखने के लिए श्रेणी पर टैप करें।", "செலவுகளைக் காண வகையைத் தட்டவும்."],
+  "Average per recorded spending day":["രേഖപ്പെടുത്തിയ ചെലവ് ദിവസത്തിലെ ശരാശരി", "दर्ज खर्च वाले दिन का औसत", "செலவு பதிவு செய்த நாளின் சராசரி"],
+  "Largest recorded spend":["രേഖപ്പെടുത്തിയ ഏറ്റവും വലിയ ചെലവ്", "सबसे बड़ा दर्ज खर्च", "பதிவு செய்த மிகப்பெரிய செலவு"],
+  "View largest spend":["ഏറ്റവും വലിയ ചെലവ് കാണുക", "सबसे बड़ा खर्च देखें", "மிகப்பெரிய செலவைக் காண்"],
+  "Based only on recorded daily spends; incomplete logs do not represent all spending.":["രേഖപ്പെടുത്തിയ ദൈനംദിന ചെലവുകൾ മാത്രം; അപൂർണ്ണ രേഖകൾ എല്ലാ ചെലവുകളും കാണിക്കില്ല.", "केवल दर्ज दैनिक खर्च पर आधारित; अधूरे रिकॉर्ड सभी खर्च नहीं दर्शाते।", "பதிவு செய்த தினசரிச் செலவு மட்டும்; முழுமையற்ற பதிவுகள் அனைத்துச் செலவுகளையும் காட்டாது."],
+  "Previous page":["മുൻ പേജ്", "पिछला पृष्ठ", "முந்தைய பக்கம்"],
+  "Next page":["അടുത്ത പേജ്", "अगला पृष्ठ", "அடுத்த பக்கம்"],
+  "Year report card":["വാർഷിക റിപ്പോർട്ട് കാർഡ്", "वार्षिक रिपोर्ट कार्ड", "ஆண்டு அறிக்கை அட்டை"],
+  "Back to recap":["അവലോകനത്തിലേക്ക് മടങ്ങുക", "झलक पर लौटें", "சுருக்கத்திற்குத் திரும்பு"],
+  "Account overview":["അക്കൗണ്ടുകൾ ഒറ്റനോട്ടത്തിൽ", "खातों का सार", "கணக்குகளின் சுருக்கம்"],
+  "Previous account":["മുൻ അക്കൗണ്ട്", "पिछला खाता", "முந்தைய கணக்கு"],
+  "Next account":["അടുത്ത അക്കൗണ്ട്", "अगला खाता", "அடுத்த கணக்கு"],
+  "Credit card · recorded used":["ക്രെഡിറ്റ് കാർഡ് · രേഖപ്പെടുത്തിയ ഉപയോഗം", "क्रेडिट कार्ड · दर्ज उपयोग", "கடன் அட்டை · பதிவு செய்த பயன்பாடு"],
+  "View details":["വിവരങ്ങൾ കാണുക", "विवरण देखें", "விவரங்களைக் காண்"],
+  "Interaction and accessibility":["ഉപയോഗവും പ്രവേശനക്ഷമതയും", "इंटरैक्शन और सुलभता", "இயக்கமும் அணுகல்தன்மையும்"],
+  "Reduce motion":["ചലനങ്ങൾ കുറയ്ക്കുക", "एनिमेशन कम करें", "அசைவைக் குறை"],
+  "Respect your preference for fewer animations.":["ആനിമേഷനുകൾ കുറച്ച് കാണിക്കുക.", "कम एनिमेशन दिखाएँ।", "குறைவான அசைவூட்டங்களைக் காட்டு."],
+  "Haptic feedback":["സ്പർശ പ്രതികരണം", "स्पर्श प्रतिक्रिया", "தொடு அதிர்வு"],
+  "Touch feedback on supported phones.":["പിന്തുണയുള്ള ഫോണുകളിൽ സ്പർശ പ്രതികരണം.", "समर्थित फ़ोन पर स्पर्श प्रतिक्रिया।", "ஆதரிக்கப்படும் கைபேசிகளில் தொடு அதிர்வு."],
+  "One-handed mode":["ഒറ്റക്കൈ ഉപയോഗം", "एक हाथ से इस्तेमाल", "ஒரு கை முறை"],
+  "Keep quick actions within reach when scrolling Home.":["ഹോം സ്ക്രോൾ ചെയ്യുമ്പോഴും വേഗത്തിലുള്ള പ്രവർത്തനങ്ങൾ വിരൽത്തുമ്പിൽ.", "होम स्क्रॉल करते समय त्वरित क्रियाएँ पास रखें।", "முகப்பை உருட்டும்போது விரைவுச் செயல்களை அருகில் வைத்திரு."],
+  "Use regular spacing":["സാധാരണ വിടവ്", "सामान्य दूरी रखें", "வழக்கமான இடைவெளி"],
+  "Use compact spacing":["കുറഞ്ഞ വിടവ്", "कम दूरी रखें", "குறைந்த இடைவெளி"],
+  "Explore annual spending, swipe accounts and customize interactions.":["വാർഷിക ചെലവ് കാണുക, അക്കൗണ്ടുകൾ സ്വൈപ്പ് ചെയ്യുക, ഉപയോഗം ക്രമീകരിക്കുക.", "वार्षिक खर्च देखें, खाते स्वाइप करें और इंटरैक्शन बदलें।", "ஆண்டு செலவைப் பாருங்கள், கணக்குகளை ஸ்வைப் செய்யுங்கள், இயக்கத்தை மாற்றுங்கள்."],
+  "Swipe accounts and tap chart segments to explore.":["അക്കൗണ്ടുകൾ സ്വൈപ്പ് ചെയ്യുക, ചാർട്ട് ഭാഗങ്ങളിൽ തൊടുക.", "खाते स्वाइप करें और चार्ट के भाग पर टैप करें।", "கணக்குகளை ஸ்வைப் செய்து விளக்கப்படப் பகுதிகளைத் தட்டவும்."],
+  "Choose motion, feedback, quick actions and Home spacing.":["ചലനങ്ങൾ, സ്പർശ പ്രതികരണം, വേഗത്തിലുള്ള പ്രവർത്തനങ്ങൾ, ഹോം വിടവ് എന്നിവ തിരഞ്ഞെടുക്കുക.", "एनिमेशन, स्पर्श प्रतिक्रिया, त्वरित क्रियाएँ और होम की दूरी चुनें।", "அசைவு, தொடு அதிர்வு, விரைவுச் செயல்கள், முகப்பு இடைவெளியைத் தேர்ந்தெடு."],
+
+  "Transaction history":["ഇടപാട് മാറ്റങ്ങളുടെ ചരിത്രം", "लेनदेन इतिहास", "பரிவர்த்தனை வரலாறு"],
+  "Merchant recognition":["വ്യാപാരി തിരിച്ചറിയൽ", "व्यापारी पहचान", "வணிகர் அடையாளம்"],
+  "Cash reconciliation":["കയ്യിലെ പണം ഒത്തുനോക്കുക", "नकद मिलान", "ரொக்கக் கணக்கு ஒப்பிடுதல்"],
+  "Review and restore previous spend values":["പഴയ ചെലവ് വിവരങ്ങൾ പരിശോധിച്ച് തിരികെ കൊണ്ടുവരുക", "खर्च की पिछली जानकारी देखें और बहाल करें", "முந்தைய செலவு மதிப்புகளைப் பார்த்து மீட்டமை"],
+  "Group different merchant descriptions":["വിവിധ വ്യാപാരി വിവരണങ്ങൾ ഒരുമിപ്പിക്കുക", "अलग व्यापारी विवरण एक साथ रखें", "வேறுபட்ட வணிகர் விளக்கங்களை ஒன்றிணை"],
+  "Compare withdrawals, cash payments and your count":["പിൻവലിക്കൽ, പണച്ചെലവ്, കയ്യിലെ പണം താരതമ്യം ചെയ്യുക", "निकासी, नकद खर्च और गिनती मिलाएँ", "பணம் எடுத்தல், செலவு, கையிருப்பை ஒப்பிடு"],
+  "Current values":["നിലവിലെ വിവരങ്ങൾ", "वर्तमान मान", "தற்போதைய மதிப்புகள்"],
+  "Edited spend":["മാറ്റിയ ചെലവ്", "बदला गया खर्च", "திருத்திய செலவு"],
+  "Category changed":["വിഭാഗം മാറ്റി", "श्रेणी बदली", "வகை மாற்றப்பட்டது"],
+  "Restored previous values":["പഴയ വിവരങ്ങൾ തിരികെ കൊണ്ടുവന്നു", "पिछले मान बहाल किए", "முந்தைய மதிப்புகள் மீட்கப்பட்டன"],
+  "Restore previous values?":["പഴയ വിവരങ്ങൾ തിരികെ കൊണ്ടുവരണോ?", "पिछले मान बहाल करें?", "முந்தைய மதிப்புகளை மீட்டமைக்கவா?"],
+  "Restore these values":["ഈ വിവരങ്ങൾ തിരികെ കൊണ്ടുവരുക", "इन मानों को बहाल करें", "இந்த மதிப்புகளை மீட்டமை"],
+  "Restore to":["തിരികെ കൊണ്ടുവരുന്നത്", "इस पर बहाल करें", "இதற்கு மீட்டமை"],
+  "Restore spend":["ചെലവ് തിരികെ കൊണ്ടുവരുക", "खर्च बहाल करें", "செலவை மீட்டமை"],
+  "View only":["കാണാൻ മാത്രം", "केवल देखें", "பார்க்க மட்டும்"],
+  "All transaction history":["എല്ലാ ഇടപാട് മാറ്റങ്ങളും", "सभी लेनदेन का इतिहास", "அனைத்து பரிவர்த்தனை வரலாறும்"],
+  "Recognise merchant":["വ്യാപാരിയെ തിരിച്ചറിയുക", "व्यापारी पहचानें", "வணிகரை அடையாளம் காண்"],
+  "Add merchant":["വ്യാപാരിയെ ചേർക്കുക", "व्यापारी जोड़ें", "வணிகரைச் சேர்"],
+  "Edit merchant":["വ്യാപാരിയുടെ വിവരങ്ങൾ മാറ്റുക", "व्यापारी संपादित करें", "வணிகரைத் திருத்து"],
+  "Merchant name":["വ്യാപാരിയുടെ പേര്", "व्यापारी का नाम", "வணிகரின் பெயர்"],
+  "Descriptions, one per line":["വിവരണങ്ങൾ ഓരോ വരിയിൽ", "हर पंक्ति में एक विवरण", "ஒரு வரிக்கு ஒரு விளக்கம்"],
+  "Find descriptions":["വിവരണങ്ങൾ തിരയുക", "विवरण खोजें", "விளக்கங்களைத் தேடு"],
+  "Save merchant":["വ്യാപാരിയെ സൂക്ഷിക്കുക", "व्यापारी सहेजें", "வணிகரைச் சேமி"],
+  "Recognised descriptions":["തിരിച്ചറിഞ്ഞ വിവരണങ്ങൾ", "पहचाने गए विवरण", "அடையாளம் காணப்பட்ட விளக்கங்கள்"],
+  "Add to existing merchant":["നിലവിലുള്ള വ്യാപാരിയുമായി ചേർക്കുക", "मौजूदा व्यापारी में जोड़ें", "ஏற்கனவே உள்ள வணிகருடன் இணை"],
+  "All merchants":["എല്ലാ വ്യാപാരികളും", "सभी व्यापारी", "அனைத்து வணிகர்களும்"],
+  "Remove merchant group":["വ്യാപാരി ഗ്രൂപ്പ് നീക്കുക", "व्यापारी समूह हटाएँ", "வணிகர் குழுவை நீக்கு"],
+  "ATM withdrawals":["എടിഎം പിൻവലിക്കൽ", "एटीएम निकासी", "ஏடிஎம் பணம் எடுத்தல்"],
+  "Opening cash":["തുടക്കത്തിലുള്ള പണം", "शुरुआती नकद", "தொடக்க ரொக்கம்"],
+  "Logged cash payments":["രേഖപ്പെടുത്തിയ പണച്ചെലവ്", "दर्ज नकद भुगतान", "பதிவு செய்த ரொக்கச் செலவுகள்"],
+  "Estimated cash in hand":["കയ്യിലുണ്ടാകേണ്ട പണം", "अनुमानित हाथ में नकद", "மதிப்பிடப்பட்ட கையிருப்பு"],
+  "Cash you counted":["എണ്ണിയ പണം", "गिना गया नकद", "எண்ணிய ரொக்கம்"],
+  "Compare cash":["പണം താരതമ്യം ചെയ്യുക", "नकद मिलाएँ", "ரொக்கத்தை ஒப்பிடு"],
+  "Confirm cash count":["പണത്തിന്റെ കണക്ക് സ്ഥിരീകരിക്കുക", "नकद गिनती की पुष्टि करें", "ரொக்க எண்ணிக்கையை உறுதிசெய்"],
+  "Cash counted":["എണ്ണിയ പണം", "गिना गया नकद", "எண்ணிய ரொக்கம்"],
+  "Expected cash":["ഉണ്ടാകേണ്ട പണം", "अपेक्षित नकद", "எதிர்பார்க்கும் ரொக்கம்"],
+  "Difference":["വ്യത്യാസം", "अंतर", "வேறுபாடு"],
+  "Cash matches":["പണം ഒത്തുവരുന്നു", "नकद मेल खाता है", "ரொக்கம் பொருந்துகிறது"],
+  "Less cash than expected":["പ്രതീക്ഷിച്ചതിലും കുറവ് പണം", "अपेक्षा से कम नकद", "எதிர்பார்த்ததை விட குறைந்த ரொக்கம்"],
+  "More cash than expected":["പ്രതീക്ഷിച്ചതിലും കൂടുതൽ പണം", "अपेक्षा से अधिक नकद", "எதிர்பார்த்ததை விட அதிக ரொக்கம்"],
+  "Set opening cash":["തുടക്കത്തിലുള്ള പണം നൽകുക", "शुरुआती नकद सेट करें", "தொடக்க ரொக்கத்தை அமை"],
+  "Previous cash counts":["പഴയ പണത്തിന്റെ കണക്കുകൾ", "पिछली नकद गिनतियाँ", "முந்தைய ரொக்க எண்ணிக்கைகள்"],
+  "Withdrawal breakdown":["പിൻവലിക്കൽ കണക്ക്", "निकासी का विवरण", "பணம் எடுத்தலின் விவரம்"],
+  "Estimated spent":["ചെലവഴിച്ചതിന്റെ അനുമാനം", "अनुमानित खर्च", "மதிப்பிடப்பட்ட செலவு"],
+  "Estimated remaining":["ബാക്കി പണത്തിന്റെ അനുമാനം", "अनुमानित शेष", "மதிப்பிடப்பட்ட மீதம்"],
+  "Log cash expense":["പണച്ചെലവ് രേഖപ്പെടുത്തുക", "नकद खर्च दर्ज करें", "ரொக்கச் செலவைப் பதிவு செய்"],
+  "Not confirmed":["സ്ഥിരീകരിച്ചിട്ടില്ല", "पुष्टि नहीं हुई", "உறுதிசெய்யப்படவில்லை"],
+  "Financial calendar":["സാമ്പത്തിക കലണ്ടർ", "वित्तीय कैलेंडर", "நிதி நாள்காட்டி"],
+  "Shopping returns":["വാങ്ങിയവ തിരികെ നൽകൽ", "खरीदारी की वापसी", "வாங்கிய பொருட்களைத் திருப்புதல்"],
+  "Work reimbursements":["ജോലി ചെലവ് തിരിച്ചുകിട്ടൽ", "काम के खर्च की प्रतिपूर्ति", "பணி செலவு திருப்பிச் செலுத்தல்"],
+  "Work expense claim":["ജോലി ചെലവ് ക്ലെയിം", "काम के खर्च का दावा", "பணி செலவுக் கோரிக்கை"],
+  "Personal inflation":["വ്യക്തിഗത വിലക്കയറ്റം", "व्यक्तिगत महँगाई", "தனிப்பட்ட விலைவாசி மாற்றம்"],
+  "Search everywhere":["എല്ലായിടത്തും തിരയുക", "सब जगह खोजें", "எங்கும் தேடவும்"],
+  "Customize Home":["ഹോം ക്രമീകരിക്കുക", "होम अनुकूलित करें", "முகப்பைத் தனிப்பயனாக்கு"],
+  "Track a return":["തിരികെ നൽകൽ ചേർക്കുക", "वापसी दर्ज करें", "திருப்புதலைப் பதிவு செய்"],
+  "New claim":["പുതിയ ക്ലെയിം", "नया दावा", "புதிய கோரிக்கை"],
+  "Edit claim":["ക്ലെയിം മാറ്റുക", "दावा संपादित करें", "கோரிக்கையைத் திருத்து"],
+  "Remove claim":["ക്ലെയിം നീക്കുക", "दावा हटाएँ", "கோரிக்கையை நீக்கு"],
+  "Purchase or merchant":["വാങ്ങിയ സാധനം അല്ലെങ്കിൽ കട", "खरीद या दुकानदार", "பொருள் அல்லது கடை"],
+  "Claim name":["ക്ലെയിം പേര്", "दावे का नाम", "கோரிக்கையின் பெயர்"],
+  "Claim amount":["ക്ലെയിം തുക", "दावे की राशि", "கோரிக்கைத் தொகை"],
+  "Amount received":["ലഭിച്ച തുക", "प्राप्त राशि", "பெற்ற தொகை"],
+  "Claim submitted":["ക്ലെയിം സമർപ്പിച്ചു", "दावा जमा किया", "கோரிக்கை சமர்ப்பிக்கப்பட்டது"],
+  "Receipt attached to claim":["രസീത് ചേർത്തു", "रसीद दावे में लगाई", "ரசீது இணைக்கப்பட்டது"],
+  "Return by":["തിരികെ നൽകേണ്ട തീയതി", "वापसी की अंतिम तारीख", "திருப்புவதற்கான கடைசி நாள்"],
+  "Deadline":["അവസാന തീയതി", "अंतिम तारीख", "கடைசி தேதி"],
+  "Expected by":["പ്രതീക്ഷിക്കുന്ന തീയതി", "अपेक्षित तारीख", "எதிர்பார்க்கும் தேதி"],
+  "Check return deadlines":["തിരികെ നൽകാനുള്ള തീയതികൾ നോക്കുക", "वापसी की तारीखें जाँचें", "திருப்பும் தேதிகளைச் சரிபார்"],
+  "Check pending claims":["ബാക്കി ക്ലെയിമുകൾ നോക്കുക", "लंबित दावे जाँचें", "நிலுவைக் கோரிக்கைகளைப் பார்"],
+  "Close return":["റിട്ടേൺ അവസാനിപ്പിക്കുക", "वापसी बंद करें", "திருப்புதலை முடி"],
+  "Reopen":["വീണ്ടും തുറക്കുക", "फिर खोलें", "மீண்டும் திற"],
+  "Reimbursed":["തിരിച്ചുകിട്ടി", "प्रतिपूर्ति मिली", "திரும்பப் பெற்றது"],
+  "Partially reimbursed":["ഭാഗികമായി തിരിച്ചുകിട്ടി", "आंशिक प्रतिपूर्ति", "பகுதி தொகை பெற்றது"],
+  "Submitted":["സമർപ്പിച്ചു", "जमा किया", "சமர்ப்பிக்கப்பட்டது"],
+  "To submit":["സമർപ്പിക്കാനുണ്ട്", "जमा करना है", "சமர்ப்பிக்க வேண்டும்"],
+  "Still to receive":["ഇനി ലഭിക്കാനുള്ളത്", "अभी मिलना बाकी", "இன்னும் பெற வேண்டியது"],
+  "Open spend":["ചെലവ് തുറക്കുക", "खर्च खोलें", "செலவைத் திற"],
+  "Average recorded price change":["ശരാശരി വിലമാറ്റം", "दर्ज कीमतों में औसत बदलाव", "பதிவு செய்த சராசரி விலை மாற்றம்"],
+  "Comparable items":["താരതമ്യം ചെയ്യാവുന്നവ", "तुलनीय वस्तुएँ", "ஒப்பிடக்கூடிய பொருட்கள்"],
+  "View prices":["വിലകൾ കാണുക", "कीमतें देखें", "விலைகளைப் பார்"],
+  "Open price book":["വിലപ്പട്ടിക തുറക്കുക", "कीमतों की सूची खोलें", "விலைப் புத்தகத்தைத் திற"],
+  "Return deadline":["തിരികെ നൽകാനുള്ള തീയതി", "वापसी की अंतिम तारीख", "திருப்பும் கடைசி நாள்"],
+  "Statement date (estimated)":["സ്റ്റേറ്റ്മെന്റ് തീയതി (പ്രതീക്ഷിച്ചത്)", "स्टेटमेंट तारीख (अनुमानित)", "அறிக்கை தேதி (மதிப்பீடு)"],
+  "Reimbursement expected":["തിരിച്ചുകിട്ടുമെന്ന് പ്രതീക്ഷിക്കുന്നത്", "प्रतिपूर्ति अपेक्षित", "திருப்பிச் செலுத்தல் எதிர்பார்ப்பு"],
+  "Payments calendar":["പണമടയ്ക്കൽ കലണ്ടർ", "भुगतान कैलेंडर", "கட்டண நாள்காட்டி"],
+  "Visible":["കാണിക്കുക", "दिख रहा है", "தெரியும்"],
+  "Hidden":["മറച്ചത്", "छिपा हुआ", "மறைக்கப்பட்டது"],
+  "Move up":["മുകളിലേക്ക്", "ऊपर ले जाएँ", "மேலே நகர்த்து"],
+  "Move down":["താഴേക്ക്", "नीचे ले जाएँ", "கீழே நகர்த்து"],
+  "Hide":["മറയ്ക്കുക", "छिपाएँ", "மறை"],
+  "Show":["കാണിക്കുക", "दिखाएँ", "காட்டு"],
+  "Restore default layout":["പഴയ ക്രമം തിരികെ കൊണ്ടുവരുക", "मूल लेआउट बहाल करें", "இயல்பான அமைப்பை மீட்டமை"],
+  "Type at least two characters.":["രണ്ട് അക്ഷരമെങ്കിലും നൽകുക.", "कम से कम दो अक्षर लिखें।", "குறைந்தது இரண்டு எழுத்துகளை உள்ளிடவும்."],
+  "No matching results.":["ഫലങ്ങളൊന്നുമില്ല.", "कोई परिणाम नहीं।", "பொருந்தும் முடிவுகள் இல்லை."],
+  "Transactions, accounts, bills, goals or tools":["ഇടപാടുകൾ, അക്കൗണ്ടുകൾ, ബില്ലുകൾ, ലക്ഷ്യങ്ങൾ, ടൂളുകൾ", "लेनदेन, खाते, बिल, लक्ष्य या टूल", "பரிவர்த்தனைகள், கணக்குகள், பில்கள், இலக்குகள் அல்லது கருவிகள்"],
+  "See payday, payments and reminders together":["ശമ്പളം, പണമടയ്ക്കൽ, ഓർമ്മപ്പെടുത്തലുകൾ", "वेतन, भुगतान और रिमाइंडर साथ देखें", "சம்பளம், கட்டணம் மற்றும் நினைவூட்டல்களை ஒன்றாகப் பார்"],
+  "Keep track of return deadlines":["തിരികെ നൽകേണ്ട തീയതികൾ ഓർക്കുക", "वापसी की समय सीमा याद रखें", "திருப்பும் கடைசி தேதிகளை நினைவில் கொள்"],
+  "Track claims and repayments":["ക്ലെയിമുകളും ലഭിച്ച തുകയും", "दावे और मिली राशि दर्ज करें", "கோரிக்கைகள் மற்றும் பெற்ற தொகையைப் பதிவு செய்"],
+  "Compare your recorded prices over time":["നിങ്ങൾ രേഖപ്പെടുത്തിയ വിലകൾ താരതമ്യം ചെയ്യുക", "अपनी दर्ज कीमतों की तुलना करें", "பதிவு செய்த விலைகளை ஒப்பிடு"],
+  "Find transactions, accounts, bills, goals and tools":["ഇടപാടുകളും അക്കൗണ്ടുകളും ടൂളുകളും കണ്ടെത്തുക", "लेनदेन, खाते, बिल, लक्ष्य और टूल खोजें", "பரிவர்த்தனைகள், கணக்குகள், பில்கள், இலக்குகள், கருவிகளைத் தேடு"],
+  "Move or hide dashboard sections":["ഹോമിലെ ഭാഗങ്ങൾ മാറ്റുകയോ മറയ്ക്കുകയോ ചെയ്യുക", "होम के भाग हटाएँ या खिसकाएँ", "முகப்புப் பகுதிகளை நகர்த்து அல்லது மறை"],
   'tools':['ടൂളുകൾ','टूल','கருவிகள்'],
   'Recorded days':['രേഖപ്പെടുത്തിയ ദിവസം','दर्ज दिन','பதிவு செய்த நாட்கள்'],
   'Missing days are excluded.':['രേഖപ്പെടുത്താത്ത ദിവസങ്ങൾ ഒഴിവാക്കി.','बिना रिकॉर्ड वाले दिन शामिल नहीं हैं।','பதிவில்லாத நாட்கள் சேர்க்கப்படவில்லை.'],
@@ -42,8 +237,9 @@ const uiWords = {
   'Autopay':['ഓട്ടോപേ','ऑटोपे','ஆட்டோபே'],
   'Planner':['പ്ലാനർ','प्लानर','திட்டமிடல்']
 };
+LANG_UI = uiWords;
 function uiWord(k){
-  return (uiWords[k] || [])[['ml','hi','ta'].indexOf(core.lang)] || k;
+  return (uiWords[k] || [])[['ml','hi','ta'].indexOf(core.lang)] || (LANG && mlText(k,LANG)) || k;
 }
 const uiPaths = {
   add:'M12 5v14M5 12h14', close:'m6 6 12 12M18 6 6 18', down:'m6 9 6 6 6-6',
@@ -85,6 +281,9 @@ function pTools(){
     '<p class="empty" id="tl-none" hidden>No tool has that word in it.</p>' + groupedTools();
 }
 const toolAliases = {
+  lchistory:'transaction edit revision restore audit changes previous values', lcmerchant:'merchant payee shop alias name descriptions recognition', lccash:'atm cash withdrawal cash count reconcile physical cash',
+  cpsearch:"universal search all transactions accounts bills goals tools",
+  cpreturns:'amazon flipkart return deadline shopping', cpclaims:'work office reimbursement expense claim employer', cpcalendar:'salary card subscription bills emi payday calendar', cpinflation:'price book grocery price increase inflation',
   btreceipt:'ocr photo bill scan invoice', btcheck:'statement match balance', salary:'payday income budgeting',
   btcard:'credit cashback best rewards', range:'report dates history', mandates:'upi autopay subscriptions',
   btimpact:'afford buy cost before after hours work', cashback:'expected missing verify check',
@@ -181,33 +380,68 @@ Object.assign(A, {
 });
 
 
-/* Static, scalable backwaters illustration. No downloaded images or continuous animation. */
-/* The card's picture. The sun stands for today's money: all of it shows over the hills while nothing is spent, and it has
-   set when the limit is reached. The colours come from the card's stage (interface.css), so the same drawing is morning,
-   afternoon, sunset, dusk and night. */
-function landscape(){
+/* The landscape is entirely local artwork. The visual scale tracks the same
+   remaining budget as the bar; the card and all monetary text stay fixed. */
+function landscapeStyle(scene){
+  return '--set:'+scene.used+';--scene-scale:'+scene.scale+';--sun-scale:'+scene.sun+';--sun-travel:'+scene.travel+'px';
+}
+function setLandscape(card,scene){
+  card.style.setProperty('--set',scene.used);
+  card.style.setProperty('--scene-scale',scene.scale);
+  card.style.setProperty('--sun-scale',scene.sun);
+  card.style.setProperty('--sun-travel',scene.travel+'px');
+}
+const LANDSCAPES = Object.freeze({backwaters:'Backwaters',tea:'Tea hills',coast:'Coastline'});
+function landscapeChoice(raw){return typeof raw==='string'&&Object.prototype.hasOwnProperty.call(LANDSCAPES,raw)?raw:'backwaters';}
+function landscape(choice='backwaters', preview=false){
+  choice=landscapeChoice(choice);
+  const id=k=>k+'-'+(preview?'sample-'+choice:'home');
+  const url=k=>'url(#'+id(k)+')';
+  const defs=(name)=>'id="'+id(name)+'"';
   const palm = at => '<g class="sil" transform="' + at + '"><path d="M0 0Q-12-43-34-69Q-10-45 6 0Z"/><path transform="translate(-34 -69)" d="M0 0Q-13-23-35-11L-20-9l-3-3Q-10-10 0 0Q-27-13-39 8L-27 3l-1-2 9 1-2-3Q-8-2 0 0Q-25 3-23 26l8-13-1-2 6-2V7L0 1Q-11 13 2 25L1 10l-2 1L0 1Q20 2 23 21l3-9Q23-6 0 0Q14-7 27 1l-1-3 10 8Q30-19 0 0Q10-16 24-15Q15-23 7-15Z"/></g>';
-  return '<svg class="backwaters" aria-hidden="true" viewBox="0 0 360 176" preserveAspectRatio="xMaxYMin meet">' +
-    '<defs>' +
-    '<linearGradient id="lagoon" x2="0" y2="1"><stop class="sk1"/><stop class="sk2" offset=".54"/><stop class="sk3" offset=".56"/><stop class="sk4" offset="1"/></linearGradient>' +
-    '<linearGradient id="haze"><stop offset=".32" stop-color="white" stop-opacity="0"/><stop offset=".65" stop-color="white"/></linearGradient>' +
-    '<linearGradient id="shore" x2="0" y2="1"><stop offset=".56" stop-color="white"/><stop offset=".74" stop-color="white" stop-opacity="0"/></linearGradient>' +
-    '<mask id="scene-left"><rect width="360" height="176" fill="url(#haze)"/></mask>' +
-    '<mask id="scene-base"><rect width="360" height="176" fill="url(#shore)"/></mask>' +
-    '<clipPath id="sky-only"><path d="M0 0h360v99H0z"/></clipPath></defs>' +
-    '<g mask="url(#scene-left)"><g mask="url(#scene-base)"><path fill="url(#lagoon)" d="M0 0h360v176H0z"/>' +
-    '<g class="stars"><circle cx="176" cy="9" r="1.1"/><circle cx="212" cy="13" r=".8"/><circle cx="238" cy="7" r="1.2"/><circle cx="292" cy="9" r=".9"/><circle cx="286" cy="60" r=".8"/><circle cx="231" cy="24" r=".7"/></g>' +
-    '<path class="moon" d="M258 22a19 19 0 1 0 15 30a15 15 0 0 1-15-30z"/>' +
-    '<g clip-path="url(#sky-only)"><g class="sun"><circle class="halo" cx="267" cy="61" r="34"/><circle class="disc" cx="267" cy="61" r="24"/></g></g>' +
+  const backwaters = '<path class="ridge" d="M103 79q23-15 39-10l31-15 28 19 19-8 23 14 36-20 43 17 38-17v45H103z"/>' +
     '<path class="h1" d="M80 77q23-19 60-6t48-2q18-13 46 3t49 1q20-13 43 1l34-7v32H80z"/>' +
     '<path class="h2" d="M125 65q44-16 76 6t69 12q15-6 30-1t60-9v25H125z"/>' +
     '<path class="h3" d="M0 73q92-30 144-1t98 18l15 7H0ZM275 96q20-6 43-6t42-14v20z"/>' +
     '<g stroke-linecap="round" fill="none"><path class="glint" d="M240 98h48m-39 3h26m-37 3h21m2 2h19m-27 3h10m-25 5h34m-17 4h9"/>' +
-    '<path class="ripple" d="M180 102h53m48 2h36m-117 6h37m40 1h47m-94 12h36"/>' +
+    '<path class="ripple" d="M180 102h53m48 2h36m-117 6h37m40 1h47m-94 12h36m-58-2h23m58-4h31"/>' +
     '<path class="birds" stroke-width="1.5" d="M215 36q6-1 8 4 1-5 6-6m-2-5q4 0 6 3 1-3 5-4m-27 18q4-1 6 2 1-4 5-4"/></g>' +
-    '<path class="sil" d="M201 105q18 6 49 0l-7 5h-33zM218 106q-2-7 3-8h12q4 0 5 8z"/>' +
-    '<path class="pole" d="m211 99 9 14"/>' + palm('translate(356 103) scale(.99)') + palm('translate(328 101) scale(.62)') +
-    '<path class="sil" d="M360 86q-9 9-30 7t-48 10l78 9z"/></g></g></svg>';
+    '<g class="houseboat"><path class="sil" d="M200 106q26 5 52-1l-8 7h-35z"/><path class="boat-roof" d="M214 105v-6q13-12 26 0v6z"/><path class="boat-detail" d="M218 103h18m-13-4v6m8-6v6"/><path class="pole" d="m211 99 9 14"/></g>' + palm('translate(356 103) scale(.99)') + palm('translate(328 101) scale(.62)') +
+    '<path class="sil" d="M360 86q-9 9-30 7t-48 10l78 9z"/>'+
+    '<path class="sil" d="M291 101q2-8 7-10l-2 8q7-6 11-5l-4 7m10-1q3-11 8-12l-2 8 8-5-3 8"/>';
+  const tea =
+    '<path class="ridge" d="M105 87l39-32 13 8 32-30 22 11 18-8 37 33 33-22 61 33v28H105z"/>'+
+    '<path class="h1" d="M96 94q33-29 76-37t66 24q30-19 50-24t72 20v52H96z"/>'+
+    '<path class="h2" d="M135 107q36-51 70-47t47 35q50-36 108-25v60H135z"/>'+
+    '<path class="h3" d="M150 128q48-43 87-26t49-6q41-24 74-23v57H150z"/>'+
+    '<g class="terraces" fill="none" stroke-linecap="round"><path d="M170 101q20-26 40-28m-29 31q21-27 38-25m-24 26q14-16 33-17m32 12q37-24 94-24m-91 31q36-23 91-23m-84 29q36-21 84-20m-72 26q33-19 72-18m-57 24q28-16 57-15m-144 13q20-16 47-15m-38 18q22-16 47-13"/></g>'+
+    '<g class="sil"><path d="M309 95l11-10 11 10v10h-22z"/><path d="M305 96l15-14 15 14h-3l-12-10-12 10z"/><path d="M344 95v-21h2v21z"/><path d="M345 72q-8-12-11 1q-8 5 1 11q4 9 10 1q7 7 11-1q7-5 1-11q-4-10-12-1z"/></g>'+
+    '<path class="boat-detail" d="M315 105v-6h4v6m4-6h4v3h-4z"/>'+
+    '<path class="trail" fill="none" d="M278 124q20-14 30-16t9-3"/>';
+  const coast =
+    '<path class="ridge" d="M104 92q29-14 48-15t53 5 52 1 50 7 53-6v25H104z"/>'+
+    '<path class="h1" d="M112 99q53-7 82-2t67 1 99-4v34H112z"/>'+
+    '<g class="tide" fill="none" stroke-linecap="round"><path class="glint" d="M239 98h54m-41 5h28m-45 4h48m-24 5h17"/><path class="ripple" d="M178 111q17-3 35 0t37 0m31-8q16-4 37 0m-131 17q17-5 41-1t38 0m19-6q17-4 37 0"/></g>'+
+    '<path class="h2" d="M293 111q29-14 67-15v30h-83z"/><path class="h3" d="M311 116q21-11 49-12v23h-61z"/>'+
+    '<g class="houseboat"><path class="sil" d="M212 111q18 2 33-1l-7 5h-19z"/><path class="sail" d="M228 88l-2 18h-12zM230 96l10 11h-10z"/><path class="pole" d="M229 87v24"/></g>'+
+    '<g class="sil"><path d="M328 96l2-25h11l2 25zM326 70l9-8 10 8z"/><path d="M333 61h4v3h-4z"/></g>'+
+    '<path class="lighthouse-light" d="M332 75h7v6h-7z"/>'+palm('translate(360 105) scale(.86)');
+  return '<svg class="backwaters'+(preview?' scene-sample':'')+'" data-landscape="'+choice+'" aria-hidden="true" focusable="false" viewBox="'+(preview?'168 0 192 126':'0 0 360 176')+'" preserveAspectRatio="'+(preview?'xMidYMid slice':'xMaxYMin meet')+'">'+
+    '<defs>'+
+    '<linearGradient '+defs('lagoon')+' x2="0" y2="1"><stop class="sk1"/><stop class="sk2" offset=".54"/><stop class="sk3" offset=".56"/><stop class="sk4" offset="1"/></linearGradient>'+
+    '<linearGradient '+defs('haze')+'><stop offset=".32" stop-color="white" stop-opacity="0"/><stop offset=".65" stop-color="white"/></linearGradient>'+
+    '<linearGradient '+defs('shore')+' x2="0" y2="1"><stop offset=".56" stop-color="white"/><stop offset=".74" stop-color="white" stop-opacity="0"/></linearGradient>'+
+    '<mask '+defs('scene-left')+'><rect width="360" height="176" fill="'+url('haze')+'"/></mask>'+
+    '<mask '+defs('scene-base')+'><rect width="360" height="176" fill="'+url('shore')+'"/></mask>'+
+    '<clipPath '+defs('sky-only')+'><path d="M0 0h360v99H0z"/></clipPath>'+
+    '<radialGradient '+defs('sun-glow')+'><stop class="halo-core"/><stop offset="1" class="halo-edge"/></radialGradient></defs>'+
+    '<g'+(preview?'':' mask="'+url('scene-left')+'"')+'><g'+(preview?'':' mask="'+url('scene-base')+'"')+'><path fill="'+url('lagoon')+'" d="M0 0h360v176H0z"/>'+
+    '<g class="stars"><circle cx="176" cy="9" r="1.1"/><circle cx="212" cy="13" r=".8"/><circle cx="238" cy="7" r="1.2"/><circle cx="292" cy="9" r=".9"/><circle cx="286" cy="60" r=".8"/><circle cx="231" cy="24" r=".7"/></g>'+
+    '<path class="moon" d="M258 22a19 19 0 1 0 15 30a15 15 0 0 1-15-30z"/>'+
+    '<g class="clouds" fill="none" stroke-linecap="round"><path d="M180 24q13-5 25 0h21M294 31q13-5 25 0h16M192 42h19M312 48h30"/></g>'+
+    '<g clip-path="'+url('sky-only')+'"><g class="sun"><g class="sun-disc"><circle class="halo" fill="'+url('sun-glow')+'" cx="267" cy="61" r="42"/><circle class="disc" cx="267" cy="61" r="24"/></g></g></g>'+
+    '<g class="scene-art">'+({backwaters,tea,coast})[choice]+'</g></g></g></svg>';
+
 }
 function entryLabel(){
   return editorOpen ? uiWord('Close entry') : draft.amt || draft.note ? uiWord('Resume spend') : 'Log spend';
@@ -266,7 +500,7 @@ function weekPanel(t, ix){
   const streak = '<p class="streak-say' + (st ? '' : ' none') + '">' + uiIcon('flame') + '<span>' +
     (st ? '<b>' + st + '-day streak</b>' + (checked(iso(t)) ? '' : ', log today to keep it') : 'No streak yet. Log today to start one.') + '</span></p>';
   return '<section class="week-panel"><div><h2>' + uiWord('Last 7 days') + '</h2><strong>' +
-    rs(sum(days.map(x => x.amount))) + '</strong></div>' + streak + '<div class="day-bars" role="group" aria-label="Logged on ' + days.filter(x => x.recorded).length + ' of the last 7 days">' + bars + '</div>' + homeHealth() + '</section>';
+    rs(sum(days.map(x => x.amount))) + '</strong></div>' + streak + '<div class="day-bars" role="group" aria-label="Logged on ' + days.filter(x => x.recorded).length + ' of the last 7 days">' + bars + '</div>' + outlook.summary() + homeHealth() + '</section>';
 }
 function prepareInterface(){
   $('#brand-symbol').toggleAttribute('hidden',cur !== 'home');

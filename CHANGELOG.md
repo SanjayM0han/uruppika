@@ -2,6 +2,97 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.58
+
+Everything made after 1.51 comes out in this one version. It was built in seven steps, numbered 1.52 to 1.58, and
+none of the first six was released, so the app goes from 1.51 to 1.58. The steps are kept below as they were written.
+
+**Put together for release**
+- What's new is one list for 1.58. Someone coming from 1.51 sees seventeen things once; there are no separate lists
+  for 1.52 to 1.57, which nobody had. Someone coming from 1.50 or earlier also gets the earlier lists, as before.
+- Malayalam, Hindi and Tamil for every new screen: 97 texts the newer screens had left in English, the reworded
+  forecast sentences in each category, and a screen-reader label on the Bills tab. Text written in English and
+  translated on screen now also finds the words kept beside the newer screens (`LANG_UI`, `mlOne()`).
+- Names the app itself gives are shown in the language on the new screens. They had been wrapped as if typed by the
+  person, so they stayed English: a category and a way of paying in Transaction history, a spend with no note (named
+  by its category) in three lists, two dates, and every tool found by Search everywhere, which now also finds a tool
+  by its name in the language (`catText()`, `spendName()`, `payText()`).
+- A category tapped on a notification is remembered for a payee the app had not met. The spend is changed through
+  `updateSpend()`, which leaves the object in hand as it was, and `learn()` was given that old object: the next
+  payment to the same payee went back to the category the person had just changed (`catScan()`).
+- A row under Tools keeps the translation the app already had for it (`uiOwn()`), so the Calculators row and the
+  sheet it opens have one name in Malayalam and Tamil again.
+- Wording: the backup check says "Every entry in this backup can be read." and What's new says a backup "can be
+  checked without replacing your data"; a missing linked spend is "no longer in the log".
+- A cash count below what was expected is written sign first, "−₹43", in the list of earlier counts as on the
+  sheet before it (`amountIn()`).
+- In Transaction history the time of day is kept apart from the date, so a translated date does not carry an
+  English time with it.
+- Tests: `test/v158-test.js` for the new tools, the upgrade from 1.51 and the three other languages at 320 px; the
+  older suites follow the new Home, Settings and Tools lists.
+
+### Built as 1.58: release readiness
+
+- **Release readiness:** synchronize manifest, native and web version identifiers (1.58, version code 59). Build-time preflight rejects inconsistent metadata and changes to production package, permissions, SDK range or debug/privacy configuration.
+- Support official API 36 SDK tools (D8 and aapt2) as well as the existing legacy toolchain. Rebuild offline assets automatically. Explicitly require the existing matching signing key/certificate for production builds; never silently generate a replacement. New-app key creation is explicit.
+- Add an isolated `app.uruppika.test` flavor and CI workflow for a test APK, independent compiled package/signature checks, disposable-key Play bundle validation, and desktop/browser regression tests. No Play publishing or production signing credential in the workflow.
+- Automatic backups now require a current, restorable envelope and settings outline before pruning any old backups. Unknown optional fields are kept; unsupported versions, malformed structural fields and duplicate keys in the envelope/core/month containers are refused. This does not verify each financial entry or an actual restoration on Android.
+- Landscape gallery adapts to narrow screens with readable rows, explicit accessible labels and preserved warm colours. The 1.57 preference survives upgrade. Release notes and version reporting updated.
+- Physical Android install, upgrade, backup provider, permissions, performance and Play Console verification remain release gates; see `docs/release-checklist.md`.
+
+### Built as 1.57: landscape gallery and storage
+
+- **Living landscape gallery:** choose Backwaters, Tea hills or Coastline from Customize Home. Original local vector artwork shares the warm Kerala palette and daily budget stages. The foreground, sun and boat respond smoothly on logging or undo; the card and its touch targets stay fixed. Backwaters remains the default for existing users and invalid settings. The chosen vista is included in backups; thumbnails are neutral and have isolated SVG definitions. No continuous animation or new permission.
+- Amount hiding neutralizes the scenery and the balance hero's overage label and stamp; unreadable saved data also neutralizes scenery. Respects reduced motion, and changing vistas does not animate from the old scene. New gallery labels are translated into Malayalam, Hindi and Tamil.
+- **Storage reliability:** reject syntactically invalid ledger JSON before a single or atomic multi-file WebView write; reject invalid month keys on backup restore. A wrong-shaped core or browser ledger pauses changes rather than replacing damaged data with defaults. A non-file storage path is an error instead of silent absence. Backup password removal verifies the actual result and reports failure rather than claiming success.
+- Add focused desktop and browser regressions for the gallery, privacy, backup preference compatibility, malformed storage, and password removal.
+
+### Built as 1.56: living landscape and Spending outlook
+
+- **Living landscape:** keep Home's golden Kerala backwaters palette, add a layered ridge, clouds, glow and houseboat, and let both the scene and sun shrink smoothly as the daily limit is used. The balance card and its touch targets do not resize. Undo restores the scene; reduced-motion and amount-hide preferences are respected.
+- **Spending outlook:** review a salary-cycle estimate from the last 14 *completed* days (at least 12 recorded, at least six per week and 80% of elapsed cycle days). Shows recorded pace, projected daily spend before payday, actual recorded spending and salary-plan spending allowance or combined daily limits. An optional Home reminder flags a material projected overage (5% of allowance) behind current deadlines and today's overage. A projection is not a cash balance, guaranteed savings, or future bill estimate.
+- Missing days are unknown, not zero; held payments, transfers, future-dated spends and bills do not become daily spending. Today's recorded amount is counted once; no assumptions are made about unrecorded transactions. No projections or week-over-week percentage comparisons without adequate history. Monthly spending and category pace notices now also require recorded history; category pace uses matched completed weekday windows.
+- New surfaces translated into Malayalam, Hindi and Tamil. All analytics run locally with bounded history and existing render-scoped caching. No new network requests or permissions.
+
+### Built as 1.55: reminders, suggested tools and speed
+
+- **Relevant Home reminders:** show at most one timely action, based on recorded payment dates, return deadlines, outstanding claims, scheduled payday, today's recorded overage or the seasonal spending recap. Estimates and income expectations are labelled; opening a reminder never marks a payment made.
+- **Suggested tools:** up to two tools, excluding manual pins and the current focus, based on relevant records and tools explicitly opened on at least two different days in the last 30 days. Only tool keys and dates stay on-device; no amounts, payees or searches. Learning can be disabled or reset from Customize Home, and is cleared by erase/backup replacement. Layout preferences are backed up; usage history is not.
+- **Performance:** reuse pure ledger-derived reads within one synchronous screen render, invalidate on writes, and build the shortcut catalogue without calculating all the dynamic tool summaries. Correct catalogue invalidation when family-sharing mode changes.
+- Keep the existing light palette, reduced-motion controls, simpler navigation and Home scroll reset. Added Malayalam, Hindi and Tamil wording for new surfaces.
+
+### Built as 1.54: recap, account overview and accessibility
+
+- **Annual spending recap:** navigate four user-controlled recap pages, see only recorded daily expenses, review monthly and category totals, open individual spends and choose a year. Months without logs are not treated as confirmed zero-spend months. The existing optional year report card remains available.
+- **Account overview:** swipe between bank, wallet, cash and credit-card cards; arrows and keyboard navigation also work. Unknown balances stay unknown and wallets keep their original currency.
+- **Interactive monthly chart:** open category details directly from a donut segment or its keyboard focus; existing category list remains accessible.
+- **Interaction and accessibility:** keep the original palette; choose reduced motion, haptic feedback and optional bottom quick actions when scrolling Home. Home optional sections support compact spacing, reordering and hiding separately. New settings persist in backups.
+- Added Malayalam, Hindi and Tamil wording for the new feature surfaces and improved fallback to existing translated terms. Older untranslated phrases remain possible.
+
+### Built as 1.53: history, merchants and cash
+
+Built on the 1.52 finance-companion branch. All new state is offline and included in the regular backup.
+
+- **Transaction history:** ordinary edits to existing spends (including quick/category edits) keep the last ten prior values. A restore preview shows the current and selected values. Confirming moves or updates the same transaction, records a new revision and never creates a duplicate. Edits involving linked records are kept read-only; a restore does not rewind merchant learning, card metadata, or other financial records. History starts with this release, not with earlier edits.
+- **Merchant recognition:** explicitly group the different descriptions used by a merchant. Similar descriptions are suggested for confirmation; nothing is grouped automatically. Canonical names appear in the log, universal search and merchant totals; raw payment descriptions and notes are retained. Transfers, payments to people, fees and held items are not treated as shop purchases. Rules do not alter the expense category or card rewards.
+- **Cash reconciliation:** enter a physical cash count, see the opening balance, withdrawals, cash payments and difference, and review a chronological oldest-money-first allocation of recorded payments to withdrawals. A payment without enough recorded cash is flagged. The allocation is an estimate because physical cash is fungible. No opening balance is assumed. A confirmed count sets a new starting cash balance and persists the comparison in the last 24 cash checkpoints; no synthetic expense or income is created.
+- Fix cash accounting for a transaction dated before an already confirmed cash count but logged later. It was already reflected in the physical count.
+- New controls are located in the existing tool directory, with direct shortcuts from Edit spend and Cash in hand. Primary labels use the existing Malayalam, Hindi and Tamil dictionaries and preserve the original colour and motion preferences.
+
+### Built as 1.52: calendar, returns, claims, inflation, search and Home
+
+Built on the merged 1.51 release; keeps its Home scroll reset, currency-aware receipt matching, Purchase Impact and cashback check.
+
+- **Financial calendar:** a compact, month-by-month agenda for known salary dates, dated bills (including subscriptions and EMIs), savings, credit-card bill dates, estimated statement dates, return deadlines and claims. Tap a row to review its source; payment amounts are not treated as a single net total. The existing payment calendar remains available.
+- **Shopping returns:** record the deadline to request a return (separate from the existing refund-credit tracker). A generic local reminder starts two days before it; closing the return clears the reminder.
+- **Work reimbursements:** track claims, submission, receipt status, partial and full payments, expected dates and outstanding amounts. Link an existing spend from Edit spend; no automatic income or expense is recorded.
+- **Personal inflation:** compare unit prices actually recorded over 90, 180 or 365 days; exclude items without observations near both ends or at least 30 days apart. Equal-weight average, not a national CPI. Changing a price book item's unit requires a new item to avoid silently reinterpreting historical data.
+- **Search everywhere:** search the local transaction log, accounts, cards, wallets, bills, savings goals, claims, returns and tools from Home.
+- **Customize Home:** keep mandatory balance, entry, notices and recent-spend areas; move or hide shortcuts, upcoming payments and Money, and hide the seven-day panel. Restore defaults at any time. No extra account permissions.
+- **Backup health check:** from the backup restore confirmation, check decoded/normalized data and skipped entries without replacing files. It does not test actual storage writes or separately stored photos.
+- Primary labels for the new screens are also available in Malayalam, Hindi and Tamil. The existing light and dark themes and motion preferences remain unchanged.
+- All new tracker records and dashboard preferences are part of normal local backup data.
+
 ## New in 1.51
 
 Three additions from a review of 1.50: what a purchase would change before it is made, receipts that find the spend

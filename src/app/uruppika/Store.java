@@ -32,7 +32,10 @@ public final class Store {
         synchronized (LOCK) {
             if (!recover()) throw new IllegalStateException("Storage needs recovery");
             File f = new File(dir, name);
-            if (!f.isFile()) return "";
+            if (!f.isFile()) {
+                if (f.exists()) throw new IllegalStateException("Not a file: " + name);
+                return "";
+            }
             FileInputStream in = null;
             try {
                 in = new FileInputStream(f);
@@ -56,6 +59,29 @@ public final class Store {
         if (!okName(name) || text == null) return false;
         synchronized (LOCK) {
             return recover() && replace(name, text);
+        }
+    }
+
+    private static boolean ledgerName(String name) {
+        return name != null && name.matches("core\\.json|m-\\d{4}-(0[1-9]|1[0-2])\\.json");
+    }
+
+    private static boolean ledgerBody(String body) {
+        return body != null && body.startsWith("{") && body.endsWith("}") && JsonCheck.wellFormed(body);
+    }
+
+    /** Single-file writes from the WebView get the same syntax gate as an atomic batch. */
+    public boolean writeFromPage(String name, String text) {
+        if (!okName(name) || name.endsWith(".tmp") || (name.endsWith(".json") && (!ledgerName(name) || !ledgerBody(text)))) return false;
+        return write(name, text);
+    }
+
+    /** Idempotent removal. A failure must not be mistaken for a removed backup password. */
+    public boolean removeBackupPassword() {
+        synchronized (LOCK) {
+            if (!recover()) return false;
+            File f = new File(dir, "bkpw.txt");
+            return !f.exists() || (f.isFile() && f.delete());
         }
     }
 
@@ -154,8 +180,7 @@ public final class Store {
                 int i = line.indexOf('\t');
                 if (i < 1) return false;
                 String name = line.substring(0, i), body = line.substring(i + 1);
-                if (!name.matches("core\\.json|m-\\d{4}-(0[1-9]|1[0-2])\\.json") ||
-                        !body.startsWith("{") || !body.endsWith("}") || writes.put(name, body) != null) return false;
+                if (!ledgerName(name) || !ledgerBody(body) || writes.put(name, body) != null) return false;
             }
             if (consumed != null && !consumed.isEmpty()) {
                 String queue = read("quick.txt");

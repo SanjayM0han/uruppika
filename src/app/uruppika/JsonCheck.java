@@ -28,20 +28,34 @@ public final class JsonCheck {
      * month and is an object, and where it has "items" they are a list of objects. What an entry holds is not judged here:
      * an odd entry is still copied, and left out only when the backup is restored.
      */
-    public static boolean backup(String text) {
+    public static boolean backup(String text) { return backup(text, false); }
+
+    /** An automatic backup must be acceptable to the current restore parser before retention runs.
+     * This checks the envelope and structural fields only, not per-entry values or restore writes. */
+    public static boolean restorableBackup(String text) { return backup(text, true); }
+
+    private static boolean backup(String text, boolean strict) {
         try {
             JsonCheck c = new JsonCheck(text);
-            boolean core = false, months = false;
+            boolean core = false, months = false, app = false, version = false;
+            java.util.Set<String> keys = new java.util.HashSet<String>();
             c.ws(); c.take('{'); c.ws();
             if (c.peek() != '}') {
                 while (true) {
                     String key = c.string(); c.ws(); c.take(':'); c.ws();
-                    if (key.equals("core")) {
+                    if (strict && !keys.add(key)) return false;
+                    if (strict && key.equals("app")) {
+                        if (!"till-payday".equals(c.string())) return false;
+                        app = true;
+                    } else if (strict && key.equals("v")) {
+                        if (c.peek() == '"' || !c.version(1, 1)) return false;
+                        version = true;
+                    } else if (key.equals("core")) {
                         if (core || c.peek() != '{') return false;
-                        c.value(1); core = true;
+                        if (strict) c.core(); else c.value(1); core = true;
                     } else if (key.equals("months")) {
                         if (months) return false;
-                        c.months(); months = true;
+                        c.months(strict); months = true;
                     } else c.value(1);
                     c.ws();
                     if (c.peek() == ',') { c.i++; c.ws(); continue; }
@@ -49,30 +63,70 @@ public final class JsonCheck {
                 }
             }
             c.take('}'); c.ws();
-            return core && months && c.i == c.s.length();
+            return core && months && (!strict || (app && version)) && c.i == c.s.length();
         } catch (RuntimeException e) {
             return false;
         }
     }
 
-    private void months() {
+    private boolean version(int min, int max) {
+        int start = i;
+        String raw;
+        if (peek() == '"') raw = string();
+        else if (peek() == 'n') { word("null"); return false; }
+        else { number(); raw = s.substring(start, i); }
+        try { double v = Double.parseDouble(raw.trim()); return v >= min && v <= max && v == Math.floor(v); }
+        catch (NumberFormatException e) { return false; }
+    }
+
+    private void core() {
+        take('{'); ws();
+        boolean known = false;
+        java.util.Set<String> keys = new java.util.HashSet<String>();
+        if (peek() == '}') throw bad();
+        while (true) {
+            String key = string(); ws(); take(':'); ws();
+            if (!keys.add(key)) throw bad();
+            if (key.equals("v") || key.equals("daily") || key.equals("salary") ||
+                key.equals("bills") || key.equals("cards") || key.equals("cycles")) known = true;
+            switch (key) {
+                case "v": if (peek() == 'n') word("null"); else if (!version(1, 3)) throw bad(); break;
+                case "cards": case "bills": case "wallets": case "inc": case "goals": case "cats":
+                    if (peek() != '[') throw bad(); value(2); break;
+                case "cycles": case "accts": case "x":
+                    if (peek() != '{') throw bad(); value(2); break;
+                default: value(2);
+            }
+            ws();
+            if (peek() == ',') { i++; ws(); continue; }
+            take('}');
+            if (!known) throw bad();
+            return;
+        }
+    }
+
+    private void months(boolean strict) {
         take('{'); ws();
         if (peek() == '}') { i++; return; }
+        java.util.Set<String> keys = new java.util.HashSet<String>();
         while (true) {
             String name = string(); ws(); take(':'); ws();
+            if (strict && !keys.add(name)) throw bad();
             if (!name.matches("\\d{4}-(0[1-9]|1[0-2])")) throw bad();
-            month(); ws();
+            month(strict); ws();
             if (peek() == ',') { i++; ws(); continue; }
             take('}');
             return;
         }
     }
 
-    private void month() {
+    private void month(boolean strict) {
         take('{'); ws();
         if (peek() == '}') { i++; return; }
+        java.util.Set<String> keys = new java.util.HashSet<String>();
         while (true) {
             String key = string(); ws(); take(':'); ws();
+            if (strict && !keys.add(key)) throw bad();
             if (key.equals("items")) {
                 take('['); ws();
                 if (peek() == ']') i++;

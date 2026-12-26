@@ -1,7 +1,7 @@
 // Uruppika - Copyright (c) 2026 Sanjay Mohan - sanjaymohan.pages.dev - MIT licence.
 // Builds the pages of test/ledger-test.cjs, serves them on this machine only, opens them and reads the result.
 // Run after python3 tools/assemble.py: node test/ledger-run.js
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const { execFileSync } = require('child_process');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'build', 'uruppika-review', 'public');

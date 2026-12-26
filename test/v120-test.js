@@ -206,8 +206,8 @@ const dayItems = async (page, d) => (await month(page, d.slice(0, 7))).items.fil
   ok(await txt(page, '#sheet-title') === 'Add a spend' && await page.inputValue('#e-date') === TODAY, 'and a spend can be added for that day');
   await page.click('.sheet-head [data-close]'); await tick(100);
   const segs = await page.$$('#donut circle.dn');
-  ok(segs.length >= 3 && segs.length <= 6 && /^Share of each category: Groceries \d+%/.test(await page.getAttribute('#donut svg', 'aria-label')) && /spent$/.test(await txt(page, '#donut .donut-mid')) && (await page.$$('#cat-bars .dn-dot')).length === (await page.$$('#cat-bars li')).length,
-    'where it went is drawn as a ring, with a dot of its colour on each category', [segs.length, await page.getAttribute('#donut svg', 'aria-label')]);
+  ok(segs.length >= 3 && segs.length <= 6 && /^Groceries: ₹[\d,.]+$/.test(await page.getAttribute('#donut circle.dn', 'aria-label')) && await page.$$eval('#donut circle.dn', e => e.every(x => x.getAttribute('role') === 'button' && /: ₹[\d,.]+$/.test(x.getAttribute('aria-label')))) && /spent$/.test(await txt(page, '#donut .donut-mid')) && (await page.$$('#cat-bars .dn-dot')).length === (await page.$$('#cat-bars li')).length,
+    'where it went is drawn as a ring whose parts are named with their amounts, with a dot of its colour on each category', [segs.length, await page.$$eval('#donut circle.dn', e => e.map(x => x.getAttribute('aria-label')))]);
   await page.click('#cat-bars [data-c=travel]'); await tick(250);
   ok(await txt(page, '#sheet-title') === 'Travel, December 2026' && /By sub-category/.test(await txt(page, '#sheet-body')) && /Tyres\d+%₹500/.test(await txt(page, '#cm-subs')) && /Petrol/.test(await txt(page, '#cm-list')), 'a category opens with its sub-categories and each spend', await txt(page, '#sheet-body'));
   await page.click('#sheet [data-sact=subs]'); await tick(250);
