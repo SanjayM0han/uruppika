@@ -31,8 +31,13 @@ async function exercise(lang) {
   check(!!$('.scene-art')&&!!$('.sun-disc'),'responsive living scenery exists');
   if($('.outlook-link')){check(box('.outlook-link').height>=44,'outlook action tappable');click('.outlook-link');await fits('Spending outlook');check(!!$('#outlook-body'),'outlook opens');click('.sheet-head .x');}
   if($('#smart-suggestions'))check(all('#smart-suggestions .chip').every(b=>b.getBoundingClientRect().height>=44),'suggested controls have touch targets');
+  check(box('#scene-gallery').height>=44&&box('#scene-gallery').width>=44,'direct landscape action has touch target');
+  $('#scene-gallery').focus();click('#scene-gallery');await fits('Landscape gallery direct');
+  check(all('.scene-choice').length===6&&all('.scene-choice').every(e=>e.getBoundingClientRect().height>=44)&&box('.scene-auto').height>=44,'six scene cards and daily switch fit');
+  click('[data-sact=smartscene][data-v=falls]');check($('.daily .backwaters').dataset.landscape==='falls','new scene selects');
+  click('[data-sact=done]');check(document.activeElement.id==='scene-gallery','landscape return focus');
   click('[data-act=cphome]');await fits('Smart Home preferences');
-  check(all('.scene-choice').length===3&&box('.scene-choice').height>=44,'landscape gallery targets fit');
+  check(all('.scene-choice').length===6&&box('.scene-choice').height>=44,'landscape gallery targets fit');
   check(all('[data-sact=smarttoggle]').length===2&&box('[data-sact=smarttoggle]').height>=44,'personalisation switches fit');
   click('[data-sact=done]');
   check(document.documentElement.lang === lang, 'requested language');
@@ -316,7 +321,7 @@ async function exercise(lang) {
 }
 
 function fixture(sample, lang, tz, now) {
-  const core = { ...sample.core, daily:850, ver:'1.59', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
+  const core = { ...sample.core, daily:850, ver:'1.60', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
   const data = JSON.parse(JSON.stringify({ ...sample, core }));
   data.core.bills.push({id:'test-smart-bill',name:'Internet bill',amount:499,day:22,paid:{},done:false});
   data.core.x.tools={...data.core.x.tools,smart:{focus:true,suggestions:true}};
@@ -337,7 +342,7 @@ async function run() {
         page.on('pageerror', err => errors.push(err.message));
         const now = new Date('2026-12-22T11:00:00+05:30');
         await page.clock.setFixedTime(now);
-        await page.addInitScript(mock, { data:fixture(sample, lang, tz, now), version:'1.59', store:width === 430 ? 'web' : 'play', theme, inbox:{normal:[],debug:[],bank:[]}, leave:true, folded:true });
+        await page.addInitScript(mock, { data:fixture(sample, lang, tz, now), version:'1.60', store:width === 430 ? 'web' : 'play', theme, inbox:{normal:[],debug:[],bank:[]}, leave:true, folded:true });
         await page.goto(pathToFileURL(path.resolve(__dirname, '../assets/index.html')).href);
         const result = await page.evaluate(exercise, lang);
         console.log(lang, width, result.count, result.failed, errors);

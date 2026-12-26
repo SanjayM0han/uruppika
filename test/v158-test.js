@@ -63,7 +63,7 @@ const cashLine = async s => { await tab(s, 'cards'); return s.page.evaluate(() =
 const day = n => new Date(NOW + n * 864e5 + 19800000).toISOString().slice(0, 10);
 
 // The made-up person of the sweep, with bank SMS and app alerts on: salary 32,000 on the 1st, 3,193 spent since and 158 of today's 500.
-const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.59'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 7200000;
+const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.60'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 7200000;
   d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1, hold: 1 }); if (f) f(d); return JSON.stringify(d); };
 // The same person with something in every new tool: three returns, three claims, a merchant group, a cash count five days ago,
 // an ATM withdrawal and a cash spend after it, a price book with history, and a spend (i23) edited twice.
@@ -96,25 +96,25 @@ const NEW17 = 'Financial calendar|Shopping returns|Work reimbursements|Search ev
   let s, s2, page, tick, a, b;
 
   console.log('A. Coming from 1.51');
-  const NOTE = /^New in 1\.59\s*A financial calendar, search, returns and claims, a Home you can arrange, and more\./;
+  const NOTE = /^New in 1\.60\s*A financial calendar, search, returns and claims, a Home you can arrange, and more\./;
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.51'; }) }); ({ page, tick } = s);
   ok((await callouts(page)).some(x => NOTE.test(x)), 'someone coming from 1.51 is told on Home what is new', await callouts(page));
   ok(await left(page) === '₹342' && await card(page) === '₹342 ₹158 ₹500', 'what is left today and the card read as they did in 1.51', [await left(page), await card(page)]);
   if (await page.$('#review-box:not([open]) [data-act=whatsnew]')) { await page.click('#review-box summary'); await tick(200); }
   await page.click('[data-act=whatsnew]'); await tick(300);
   a = await page.$$eval('#wn-list li .row-title', e => e.map(x => x.textContent));
-  ok(await sheetTitle(page) === 'New in 1.59' && a.join('|') === 'Smoother performance|' + NEW17, 'What’s new is one performance item plus seventeen consolidated 1.58 items', a);
+  ok(await sheetTitle(page) === 'New in 1.60' && a.join('|') === 'More living landscapes|Smoother performance|' + NEW17, 'What’s new is two release items plus seventeen consolidated 1.58 items', a);
   ok(await page.$('#wn-51') === null && !(await page.$$eval('.wn-h', e => e.map(x => x.textContent))).length && !(await page.$$('[id^=wn-5]')).filter(Boolean).length, 'it does not repeat 1.51, and versions that were never given out have no lists', await page.$$eval('.wn-h', e => e.map(x => x.textContent)));
   ok(!/parser|ledger/i.test(await txt(page, '#wn-list')) && /A backup can be checked without replacing your data\./.test(await txt(page, '#wn-list')), 'the list is in plain words', (await txt(page, '#wn-list')).slice(-200));
   await page.click('#sheet [data-sact=ok]'); await tick(300);
-  ok((await coreOf(page)).ver === '1.59' && !(await callouts(page)).some(x => /New in 1\.59/.test(x)), 'once seen, it does not come back');
+  ok((await coreOf(page)).ver === '1.60' && !(await callouts(page)).some(x => /New in 1\.60/.test(x)), 'once seen, it does not come back');
   await page.click('#bar-set'); await tick(300);
-  ok(/Uruppika 1\.59/.test(await txt(page, '#view')) && !s.errs.length, 'Settings says the version; no page errors', [(await txt(page, '#view')).match(/Uruppika \d\.\d+/), s.errs]);
+  ok(/Uruppika 1\.60/.test(await txt(page, '#view')) && !s.errs.length, 'Settings says the version; no page errors', [(await txt(page, '#view')).match(/Uruppika \d\.\d+/), s.errs]);
   await s.ctx.close();
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.50'; }) }); ({ page, tick } = s);
   if (await page.$('#review-box:not([open]) [data-act=whatsnew]')) { await page.click('#review-box summary'); await tick(200); }
   await page.click('[data-act=whatsnew]'); await tick(300);
-  ok((await page.$$('#wn-list li')).length === 18 && (await page.$$eval('#wn-51 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Purchase impact|Receipts find what is logged|Cashback check' && (await page.$$eval('.wn-h', e => e.map(x => x.textContent))).join('|') === 'Also new in 1.51' && !s.errs.length,
+  ok((await page.$$('#wn-list li')).length === 19 && (await page.$$eval('#wn-51 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Purchase impact|Receipts find what is logged|Cashback check' && (await page.$$eval('.wn-h', e => e.map(x => x.textContent))).join('|') === 'Also new in 1.51' && !s.errs.length,
     'someone coming from 1.50 also gets what 1.51 brought', await page.$$eval('.wn-h', e => e.map(x => x.textContent)));
   await s.ctx.close();
   // a fresh install is not told about an update
@@ -330,11 +330,11 @@ const NEW17 = 'Financial calendar|Shopping returns|Work reimbursements|Search ev
   const latin = t => (t.replace(NAMES, ' ').replace(/Uruppika|UPI|SMS|EMI|SIP|Android|PF|NPS|KSEB|ATM|PDF|CSV|QR|\b[A-Z]{3}\b|\bx{2,}\d*|\b[ap]m\b/g, ' ').match(/[A-Za-z]{3,}/g) || []);
   for (const lang of ['ml', 'hi', 'ta']) {
     s = await open(browser, { data: RICH(d => { d.core.ver = '1.50'; d.core.lang = lang; d.core.x.tools.experience.onehand = true; }), w: 320, h: 760 }); ({ page, tick } = s);
-    const note = (await callouts(page)).filter(x => /1\.59/.test(x)).join(' ');
+    const note = (await callouts(page)).filter(x => /1\.60/.test(x)).join(' ');
     if (await page.$('#review-box:not([open]) [data-act=whatsnew]')) { await page.click('#review-box summary'); await tick(200); }
     await page.click('[data-act=whatsnew]'); await tick(300);
     const wn = await txt(page, '#wn-list'), wn51 = await txt(page, '#wn-51'), head = (await page.$$eval('.wn-h', e => e.map(x => x.textContent)))[0];
-    ok(/1\.59/.test(note) && !latin(note).length && (await page.$$('#wn-list li')).length === 18 && !latin(wn).length && wn.length > 600 && !latin(wn51).length && /1\.51/.test(head) && !latin(head).length && await overflow(page) <= 0,
+    ok(/1\.60/.test(note) && !latin(note).length && (await page.$$('#wn-list li')).length === 19 && !latin(wn).length && wn.length > 600 && !latin(wn51).length && /1\.51/.test(head) && !latin(head).length && await overflow(page) <= 0,
       lang + ' at 320: the note on Home and What’s new are in the language, and nothing is too wide', [latin(note + ' ' + wn + ' ' + wn51 + ' ' + head), await overflow(page)]);
     await page.click('#sheet [data-sact=ok]'); await tick(300);
     const seen = [], wide = [];

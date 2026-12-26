@@ -2,7 +2,7 @@
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
-const PAGE = 'file://' + path.join(ROOT, 'assets', 'index.html');
+const PAGE = require('./fixture-page.cjs').fixturePage(ROOT);
 const SAMPLE = fs.readFileSync(path.join(__dirname, 'sample-data.json'), 'utf8');   // invented cards, bills and goals to start from
 const INBOX = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'inbox.json'), 'utf8'));
 const LATER = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'inbox-later.json'), 'utf8'));
@@ -170,17 +170,17 @@ const still = async page => { await page.clock.runFor(700); await page.waitForTi
   body = await txt(page, '#sheet-body');
   ok(await txt(page, '#sheet-title') === 'About and support' && /Sanjay Mohan\s*Developer of Uruppika/.test(await txt(page, '#sp-about')) && /I am a systems engineer from Kollam, Kerala, with an MCA in cybersecurity\. My day job is keeping Linux servers, storage and networks running\. I built Uruppika to make my own salary last till payday/.test(body) && /It is free, with no ads and no login\./.test(body), 'the page says who made the app', body.slice(0, 300));
   ok(!/\+91|\b\d{10}\b|phone number/i.test(body), 'there is no phone number on it');
-  ok((await page.$$('#sp-links li')).length === 5 && /Website\s*sanjaymohan\.pages\.dev\s*Email\s*sanjaymohan237@gmail\.com\s*LinkedIn\s*linkedin\.com\/in\/sanjay-mohan-246b71235\s*GitHub\s*github\.com\/SanjayM0han\s*Instagram\s*instagram\.com\/sanjaymoh\.an/.test(await txt(page, '#sp-links')), 'his website, email, LinkedIn, GitHub and Instagram are listed', await txt(page, '#sp-links'));
+  ok((await page.$$('#sp-links li')).length === 5 && ['sanjaymohan.pages.dev','web@example.invalid','linkedin.com/in/uruppika-fixture-do-not-use','github.com/SanjayM0han','instagram.com/uruppika-fixture-do-not-use'].every(x => body.includes(x)), 'the five configured contact links are listed');
   await page.click('#sp-links [data-sact=link]'); await tick(100);
   ok((await calls(page)).includes('open:https://sanjaymohan.pages.dev'), 'the website opens in the browser');
   await page.click('#sp-links li:nth-child(3) [data-sact=link]'); await tick(100);
-  ok((await calls(page)).includes('open:https://www.linkedin.com/in/sanjay-mohan-246b71235/'), 'LinkedIn opens');
+  ok((await calls(page)).includes('open:https://www.linkedin.com/in/uruppika-fixture-do-not-use/'), 'LinkedIn opens');
   ok(/This opens your mail app with the message written\. Nothing is sent until you press send there/.test(body), 'the form says it only writes the email');
   await page.click('#sheet [data-sact=send]'); await tick(100);
   ok(await txt(page, '#s-err') === 'Write a line or two first.', 'an empty message is not sent', await txt(page, '#s-err'));
   await page.click('#sp-topic [data-v="An idea"]'); await page.fill('#sp-name', 'Anu'); await page.fill('#sp-msg', 'Please add a dark red theme & more.'); await page.click('#sheet [data-sact=send]'); await tick(100);
   c = (await calls(page)).filter(q => /^open:mailto:/.test(q)).pop() || '';
-  ok(c.indexOf('open:mailto:sanjaymohan237@gmail.com?subject=Uruppika%3A%20An%20idea&body=') === 0 && decodeURIComponent(c.split('&body=')[1]) === 'Please add a dark red theme & more.\n\nAnu\nUruppika 1.59', 'the mail app gets his address, the subject and the message, with only the version added', c);
+  ok(c.indexOf('open:mailto:web@example.invalid?subject=Uruppika%3A%20An%20idea&body=') === 0 && decodeURIComponent(c.split('&body=')[1]) === 'Please add a dark red theme & more.\n\nAnu\nUruppika 1.60', 'the mail app gets his address, the subject and the message, with only the version added', c);
   await still(page); await page.screenshot({ path: path.join(SHOTS, '122-support-form.png') });
   await page.click('#sheet [data-sact=shareapp]'); await tick(100);
   ok((await calls(page)).some(c => /^share::Uruppika is a free salary and spending tracker for Android\..*https:\/\/sanjaymohan\.pages\.dev\/uruppika$/.test(c)), 'and the app can be passed on with its link', (await calls(page)).slice(-1));
@@ -190,17 +190,17 @@ const still = async page => { await page.clock.runFor(700); await page.waitForTi
   ok(/Buy me a chai\s*Uruppika stays free whether you do or not\./.test(await txt(page, '#sp-chai')), 'the page about him has the chai near its top', await txt(page, '#sp-chai'));
   await page.click('#sp-chai [data-sact=chai]'); await tick(250);
   await page.click('#sp-tips [data-v="100"]'); await page.click('#sheet [data-sact=pay]'); await tick(100);
-  ok(await txt(page, '#sheet-title') === 'Buy me a chai' && (await calls(page)).includes('upi:sanjaymohan@kotakbank|Sanjay Mohan|100|Uruppika chai'), 'a chai goes to the UPI app with the amount picked', (await calls(page)).slice(-2));
+  ok(await txt(page, '#sheet-title') === 'Buy me a chai' && (await calls(page)).includes('upi:fixture-only@invalid|Sanjay Mohan|100|Uruppika chai'), 'a chai goes to the UPI app with the amount picked', (await calls(page)).slice(-2));
   await page.click('#sheet [data-sact=copyupi]'); await tick(100);
-  ok(await page.evaluate(() => window.__nv.copied) === 'sanjaymohan@kotakbank' && await toastOf(page) === 'Copied.', 'the UPI ID can be copied');
+  ok(await page.evaluate(() => window.__nv.copied) === 'fixture-only@invalid' && await toastOf(page) === 'Copied.', 'the UPI ID can be copied');
   ok(!s.errs.length, 'no page errors', s.errs);
   await s.ctx.close();
 
   console.log('F. a detail that is not filled in leaves no row, and no email leaves no form');
   const blank = path.join(ROOT, 'build', 'index-dev.html');
-  const src = fs.readFileSync(path.join(ROOT, 'assets', 'index.html'), 'utf8');
-  ok(src.indexOf("mail:PLAY ? 'support.uruppika@gmail.com' : 'sanjaymohan237@gmail.com', linkedin:'https://www.linkedin.com/in/sanjay-mohan-246b71235/'") > -1, 'the page keeps the details in one place');
-  fs.writeFileSync(blank, src.replace("mail:PLAY ? 'support.uruppika@gmail.com' : 'sanjaymohan237@gmail.com', linkedin:'https://www.linkedin.com/in/sanjay-mohan-246b71235/'", "mail:'', linkedin:''"));
+  const src = fs.readFileSync(require('url').fileURLToPath(PAGE), 'utf8');
+  ok(src.indexOf("mail:PLAY ? 'support@example.invalid' : 'web@example.invalid', linkedin:'https://www.linkedin.com/in/uruppika-fixture-do-not-use/'") > -1, 'the page keeps the details in one place');
+  fs.writeFileSync(blank, src.replace("mail:PLAY ? 'support@example.invalid' : 'web@example.invalid', linkedin:'https://www.linkedin.com/in/uruppika-fixture-do-not-use/'", "mail:'', linkedin:''"));
   s = await open(browser, { page: 'file://' + blank }); page = s.page; tick = s.tick;
   await nav(page, 'settings'); await tick(150); await page.click('#set-about'); await tick(250);
   ok((await page.$$('#sp-links li')).length === 3 && !/Email|LinkedIn/.test(await txt(page, '#sp-links')) && await page.$('#sp-msg') === null && await page.isVisible('#sheet [data-sact=chai]'), 'the rows and the form are left out, the rest stays', await txt(page, '#sp-links'));

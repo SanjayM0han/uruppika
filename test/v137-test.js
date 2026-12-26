@@ -4,7 +4,7 @@
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
-const PAGE = 'file://' + path.join(ROOT, 'assets', 'index.html');
+const PAGE = require('./fixture-page.cjs').fixturePage(ROOT);
 const SAMPLE = fs.readFileSync(path.join(__dirname, 'sample-data.json'), 'utf8');
 const SHOTS = path.join(ROOT, 'build', 'shots');
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -38,7 +38,7 @@ const calloutOf = (page, title) => page.evaluate(t => { const c = [...document.q
 const tap = (page, title, label) => page.evaluate(([t, l]) => { const c = [...document.querySelectorAll('.callout')].find(x => x.querySelector('strong').textContent.trim() === t); [...c.querySelectorAll('button')].find(b => b.textContent.trim() === l).click(); }, [title, label]);
 const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringify(d); };
 // a phone that has answered every question, with nothing waiting on Home
-const DONE = f => withData(d => { d.core.ver = '1.59'; d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.nf = { on: 0, asked: 1 }; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1 }); if (f) f(d); });   // s27: the notice about bank SMS from January 2027 has been answered (1.41), so January's other notices are the ones tested here
+const DONE = f => withData(d => { d.core.ver = '1.60'; d.core.auto = Object.assign({}, d.core.auto, { on: 1, asked: 1 }); d.core.nf = { on: 0, asked: 1 }; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1 }); if (f) f(d); });   // s27: the notice about bank SMS from January 2027 has been answered (1.41), so January's other notices are the ones tested here
 // the same phone with a dozen spends in the log, and bank messages that have been read since the tenth of December
 const USED = f => DONE(d => {
   for (let i = 0; i < 12; i++) d.months['2026-12'].items.push({ id: 'u' + i, d: '2026-12-1' + (i % 8), t: Date.parse('2026-12-1' + (i % 8) + 'T12:00:00+05:30') + i * 1000, a: 20 + i, c: 'food', n: 'Tea ' + i, m: 'upi', k: '' });
@@ -127,7 +127,7 @@ const english = t => (t.replace(NAMES, ' ').match(/[A-Za-z]{3,}/g) || []);
 
   console.log('C. about the developer');
   for (const mock of [{}, { store: 'play', pkg: 'app.uruppika' }]) {
-    const name = mock.store ? 'Play build' : 'website build', mail = mock.store ? 'support.uruppika@gmail.com' : 'sanjaymohan237@gmail.com';
+    const name = mock.store ? 'Play build' : 'website build', mail = mock.store ? 'support@example.invalid' : 'web@example.invalid';
     s = await open(browser, { data: DONE(), mock }); ({ page, tick } = s);
     await about(s);
     ok(await txt(page, '#sp-intro') === 'I am a systems engineer from Kollam, Kerala, with an MCA in cybersecurity. My day job is keeping Linux servers, storage and networks running. I built Uruppika to make my own salary last till payday, and now share it with anyone who finds it useful.',
@@ -135,7 +135,7 @@ const english = t => (t.replace(NAMES, ' ').match(/[A-Za-z]{3,}/g) || []);
     const chai = await page.evaluate(() => { const e = document.querySelector('#sp-chai, #sp-links'); return Math.round(e.getBoundingClientRect().top); });
     ok(chai < 560, name + ': and what follows it is still on the first screen', chai);
     const links = await page.$$eval('#sp-links .row', e => e.map(r => r.textContent.replace(/\s+/g, ' ').trim()));
-    ok(links.indexOf('Email' + mail) >= 0 && links.filter(x => /@gmail/.test(x)).length === 1, name + ': the address to write to is ' + mail, links);
+    ok(links.indexOf('Email' + mail) >= 0 && links.filter(x => /@example\.invalid/.test(x)).length === 1, name + ': the address to write to is ' + mail, links);
     await page.fill('#sp-msg', 'A small idea.'); await page.click('[data-sact=send]'); await tick(200);
     ok((await calls(page)).some(c => c.indexOf('open:mailto:' + mail + '?subject=') === 0), name + ': the form writes to that address', (await calls(page)).filter(c => /mailto/.test(c)).map(c => c.slice(0, 60)));
     if (await page.isVisible('#sheet-body')) { /* the sheet stays open behind the mail app */ }

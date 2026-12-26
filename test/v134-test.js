@@ -3,7 +3,7 @@
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
-const PAGE = 'file://' + path.join(ROOT, 'assets', 'index.html');
+const PAGE = require('./fixture-page.cjs').fixturePage(ROOT);
 const SAMPLE = fs.readFileSync(path.join(__dirname, 'sample-data.json'), 'utf8');
 const INBOX = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'inbox.json'), 'utf8'));
 const SHOTS = path.join(ROOT, 'build', 'shots');
@@ -67,7 +67,7 @@ const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringif
     ok(/has no internet access\. What you enter and what it reads stay on this phone\./.test(body) && /With your permission it reads the SMS on this phone/.test(body) && /It does not keep other messages\./.test(body)
       && /alerts of payment apps, bank apps and apps you choose/.test(body) && /no ads, no accounts and no tracking/.test(body) && /only when you save or send it yourself/.test(body) && /Erase all data in Settings, or uninstall/.test(body),
       name + ': it says what is read, what stays, what is sent and how to delete', body);
-    ok(await txt(page, '#pv-mail') === (mock.store ? 'support.uruppika@gmail.com' : 'sanjaymohan237@gmail.com'), name + ': it gives an address for questions', await txt(page, '#pv-mail'));
+    ok(await txt(page, '#pv-mail') === (mock.store ? 'support@example.invalid' : 'web@example.invalid'), name + ': it gives an address for questions', await txt(page, '#pv-mail'));
     ok(await page.evaluate(() => { const b = document.querySelector('#sheet-body'); return b.scrollWidth <= b.clientWidth + 1; }), name + ': nothing runs off the side');
     if (!mock.store) await page.screenshot({ path: path.join(SHOTS, '134-privacy.png') });
     await page.click('#sheet [data-sact=full]'); await tick(150);
@@ -139,11 +139,11 @@ const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringif
 
   console.log('D. what is new in 1.34');
   s = await open(browser, { data: withData(d => { d.core.ver = '1.33'; }) }); page = s.page; tick = s.tick;
-  ok(/New in 1\.59\s*A financial calendar, search, returns and claims, a Home you can arrange, and more\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 120));
+  ok(/New in 1\.60\s*A financial calendar, search, returns and claims, a Home you can arrange, and more\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 120));
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.59' && (await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Is everything connected, on Home|Basics or Everything, in one line|Possible duplicates for the month|Buttons that look like buttons|Text size on the first screen' && (await page.$$eval('#wn-38 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Back up to Google Drive|More answers in Hindi and Tamil|Its own letters for each language|The statement, from the notice|One payment, counted once' && (await page.$$eval('#wn-37 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Opens faster|A statement check each month|A backup off the phone' && (await page.$$eval('#wn-36 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Scan to pay|Money that left with no message|Is everything connected?|Ask in Hindi and Tamil' && (await page.$$eval('#wn-35 li .row-title', e => e.map(x => x.textContent))).join('|') === 'It asks before closing|App alerts, from Home|Ready for fewer bank SMS|Everything from the start|Basics or everything, on Home|The code is public|Set up once more' && (await page.$$eval('#wn-34 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Privacy policy|A clearer question before SMS access' && await page.$('#wn-33') === null, 'coming from 1.33, the two things 1.34 brought are listed under what is newest, and nothing older', await txt(page, '#wn-list'));
+  ok(await txt(page, '#sheet-title') === 'New in 1.60' && (await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Is everything connected, on Home|Basics or Everything, in one line|Possible duplicates for the month|Buttons that look like buttons|Text size on the first screen' && (await page.$$eval('#wn-38 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Back up to Google Drive|More answers in Hindi and Tamil|Its own letters for each language|The statement, from the notice|One payment, counted once' && (await page.$$eval('#wn-37 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Opens faster|A statement check each month|A backup off the phone' && (await page.$$eval('#wn-36 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Scan to pay|Money that left with no message|Is everything connected?|Ask in Hindi and Tamil' && (await page.$$eval('#wn-35 li .row-title', e => e.map(x => x.textContent))).join('|') === 'It asks before closing|App alerts, from Home|Ready for fewer bank SMS|Everything from the start|Basics or everything, on Home|The code is public|Set up once more' && (await page.$$eval('#wn-34 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Privacy policy|A clearer question before SMS access' && await page.$('#wn-33') === null, 'coming from 1.33, the two things 1.34 brought are listed under what is newest, and nothing older', await txt(page, '#wn-list'));
   await page.click('#sheet [data-sact=ok]'); await tick(150);
-  ok((await core(page)).ver === '1.59', 'and it is not shown again');
+  ok((await core(page)).ver === '1.60', 'and it is not shown again');
   await s.ctx.close();
   s = await open(browser, { data: withData(d => { d.core.ver = '1.32'; }) }); page = s.page; tick = s.tick;
   await page.click('[data-act=whatsnew]'); await tick(250);
@@ -155,7 +155,7 @@ const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringif
   for (const lang of ['ml', 'hi', 'ta']) {
     s = await open(browser, { mock: PLAY, data: withData(d => { d.core.ver = '1.32'; d.core.lang = lang; d.core.auto = Object.assign(d.core.auto || {}, { on: 1, asked: 0 }); }) }); page = s.page; tick = s.tick;
     const need = await txt(page, '.need');
-    ok(!/Forms now ask|bank and payment/i.test(need) && /1\.59/.test(need), lang + ': the Home notice is translated', need.slice(0, 120));
+    ok(!/Forms now ask|bank and payment/i.test(need) && /1\.60/.test(need), lang + ': the Home notice is translated', need.slice(0, 120));
     const co = await page.$eval('[data-act=autoask]', e => e.closest('.callout').textContent);
     ok(!ENG.test(co) && /SMS/.test(co), lang + ': the question before SMS access is translated', co.slice(0, 160));
     await page.click('[data-act=whatsnew]'); await tick(250);
@@ -166,7 +166,7 @@ const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringif
     ok(!ENG.test(await txt(page, '#sp-privacy')), lang + ': the link in About and support is translated', await txt(page, '#sp-privacy'));
     await page.click('#sp-privacy'); await tick(250);
     const pv = await txt(page, '#sheet-title') + ' ' + await txt(page, '#sheet-body');
-    ok(!ENG.test(pv) && /support\.uruppika@gmail\.com/.test(pv) && /SMS/.test(pv), lang + ': the policy is translated, with the address kept', (pv.match(ENG) || [''])[0]);
+    ok(!ENG.test(pv) && pv.includes('support@example.invalid') && /SMS/.test(pv), lang + ': the policy is translated, with the address kept', (pv.match(ENG) || [''])[0]);
     ok(await page.evaluate(() => { const b = document.querySelector('#sheet-body'); return b.scrollWidth <= b.clientWidth + 1; }), lang + ': it fits the sheet');
     if (lang === 'ml') await page.screenshot({ path: path.join(SHOTS, '134-privacy-ml.png') });
     await page.click('.sheet-head [data-close]'); await tick(150);

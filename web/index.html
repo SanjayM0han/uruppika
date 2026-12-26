@@ -2299,9 +2299,9 @@ function vToday(){
   const streakLine = '<div class="streak">' + simpleHome() + '</div>' + chLine();
 
   const stage = HIDE || storageBlocked ? '' : left < 0 ? ' is-over' : left === 0 ? ' is-out' : left <= limit * .2 ? ' is-low' : left <= limit * .5 ? ' is-half' : '';
-  const scene = landscapeState(day.total,limit,HIDE || storageBlocked), vista=landscapeChoice(toolsState().smart.landscape);
+  const scene = landscapeState(day.total,limit,HIDE || storageBlocked), vista=landscapeForDate(toolsState().smart.landscape,todayKey());
   h += '<div class="budget"><div class="daily' + stage + '" data-sky="' + scene.used + '|' + stage.trim() + '|' + vista + '" style="' + landscapeStyle(scene) + '">' +
-    landscape(vista) + '<div class="daily-head">';
+    landscape(vista) + '<div class="daily-head"><button type="button" id="scene-gallery" data-act="scenegallery" aria-label="'+esc(uiWord('Change landscape'))+'" class="scene-gallery-link">'+uiIcon('landscape')+'<span>'+esc(uiWord('Landscape'))+'</span></button>';
   h += '<p class="hero' + (!HIDE && left < 0 ? ' is-over' : '') + '"><span class="hero-num' + (heroLen > 6 ? ' long' : heroLen > 4 ? ' mid' : '') + '">' + (curSign().length > 1 ? '<small class="hero-code">' + CUR().s + '</small>' + heroTxt.slice(CUR().s.length) : heroTxt) + '</span> <span class="hero-tail">' + (!HIDE && left < 0 ? 'over today' : 'left today') + '</span></p>';
   h += '</div><div class="note" role="img" aria-label="' + rs(day.total) + ' spent of ' + rs(limit) + ' today">' +
     (HIDE || storageBlocked ? '' : left < 0 ? '<span class="stamp">Over the limit</span>' : (left === 0 ? '<span class="stamp">Limit reached</span>' : '')) + '</div>';
@@ -6784,7 +6784,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.59';
+const VER = '1.60';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -6991,7 +6991,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, verNum(core.ver)>=verNum('1.58') ? uiWord('Less repeated work on Home, during scrolling and when alerts arrive.') : 'A financial calendar, search, returns and claims, a Home you can arrange, and more.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, verNum(core.ver)>=verNum('1.58') ? uiWord('Pick a landscape directly from Home, or let the scenery change every day.') : 'A financial calendar, search, returns and claims, a Home you can arrange, and more.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -7422,7 +7422,8 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
-    li(esc(uiWord('Smoother performance')),esc(uiWord('Less repeated work on Home, during scrolling and when alerts arrive.'))) +
+    li(esc(uiWord('More living landscapes')),esc(uiWord('Pick a landscape directly from Home, or let the scenery change every day.'))) +
+    (seen >= verNum('1.59') ? '' : li(esc(uiWord('Smoother performance')),esc(uiWord('Less repeated work on Home, during scrolling and when alerts arrive.')))) +
     (seen >= verNum('1.58') ? '' :
     li('Financial calendar', 'Salary dates, bills, cards and reminders in one agenda.') +
     li('Shopping returns', 'Keep the last day to request a return.') +

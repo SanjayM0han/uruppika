@@ -427,3 +427,34 @@ html[data-reduce-motion=true] *,html[data-reduce-motion=true] *::before,html[dat
   .scene-choice{display:grid;grid-template-columns:minmax(64px,32%) minmax(0,1fr);align-items:center;padding:4px;gap:10px;text-align:start}
   .scene-choice span{font-size:14px;padding-inline-end:4px;overflow-wrap:anywhere}
 }
+
+/* Landscape shortcut and gallery. Text remains outside the scenery and the
+   selected check is expressed by shape, border and aria state, not colour alone. */
+#view .daily-head{padding-inline-end:34%}
+.scene-gallery-link{position:absolute;z-index:1;top:9px;inset-inline-end:9px;display:flex;align-items:center;justify-content:center;gap:4px;max-width:34%;min-width:44px;min-height:44px;padding:5px 7px;border-radius:13px;border:1px solid #ffffffa8;background:#fff6df;color:#352c39;font:inherit;font-size:11px;font-weight:650;line-height:1.15;text-align:center;overflow-wrap:anywhere;box-shadow:0 2px 7px #4023111a}
+.scene-gallery-link .ui-icon{width:17px;height:17px;flex:none;color:inherit}
+.scene-gallery-link span{min-width:0}
+.scene-hint{margin:0 0 8px}
+.scene-choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:9px}
+.scene-choice{position:relative;min-height:44px;padding:5px;gap:4px}
+.scene-choice[aria-pressed=true]::after{content:'✓';position:absolute;inset-inline-end:8px;top:8px;background:var(--ink);color:var(--surface);border-radius:50%;width:23px;height:23px;display:grid;place-items:center;border:1px solid var(--surface);font-weight:700}
+.scene-auto{display:flex;align-items:center;text-align:start;width:100%;gap:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 12px;min-height:52px;margin-bottom:15px;font:inherit}
+.scene-auto .ui-icon{flex:none;color:inherit}
+.scene-auto>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
+.scene-auto strong,.scene-auto small{display:block}
+.scene-auto small{font-size:12px;color:var(--ink-2);margin-top:3px}
+.scene-indicator{border:1.5px solid currentColor;width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center}
+.scene-auto[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ink);border-color:var(--ink)}
+.scene-auto[aria-pressed=true] .scene-indicator::after{content:'✓';font-weight:700}
+.scene-gallery-link:focus-visible,.scene-choice:focus-visible,.scene-auto:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.backwaters .waterfall{fill:var(--glint);opacity:.88}
+.backwaters .forest-path{fill:var(--glint);opacity:.65}
+.scene-sample[data-landscape=paddy],#view .daily:not([data-from]):not(.is-half):not(.is-low):not(.is-out):not(.is-over) .backwaters[data-landscape=paddy],#view .daily[data-from=day] .backwaters[data-landscape=paddy]{--h1:#d3b45d;--h2:#83994c;--h3:#617a3f;--ripple:#f3d58e;--sil:#51623b}
+.scene-sample[data-landscape=falls],#view .daily:not([data-from]):not(.is-half):not(.is-low):not(.is-out):not(.is-over) .backwaters[data-landscape=falls],#view .daily[data-from=day] .backwaters[data-landscape=falls]{--h1:#b7a171;--h2:#8e815a;--h3:#667950;--sil:#5a673c;--glint:#fff4ce}
+.scene-sample[data-landscape=forest],#view .daily:not([data-from]):not(.is-half):not(.is-low):not(.is-out):not(.is-over) .backwaters[data-landscape=forest],#view .daily[data-from=day] .backwaters[data-landscape=forest]{--h1:#c5ac5d;--h2:#8a9959;--h3:#657d48;--sil:#3c633c;--glint:#fff0b5}
+@media(max-width:360px){
+  .scene-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .scene-choice{display:flex;text-align:center}
+  .scene-choice span{font-size:13px;padding:0}
+  .scene-gallery-link{font-size:10px;gap:3px;min-height:44px}
+}

@@ -2,6 +2,13 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.60 — Living landscape and release candidate
+
+- Tap Landscape on the Home budget card, or open Customize Home, to choose Backwaters, Tea hills, Coastline, Paddy fields, Waterfalls or Forest trails. The optional Change daily setting rotates the six scenes by local date on render/resume. Existing fixed selections survive the update.
+- All illustrations are local, lightweight and keep the warm spending-stage palette. The scene and sun shrink with used daily money and recover when a spend is undone; hidden amounts neutralize the scenery. A landscape choice does not add or edit any transaction.
+- The gallery has labelled touch targets, visible selection and keyboard focus, a daily status, and four-language labels. No permissions or persistent tracking were added.
+- Android release verification now attempts an in-place test-package upgrade from 1.59 signed with the same temporary test key, checks the private synthetic ledger, and reports launch and memory samples. Physical phone, backup provider, battery and Play Console checks are still required before production.
+
 ## New in 1.59
 
 - **Performance and polish:** group potential duplicate payments by date, merchant, amount and time before checking the exact original conditions. Preserve the original first pair and use the existing day index for recent category medians. Avoid sorting the same history repeatedly; only compute medians needed by recent notices.
@@ -701,7 +708,7 @@ couple or family update.
   1.06 s, and in Malayalam from about 1.76 s to 1.47 s. The first screen's translation itself went from about 260 ms to 40 ms.
 - **About the developer**: three sentences in About and support (`#sp-intro`) in place of two, and the note about the QR
   reader's licence moved to the foot of the sheet so that Buy me a chai stays on the first screen. The Play build shows
-  `support.uruppika@gmail.com` as the address to write to (`DEV.mail`), in the list, in the form and in the privacy policy;
+  the configured support address as the address to write to (`DEV.mail`), in the list, in the form and in the privacy policy;
   the build from the website keeps the address it had.
 - **Check last month against the bank statement** (`stmtCallout()`): in the first ten days of a month, on a phone whose bank
   SMS or app alerts were being read the month before, Home offers to bring in last month's statement, which adds only what
