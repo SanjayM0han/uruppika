@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=process.cwd(),out=path.join(root,'build','uruppika-review');
 const get=p=>fs.readFileSync(path.join(root,p),'utf8');
 const mock=require(path.join(root,'test','mock.js')), sweep=require(path.join(root,'test','sweep-data.js'));
-const tests=['tool-lc-whatsnew','tool-lchistory','tool-lchistory-unsafe','tool-lcmerchant','tool-lcmerchant-conflict','tool-lccash','tool-lccash-first','tool-cp-home','tool-cp-returns','tool-cp-claims','tool-cp-calendar','tool-cp-inflation','tool-cp-search','tool-cp-backup','tool-home-log', 'tool-home-failure', 'tool-home-other', 'tool-card-exhausted', 'tool-receipt-travel', 'tool-detect-week', 'tool-detect-six', 'tool-recovery-empty', 'tool-recovery', 'tool-recorded', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
+const tests=['tool-ex-recap','tool-ex-empty','tool-ex-carousel','tool-ex-chart','tool-ex-settings','tool-ex-home','tool-lc-whatsnew','tool-lchistory','tool-lchistory-unsafe','tool-lcmerchant','tool-lcmerchant-conflict','tool-lccash','tool-lccash-first','tool-cp-home','tool-cp-returns','tool-cp-claims','tool-cp-calendar','tool-cp-inflation','tool-cp-search','tool-cp-backup','tool-home-log', 'tool-home-failure', 'tool-home-other', 'tool-card-exhausted', 'tool-receipt-travel', 'tool-detect-week', 'tool-detect-six', 'tool-recovery-empty', 'tool-recovery', 'tool-recorded', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
 const time=+new Date('2026-12-10T14:30:00+05:30');
 async function check(name){
  const $=s=>document.querySelector(s), click=s=>{if(!$(s)) throw Error('Missing '+s);$(s).click()};
@@ -33,12 +33,61 @@ async function check(name){
  };
  const act=a=>click('#sheet [data-sact='+a+']'),close=()=>click('.sheet-head .x');
  switch(name){
+ case 'tool-ex-recap':{
+  tool('exrecap');res($('#ex-story .ex-amount')?.textContent==='₹750','Recap excludes bills, held and future spends',$('#ex-story .ex-amount')?.textContent);
+  res($('#ex-story').textContent.includes('2 / 12'),'Only months with recorded spending counted',$('#ex-story').textContent);
+  const story=$('#ex-story');touch(story,'touchstart',220,300);touch(story,'touchend',110,300);await sleep(80);
+  res(document.querySelectorAll('.ex-month').length===12,'Swipe advances to calendar chart',document.querySelectorAll('.ex-month').length);
+  click('[data-sact=month][data-v="2026-11"]');res($('#ex-details').children.length===1&&$('#ex-details').textContent.includes('Past groceries'),'Month drilldown exact', $('#ex-details')?.textContent);act('back');act('next');
+  res(!!$('#ex-story .ex-cats'),'Category recap exists');click('#ex-story [data-sact=category][data-v=travel]');res($('#ex-details').children.length===3,'Category drilldown only matching items',$('#ex-details').children.length);act('back');act('next');
+  res($('#ex-story').textContent.includes('Largest recorded spend'),'Highlights page');set('#ex-year','2025');res($('#ex-story .ex-amount')?.textContent==='₹80','Year selector reads requested year',$('#ex-story .ex-amount')?.textContent);close();
+  click('#bar-hide');tool('exrecap');res($('#ex-story .ex-amount')?.textContent.includes('•••'),'Recap respects amount privacy',$('#ex-story .ex-amount')?.textContent);act('next');
+  res([...document.querySelectorAll('.ex-month-track i')].every(x=>x.style.height==='0%'),'Month chart masks heights');res(prev()===orig,'Recap read only');break;
+ }
+ case 'tool-ex-empty':{
+  tool('exrecap');res($('#ex-story').textContent.includes('No recorded spends')&&!$('[data-sact=next]'),'Empty year has honest state', $('#ex-story').textContent);break;
+ }
+ case 'tool-ex-carousel':{
+  click('[data-tab=cards]');res(document.querySelectorAll('.ex-account').length>=4,'All account types accessible',document.querySelectorAll('.ex-account').length);
+  res($('[data-act=exprev]').disabled&&$('#ex-account-count').textContent.startsWith('1 /'),'Starts on first account',$('#ex-account-count').textContent);
+  click('[data-act=exnext]');await sleep(450);res($('#ex-account-count').textContent.startsWith('2 /')&&$('#ex-rail').scrollLeft>0,'Navigate to second account',$('#ex-account-count').textContent);
+  click('[data-act=exprev]');await sleep(450);res($('#ex-rail').scrollLeft<2,'Previous arrow returns to first',$('#ex-rail').scrollLeft);
+  const rail=$('#ex-rail');touch(rail,'touchstart',220,300);touch(rail,'touchend',110,300);
+  res($('#view').dataset.page==='cards','Carousel does not change tabs',$('#view').dataset.page);
+  click('.ex-account[data-ex-act=wallet]');res(!$('#sheet').hidden&&$('#sheet-title').textContent.includes('UPI Lite'),'Wallet opens from card',$('#sheet-title').textContent);close();
+  click('#bar-hide');res([...document.querySelectorAll('.ex-account strong')].every(x=>x.textContent.includes('•••')||x.textContent==='Not set'),'Account balances masked');break;
+ }
+ case 'tool-ex-chart':{
+  click('[data-tab=spends]');click('[data-seg=month]');const slice=$('#donut circle[data-c=travel]');
+  res(!!slice&&slice.getAttribute('tabindex')==='0','Category chart is keyboard accessible');
+  slice.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));res($('#cm-list').children.length===3,'Chart selection opens matching spends',$('#cm-list').children.length);close();click('#bar-hide');res(!$('#donut'),'Chart removed while hidden');break;
+ }
+ case 'tool-ex-settings':{
+  click('#bar-set');click('[data-sec=gen]');click('[data-act=expref][data-v=reduced]');
+  res(document.documentElement.dataset.reduceMotion==='true'&&settings().x.tools.experience.reduced,'Reduced motion persisted');
+  click('[data-act=expref][data-v=haptics]');click('[data-tab=home]');let count=__nv.calls.filter(c=>c==='haptic:done').length;log('10');
+  res(__nv.calls.filter(c=>c==='haptic:done').length===count,'Disabled haptics respected');
+  click('#bar-set');click('[data-sec=gen]');click('[data-act=expref][data-v=haptics]');click('[data-tab=home]');count=__nv.calls.filter(c=>c==='haptic:done').length;log('15');
+  res(__nv.calls.filter(c=>c==='haptic:done').length===count+1,'Enabled successful-save haptic');
+  rejectMonth();count=__nv.calls.filter(c=>c==='haptic:done').length;log('20');res(__nv.calls.filter(c=>c==='haptic:done').length===count,'No success haptic on failed write');break;
+ }
+ case 'tool-ex-home':{
+  click('[data-act=cphome]');click('[data-sact=density][data-v=week]');act('done');
+  res($('.week-panel').classList.contains('ex-compact')&&settings().x.tools.companion.home.compact.includes('week'),'Compact layout saved and applied');
+  click('[data-act=cphome]');act('reset');act('done');res(!$('.week-panel').classList.contains('ex-compact'),'Reset restores spacing');
+  click('#bar-set');click('[data-sec=gen]');click('[data-act=expref][data-v=onehand]');click('[data-tab=home]');await sleep(100);
+  res(!!$('#ex-dock')&&$('#ex-dock').hidden,'One-handed dock does not duplicate primary actions');
+  window.scrollTo(0,document.documentElement.scrollHeight);window.dispatchEvent(new Event('scroll'));await sleep(160);
+  res(!$('#ex-dock').hidden,'Quick actions appear at bottom while scrolling',[window.scrollY,$('.home-actions').getBoundingClientRect().bottom,document.body.className,$('#sheet').hidden]);
+  if(!$('#ex-dock').hidden){click('#ex-dock [data-act=exlog]');res(!$('#spend-editor').hidden&&document.activeElement.id==='q-amt','Dock opens entry');log('12');await sleep(150);res(window.scrollY===0&&$('#ex-dock').hidden,'Logging returns to top with dock hidden',window.scrollY);}
+  break;
+ }
  case 'tool-lc-whatsnew':{
   if($('#review-box')&&!$('#review-box').open)click('#review-box summary');
   click('[data-act=whatsnew]');const body=$('#wn-list').textContent;
-  res($('#sheet-title').textContent==='New in 1.53'&&body.includes('Transaction history')&&body.includes('Merchant recognition')&&body.includes('Cash reconciliation'),'Upgrade shows correct 1.53 changes',body.slice(0,280));
+  res($('#sheet-title').textContent==='New in 1.54'&&body.includes('Annual spending recap')&&body.includes('Account overview')&&$('#wn-53').textContent.includes('Transaction history'),'Upgrade shows correct 1.54 and 1.53 changes',body.slice(0,280));
   res(!$('#wn-52')&&!$('#wn-51'),'Upgrading from 1.52 only shows newer release notes',!!$('#wn-52'));act('ok');await sleep(100);
-  res(settings().ver==='1.53','Acknowledged release is saved',settings().ver);break;
+  res(settings().ver==='1.54','Acknowledged release is saved',settings().ver);break;
  }
  case 'tool-lchistory':{
   const initial=money().find(i=>i.id==='today'), originalCount=prev();
@@ -561,13 +610,20 @@ function fixtureFor(name,source,now){
  const d=JSON.parse(source);Object.assign(d.core,{ver:'1.45',lang:'en',tz:0,hide:0,auto:{on:0,asked:1},nf:{on:0,asked:1}});d.core.x={...d.core.x,bkAsk:now,s27:1,rep:[]};
  const month=d.months['2026-12'];
  if(name.startsWith('preview')||name.startsWith('tool-')){
-  d.core.ver='1.53';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
+  d.core.ver='1.54';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
   d.core.cycles=name==='preview-no-plan'?{}:{'2026-12-01':{salary:2000,bills:600,savings:300,daily:500,from:'2026-12-05',at:now}};
   if(name==='preview-tight')d.core.cycles['2026-12-01'].savings=850;
   if(name==='preview-fx')d.core.fxr={USD:85};
   const item=(id,date,a,extra={})=>({id,d:'2026-12-'+date,t:now-2000,a,n:'Bus',m:'cash',c:'travel',...extra});
   month.items=[item('old','03',250),item('last','09',200),item('today','10',100),item('bill','10',300,{o:1,x:'bill'}),item('held','10',40,{h:1})];
  }
+ if(name==='tool-ex-carousel'||name==='tool-ex-home')d.core.x.tools={...d.core.x.tools,experience:{reduced:true}};
+ if(name==='tool-ex-recap'){
+  d.months['2026-11']={items:[{id:'past-g',d:'2026-11-17',t:now-2000000000,a:200,n:'Past groceries',m:'upi',c:'grocery'}]};
+  d.months['2025-06']={items:[{id:'old-year',d:'2025-06-10',t:now-40000000000,a:80,n:'Earlier tea',m:'upi',c:'food'}]};
+  month.items.push({id:'future',d:'2026-12-25',t:now,a:9900,n:'Future',m:'upi',c:'travel'});
+ }
+ if(name==='tool-ex-empty')for(const k of Object.keys(d.months))d.months[k].items=[];
  if(name==='tool-lc-whatsnew')d.core.ver='1.52';
  if(name==='tool-lchistory-unsafe')month.items.find(i=>i.id==='today').rc=1;
  if(name==='tool-lcmerchant'||name==='tool-lcmerchant-conflict'){

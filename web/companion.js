@@ -19,7 +19,7 @@ function normalizeCompanion(raw){
   };
   const home = isObj(o.home) ? o.home : {}, order = Array.isArray(home.order) ? [...new Set(home.order.filter(k=>homeSections().includes(k)))] : [];
   return {
-    home:{order:order.concat(homeSections().filter(k=>!order.includes(k))),hidden:Array.isArray(home.hidden)?[...new Set(home.hidden.filter(k=>homeSections().concat('week').includes(k)))]:[]},
+    home:{order:order.concat(homeSections().filter(k=>!order.includes(k))),compact:Array.isArray(home.compact)?[...new Set(home.compact.filter(k=>homeSections().concat('week').includes(k)))]:[],hidden:Array.isArray(home.hidden)?[...new Set(home.hidden.filter(k=>homeSections().concat('week').includes(k)))]:[]},
     returns:rows(o.returns,(x,b) => companionDate(x.d) ? {...b,d:x.d,done:x.done === true} : null),
     claims:rows(o.claims,(x,b) => companionMoney(x.a) && x.a > 0 ? {
       ...b,a:x.a,received:companionMoney(x.received) ? Math.min(x.a,x.received) : 0,
@@ -162,16 +162,17 @@ const companion = (() => {
   const arrangeHome = sections => state().home.order.filter(homeVisible).map(k=>sections[k]||'').join('');
   function homeSettings(){
     const pref=state().home, labels={shortcuts:'Shortcuts',upcoming:'Coming up',money:'Money',week:'Last 7 days'};
+    const density=k=>btn('density',pref.compact.includes(k)?'Use regular spacing':'Use compact spacing',k,true);
     const controls=pref.order.map((k,i)=>box(line(t(labels[k]),t(homeVisible(k)?'Visible':'Hidden'))+
       '<div class="cp-config"><button class="btn quiet" type="button" data-v="'+k+'" data-sact="up" aria-label="'+t('Move up')+' '+t(labels[k])+'"'+(i===0?' disabled':'')+'>↑</button>'+
       '<button class="btn quiet" type="button" data-v="'+k+'" data-sact="down" aria-label="'+t('Move down')+' '+t(labels[k])+'"'+(i===pref.order.length-1?' disabled':'')+'>↓</button>'+
-      btn('toggle',homeVisible(k)?'Hide':'Show',k,true)+'</div>')).join('');
+      btn('toggle',homeVisible(k)?'Hide':'Show',k,true)+'</div>'+density(k))).join('');
     const change=e=>{const k=e.dataset.v;pref.hidden=homeVisible(k)?pref.hidden.concat(k):pref.hidden.filter(x=>x!==k);save(homeSettings);};
     const move=(e,n)=>{const idx=pref.order.indexOf(e.dataset.v),other=idx+n;if(idx<0||other<0||other>=pref.order.length)return;[pref.order[idx],pref.order[other]]=[pref.order[other],pref.order[idx]];save(homeSettings);};
     show('Customize Home',hint('Keep your balance, logging buttons and urgent notices visible. Move or hide optional sections.')+controls+
-      box(line(t(labels.week),t(homeVisible('week')?'Visible':'Hidden'))+btn('toggle',homeVisible('week')?'Hide':'Show','week',true))+
+      box(line(t(labels.week),t(homeVisible('week')?'Visible':'Hidden'))+btn('toggle',homeVisible('week')?'Hide':'Show','week',true)+density('week'))+
       '<div class="stack">'+btn('reset','Restore default layout','',true)+btn('done','Done')+'</div>',
-      {toggle:change,up:e=>move(e,-1),down:e=>move(e,1),reset(){pref.order=homeSections().slice();pref.hidden=[];save(homeSettings);},done:closeSheet});
+      {toggle:change,density(e){const k=e.dataset.v;if(!homeSections().concat('week').includes(k))return;pref.compact=pref.compact.includes(k)?pref.compact.filter(x=>x!==k):pref.compact.concat(k);save(homeSettings);},up:e=>move(e,-1),down:e=>move(e,1),reset(){pref.order=homeSections().slice();pref.hidden=[];pref.compact=[];save(homeSettings);},done:closeSheet});
   }
   function search(){
     const tools = toolCat(), field='<div class="field"><label for="cp-search">'+t('Search everywhere')+'</label><input type="search" id="cp-search" maxlength="80" autocomplete="off" placeholder="'+t('Transactions, accounts, bills, goals or tools')+'"></div>';

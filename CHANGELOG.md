@@ -2,6 +2,14 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.54
+
+- **Annual spending recap:** navigate four user-controlled recap pages, see only recorded daily expenses, review monthly and category totals, open individual spends and choose a year. Months without logs are not treated as confirmed zero-spend months. The existing optional year report card remains available.
+- **Account overview:** swipe between bank, wallet, cash and credit-card cards; arrows and keyboard navigation also work. Unknown balances stay unknown and wallets keep their original currency.
+- **Interactive monthly chart:** open category details directly from a donut segment or its keyboard focus; existing category list remains accessible.
+- **Interaction and accessibility:** keep the original palette; choose reduced motion, haptic feedback and optional bottom quick actions when scrolling Home. Home optional sections support compact spacing, reordering and hiding separately. New settings persist in backups.
+- Added Malayalam, Hindi and Tamil wording for the new feature surfaces and improved fallback to existing translated terms. Older untranslated phrases remain possible.
+
 ## New in 1.53
 
 Built on the 1.52 finance-companion branch. All new state is offline and included in the regular backup.

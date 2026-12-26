@@ -2717,6 +2717,7 @@ function setParts(){
   P.gen += '<h2>Solo, couple or family</h2><p class="muted" id="set-sh">' + (core.x.sh.mode === 'couple' ? 'Set for the two of you' + (core.x.sh.mem.length ? ', with ' + esc(core.x.sh.mem[0].n) + '.' : '.') : core.x.sh.mode === 'family' ? 'Set for the family' + (core.x.sh.mem.length ? ', with ' + plural(core.x.sh.mem.length, 'other', 'others') + '.' : '.') : 'Just you. A partner or family can each keep their own Uruppika and share some spends.') + '</p><div class="stack"><button class="btn quiet" data-act="shsetup">Change who this is for</button></div>';
   P.gen += '<h2>How much to show</h2><div class="seg3" id="set-simple" role="group" aria-label="How much to show" style="margin-bottom:6px"><button data-act="simple" data-v="1" aria-pressed="' + simpleOn() + '">The basics</button><button data-act="simple" data-v="0" aria-pressed="' + !simpleOn() + '">Everything</button></div><p class="muted">' + (simpleOn() ? 'Home, Spends and Bills. Cards, accounts, salary planning and the tools are put away, with everything in them kept.' : 'Every part of the app is shown.') + '</p>';
   P.gen += '<h2>Text size</h2><div class="seg3" id="tz" role="group" aria-label="Text size" style="margin-bottom:6px">' + [['0', 'Normal'], ['1', 'Large'], ['2', 'Larger']].map(x => '<button data-act="tz" data-v="' + x[0] + '" aria-pressed="' + (String(core.tz) === x[0]) + '">' + x[1] + '</button>').join('') + '</div>';
+  P.gen += experience.settings();
   /* the switches are written as one run, each part starting at its heading; cut there */
   if (NV) pAuto().split(/(?=<h2 id="set-h-)/).forEach(c => { const m = /^<h2 id="set-h-([a-z]+)"/.exec(c), k = m && P[m[1]] !== undefined ? m[1] : 'auto'; P[k] += c; });
   P.data += '<h2 id="set-h-data">Your data</h2><p class="muted" id="sync">' + syncText() + '</p><div class="stack"><button class="btn danger" data-act="erase">Erase all data</button></div>';
@@ -2979,6 +2980,7 @@ function pMoney(){
   let h = pcard('mn-have', 'Money you have', r0(have), where + (!(owed > 0) ? '' : ' ' + r0(owed) + ' is owed on cards' + (!parts.length ? '.' : have >= owed ? ', which leaves ' + r0(have - owed) + '.' : ', ' + r0(owed - have) + ' more than this.')), null, false);
 
   const walRow = w => '<li><button class="row" data-act="wallet" data-id="' + esc(w.id) + '">' + ico(w.kind === 'bank' ? 'bank' : 'wallet') + '<span class="row-main"><span class="row-title">' + esc(w.name) + '</span><span class="row-meta">' + (w.t ? 'Set by you on ' + fmtDay(new Date(w.t)) : 'Set by you') + (w.kind !== 'bank' && walletSpent(w) > 0 ? ', ' + (walletCur(w) ? '<span data-keep>' + fxs(w.cu, walletSpent(w)) + '</span>' : rs(walletSpent(w))) + ' paid from it since' : '') + '</span>' + (walletCur(w) ? '<span class="row-meta">' + (fxRate(w.cu) ? 'About ' + rs(walletOwn(w)) : 'Give a rate for it in Settings, Currency, to count it') + '</span>' : '') + '</span><span class="amt" data-keep>' + walletShow(w) + '</span></button></li>';
+  h += experience.accounts();
   h += '<h2>Bank accounts</h2>';
   if (nRows) h += '<ul class="list" id="mn-banks">' + aks.map(k => { const ac = core.accts[k]; return '<li><button class="row" data-act="acct" data-id="' + esc(k) + '">' + ico('bank') + '<span class="row-main"><span class="row-title">' + esc(acctName(k)) + '</span><span class="row-meta" style="white-space:normal">' + esc(acctFrom(k, k === main)) + '</span></span><span class="amt">' + (ac.u ? 'Set' : rs(ac.b)) + '</span></button></li>'; }).join('') + banks.map(walRow).join('') + '</ul>';
   else h += '<p class="empty">None yet. An account appears by itself when a bank SMS states its balance. One whose bank does not say can be added by hand.</p>';
@@ -3148,6 +3150,7 @@ function askSheet(q){
 const RENDER = {home:vToday, spends:vSpends, bills:pBills, cards:vMoney, plan:vPlan, settings:vSettings};
 RENDER.bills = vBills;
 const view = $('#view');
+let lastHeroText=null;
 function render0(){
   try { if (!storageBlocked && !batching && nwSnap()) touchCore(); } catch (e) {}
   const a = document.activeElement, fid = a && a.id && view.contains(a) ? a.id : null;
@@ -3162,14 +3165,16 @@ function render0(){
   view.dataset.page = cur;
   view.innerHTML = RENDER[cur]();
   prepareInterface();
+  experience.prepare();
   view.dataset.sec = cur === 'settings' ? (setSec || 'list') : '';   // which page of Settings this is
   $$('.tabs a').forEach(x => { x.hidden = simpleOn() && (x.dataset.tab === 'cards' || x.dataset.tab === 'plan'); if (x.dataset.tab === cur) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   if (fid) { const n = document.getElementById(fid); if (n) { n.focus({preventScroll:true}); try { if (sel) n.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
   if (cur === 'home') {
     const f = $('#note-face'), target = f.dataset.cut;
+    const figure = $('.hero-num'), heroText=figure?.textContent;
+    if (!HIDE && lastHeroText!==null && lastHeroText!==heroText && figure?.animate && motionOK()) figure.animate([{transform:'translateY(4px)',opacity:.7},{transform:'none',opacity:1}],{duration:220,easing:'ease-out'});
+    lastHeroText=HIDE?null:heroText;
     if (!HIDE && lastCut !== null && lastCut !== target && motionOK()) {
-      const figure = $('.hero-num');
-      if (figure && figure.animate && !HIDE) figure.animate([{transform:'translateY(4px)',opacity:.7},{transform:'none',opacity:1}], {duration:220,easing:'ease-out'});
       const bg = f.parentNode;
       bg.style.setProperty('--cut', lastCut + '%');
       requestAnimationFrame(() => requestAnimationFrame(() => bg.style.setProperty('--cut', target + '%')));
@@ -3228,7 +3233,7 @@ $('#bar').addEventListener('click', e => {
 });
 
 /* 1.44: a tick under the finger when a gesture is taken. The phone's own setting for touch feedback decides whether it is felt. */
-function buzz(kind){ try { if (NV && NV.haptic) NV.haptic(kind || 'tick'); } catch (e) {} }
+function buzz(kind){ try { if (toolsState().experience.haptics && NV && NV.haptic) NV.haptic(kind || 'tick'); } catch (e) {} }
 function toggleHide(){ core.hide = core.hide ? 0 : 1; HIDE = !!core.hide; touchCore(); render(); toast(HIDE ? 'Amounts are hidden. Tap the eye again to show them.' : 'Amounts are showing.'); }
 
 /* ---------- toast + sheet ---------- */
@@ -3658,6 +3663,7 @@ function spendSheet(id, pre){
       if (!f && pre && pre.home) { editorOpen = false; draft = {amt:'', note:'', cat:null, manual:false, m:draft.m, k:draft.k}; }
       closeSheet(); render();
       if (!f) returnToBalance();
+      buzz('done');
       toast(owers.length > 1 ? listOf(owers.map(o => o.w)) + ' owe you ' + rs(la) + ' in all. It’s under To get back on the Home tab.'
         : la > 0 ? lw + ' owes you ' + rs(la) + '. It’s under To get back on the Home tab.'
         : p.pp && p.pp !== it.pp ? 'Marked as paid to ' + p.pp + '.' + (f && it.w ? ' Later payments to them will ask what they were for.' : '')
@@ -3665,7 +3671,7 @@ function spendSheet(id, pre){
     },
     del(){
       const gone = removeSpend(id); toTrash(gone);
-      closeSheet(); render();
+      closeSheet(); render(); buzz('done');
       toast('Deleted ' + rs(gone.a) + '.', () => { undoTrash(gone); render(); });
     }
   });
@@ -4060,7 +4066,7 @@ function applyBillPaid(b){
 /* This month's money for a goal has gone in. If the split already counted it towards the goal, only the month is ticked off. */
 function payGoal(g){
   const before = clone(g), t = today(), a = goalDone(g);
-  touchCore(); render();
+  touchCore(); render(); buzz('done');
   toast(a > 0 ? (g.saved >= g.target ? g.name + ' reached its target.' : 'Added ' + rs(a) + ' to ' + g.name + '.') : g.name + ' done for ' + MONL[t.getMonth()] + '. It was already counted when you split your salary.', () => { Object.assign(g, before); touchCore(); render(); });
 }
 /* Ticks this month off for a goal. Returns what was added to it: nothing when the salary split already counted the month. */
@@ -6772,7 +6778,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.53';
+const VER = '1.54';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -6979,7 +6985,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, 'Review spend edits, recognise merchant descriptions, and reconcile cash in hand.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, uiWord('Explore annual spending, swipe accounts and customize interactions.'), 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -7334,6 +7340,7 @@ function vYear(){
   const y = viewYear, d = yearData(y), t = today(), ty = t.getFullYear(), curKey = iso(t).slice(0, 7), first = Object.keys(months).sort()[0];
   let h = '<div class="month-nav"><button class="nav-b" data-act="prevyear" aria-label="Previous year"' + (first && +first.slice(0, 4) < y ? '' : ' disabled') + '>‹</button><h1 data-keep>' + y + '</h1><button class="nav-b" data-act="nextyear" aria-label="Next year"' + (y >= ty ? ' disabled' : '') + '>›</button></div>';
   h += '<div class="totals three"><div><span class="t-num">' + r0(d.spent) + '</span><span class="t-lab">spent</span></div><div><span class="t-num">' + r0(d.inn) + '</span><span class="t-lab">came in</span></div><div><span class="t-num">' + r0(d.saved) + '</span><span class="t-lab">saved</span></div></div>';
+  h += '<div class="stack"><button class="btn quiet" data-act="exyear">'+esc(uiWord('Annual spending recap'))+'</button></div>';
   if (!d.live) return h + '<p class="empty">Nothing logged in ' + y + '.</p>';
   const spentMs = d.ms.filter(x => x.spent > 0), top = spentMs.slice().sort((a, b) => b.spent - a.spent)[0];
   h += '<p class="hint" id="yr-say">' + (spentMs.length ? 'About ' + r0(d.spent / spentMs.length) + ' a month over ' + spentMs.length + (spentMs.length === 1 ? ' month' : ' months') + (spentMs.length > 1 ? ', the most in ' + MONL[+top.k.slice(5) - 1] + ' at ' + r0(top.spent) : '') + '.' : 'No spends logged, only money in.') +
@@ -7409,9 +7416,13 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li(esc(uiWord('Annual spending recap')), esc(uiWord('Explore your recorded year in spending'))) +
+    li(esc(uiWord('Account overview')), esc(uiWord('Swipe accounts and tap chart segments to explore.'))) +
+    li(esc(uiWord('Interaction and accessibility')), esc(uiWord('Choose motion, feedback, quick actions and Home spacing.'))) + '</ul>' +
+    (seen >= verNum('1.53') ? '' : '<h3 class="wn-h">Also new in 1.53</h3><ul class="checklist" id="wn-53" style="margin-bottom:16px">' +
     li(esc(uiWord('Transaction history')), 'See the previous values of an edited spend. Standalone transactions can be restored without adding another spend.') +
     li(esc(uiWord('Merchant recognition')), 'Group the different descriptions of a merchant that you confirm, and find its spends under one name.') +
-    li(esc(uiWord('Cash reconciliation')), 'Compare counted cash with your recorded withdrawals and cash payments, and see the estimated use of each withdrawal.') + '</ul>' +
+    li(esc(uiWord('Cash reconciliation')), 'Compare counted cash with your recorded withdrawals and cash payments, and see the estimated use of each withdrawal.') + '</ul>') +
     (seen >= verNum('1.52') ? '' : '<h3 class="wn-h">Also new in 1.52</h3><ul class="checklist" id="wn-52" style="margin-bottom:16px">' +
     li(esc(uiWord('Financial calendar')), 'Salary dates, bills, cards and reminders in one agenda.') +
     li(esc(uiWord('Shopping returns')), 'Keep the last day to request a return.') +
@@ -9175,11 +9186,15 @@ function spendDaySheet(di){
 /* ---------- where it went, as a ring ---------- */
 /* The six largest categories as arcs of a ring, the rest as one. rows: [{cat, total}], largest first. */
 function donut(rows, total){
-  if (!(total > 0)) return '';
-  const top = rows.slice(0, 5), rest = sum(rows.slice(5).map(x => x.total)), segs = top.map(x => x.total).concat(rest > 0 ? [rest] : []), C = 2 * Math.PI * 40;
+  if (!(total > 0) || HIDE) return '';
+  const C = 2 * Math.PI * 40;
   let at = 0;
-  const arcs = segs.map((v, i) => { const len = v / total * C, a = '<circle class="dn dn-' + i + '" cx="50" cy="50" r="40" fill="none" stroke-width="13" stroke-dasharray="' + Math.max(0, len - 1.2).toFixed(2) + ' ' + (C - Math.max(0, len - 1.2)).toFixed(2) + '" stroke-dashoffset="' + (-at).toFixed(2) + '" transform="rotate(-90 50 50)"></circle>'; at += len; return a; }).join('');
-  return '<div class="donut" id="donut"><svg viewBox="0 0 100 100" role="img" aria-label="' + esc('Share of each category: ' + top.map(x => x.cat.name + ' ' + pct(x.total, total)).join(', ') + (rest > 0 ? ', the rest ' + pct(rest, total) : '')) + '">' + arcs + '</svg><div class="donut-mid"><span class="t-num">' + r0(total) + '</span><span class="t-lab">spent</span></div></div>';
+  const arcs = rows.map((x,i) => {
+    const len=x.total/total*C, stroke=Math.max(0,len-Math.min(1.2,len*.1));
+    const a='<circle class="dn dn-'+Math.min(i,5)+'" data-act="excategory" data-c="'+esc(x.cat.id)+'" role="button" tabindex="0" aria-label="'+esc(x.cat.name+': '+rs(x.total))+'" cx="50" cy="50" r="40" fill="none" stroke-width="13" stroke-dasharray="'+stroke.toFixed(3)+' '+(C-stroke).toFixed(3)+'" stroke-dashoffset="'+(-at).toFixed(3)+'" transform="rotate(-90 50 50)"><title>'+esc(x.cat.name+': '+rs(x.total))+'</title></circle>';
+    at+=len; return a;
+  }).join('');
+  return '<div class="donut" id="donut"><svg viewBox="0 0 100 100" role="group" aria-label="'+esc(uiWord('Tap a category to explore its spends.'))+'">'+arcs+'</svg><div class="donut-mid"><span class="t-num">'+r0(total)+'</span><span class="t-lab">spent</span></div></div><p class="hint ex-chart-hint">'+esc(uiWord('Tap a category to explore its spends.'))+'</p>';
 }
 
 /* ---------- a report between any two dates ---------- */
@@ -9522,7 +9537,7 @@ function yearCard(y, hide){
   return {h, text:[y + ' in review', ''].concat(L.map(x => x[0] + ': ' + x[1] + (x[2] ? ' (' + x[2] + ')' : ''))).concat(['', 'Kept with Uruppika']).join('\n'), any:d.live > 0 || days.length > 0};
 }
 function yearCardSheet(y){
-  let hide = false;
+  let hide = HIDE;
   const make = () => shown(() => yearCard(y, hide)), c0 = make();
   if (!c0.any) return toast('Nothing is logged in ' + y + ' yet.');
   const draw = () => { const c = make(); $('#yc-box').innerHTML = c.h; $('#yc-hide').setAttribute('aria-pressed', String(hide)); $('#yc-show').setAttribute('aria-pressed', String(!hide)); };
@@ -11711,6 +11726,7 @@ function groupedTools(){
     toolRow('cpinflation', 'shop', 'Personal inflation', 'Compare your recorded prices over time') +
     toolRow('review', 'bill', 'Month-end review', MONL[+lm.slice(5) - 1] + (core.x.rev[lm] ? ', looked at' : ', not looked at yet')) +
     toolRow('monthcard', 'fun', 'Month card', 'A picture of the month to share, with no amounts on it') +
+    toolRow('exrecap', 'fun', 'Annual spending recap', 'Explore your recorded year in spending') +
     toolRow('yearcard', 'fun', y + ' in review', 'The year on one card, to keep or to send') +
     toolRow('salhist', 'bank', 'Salary history', sal.length ? rs(sal[sal.length - 1].a) + ' since ' + monthName(sal[sal.length - 1].d) : 'Each raise, and the parts of your payslip') +
     toolRow('needs', 'own', 'Needs, wants and savings', (() => { const d = nwMonth(iso(today()).slice(0, 7)); return d.inn > 0 && d.n ? Math.round(d.needs / d.inn * 100) + '% needs, ' + Math.round(d.wants / d.inn * 100) + '% wants so far this month' : 'This month set against half, three tenths and a fifth'; })()));
@@ -11990,7 +12006,7 @@ const A = {
       editorOpen = false;
       draft = {amt:'', note:'', cat:null, manual:false, m:draft.m, k:draft.k};
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-      render(); returnToBalance();
+      render(); returnToBalance(); buzz('done');
       const cw = capWarn(made[0].c);
       toast('Logged ' + (made.length === 1 ? rs(tot) + (made[0].n ? ' for ' + made[0].n.toLowerCase() : '') : made.length + ' spends, ' + rs(tot)) + '.' + (cw ? ' ' + cw : ''), () => { made.forEach(x => removeSpend(x.id)); render(); });
       return;
@@ -12011,7 +12027,7 @@ const A = {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     editorOpen = false;
     draft = {amt:'', note:'', cat:null, manual:false, m:pm.m, k:pm.k};
-    render(); returnToBalance();
+    render(); returnToBalance(); buzz('done');
     const cw = capWarn(it.c);
     toast('Logged ' + rs(a) + '.' + (cw ? ' ' + cw : ''), () => { removeSpend(it.id); render(); });
   },
@@ -12196,6 +12212,7 @@ Object.assign(A, {
   tz(el){ core.tz = clamp(parseInt(el.dataset.v, 10) || 0, 0, 2); touchCore(); applyZoom(); render(); },
   bkpw(){ backupPwSheet(); }
 });
+view.addEventListener('keydown', e => { const el=e.target.closest('circle[data-act=excategory]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();guardSave(()=>A.catmonth(el));} });
 view.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el && A[el.dataset.act]) guardSave(() => A[el.dataset.act](el)); });
 /* 1.44: two taps on the day's note hide every amount, and two more show them: the eye, where the thumb already is. */
 let noteTap = {t:0, x:0, y:0};
@@ -12300,7 +12317,7 @@ function launchSheet(){
 }
 
 /* Only animate changed views. Keep the layout, scroll targets and keyboard focus in place. */
-const motionOK = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionOK = () => !toolsState().experience.reduced && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let pageMotion;
 function showPage(from, to){
   const shell = view.parentElement;
@@ -12330,7 +12347,7 @@ function showPage(from, to){
     const t = e.touches[0], up = nav.contains(e.target);
     if (t.clientX < 26 || t.clientX > innerWidth - 26) return;
     if (!up && (!view.contains(e.target) || !TABS.includes(cur) || deep() ||
-      e.target.closest('input,select,textarea,label,a,button:not(.row),.chips,.jump,.seg3,.segnav,.daygrid,canvas,[contenteditable]'))) return;
+      e.target.closest('input,select,textarea,label,a,button:not(.row),.chips,.jump,.seg3,.segnav,.daygrid,canvas,.ex-carousel,[contenteditable]'))) return;
     start = {up, x:t.clientX, y:t.clientY, id:t.identifier, time:e.timeStamp, page:cur, scroll:window.scrollY};
   }, {passive:true});
   document.addEventListener('touchmove', e => {
