@@ -2,6 +2,48 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.60
+
+1.59 was made but never released, so the app goes from 1.58 to 1.60 and this version carries both steps. The notes
+for 1.59 are kept under it as they were written.
+
+**Living landscapes**
+- The picture on Home's budget card can be chosen: Backwaters, Tea hills, Coastline, Paddy fields, Waterfalls or
+  Forest trails. A small gear beside "Left today" opens the gallery, and so does Customize Home. "Change daily" shows
+  the six scenes in turn, one a day, by the date on the phone. A scene chosen before the update is kept.
+- Every scene is drawn by the page itself; nothing is downloaded. The scene and its sun shrink as the day's money is
+  used and come back when a spend is undone, and with amounts hidden the picture goes plain. Choosing a landscape adds
+  or changes no spend.
+- The gallery's choices are labelled touch targets with a visible selection, keyboard focus and a line that says
+  whether the scene changes daily, in the four languages.
+
+**Put together for release**
+- The gear replaces the "Landscape" button the first build of this step had on the card. It follows the label on the
+  plain half of the card, and drops to the line under the label where large text on a narrow screen leaves no room, so
+  it is never over the sun, the moon or a tree. The label's words stay on one line, and the heading and the bottom row
+  keep the room and the text sizes they had in 1.58 (`--label-room` in `web/interface.css`). `test/ui-layout.js`
+  checks the gear against the sun, the moon, the trees, the boats, the lighthouse's light, the waterfall and the
+  forest path, in four languages at four widths.
+- Every painted part of a scene fades with the day's money again: the lighthouse's light, the waterfall, the forest
+  path, the boat's detail, the trail and the terraces had been left out of the lists.
+- The three start-up jobs that 1.59 moved off the UI thread (the alarms, the widget and the backup) each run in their
+  own `try`, so one that fails does not stop the other two.
+- The UPI ID and its QR code are checked as a pair. `tools/make_qr.py --check` stops unless the rows in the page are
+  the code for the UPI ID in the page, and `test/qr-pin.json` holds a SHA-256 of the link and the rows, which
+  `tools/release_check.py` compares in every build: an ID or a code changed by accident stops the release.
+- What's new is one list of two lines for 1.60, the landscapes and the smoother app. The second line is shown to
+  everyone, because nobody had 1.59.
+- The release check on GitHub installs the sound library the emulator needs before it starts, and tries the in-place
+  update from the released 1.58 rather than from 1.59.
+- No permission was added. The app still has no internet permission.
+
+**Made as 1.59, not released on its own**
+- **Performance and polish:** group potential duplicate payments by date, merchant, amount and time before checking the exact original conditions. Preserve the original first pair and use the existing day index for recent category medians. Avoid sorting the same history repeatedly; only compute medians needed by recent notices.
+- Coalesce one-handed dock and date-fitting layout measurements into animation frames; coalesce late bank alert scans into one pending timer. Foreground resume cancels redundant late work and runs repeating spends if no sheet is open. Keep keyboard, reduced motion, privacy, page navigation and scroll-to-top after logging.
+- Preserve the Kerala scenery and the budget-driven geometry; shorten its transition, limit animated SVG paint properties, and skip obsolete scene animation when returning from another tab.
+- Move independent alarm/widget startup housekeeping off the Android UI thread; pair WebView pause and resume with the activity lifecycle. Avoid rewriting byte-identical derived widget status, while maintaining synchronous safe ledger writes and still refreshing widgets.
+- Add parity, artificial large-ledger and coalescing checks and browser foreground, scroll and upgrade regressions. Native battery, startup and memory improvements must still be measured on a real device.
+
 ## New in 1.58
 
 Everything made after 1.51 comes out in this one version. It was built in seven steps, numbered 1.52 to 1.58, and

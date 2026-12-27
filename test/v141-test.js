@@ -39,7 +39,7 @@ const toastOf = async page => (await txt(page, '#toast')).replace(/Undo$/, '');
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const withData = f => { const d = JSON.parse(SAMPLE); f(d); return JSON.stringify(d); };
 // someone who has SMS and app alerts on, has answered Home's card, and has seen this version
-const DONE = f => withData(d => { d.core.ver = '1.58'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - DAY; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1 }); if (f) f(d); });
+const DONE = f => withData(d => { d.core.ver = '1.60'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - DAY; d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1 }); if (f) f(d); });
 const ALL = { sms: true, nl: true };
 const rowsOf = page => page.$$eval('#lk-list .lk', e => e.map(r => r.dataset.k + ':' + r.dataset.ok + ':' + (r.querySelector('button') ? r.querySelector('button').textContent : r.querySelector('.lk-ok') ? 'OK' : '-')));
 const settings = async (s, sec) => { await s.page.click('[data-nav=settings]'); await s.tick(200); if (sec) { await s.page.click('[data-act=setsec][data-sec=' + sec + ']'); await s.tick(200); } };
@@ -134,10 +134,10 @@ const heldNames = page => page.$$eval('.sortbox li.held .row-title', e => e.map(
 
   console.log('D. one question to the phone for each draw, and alerts read late');
   s = await open(browser, { data: DONE(), on: ALL }); ({ page, tick } = s);
-  const asked = await page.evaluate(() => { window.__nv.infos = 0; document.dispatchEvent(new Event('visibilitychange')); return window.__nv.infos; });
+  const asked = await page.evaluate(() => { window.__nv.infos = 0; window.TP.onBackup(false, ''); return window.__nv.infos; });
   ok(asked === 1, 'drawing Home asks the phone for its state once', asked);
   await settings(s, 'apps');
-  const asked2 = await page.evaluate(() => { window.__nv.infos = 0; document.dispatchEvent(new Event('visibilitychange')); return window.__nv.infos; });
+  const asked2 = await page.evaluate(() => { window.__nv.infos = 0; window.TP.onBackup(false, ''); return window.__nv.infos; });
   ok(asked2 === 1, 'and so does drawing a page of Settings', asked2);
   await page.click('[data-nav=back]').catch(() => {}); await tick(200);
   // a payment alert the phone side read from the shade after the app came to the front
@@ -256,13 +256,13 @@ const heldNames = page => page.$$eval('.sortbox li.held .row-title', e => e.map(
 
   console.log('I. what is new');
   s = await open(browser, { data: DONE(d => { d.core.ver = '1.40'; }), on: ALL }); ({ page, tick } = s);
-  ok(/New in 1\.58\s*A financial calendar, search, returns and claims, a Home you can arrange, and more\./.test(await txt(page, '.need')), 'someone coming from 1.40 is told what changed', (await txt(page, '.need')).slice(0, 160));
+  ok(/New in 1\.60\s*A financial calendar, search, returns and claims, a Home you can arrange, and more\./.test(await txt(page, '.need')), 'someone coming from 1.40 is told what changed', (await txt(page, '.need')).slice(0, 160));
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.58' && (await page.$$eval('#wn-41 li .row-title', e => e.map(x => x.textContent))).join('|') === 'No battery setting to change|One answer for the same person|Ready for 1 January|Names in full|Small things' && await page.$('#wn-40') === null,
+  ok(await txt(page, '#sheet-title') === 'New in 1.60' && (await page.$$eval('#wn-41 li .row-title', e => e.map(x => x.textContent))).join('|') === 'No battery setting to change|One answer for the same person|Ready for 1 January|Names in full|Small things' && await page.$('#wn-40') === null,
     'under what 1.43 brought, What’s new still lists the five things of 1.41, and does not repeat 1.40 to someone who has seen it', await page.$$eval('#wn-41 li .row-title', e => e.map(x => x.textContent)));
   await page.waitForTimeout(250); await page.screenshot({ path: path.join(SHOTS, '141-whatsnew.png') });
   await page.click('#sheet [data-sact=ok]'); await tick(250);
-  ok((await core(page)).ver === '1.58' && !/New in 1\.58/.test(await txt(page, '#view')), 'once seen, it does not come back');
+  ok((await core(page)).ver === '1.60' && !/New in 1\.60/.test(await txt(page, '#view')), 'once seen, it does not come back');
   await s.ctx.close();
   s = await open(browser, { data: DONE(d => { d.core.ver = '1.39'; }), on: ALL }); ({ page, tick } = s);
   await page.click('[data-act=whatsnew]'); await tick(250);
@@ -274,7 +274,7 @@ const heldNames = page => page.$$eval('.sortbox li.held .row-title', e => e.map(
   await s.ctx.close();
   s = await open(browser, { data: DONE(), on: ALL }); ({ page, tick } = s);
   await settings(s);
-  ok(/Uruppika 1\.58/.test(await txt(page, '#view')), 'Settings shows the new version', (await txt(page, '#view')).slice(-120));
+  ok(/Uruppika 1\.60/.test(await txt(page, '#view')), 'Settings shows the new version', (await txt(page, '#view')).slice(-120));
   await s.ctx.close();
 
   console.log('J. in Malayalam, Hindi and Tamil');

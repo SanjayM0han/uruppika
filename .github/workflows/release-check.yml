@@ -15,6 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -46,6 +47,8 @@ jobs:
           java -cp build/jvm JsonCheckTest test/json-cases.txt
           java -cp build/jvm StoreTest
           TZ=Asia/Kolkata node test/outlook-test.cjs
+          node test/performance-test.cjs
+          node test/landscape-test.cjs
       - name: Build and verify isolated phone test APK
         run: |
           python build.py test
@@ -57,6 +60,27 @@ jobs:
           "$BT/aapt2" dump badging "$apk" | tee build/test-badging.txt
           python tools/verify_package.py "$apk" build/test-badging.txt test
           (cd dist && sha256sum Uruppika-Test-*.apk > test-apk.sha256)
+      - name: Build the released 1.58 as the baseline, with the same isolated test key
+        run: |
+          prior="$RUNNER_TEMP/uruppika-158-baseline"
+          mkdir -p "$prior"
+          git archive aa9d886291b132e8f7572897e5388f1739d1ff0f | tar -x -C "$prior"
+          mkdir -p "$prior/build"
+          cp -a build/test-signing "$prior/build/test-signing"
+          (cd "$prior" && python build.py test)
+          BT="$ANDROID_SDK_ROOT/build-tools/36.0.0"
+          mkdir -p build/upgrade-baseline
+          cp "$prior/dist/Uruppika-Test-1.58.apk" build/upgrade-baseline/
+          "$BT/apksigner" verify --verbose --print-certs build/upgrade-baseline/Uruppika-Test-1.58.apk
+          "$BT/aapt2" dump badging build/upgrade-baseline/Uruppika-Test-1.58.apk | grep -F "name='app.uruppika.test' versionCode='59' versionName='1.58'"
+          (cd build/upgrade-baseline && sha256sum Uruppika-Test-1.58.apk > baseline.sha256)
+      - name: Upload upgrade baseline only (isolated test, no signing key)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Uruppika-upgrade-baseline
+          path: build/upgrade-baseline/
+          if-no-files-found: error
+          retention-days: 7
       - name: Validate Play package and bundle using disposable CI key (not for publication)
         run: |
           export TP_SIGNING_DIR="$RUNNER_TEMP/uruppika-ci-signing"
@@ -100,3 +124,61 @@ jobs:
           TZ=Asia/Kolkata node test/ledger-run.js
       - name: Responsive layout checks
         run: TZ=Asia/Kolkata node test/ui-layout.js
+  emulator:
+    name: Android 16 launch smoke
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Detect hardware acceleration
+        id: kvm
+        run: |
+          if [ -c /dev/kvm ]; then
+            sudo chmod a+rw /dev/kvm
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            echo '::warning::Android emulator not run: hardware acceleration is unavailable. Real-device acceptance remains required.'
+            echo 'Android emulator: not run (no /dev/kvm).' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/setup-java@v4
+        if: steps.kvm.outputs.available == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4.0.4
+        if: steps.kvm.outputs.available == 'true'
+        with:
+          cmdline-tools-version: '12266719'
+          packages: 'platform-tools emulator system-images;android-36;google_apis;x86_64'
+      - uses: actions/download-artifact@v4
+        if: steps.kvm.outputs.available == 'true'
+        with:
+          name: Uruppika-phone-test
+          path: build/emulator-apk
+      - uses: actions/download-artifact@v4
+        if: steps.kvm.outputs.available == 'true'
+        with:
+          name: Uruppika-upgrade-baseline
+          path: build/emulator-baseline
+      - name: Install the library the emulator needs to start
+        if: steps.kvm.outputs.available == 'true'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpulse0
+      - name: Install, upgrade, restart and inspect a disposable Android installation
+        if: steps.kvm.outputs.available == 'true'
+        run: bash tools/android-smoke.sh build/emulator-apk build/emulator-baseline
+      - name: Save emulator diagnostics and non-device performance samples
+        if: always() && steps.kvm.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Uruppika-emulator-diagnostics
+          path: |
+            build/emulator.log
+            build/launch-*.txt
+            build/emulator-memory-*.txt
+            build/emulator-crashes.txt
+          if-no-files-found: warn
+          retention-days: 7

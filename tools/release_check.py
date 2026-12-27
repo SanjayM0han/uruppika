@@ -1,11 +1,29 @@
 #!/usr/bin/env python3
 """Fail closed on stale release identity; usable without the Android SDK."""
+import hashlib
+import json
 import re
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 A = "{http://schemas.android.com/apk/res/android}"
+
+def payment(root=ROOT):
+    """The UPI ID and the QR rows in the page are the pair that tools/make_qr.py made and pinned (test/qr-pin.json)."""
+    page = (root / "web/index.html").read_text(encoding="utf-8")
+    handle = re.search(r"upi: PLAY \? '' : '([^']+)'", page)
+    code = re.search(r"^const DEV_QR = \[([^\]]*)\];$", page, re.M)
+    try:
+        want = json.loads((root / "test/qr-pin.json").read_text(encoding="utf-8"))["sha256"]
+    except (OSError, ValueError, KeyError):
+        raise ValueError("test/qr-pin.json is missing or unreadable: run tools/make_qr.py --write")
+    if not handle or not code:
+        raise ValueError("The UPI ID or its QR code is missing from the page")
+    rows = re.findall(r"'([0-9a-f]+)'", code.group(1))
+    link = "upi://pay?pa=" + handle.group(1) + "&pn=SANJAY%20MOHAN"
+    if hashlib.sha256((link + "\n" + ",".join(rows)).encode("utf-8")).hexdigest() != want:
+        raise ValueError("The UPI ID or its QR code changed: run tools/make_qr.py --check, then --pin if the change is meant")
 
 def identity(root=ROOT):
     manifest = ET.parse(root / "AndroidManifest.xml").getroot()
@@ -30,11 +48,12 @@ def identity(root=ROOT):
     app = manifest.find("application")
     if app is None or app.get(A+"allowBackup") != "false" or app.get(A+"usesCleartextTraffic") != "false" or app.get(A+"debuggable") == "true":
         raise ValueError("Production privacy or debugging policy changed")
+    payment(root)
     return name, int(code)
 
 if __name__ == "__main__":
     try:
         version, code = identity()
-        print(f"Release source verified: {version} ({code}), Play ID, API 26–36, permissions")
+        print(f"Release source verified: {version} ({code}), Play ID, API 26–36, permissions, UPI code")
     except (ValueError, OSError, ET.ParseError) as exc:
         raise SystemExit(str(exc))

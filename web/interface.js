@@ -3,6 +3,18 @@
 let editorOpen = false, activeGroup = '';
 const openFolds = new Set();
 const uiWords = {
+  "Change landscape":["ദൃശ്യം മാറ്റുക", "नज़ारा बदलें", "காட்சியை மாற்றவும்"],
+  "Paddy fields":["നെൽവയലുകൾ", "धान के खेत", "நெல் வயல்கள்"],
+  "Waterfalls":["വെള്ളച്ചാട്ടം", "झरने", "நீர்வீழ்ச்சிகள்"],
+  "Forest trails":["വനപാതകൾ", "जंगल के रास्ते", "வனப் பாதைகள்"],
+  "Change daily":["ദിവസവും മാറ്റുക", "रोज़ बदलें", "தினமும் மாற்றவும்"],
+  "Today's landscape":["ഇന്നത്തെ ദൃശ്യം", "आज का नज़ारा", "இன்றைய காட்சி"],
+  "Choose a fixed landscape or let it change each day. Every scene reflects the money left today.":["ഒരു ദൃശ്യം തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ ദിവസവും മാറ്റുക. ഓരോ ദൃശ്യവും ഇന്നത്തെ ബാക്കിയുള്ള പണത്തെ പ്രതിഫലിപ്പിക്കുന്നു.", "एक नज़ारा चुनें या उसे हर दिन बदलने दें। हर नज़ारा आज बचे पैसे को दर्शाता है।", "ஒரு காட்சியைத் தேர்ந்தெடுக்கவும் அல்லது தினமும் மாற விடவும். ஒவ்வொரு காட்சியும் இன்று மீதமுள்ள பணத்தைக் காட்டுகிறது."],
+  "More living landscapes":["കൂടുതൽ ജീവിക്കുന്ന ദൃശ്യങ്ങൾ", "और जीवंत नज़ारे", "மேலும் உயிரோட்டமான காட்சிகள்"],
+  "Pick a landscape directly from Home, or let the scenery change every day.":["ഹോമിൽ നിന്ന് നേരിട്ട് ദൃശ്യം തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ ദിവസവും ദൃശ്യം മാറട്ടെ.", "होम से सीधे नज़ारा चुनें या उसे हर दिन बदलने दें।", "முகப்பிலிருந்து நேரடியாகக் காட்சியைத் தேர்ந்தெடுக்கவும் அல்லது தினமும் காட்சி மாற விடவும்."],
+
+  "Smoother performance":["കൂടുതൽ സുഗമമായ പ്രവർത്തനം", "ज़्यादा सुचारु प्रदर्शन", "மேலும் சீரான செயல்திறன்"],
+  "Less repeated work on Home, during scrolling and when alerts arrive.":["ഹോമിലും സ്ക്രോൾ ചെയ്യുമ്പോഴും അറിയിപ്പുകൾ വരുമ്പോഴും ആവർത്തിക്കുന്ന പ്രവർത്തനങ്ങൾ കുറച്ചു.", "होम पर, स्क्रॉल करते समय और अलर्ट आने पर कम दोहराया जाने वाला काम।", "முகப்பிலும், ஸ்க்ரோல் செய்யும்போதும், விழிப்பூட்டல்கள் வரும்போதும் மீண்டும் செய்யப்படும் பணிகள் குறைவு."],
   "Release readiness":["റിലീസിനുള്ള തയ്യാറെടുപ്പ്", "रिलीज़ की तैयारी", "வெளியீட்டுக்கான தயார்நிலை"],
   "Safer backups, consistent version information and landscape accessibility.":["സുരക്ഷിത ബാക്കപ്പുകൾ, ശരിയായ പതിപ്പ് വിവരങ്ങൾ, ദൃശ്യങ്ങളുടെ ഉപയോഗസൗകര്യം.", "सुरक्षित बैकअप, सही संस्करण जानकारी और नज़ारों की सुगम्यता।", "பாதுகாப்பான காப்புகள், சரியான பதிப்புத் தகவல் மற்றும் காட்சிகளின் அணுகல்தன்மை."],
   "Backwaters":["കായൽ", "बैकवाटर्स", "உப்பங்கழி"],
@@ -257,6 +269,7 @@ const uiPaths = {
   papers:'M3 6q0-2 2-2h5l2 3h7q2 0 2 2v9q0 2-2 2H5q-2 0-2-2zM3 10h18',
   repeat:'M4 10a8 8 0 0 1 14-3l2 2m-5 0h5V4M20 14a8 8 0 0 1-14 3l-2-2m5 0H4v5',
   review:'M4 5h16v14H4zM4 13h4a4 4 0 0 0 8 0h4',
+  gear:'M10.1 5.2L10.4 2.7L13.6 2.7L13.9 5.2A7.1 7.1 0 0 1 15.5 5.8L17.5 4.3L19.7 6.5L18.2 8.5A7.1 7.1 0 0 1 18.8 10.1L21.3 10.4L21.3 13.6L18.8 13.9A7.1 7.1 0 0 1 18.2 15.5L19.7 17.5L17.5 19.7L15.5 18.2A7.1 7.1 0 0 1 13.9 18.8L13.6 21.3L10.4 21.3L10.1 18.8A7.1 7.1 0 0 1 8.5 18.2L6.5 19.7L4.3 17.5L5.8 15.5A7.1 7.1 0 0 1 5.2 13.9L2.7 13.6L2.7 10.4L5.2 10.1A7.1 7.1 0 0 1 5.8 8.5L4.3 6.5L6.5 4.3L8.5 5.8A7.1 7.1 0 0 1 10.1 5.2ZM15.1 12a3.1 3.1 0 1 1-6.2 0a3.1 3.1 0 0 1 6.2 0Z',
   flame:'M12 3c.6 3.4 4.6 5 4.6 9.6a4.6 4.6 0 0 1-9.2 0c0-1.7.7-3 1.6-4 .3 1.4 1 2.3 1.9 2.6C10.6 8.6 10.8 5.6 12 3Z'
 };
 const uiIcon = key => '<svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="' + uiPaths[key] + '"/></svg>';
@@ -391,10 +404,19 @@ function setLandscape(card,scene){
   card.style.setProperty('--sun-scale',scene.sun);
   card.style.setProperty('--sun-travel',scene.travel+'px');
 }
-const LANDSCAPES = Object.freeze({backwaters:'Backwaters',tea:'Tea hills',coast:'Coastline'});
-function landscapeChoice(raw){return typeof raw==='string'&&Object.prototype.hasOwnProperty.call(LANDSCAPES,raw)?raw:'backwaters';}
+const LANDSCAPES = Object.freeze({backwaters:'Backwaters',tea:'Tea hills',coast:'Coastline',paddy:'Paddy fields',falls:'Waterfalls',forest:'Forest trails'});
+// A fixed selection survives updates and backup restore; daily mode is purely
+// date-driven, not spend-driven, and introduces no timers, storage or tracking.
+function landscapeChoice(raw){return raw==='daily'||typeof raw==='string'&&Object.prototype.hasOwnProperty.call(LANDSCAPES,raw)?raw:'backwaters';}
+function landscapeForDate(raw, day){
+  const k=landscapeChoice(raw);if(k!=='daily')return k;
+  const stamp=typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(day)?Date.parse(day+'T00:00:00Z'):NaN;
+  if(!Number.isFinite(stamp)||new Date(stamp).toISOString().slice(0,10)!==day)return 'backwaters';
+  const keys=Object.keys(LANDSCAPES),n=Math.floor(stamp/86400000);
+  return keys[((n%keys.length)+keys.length)%keys.length];
+}
 function landscape(choice='backwaters', preview=false){
-  choice=landscapeChoice(choice);
+  choice=landscapeForDate(choice,todayKey());
   const id=k=>k+'-'+(preview?'sample-'+choice:'home');
   const url=k=>'url(#'+id(k)+')';
   const defs=(name)=>'id="'+id(name)+'"';
@@ -426,6 +448,33 @@ function landscape(choice='backwaters', preview=false){
     '<g class="houseboat"><path class="sil" d="M212 111q18 2 33-1l-7 5h-19z"/><path class="sail" d="M228 88l-2 18h-12zM230 96l10 11h-10z"/><path class="pole" d="M229 87v24"/></g>'+
     '<g class="sil"><path d="M328 96l2-25h11l2 25zM326 70l9-8 10 8z"/><path d="M333 61h4v3h-4z"/></g>'+
     '<path class="lighthouse-light" d="M332 75h7v6h-7z"/>'+palm('translate(360 105) scale(.86)');
+  const paddy =
+    '<path class="ridge" d="M108 79q32-23 62-15l29-17 33 20 36-11 45 13 47-9v43H108z"/>'+
+    '<path class="h1" d="M117 90q60-29 122-9t121-9v51H117z"/>'+
+    '<path class="h2" d="M145 104q80-28 99-14t116-3v55H145z"/>'+
+    '<path class="h3" d="M174 130l77-37 26 6-64 37zm97-33 37-7 52 16v29h-82z"/>'+
+    '<path class="ripple" fill="none" stroke-width="3" d="M252 95q-4 10 17 19t-5 19M179 119l45-20m-29 28 44-21m61-1 55 13m-60-4 61 15"/>'+
+    '<path class="terraces" fill="none" d="M205 101l-6-7m20 0-3-6m16 8-4-10m65 11 2-9m15 12 4-9m12 13 4-8m-94 26-5-8m-15 14-4-10"/>'+
+    '<g class="sil"><path d="M292 84l11-9 12 9v11h-23zM287 85l16-14 17 14h-5l-12-10-11 10z"/></g>'+
+    '<path class="boat-detail" d="M301 94v-6h5v6"/>'+palm('translate(353 103) scale(.78)')+palm('translate(332 100) scale(.53)');
+  const falls =
+    '<path class="ridge" d="M111 89l39-35 29 7 24-23 33 12 23-24 26 16 28-5 47 30v45H111z"/>'+
+    '<path class="h1" d="M143 112l49-43 48-4 20-12 34 14 66-18v86H143z"/>'+
+    '<path class="h2" d="M176 128l37-40 24-3 7-20 28 3 15 24 23-12 50-3v63H176z"/>'+
+    '<path class="h3" d="M177 133q35-17 74-11l16-14 24 7 69-13v42H177z"/>'+
+    '<path class="waterfall" d="M249 65l19 2-4 16 9 10-2 17-12 12-11-1 12-13 1-12-10-12z"/>'+
+    '<path class="glint" fill="none" stroke-width="1.8" d="M255 70l-2 12 10 14-2 13-9 10m14-38 2 8m-18 34 25 1m-33 5h38"/>'+
+    '<path class="sil" d="M323 109q-14-18-30-11 9-7 25-4-9-14-2-20 8 7 10 20 11-13 21-9-3 11-15 14 17 2 21 11z"/>'+palm('translate(360 112) scale(.86)');
+  const tree=(x,y,k)=>'<g class="sil" transform="translate('+x+' '+y+') scale('+k+')"><path d="M-2 0v-24h4V0zM0-47q-13 2-12 13-12 8-3 17 7 5 15-2 8 7 15 2 9-9-3-17Q13-45 0-47z"/></g>';
+  const forest =
+    '<path class="ridge" d="M103 89l42-35 24 7 30-24 28 11 28-13 37 17 23-13 45 28v48H103z"/>'+
+    '<path class="h1" d="M130 105q29-24 64-20l24-15 43 11 40-16 59 12v58H130z"/>'+
+    '<path class="h2" d="M155 123q23-31 75-21t66-15q28-15 64-12v66H155z"/>'+
+    '<path class="h3" d="M175 135q64-20 88-9l97-23v43H175z"/>'+
+    '<path class="forest-path" d="M216 139q60-21 53-37l6-9-1 9q19 12-28 37z"/>'+
+    tree(190,109,.85)+tree(215,100,.73)+tree(241,100,.55)+tree(302,119,.95)+tree(330,119,1.15)+tree(357,119,.91)+
+    '<path class="glint" fill="none" stroke-width="1.4" d="M273 114l-6 5m-10 5-9 4m-13 4-11 4"/>'+
+    '<path class="birds" fill="none" stroke-linecap="round" stroke-width="1.5" d="M216 35q6-1 8 4 1-5 6-6m-2-5q4 0 6 3 1-3 5-4"/>';
   return '<svg class="backwaters'+(preview?' scene-sample':'')+'" data-landscape="'+choice+'" aria-hidden="true" focusable="false" viewBox="'+(preview?'168 0 192 126':'0 0 360 176')+'" preserveAspectRatio="'+(preview?'xMidYMid slice':'xMaxYMin meet')+'">'+
     '<defs>'+
     '<linearGradient '+defs('lagoon')+' x2="0" y2="1"><stop class="sk1"/><stop class="sk2" offset=".54"/><stop class="sk3" offset=".56"/><stop class="sk4" offset="1"/></linearGradient>'+
@@ -440,7 +489,7 @@ function landscape(choice='backwaters', preview=false){
     '<path class="moon" d="M258 22a19 19 0 1 0 15 30a15 15 0 0 1-15-30z"/>'+
     '<g class="clouds" fill="none" stroke-linecap="round"><path d="M180 24q13-5 25 0h21M294 31q13-5 25 0h16M192 42h19M312 48h30"/></g>'+
     '<g clip-path="'+url('sky-only')+'"><g class="sun"><g class="sun-disc"><circle class="halo" fill="'+url('sun-glow')+'" cx="267" cy="61" r="42"/><circle class="disc" cx="267" cy="61" r="24"/></g></g></g>'+
-    '<g class="scene-art">'+({backwaters,tea,coast})[choice]+'</g></g></g></svg>';
+    '<g class="scene-art">'+({backwaters,tea,coast,paddy,falls,forest})[choice]+'</g></g></g></svg>';
 
 }
 function entryLabel(){
