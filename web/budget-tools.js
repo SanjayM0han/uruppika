@@ -507,7 +507,7 @@ function travelCode(){
   return c && c!==core.cur && fxRate(c)>0 ? c : '';
 }
 function homeAmount(){
-  const c=travelCode(), a=amountValue(draft.amt,false,c ? curOf(c).m : 0);
+  const c=travelCode(), a=amountValue(draft.amt,false,c || core.cur);
   if(receiptUnits(String(draft.amt)).some(unit=>unit!==(c||core.cur)))return {a:0,mismatch:true};
   if(!c) return {a:a||0};
   const converted=r2(a*fxRate(c));

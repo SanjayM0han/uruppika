@@ -33,7 +33,7 @@ function receiptFields(raw){
       rank=level;explicit=codes.length>0;
       // An explicit home-currency total is already in ledger units, even while travelling.
       currency=codes.length && codes.every(c=>c===core.cur) ? core.cur : defaultUnit;
-      const amount=amountValue(m[2],false,curOf(currency).m);
+      const amount=amountValue(m[2],false,currency);
       checkTotal=!(amount>0 && amount<1e10) || codes.some(c=>c!==currency);
       total=checkTotal?'':amount;
     } else if(!rank && /[a-z]/i.test(label) && items.length<60){
@@ -45,7 +45,7 @@ function receiptFields(raw){
     checkTotal=true;total='';
   }
   const linesInUnit=items.filter(x=>x.codes.every(c=>c===currency))
-    .map(x=>({name:x.name,amount:amountValue(x.raw,false,curOf(currency).m)}))
+    .map(x=>({name:x.name,amount:amountValue(x.raw,false,currency)}))
     .filter(x=>x.amount>0 && x.amount<1e10);
   return {merchant,d,total,items:linesInUnit,checkTotal,currency};
 }
@@ -156,7 +156,7 @@ function receiptReview(raw){
         const n=$('#rc-name').value.trim(), d=$('#rc-day').value;
         const entered=$('#rc-total').value;
         if(receiptUnits(entered).some(c=>c!==r.currency))return fail(uiWord('Check the total and enter it in')+' '+r.currency);
-        const source=amountValue(entered,false,curOf(r.currency).m);
+        const source=amountValue(entered,false,r.currency);
         const a=code?r2(source*fxRate(code)):source;
         if(!d || d>todayKey() || iso(fromIso(d))!==d || !(a>0 && a<1e12))return fail('Check the amount and date.');
         const pre = Object.assign({n,d,a,c:guessCat(n)},code?{fx:code+' '+source}:{}), same = receiptMatches(d,a);

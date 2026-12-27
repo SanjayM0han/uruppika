@@ -13,7 +13,16 @@ const source=[
   part('const sum = a =>','const addDays ='),
   part('const CURS =','const pct ='),
   part('function amountValue(','/* The + button'),
-  part('const sameEnd =','function twinOf('),
+  part('function whoKey(','function unpaidBills('),
+  part('const TWIN_CLASS =','function twinFill('),
+  part('function findSpend(','function allocate('),
+  part('const owes =','/* Money that came in.'),
+  part('function goalsFor(','const SAVE_RE ='),
+  part('function unpaidBills(','function salaryIn('),
+  part('function ratePair(','const rateShown ='),
+  part('const rateFrom =','const rateLine ='),
+  part('const rateRowRead =','/* Your own currency is changed.'),
+  part('function normX(','const monYear ='),
   part('const srcOf =','const dupOk ='),
   part('function cashbackCard(','function cbSheet('),
   read('budget-tools.js'), read('receipt.js'), read('performance.js'),
@@ -25,6 +34,9 @@ function app(cur='INR'){
   const core={cur,cards,seen:[],accts:{},x:{tools:{},cb:[]}};
   const months={'2026-12':{items:[]},'2026-11':{items:cards.map(c=>({a:100,d:'2026-11-12',m:'card',k:c.id}))}};
   const ctx=vm.createContext({A:{},core,months,draft:{amt:''},today:()=>new Date(2026,11,10),fxRate:()=>23});
+  const empty=()=>({});
+  Object.assign(ctx,{isObj:v=>!!v&&typeof v==='object'&&!Array.isArray(v),newId:()=>'sample1',
+    normMore:empty,normalizeCompanion:empty,normalizeLedgerTools:empty,normalizeExperience:empty,normalizeSmartHome:empty});
   vm.runInContext(source,ctx);
   return ctx;
 }
@@ -101,4 +113,114 @@ test('cashback summary groups arbitrary labels without mutating the ledger',()=>
   a.core.x.cb=['constructor','__proto__','First'].map(n=>({n,d:day,a:5}));
   assert.equal(a.cbRows(2026).by.length,3);
   assert.ok(a.core.x.cb.every(x=>!('_n' in x)));
+});
+test('bank messages a minor unit apart stay separate even with the same reference',()=>{
+  const a=app('KWD');
+  const old={a:22.121,c:'d',f:'ref',by:['a'],t:500};
+  a.core.twins=[old];
+  const m={ref:'ref',ts:700};
+  assert.equal(a.twinOf(m,22.122,'d','s'),null);
+  assert.equal(a.twinOf(m,22.121,'d','s'),old);
+});
+test('indexed duplicate suggestions respect all three decimal places',()=>{
+  const a=app('OMR');
+  const rows=Array.from({length:60},(_,i)=>({d:day,t:i,a:(10000+i)/1000}));
+  assert.equal(a.firstSimilarPayment(rows,1,()=>'',1000),null);
+  rows.push({...rows[25]});
+  assert.equal(a.firstSimilarPayment(rows,1,()=>'',1000)[0],rows[25]);
+});
+test('cashback survives restore and card renames without matching account deposits',()=>{
+  const a=app();
+  const data={cb:[
+    {id:'1',n:'First',card:'a',a:3,d:day},
+    {id:'2',i:'5234',account:1,a:5,d:day},
+    {id:'3',i:'1234',a:500,d:'2026-11-31'},
+    {id:'4',i:'5234',a:'Infinity',d:day},
+    {id:'5',i:'5234',a:1,d:day}
+  ]};
+  a.core.x=a.normX(JSON.parse(JSON.stringify(a.normX(data))));
+  a.core.cards[0].name='Renamed';
+  assert.deepEqual(a.core.cards.map(c=>a.rows(c,{rate:5}).rows[2].got),[3,1]);
+  assert.equal(a.cbRows(2026).total,9);
+});
+test('one cashback pool pays the oldest eligible purchase month first',()=>{
+  const a=app();
+  a.months['2026-10']={items:[{a:100,d:'2026-10-15',m:'card',k:'a'}]};
+  a.core.x.cb=[{i:'1234',d:day,a:7},{i:'1234',d:'2026-10-31',a:5}];
+  const r=a.rows(a.core.cards[0],{rate:5});
+  assert.deepEqual(Array.from(r.rows,x=>x.got),[0,5,2]);
+  assert.equal(a.core.x.cb[0].a,7);
+});
+function receiptSheetFixture(){
+  const a=app(), state={};
+  a.months['2026-12'].items=[{id:'buy',a:50,d:day,c:'other',n:''}];
+  Object.assign(a,{openSheet:(_title,_body,actions)=>{state.actions=actions},receiptReview:()=>{state.review=true},
+    toast:(_s,undo)=>{state.undo=undo},tapRow:()=>'',catOf:id=>({id,name:id}),esc:s=>s,
+    touchMonth:()=>{},render:()=>{},closeSheet:()=>{}});
+  a.receiptMatchSheet('TOTAL 50',{n:'Cafe',c:'food',a:50,d:day},a.receiptMatches(day,50));
+  return {a,state,use:()=>state.actions.use({dataset:{id:'buy'}})};
+}
+test('a stale receipt suggestion cannot attach after a bank update',()=>{
+  for(const update of [{h:1},{a:49},{d:'2026-12-09'},{rc:1},{x:'xfer'}]){
+    const {a,state,use}=receiptSheetFixture();
+    a.updateSpend('buy',update);use();
+    assert.ok(state.review && !state.undo);
+    assert.equal(a.findSpend('buy').it.n,'');
+  }
+});
+test('undo detaches just the receipt and preserves later edits',()=>{
+  const {a,state,use}=receiptSheetFixture();
+  use();
+  assert.equal(a.findSpend('buy').it.n,'Cafe');
+  assert.equal(a.receiptMatches(day,50).length,0);
+  a.updateSpend('buy',{n:'Edited',a:51,i:'1234'});
+  state.undo();
+  const x=a.findSpend('buy').it;
+  assert.deepEqual([x.n,x.a,x.i,x.c,!!x.rc],['Edited',51,'1234','other',false]);
+});
+test('ledger amounts reject currency changes and malformed pasted numbers',()=>{
+  const a=app();
+  for (const raw of ['AED 50','USD25+5','2xAED10','10₹50','1.2.3','1,25','50/0','-3'])
+    assert.equal(a.amountValue(raw),null,raw);
+  for(const [raw,n] of [['Rs.500/-',500],['120rs',120],['1 200',1200],['₹2x50+0.25',100.25],['1,25,000.45',125000.45]])
+    assert.equal(a.amountValue(raw),n,raw);
+});
+test('all home and travel combinations use the source precision before conversion',()=>{
+  const units=['INR','AED','SAR','QAR','OMR','KWD','BHD','USD','EUR','GBP'];
+  const m=c=>['OMR','BHD','KWD'].includes(c)?1000:100;
+  for(const home of units){
+    const a=app(home);
+    for(const travel of units){
+      a.core.x.tools.travel=travel;
+      const n=1+1/m(travel);
+      a.draft.amt=travel+' '+n;
+      const expected=home===travel?n:Math.round(n*23*m(home))/m(home);
+      assert.equal(a.homeAmount().a,expected,home+' / '+travel);
+      a.draft.amt='2x'+(travel==='INR'?'AED':'INR')+'10';
+      assert.equal(a.homeAmount().a,0,home+' / '+travel);
+    }
+  }
+});
+test('an outstanding 0.001 remains visible and cannot match a larger repayment',()=>{
+  const a=app('OMR');
+  a.months['2026-12'].items=[{x:'lent',a:10,lg:9.999,lw:'Friend'}];
+  assert.equal(a.owedList().length,1);
+  assert.equal(a.lentMatches(.002,'').length,0);
+  assert.equal(a.lentMatches(.001,'').length,1);
+});
+test('automatic bill and goal matching requires the right minor unit',()=>{
+  const a=app('BHD');
+  Object.assign(a,{billDue:()=>({}),goalDue:()=>({}),billAmt:b=>b.amount});
+  a.core.bills=[{amount:2.001}];a.core.goals=[{monthly:2.001,saved:0,target:10}];
+  for(const match of [a.billsFor,a.goalsFor]){
+    assert.equal(match(2.002).length,0);
+    assert.equal(match(2.001).length,1);
+  }
+});
+test('manual rates preserve precision and never concatenate malformed input',()=>{
+  const a=app();
+  for(const [value,want] of [['23.12345',23.12345],['2+3',0],['-23',0],['23.1.1',0],['0x17',0],['',0]]){
+    a.$=()=>({value});
+    assert.equal(vm.runInContext("rateRowRead('e-fr','AED')",a),want,value);
+  }
 });

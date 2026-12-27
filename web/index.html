@@ -1775,10 +1775,10 @@ function lowBal(){
   return need > ac.b - keep + 0.005 ? {id, bal:ac.b, need, due, keep} : null;
 }
 const owes = it => it.x === 'lent' ? Math.max(0, r2((it.a - (it.lg || 0)))) : 0;
-function owedList(){ const out = []; for (const k in months) for (const it of months[k].items) if (!it.h && owes(it) > 0.005) out.push(it); return out.sort((a, b) => a.t - b.t); }
+function owedList(){ const out = []; for (const k in months) for (const it of months[k].items) if (!it.h && owes(it) > 0) out.push(it); return out.sort((a, b) => a.t - b.t); }
 function lentMatches(a, who){
   const wk = whoKey(who);
-  return owedList().filter(it => { const lk = whoKey(it.lw); return Math.abs(owes(it) - a) < 0.005 || (wk.length > 2 && lk.length > 2 && (wk.indexOf(lk) > -1 || lk.indexOf(wk) > -1)); });
+  return owedList().filter(it => { const lk = whoKey(it.lw); return sameAmount(owes(it),a) || (wk.length > 2 && lk.length > 2 && (wk.indexOf(lk) > -1 || lk.indexOf(wk) > -1)); });
 }
 /* Money that came in. incomeIn is what came besides the salary; moneyIn is all of it, newest first. */
 function incomeIn(mk){ return sum(core.inc.filter(x => !x.s && x.d.slice(0, 7) === mk).map(x => x.a)); }
@@ -3539,7 +3539,11 @@ function spendSheet(id, pre){
     rateRowDraw('e-fr', fxc, fill);
     if (fill && fx0[0] === fxc && +fx0[1] > 0 && +it.a > 0) { const r = it.a / +fx0[1]; $('#e-fr').value = +(ratePair(fxc).big === fxc ? r : 1 / r).toPrecision(6); }   // the rate this very spend was at
   };
-  const fxAmt = () => { const b = $('#e-fx'); return b && !b.hidden ? Math.round((parseFloat(bare($('#e-fa').value)) || 0) * 1000) / 1000 : 0; };
+  const fxAmt = () => {
+    const raw = $('#e-fa').value.trim();
+    if ($('#e-fx').hidden || !raw) return 0;
+    return amountValue(raw,false,fxc);
+  };
   const fxCalc = () => {
     const fa = fxAmt(), r = rateRowRead('e-fr', fxc), h = $('#e-fxh');
     if (fa > 0 && r > 0) { $('#e-amt').value = r2(fa * r); h.textContent = fxs(fxc, fa) + ' comes to ' + rs(r2(fa * r)) + '.'; }
@@ -3630,6 +3634,9 @@ function spendSheet(id, pre){
     pick(el){ k = el.dataset.k; pay(); },
     save(){
       const a = num($('#e-amt').value), n = $('#e-note').value.trim(), d = $('#e-date').value;
+      const foreign = fxAmt();
+      if (foreign == null || (!$('#e-fx').hidden && $('#e-fa').value.trim() && !(foreign > 0))) return fail('Check the amount or calculation.');
+      if (foreign > 0 && $('#e-fr').value.trim() && !rateRowRead('e-fr',fxc)) return fail('Enter the rate.');
       if (!(a > 0)) return fail('Enter an amount above zero.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > iso(today())) return fail('Pick today or an earlier date.');
       const lendOn = !!$('#e-lend') && !$('#e-lend').hidden; let la = lendOn ? num($('#e-la').value) : 0, owers = [];
@@ -3639,10 +3646,10 @@ function spendSheet(id, pre){
         owers = po; la = r2(sum(owers.map(o => o.a)));
       }
       const lw = owers.length ? owers[0].w : '';
-      if (la > a + 0.005) return fail('They can’t owe more than the amount.');
+      if (la > a) return fail('They can’t owe more than the amount.');
       const persOn = !!$('#e-pers') && !$('#e-pers').hidden, pp = persOn ? $('#e-pp').value.replace(/\s+/g, ' ').trim().slice(0, 30) : '';
       if (persOn && !pp) return fail('Say who you paid, or tap that line again to close it.');
-      const whole = la > 0 && la >= a - 0.005, mine = la > 0 && !whole ? r2((a - la)) : whole && owers.length > 1 ? owers[0].a : a;
+      const whole = la > 0 && la === a, mine = la > 0 && !whole ? r2((a - la)) : whole && owers.length > 1 ? owers[0].a : a;
       const c = cat || guessCat(n);
       const out = !$('#e-in').checked, p = {a:mine, n, c, d, m, k:m === 'card' || m === 'wallet' ? k : '', o:out ? 1 : undefined, x:out ? (it.o && it.x ? it.x : 'manual') : undefined, b:out ? it.b : undefined};
       if (whole) { p.o = 1; p.x = 'lent'; p.lw = lw; p.b = undefined; }
@@ -3656,7 +3663,7 @@ function spendSheet(id, pre){
         const fp = String(it.fx).split(' '), fa = parseFloat(fp[1]);
         if (fa > 0 && keepRate(fp[0], a / fa)) touchCore();
       }
-      if (fxAmt() > 0 && fxc) { p.fx = fxc + ' ' + fxAmt(); p.fq = undefined; if (keepRate(fxc, a / fxAmt())) touchCore(); }
+      if (foreign > 0 && fxc) { p.fx = fxc + ' ' + foreign; p.fq = undefined; if (keepRate(fxc, a / foreign)) touchCore(); }
       batch(() => {
         let made = null;
         if (cat && n && guessCat(n) !== cat) { learnWords(n, cat); touchCore(); }
@@ -3816,7 +3823,7 @@ function balQuick(kind, id){
       const raw = bare($('#bq-bal').value).trim(), v = raw === '' ? NaN : +raw;
       if (!(v >= 0)) return fail(ac ? 'Enter the balance as a number.' : 'Enter the balance. It can be 0.');
       const snap = clone(core);
-      if (ac) { if (ac.u || Math.abs(v - ac.b) > 0.004) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); } }
+      if (ac) { if (ac.u || !sameAmount(v,ac.b)) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); } }
       else { w.b = cu ? rIn(v, w.cu) : num(raw); w.t = Date.now(); }
       touchCore(); closeSheet(); render(); buzz('done');
       toast(name + ' is now ' + (ac ? rs(ac.b) : walletShow(w)) + '.', () => { core = normCore(snap); touchCore(); render(); });
@@ -3868,11 +3875,11 @@ function acctSheet(id){
     '<div class="two"><button class="btn danger" data-sact="del">Forget it</button><button class="btn" data-sact="save">Save</button></div>', {
     noFocus: true,
     save(){
-      const raw = bare($('#ac-bal').value), v = raw === '' ? NaN : +raw;
-      if (raw !== '' && !(v >= 0)) return toast('Enter the balance as a number.');
+      const raw = $('#ac-bal').value.trim(), v = raw === '' ? NaN : amountValue(raw);
+      if (raw !== '' && !Number.isFinite(v)) return toast('Enter the balance as a number.');
       ac.n = $('#ac-name').value.trim().slice(0, 24);
       ac.m = Math.max(0, num($('#ac-min').value)); ac.ap = app || '';
-      if (v >= 0 && (ac.u || Math.abs(v - ac.b) > 0.004)) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); }
+      if (v >= 0 && (ac.u || !sameAmount(v,ac.b))) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); }
       if ($('#ac-main').checked) core.acct = id; else if (billAcct() === id) core.acct = '-';
       touchCore(); closeSheet(); render(); toast('Saved.');
     },
@@ -3902,9 +3909,9 @@ function lentSheet(id){
     noFocus: true,
     save(){
       const v = num($('#ln-amt').value); if (!(v > 0)) return fail('Enter what came back.');
-      if (v > due + 0.005) return fail('That’s more than the ' + rs(due) + ' still owed.');
+      if (v > due) return fail('That’s more than the ' + rs(due) + ' still owed.');
       updateSpend(id, {lg:r2(((it.lg || 0) + v))});
-      closeSheet(); render(); toast(v >= due - 0.005 ? it.lw + ' is settled.' : rs(due - v) + ' still to come from ' + it.lw + '.');
+      closeSheet(); render(); toast(v === due ? it.lw + ' is settled.' : rs(due - v) + ' still to come from ' + it.lw + '.');
     },
     remind(){ try { NV.share(remindText(it), 'com.whatsapp'); } catch (e) { toast('Couldn’t open an app to send it with.'); } },
     mine(){
@@ -4086,7 +4093,7 @@ function goalDone(g){
   return a;
 }
 /* Goals whose monthly amount this is, and whose month is still open. */
-function goalsFor(a){ return core.goals.filter(g => g.monthly > 0 && g.saved < g.target && Math.abs(g.monthly - a) < 0.005 && !goalDue(g).paid); }
+function goalsFor(a){ return core.goals.filter(g => g.monthly > 0 && g.saved < g.target && sameAmount(g.monthly,a) && !goalDue(g).paid); }
 const SAVE_RE = /\b(sip|mutual|mf|nach|ach|mandate|autopay|auto[- ]?debit|standing instruction|recurring|rd|ppf|nps|bse|cams|kfin\w*|groww|zerodha|kuvera|invest\w*|gold)\b/i;
 /* A bank or UPI debit read from SMS that a credit of the same amount pairs with, within three hours. */
 const XFER_MS = 3 * 3600000;
@@ -4311,7 +4318,7 @@ function nvInfo(){
 }
 function whoKey(w){ return String(w || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 30); }
 function unpaidBills(){ return core.bills.filter(b => !b.done && !billDue(b).paid); }
-function billsFor(a){ return unpaidBills().filter(b => Math.abs(billAmt(b) - a) < 0.005 || Math.abs(b.amount - a) < 0.005); }
+function billsFor(a){ return unpaidBills().filter(b => sameAmount(billAmt(b),a) || sameAmount(b.amount,a)); }
 function salaryIn(){
   if (!core.sal || !core.sal.d || core.sal.d < iso(addDays(today(), -10))) return false;
   const rec = core.cycles[iso(cycleStart(today()))];
@@ -7323,7 +7330,7 @@ function balCheckSheet(){
     noFocus: true,
     save(){
       let n = 0;
-      ks.forEach(k => { const ac = core.accts[k], raw = bare($('#bc-' + k).value), v = raw === '' ? NaN : +raw; if (v >= 0 && Math.abs(v - ac.b) > 0.004) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); n++; } });
+      ks.forEach(k => { const ac = core.accts[k], raw = bare($('#bc-' + k).value), v = raw === '' ? NaN : +raw; if (v >= 0 && !sameAmount(v,ac.b)) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); n++; } });
       core.balAt = Date.now(); touchCore(); closeSheet(); render();
       toast(n ? n + (n === 1 ? ' balance' : ' balances') + ' corrected.' : 'Good. You’ll be asked again in a week.');
     }
@@ -8592,7 +8599,7 @@ function cbItemSheet(id, pre){
     noFocus: !!c,
     save(){
       const n = $('#cb-n').value.replace(/\s+/g, ' ').trim().slice(0, 40), a = num($('#cb-a').value), d = $('#cb-d').value;
-      if (!(a > 0) || receiptUnits($('#cb-a').value).some(unit => unit !== core.cur)) return fail('Enter the amount.');
+      if (!(a > 0)) return fail('Enter the amount.');
       if (!isoDay(d) || d > todayKey() || iso(fromIso(d)) !== d) return fail('Pick the date.');
       const source = c || pre;
       const card = source && source.card && source.n === n ? source.card : '';
@@ -8860,10 +8867,18 @@ function reviewSheet(mk){
 /* ---------- sums in an amount box ---------- */
 /* "120+45", "500-45", "3*40", "250/2": × and ÷ first, then + and − from left to right. Anything that is not a sum gives null. */
 // A malformed expression must never fall back to concatenating its digits.
-function amountValue(v, expressionOnly, minor){
-  // 1.47: "120rs", "Rs.500/-", "1 200", "+50" and a sum left unfinished ("120+") are amounts people do type; they read as before
-  const s = String(v == null ? '' : v).replace(/[\u00a0\u202f]/g, ' ').replace(SIGN_RE, '').replace(/(?:rs|inr|aed|sar|qar|omr|kwd|bhd|usd|eur|gbp)\.?/gi, '').trim()
+function amountValue(v, expressionOnly, code=core.cur){
+  // Validate every currency marker before removing it. In "2xAED10" the x
+  // is an operator, not part of a word. A marker must never join two numbers.
+  const raw = String(v == null ? '' : v).replace(/[\u00a0\u202f]/g, ' ');
+  let invalid = false;
+  const s = raw.replace(/[₹$€£]|(?:rs|inr|aed|sar|qar|omr|kwd|bhd|usd|eur|gbp)\.?/gi, (mark,at) => {
+    if (receiptUnits(mark)[0] !== code ||
+        (/\d\s*$/.test(raw.slice(0,at)) && /^\s*\d/.test(raw.slice(at+mark.length)))) invalid = true;
+    return ' ';
+  }).trim()
     .replace(/\/[-=]$/, '').replace(/^\+\s*/, '').replace(/(\d) (?=\d{3}(?:\D|$))/g, '$1,').replace(/[x×]/gi, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/(?:\s*[+*\/-])+\s*$/, '');
+  if (invalid) return null;
   const parts = s.split(/([+*\/-])/);
   if (expressionOnly && parts.length < 3) return null;
   let total = 0, term = 0;
@@ -8877,24 +8892,23 @@ function amountValue(v, expressionOnly, minor){
     else { total += term; term = op === '-' ? -n : n; }
   }
   const value = total + term;
-  const rounded = minor ? Math.round(value * minor) / minor : r2(value);
+  const minor = curOf(code).m, rounded = Math.round(value * minor) / minor;
   return value >= 0 && Number.isFinite(rounded) ? rounded : null;
 }
 function calcOf(inp){
   const code = inp.id === 'q-amt' && travelCode();
   // Never strip a conflicting unit on blur before the form validates it.
-  if (receiptUnits(inp.value).some(c => c !== (code || core.cur))) return null;
-  return amountValue(inp.value, true, code && curOf(code).m);
+  return amountValue(inp.value, true, code || core.cur);
 }
 /* The + button in an amount box, the answer shown under the box while a sum is typed, and the sum replaced by its answer when the box is left. */
 const calcBtn = '<button type="button" class="calc-b" data-calc aria-label="Add another amount">+</button>';
 function calcShow(inp){
-  const box = inp.closest('.field'); if (!box) return;
+  const code = inp.id === 'q-amt' && travelCode();
+  const box = inp.closest(code ? '.quick' : '.field'); if (!box) return;
   let out = box.querySelector('.calc-o');
   const v = calcOf(inp);
   if (v == null) { if (out) out.textContent = ''; return; }
-  if (!out) { out = document.createElement('p'); out.className = 'calc-o'; out.setAttribute('data-keep', ''); inp.closest('.money').after(out); }
-  const code = inp.id === 'q-amt' && travelCode();
+  if (!out) { out = document.createElement('p'); out.className = 'calc-o'; out.setAttribute('data-keep', ''); inp.closest(code ? '.quick-row' : '.money').after(out); }
   out.textContent = '= ' + (code ? (HIDE ? curOf(code).s + DOTS : fxs(code,v)) : rs(v));
 }
 document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('[data-calc]')) e.preventDefault(); });   // the box keeps the keyboard
@@ -9199,7 +9213,7 @@ function owePay(id){
     save(){
       const a = num($('#op-a').value), d = $('#op-d').value;
       if (!(a > 0)) return fail('Enter how much.');
-      if (a > left + 0.005) return fail('That is more than the ' + rs(left) + ' you owe.');
+      if (a > left) return fail('That is more than the ' + rs(left) + ' you owe.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > iso(today())) return fail('Pick today or an earlier date.');
       const also = $('#op-sp').checked; let made = null;
       batch(() => { x.pay.push({a, d}); if (also) made = addSpend({a, n:('Paid back to ' + x.w).slice(0, 60), c:'other', d, m:'upi', k:'', o:1, x:'manual', pp:x.w}); touchCore(); });
@@ -9326,7 +9340,12 @@ function rateRowDraw(id, code, fill){
   $('#' + id + '-s').textContent = sg; $('#' + id + '-m').className = 'money' + (sg.length > 1 ? ' code' : '');
   if (fill) $('#' + id).value = rateShown(code) ? +rateShown(code).toPrecision(6) : '';
 }
-const rateRowRead = (id, code) => { const v = parseFloat(String($('#' + id).value).replace(/[^0-9.]/g, '')); return v > 0 ? rateFrom(code, v) : 0; };
+const rateRowRead = (id, code) => {
+  const raw = $('#' + id).value.trim();
+  if (!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw)) return 0;
+  const v = Number(raw.replace(/,/g,''));
+  return Number.isFinite(v) && v > 0 ? rateFrom(code,v) : 0;
+};
 /* Your own currency is changed. Amounts are not converted: the sign changes. Rates kept against the old currency are turned round through the new one. */
 function setMainCur(code){
   if (!CURS[code] || code === core.cur) return false;
@@ -9731,7 +9750,7 @@ function billPayUpi(b){
 }
 /* The debit that follows a payment started from the app: the same amount, within half an hour. */
 function payingFor(a, ts){
-  const p = core.x.paying; if (!p || Math.abs(p.a - a) > 0.005 || ts < p.ts - 120000 || ts > p.ts + 1800000) return null;
+  const p = core.x.paying; if (!p || !sameAmount(p.a,a) || ts < p.ts - 120000 || ts > p.ts + 1800000) return null;
   return core.bills.find(b => b.id === p.b && !b.done && !billDue(b).paid) || null;
 }
 
@@ -12061,7 +12080,7 @@ const A = {
     }
     const parsed = homeAmount(), a = parsed.a, inp = $('#q-amt');
     if (parsed.mismatch) { inp.focus(); toast(travelCode() ? 'Use the travel currency shown beside the amount.' : 'Check the amount or calculation. '+core.cur); return; }
-    if (inp.value.trim() && amountValue(inp.value) == null) {
+    if (inp.value.trim() && amountValue(inp.value,false,travelCode() || core.cur) == null) {
       inp.focus(); toast('Check the amount or calculation.'); return;
     }
     if (!(a > 0)) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); inp.focus(); toast('Enter an amount first.'); return; }

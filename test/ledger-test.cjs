@@ -476,6 +476,11 @@ async function check(name){
   if(!$('#rc-total')){close();scan('TOTAL AED 50');}
   set('#rc-total','50');act('next');
   res($('#e-amt')?.value==='1150','AED 50 at 23 still converts to ₹1,150');
+  set('#e-fa','₹50');act('save');
+  res(prev()===orig+1&&!!$('#s-err')?.textContent,'Spend editor refuses rupees in the AED field');
+  set('#e-fa','50');set('#e-fr','2.3.5');act('save');
+  res(prev()===orig+1&&!!$('#s-err')?.textContent,'Invalid rate cannot save a stale converted amount');
+  set('#e-fr','23');
   act('save');res(last().a===1150&&last().fx==='AED 50','Store the converted amount and the source currency once');
   break;
  }
@@ -558,6 +563,7 @@ async function check(name){
  }
  case 'tool-reconcile':{
   tool('btcheck');const k=$('#bt-bank').value,b=settings().accts[k].b;
+  set('#bt-actual','AED 20+30');res($('#bt-confirm').disabled,'Reconcile refuses a different currency');
   set('#bt-actual',String(b));res($('#bt-confirm').disabled,'No adjustment for matching balance');
   set('#bt-actual',String(b+50));
   res($('#bt-gap').textContent.includes('Missing credit')&&settings().accts[k].b===b,'Show a difference without changing balances');
@@ -575,6 +581,7 @@ async function check(name){
   tool('bttravel');set('#bt-cur','OMR');set('#bt-rate','200');act('save');click('[data-tab=home]');
   set('#q-amt','USD 20');click('#q-go');res(prev()===orig&&$('#q-preview').hidden,'Reject a different currency while travelling');
   set('#q-amt','1.001+0.002');res($('#q-cost').textContent==='₹200.6','Convert after source precision',$('#q-cost').textContent);
+  res($('#spend-editor .calc-o')?.textContent.replace(/\s/g,'')==='=OMR1.003','Calculator preview shows the unconverted OMR amount');
   click('#q-go');res(last().a===200.6&&last().fx==='OMR 1.003'&&settings().cur==='INR','Keep source amount and home currency',last());
   res($('#q-amt').value===''&&$('#q-preview').hidden,'Leaving a calculator expression cannot refill an already logged draft');
   click('[data-act=entry]');click('[data-act=bttravel]');act('stop');res(!$('.bt-travel')&&!settings().x.tools.travel,'End travel mode',$('#sheet-body').innerText.slice(-90));break;
