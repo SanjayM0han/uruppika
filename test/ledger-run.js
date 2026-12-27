@@ -7,6 +7,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'build', 'uruppika-review', 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.json': 'application/json' };
 (async () => {
+  execFileSync('node', [path.join(ROOT, 'test', 'money-test.cjs')], { cwd: ROOT, stdio: 'inherit' });
   execFileSync('node', [path.join(ROOT, 'test', 'ledger-test.cjs')], { cwd: ROOT });
   const server = http.createServer((req, res) => {
     const name = path.normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^([/\\]|\.\.)+/, '') || 'index.html', file = path.join(PUB, name);

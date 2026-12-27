@@ -477,3 +477,39 @@ html[data-reduce-motion=true] *,html[data-reduce-motion=true] *::before,html[dat
   .scene-choice{display:flex;text-align:center}
   .scene-choice span{font-size:13px;padding:0}
 }
+/* ---- 1.61 ---- */
+/* The two larger text sizes draw the page 1.12 or 1.25 times as big, so a 320 px phone lays it out in 286 or 256 px. What follows keeps
+   seven days in a row at 40 px each as drawn, keeps the bar's title whole, and stops a long word from pushing what follows it off the screen. */
+@container (max-width:260px){
+  .day-bars{margin-inline:-16px}                               /* the seven bars reach the card's edge */
+  .cal{column-gap:0} .cal .cal-c{padding-inline:2px}           /* a calendar's days stand side by side; the room between the round marks is inside each day */
+  .cal .cal-c::before{left:0;right:0}                          /* with no room between two days, a day's touch area ends where the day does */
+  .row-title.has-tag{flex-wrap:wrap;column-gap:5px} .row-title.has-tag>.tag{margin-left:0}   /* a tag that does not fit beside its name goes under it */
+  [data-sact="pin"] .row-title{-webkit-line-clamp:4}             /* choosing shortcuts: a long name may take four lines before it is cut */
+  #cal-list .row-title{white-space:normal;overflow-wrap:anywhere}   /* by date, under the bills calendar: a name goes onto a second line before it is cut */
+  #sheet-body .daygrid{margin-inline:-5px;column-gap:4px}      /* a form's day grid and calendar use a little of the form's margin */
+  #sheet-body .dcal{margin-inline:-3px}
+}
+/* the bar's buttons are laid out narrower at the larger sizes (32 px is drawn 40 px wide at 1.25, 36 px is 40 px at 1.12) and the title gets the room */
+@container (max-width:270px){
+  html[data-tz="2"] .bar-b{width:32px}
+  html[data-tz="2"] .bar .brand{font-size:16px}
+  html[data-tz="1"] .bar-b{width:36px}
+  html[data-tz="1"] .bar .brand{font-size:17px}
+}
+/* the year's twelve months, six in a row: no room between them on a narrow phone, so each is 40 px to a finger (the bars inside keep their distance) */
+@container (max-width:330px){ .ex-months{column-gap:0} }
+/* two buttons side by side become one above the other when half the card is too narrow for a long word */
+.made .two{grid-template-columns:repeat(auto-fill,minmax(max(118px,calc(50% - 5px)),1fr))}
+/* a switch's wording gives way to the switch */
+.switch>span{min-width:0;overflow-wrap:anywhere}
+/* Plan, Savings: the amount goes under a name that leaves it no room */
+.key li{flex-wrap:wrap}
+.key-n{flex:1 1 min-content;min-width:0;overflow-wrap:break-word}   /* the name keeps its longest word whole and takes the rest of the line */
+.key .amt{white-space:nowrap}
+/* a name with a tag after it: the name is cut short, the tag stays */
+.row-title.has-tag{display:flex;align-items:baseline;min-width:0}
+.row-title.has-tag>.rt-n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-title.has-tag>.tag{flex:none;position:relative;top:-1px}
+/* a notice that names something long wraps inside itself */
+.toast>span{min-width:0;overflow-wrap:anywhere}

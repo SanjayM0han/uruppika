@@ -19,7 +19,8 @@ const ok = (cond, label, got) => { if (cond) console.log('  ok   ' + label); els
 const HOME = ['limit', 'allcats', 'newcat', 'pins', 'shoplist', 'tags', 'range', 'stmt', 'edit', 'cash', 'acct', 'chai', 'support', 'mohealth', 'scanpay'];
 const SPENDS = ['addpast', 'edit', 'incitem'], BILLS = ['addbill', 'editbill', 'addemi', 'loanplan', 'addchit', 'editsub', 'addsub'], MONEY = ['acct', 'cash', 'wallet', 'addwallet', 'editcard'];
 const TOOLS = ['forecast', 'whatif', 'debts', 'yearly', 'waivers', 'wish', 'efund', 'tags', 'senthome', 'owe', 'repeats', 'gifts', 'tax', 'invest', 'pledges', 'vehicles', 'mandates', 'cashback', 'score', 'shoplist', 'pricebook', 'donations', 'together', 'biz', 'planner', 'days', 'todo', 'habits', 'yearch', 'mood', 'memories', 'tod', 'toss', 'thoughtsw', 'regime', 'calcs', 'gratuity', 'pf', 'kseb', 'review', 'yearcard', 'monthcard', 'salhist', 'challenges', 'range', 'needs', 'rent', 'lost', 'docs', 'renewals',
-  'btrecover', 'btweek', 'btdelay', 'btcard', 'btround', 'btreceipt', 'btrefunds', 'btcheck', 'btdetect', 'bttravel'];   // 1.48: the money tools
+  'btrecover', 'btweek', 'btdelay', 'btcard', 'btround', 'btreceipt', 'btrefunds', 'btcheck', 'btdetect', 'bttravel',   // 1.48: the money tools
+  'cpcalendar', 'cpreturns', 'cpclaims', 'cpinflation', 'cpsearch', 'cphome', 'lchistory', 'lcmerchant', 'lccash', 'exrecap'];   // 1.58
 const SETTINGS = ['gen', 'auto', 'notif', 'apps', 'lock', 'backup', 'data', 'all'];
 
 // English that is meant to stay: short forms, the names of other apps and of things in them, sections of the tax law, and examples of what to type.
@@ -27,11 +28,11 @@ const ALLOW = ['Uruppika', 'Google Drive', 'Google Pay', 'Google Play', 'Google'
   'YONO SBI', 'IDFC FIRST Bank', 'slice', 'UPI Lite', 'Autopay', 'Mandates', 'Messages', 'Updates', 'Unrestricted', 'Autostart', 'English', '80CCD(1B)', '80C', '80D',
   'chai 20 cash', 'Spent 150 on petrol', 'name@bank', 'Phone EMI', 'YouTube Premium', 'Amazon Pay', 'ABCDE1234F', 'KSFE', 'Indian rupee', 'Sanjay Mohan', 'Drive'];
 
-async function sweep(lang, width) {
-  const tag = lang + ' at ' + width + ' px';
+async function sweep(lang, width, tz) {
+  const tag = lang + ' at ' + width + ' px' + (tz === 2 ? ', largest text' : tz === 1 ? ', large text' : '');
   console.log(tag);
   const raw = JSON.parse(require('./sweep-data.js')(T));
-  raw.core.lang = lang === 'en' ? '' : lang; raw.core.ver = require('./mock.js').VER || raw.core.ver; raw.core.auto = Object.assign({}, raw.core.auto, { on: 1, asked: 1 }); raw.core.nf = { on: 1, asked: 1, chat: 1 };
+  raw.core.lang = lang === 'en' ? '' : lang; raw.core.ver = require('./mock.js').VER || raw.core.ver; raw.core.tz = tz || 0; raw.core.auto = Object.assign({}, raw.core.auto, { on: 1, asked: 1 }); raw.core.nf = { on: 1, asked: 1, chat: 1 };
   raw.core.smsTs = T - 60000; raw.core.x = Object.assign({}, raw.core.x, { bkAsk: T, smsAt: T - 3600000, s27: 1 });
   // what the made-up person typed: names of spends, bills, banks and goals. The short codes the app stores (cash, food, upi) are not names.
   const userWords = []; (function walk(v) { if (typeof v === 'string') { if (v.length >= 3 && /[A-Za-z]/.test(v) && !/^[a-z0-9_-]+$/.test(v)) userWords.push(v); } else if (v && typeof v === 'object') Object.values(v).forEach(walk); })(raw);
@@ -247,7 +248,8 @@ async function sweep(lang, width) {
 }
 (async () => {
   const only = process.argv[2];
-  for (const [l, w, key] of [['en', 360, 'en'], ['ml', 360, 'ml'], ['hi', 360, 'hi'], ['ta', 360, 'ta'], ['ta', 320, 'ta320']]) if (!only || only === key) await sweep(l, w);
+  // 1.61: the last four are the two larger text sizes on the narrowest phone
+  for (const [l, w, key, tz] of [['en', 360, 'en'], ['ml', 360, 'ml'], ['hi', 360, 'hi'], ['ta', 360, 'ta'], ['ta', 320, 'ta320'], ['ml', 320, 'ml320xl', 2], ['en', 320, 'en320xl', 2], ['hi', 320, 'hi320xl', 2], ['ta', 320, 'ta320l', 1]]) if (!only || only === key) await sweep(l, w, tz);
   console.log(failed ? failed + ' FAILED' : 'all passed');
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error('CRASH', e.message.slice(0, 900)); process.exit(1); });

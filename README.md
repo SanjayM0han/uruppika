@@ -189,13 +189,15 @@ node test/v148-test.js                                # the forecast on payday, 
 node test/v149-test.js                                # Home as it opens, the box behind Log spend, Tools in categories and its search, the card through the day, the streak, the icon's files
 node test/v150-test.js                                # where Home stands after a spend, the card hint, receipts at home and in travel mode, Spending detective's seven days
 node test/v151-test.js                                # Purchase impact's figures, a receipt that finds the spend it belongs to, Cashback check against credits, all in four languages
+node test/v161-test.js                                # the fixes of 1.61: bills over a month change, repeating spends behind a form, hidden amounts, larger text at 320 px in four languages, long names, large amounts
 node test/v158-test.js                                # the tools of 1.58, the update from 1.51, trackers that must move no money, and Malayalam, Hindi and Tamil on each new screen at 320 px
 node test/outlook-test.cjs                            # the sums of Spending outlook and the picture on the card, without a browser
 node test/performance-test.cjs                        # the same duplicate notices as before on small and large histories, medians for recent categories only, one frame and one timer for a burst
 node test/landscape-test.cjs                          # the six landscapes, the daily turn by date across a leap day and a new year, a kept choice, and a safe default for an unknown one
 node test/ledger-run.js                               # saves, restores, amounts, wallets, repeating spends and the widget under failure (builds and opens the pages of test/ledger-test.cjs)
+node test/money-test.cjs                              # amounts, currency signs, rates, similar payments and cashback checks as plain functions (also run by ledger-run.js)
 node test/ui-layout.js                                # Home, the forms, Settings, Tools, the swipes and reduced motion in four languages at four widths
-node test/sweep.js                                    # every screen, sheet and tool in four languages: English left over, cut titles, tap targets under 40 px, text off the screen
+node test/sweep.js                                    # every screen, sheet and tool in four languages: English left over, cut titles, tap targets under 40 px, text off the screen, also at the two larger text sizes on a 320 px phone
 ```
 
 ## Adding a bank format

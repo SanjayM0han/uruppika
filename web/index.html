@@ -1118,6 +1118,7 @@ let HIDE = false;   // amounts are shown as dots: set from core.hide, and lifted
 const DOTS = '•••';
 const rs = n => { const c = CUR(); return HIDE ? c.s + DOTS : (n < 0 ? '−' : '') + c.s + fmtIn(Math.abs(Math.round(n * c.m) / c.m), c); };
 const r2 = n => { const m = CUR().m; return Math.round(n * m) / m; };   // to the smallest coin
+const sameAmount = (a,b) => r2(a) === r2(b);
 const rw = n => CUR().w ? Math.round(n) : r2(n);                        // to a whole unit where one is small, as a rupee is
 const r0 = n => rs(rw(n));
 const num = v => { const a = amountValue(v); return a == null ? 0 : a; };
@@ -1245,7 +1246,7 @@ function normCore(c){
   if (!isObj(o.learn)) o.learn = {};
   o.cpay = (Array.isArray(o.cpay) ? o.cpay : []).filter(x => x && +x.a > 0).slice(-30);
   o.sal = isObj(o.sal) && +o.sal.a > 0 ? {a:+o.sal.a, d:String(o.sal.d || '')} : null;
-  o.bills = (Array.isArray(o.bills) ? o.bills : []).filter(b => b && b.id).map(b => ({id:String(b.id), name:String(b.name || 'Bill'), amount:+b.amount || 0, day:dayNum(b.day), paid:isObj(b.paid) ? b.paid : {},
+  o.bills = (Array.isArray(o.bills) ? o.bills : []).filter(b => b && b.id).map(b => ({id:String(b.id), name:String(b.name || 'Bill'), amount:+b.amount || 0, day:dayNum(b.day), paid:isObj(b.paid) ? b.paid : {}, s0:/^\d{4}-\d{2}$/.test(String(b.s0 || '')) ? b.s0 : '',
     emi:!!b.emi, left:Math.max(0, parseInt(b.left, 10) || 0), oleft:Math.max(0, parseInt(b.oleft, 10) || 0), bal:Math.max(0, +b.bal || 0), orig:Math.max(0, +b.orig || 0), rate:Math.max(0, +b.rate || 0), extra:Math.max(0, +b.extra || 0), done:!!b.done,
     sub:!!b.sub && !b.emi && !isObj(b.chit), every:[2, 3, 6, 12].indexOf(+b.every) > -1 && !b.emi ? +b.every : 1, mon:Math.min(11, Math.max(0, parseInt(b.mon, 10) || 0)),
     nd:b.emi || !(parseInt(b.nd, 10) >= 2) ? 0 : Math.min(366, parseInt(b.nd, 10)), next:/^\d{4}-\d{2}-\d{2}$/.test(String(b.next || '')) ? b.next : '', chit:b.chit})).map(b => {
@@ -1515,7 +1516,7 @@ function markDirty(id){
   if (batching) { batching.add(id); return; }
   commitChanges([id]);
 }
-function touchCore(){ core.updatedAt = Date.now(); markDirty('core'); }
+function touchCore(){ billStamp(); core.updatedAt = Date.now(); markDirty('core'); }
 function touchMonth(k){ months[k].updatedAt = Date.now(); markDirty('m-' + k); }
 function bodyOf(id){ return id === 'core' ? clone(core) : clone(months[id.slice(2)] || {items:[], updatedAt:Date.now()}); }
 async function flush(){
@@ -1611,6 +1612,29 @@ const billNext = b => b.done ? 0 : b.amount + (b.emi ? (b.extra || 0) : 0);
 const billHits = (b, m) => !(b.every > 1) || ((m - b.mon) % b.every + b.every) % b.every === 0;
 const billLive = b => b.nd ? !!b.next && b.next.slice(0, 7) <= iso(today()).slice(0, 7) : billHits(b, today().getMonth());
 const billAmt = b => billLive(b) ? billNext(b) : 0;
+/* 1.61: last month's instalment, when it was left unpaid. It is carried over the month change until it is marked paid: before, the 1st of
+   the month turned "overdue by 19 days" into "due in 11 days" and a loan ended a month later. Only a month the bill already counted in is
+   carried (b.s0, see billStamp), a chitty keeps its own months, and ticking "Already paid" for this month in the form lets it go. */
+function billLate(b, y, m){
+  if (b.done || !b.day || b.nd || b.chit || !b.s0) return null;
+  const p = new Date(y, m - 1, 1), py = p.getFullYear(), pm = p.getMonth(), k = py + '-' + pad(pm + 1);
+  if (k < b.s0 || !billHits(b, pm) || (b.paid && (b.paid[k] || b.paid[y + '-' + pad(m + 1)]))) return null;
+  return {key:k, date:new Date(py, pm, Math.min(b.day, daysIn(py, pm)))};
+}
+/* The month a bill counts from. A bill gets it when it is first saved. It gets it again when a due day is set or the repeat is changed,
+   so that a change made today never makes last month overdue. Called whenever the main record is saved, and once at the start. */
+const billSig = b => (b.day ? 1 : 0) + '/' + (b.every || 1) + '/' + (b.mon || 0) + '/' + (b.nd ? 1 : 0);
+let billSigs = null;
+function billStamp(){
+  const mk = iso(today()).slice(0, 7), seen = {}; let n = 0;
+  (core.bills || []).forEach(b => {
+    const sg = billSig(b);
+    if ((!b.s0 || (billSigs && billSigs[b.id] && billSigs[b.id] !== sg)) && b.s0 !== mk) { b.s0 = mk; n++; }
+    seen[b.id] = sg;
+  });
+  billSigs = seen;
+  return n;
+}
 function billDue(b){
   const t = today(), y = t.getFullYear(), m = t.getMonth(), kThis = y + '-' + pad(m + 1), paid = !!(b.paid && b.paid[kThis]);
   if (b.nd) {
@@ -1618,6 +1642,11 @@ function billDue(b){
     if (!b.next) return {date:null, key:kThis, paid:false, inDays:null};
     const date = fromIso(b.next), inDays = diffDays(t, date);
     return b.next.slice(0, 7) <= kThis ? {date, key:kThis, paid:false, inDays} : {date, key:kThis, paid:true, inDays, idle:true, far:true};
+  }
+  const lt = billLate(b, y, m);
+  if (lt) {   // next: the instalment after the one carried over
+    let k = 0; while (!billHits(b, (m + k) % 12)) k++;
+    return {date:lt.date, key:lt.key, paid:false, inDays:diffDays(t, lt.date), late:true, next:new Date(y, m + k, Math.min(b.day, daysIn(y, m + k)))};
   }
   if (b.every > 1) {
     const at = k => new Date(y, m + k, b.day ? Math.min(b.day, daysIn(y, m + k)) : 1);
@@ -1652,7 +1681,7 @@ function emiInfo(b){
     else { n = Math.ceil(b.bal / pay); approx = true; }
   }
   let end = null;
-  if (n) { const t = today(); end = new Date(t.getFullYear(), t.getMonth() + (billDue(b).paid ? n : n - 1), 1); }
+  if (n) { const t = today(), du = billDue(b); end = new Date(t.getFullYear(), t.getMonth() + (du.paid ? n : du.late ? n - 2 : n - 1), 1); }
   return {n, approx, stuck, end};
 }
 function emiText(b){
@@ -1774,10 +1803,10 @@ function lowBal(){
   return need > ac.b - keep + 0.005 ? {id, bal:ac.b, need, due, keep} : null;
 }
 const owes = it => it.x === 'lent' ? Math.max(0, r2((it.a - (it.lg || 0)))) : 0;
-function owedList(){ const out = []; for (const k in months) for (const it of months[k].items) if (!it.h && owes(it) > 0.005) out.push(it); return out.sort((a, b) => a.t - b.t); }
+function owedList(){ const out = []; for (const k in months) for (const it of months[k].items) if (!it.h && owes(it) > 0) out.push(it); return out.sort((a, b) => a.t - b.t); }
 function lentMatches(a, who){
   const wk = whoKey(who);
-  return owedList().filter(it => { const lk = whoKey(it.lw); return Math.abs(owes(it) - a) < 0.005 || (wk.length > 2 && lk.length > 2 && (wk.indexOf(lk) > -1 || lk.indexOf(wk) > -1)); });
+  return owedList().filter(it => { const lk = whoKey(it.lw); return sameAmount(owes(it),a) || (wk.length > 2 && lk.length > 2 && (wk.indexOf(lk) > -1 || lk.indexOf(wk) > -1)); });
 }
 /* Money that came in. incomeIn is what came besides the salary; moneyIn is all of it, newest first. */
 function incomeIn(mk){ return sum(core.inc.filter(x => !x.s && x.d.slice(0, 7) === mk).map(x => x.a)); }
@@ -1791,11 +1820,11 @@ function dropIncome(id){
   const x = core.inc.find(y => y.id === id); if (!x) return null;
   core.inc = core.inc.filter(y => y.id !== id);
   if (x.k) { core.smsSkip.push(x.k); core.smsSkip = core.smsSkip.slice(-400); }
-  if (x.s && core.sal && core.sal.d === x.d && Math.abs(core.sal.a - x.a) < 0.005) core.sal = null;
+  if (x.s && core.sal && core.sal.d === x.d && sameAmount(core.sal.a,x.a)) core.sal = null;
   return x;
 }
 function incRow(x, attr){
-  return '<li><button class="row" ' + attr + ' data-id="' + esc(x.id) + '"><span class="row-main"><span class="row-title">' + esc(x.n) + (x.s ? '<span class="tag">Salary</span>' : '') + '</span><span class="row-meta">' + esc([fmtDay(fromIso(x.d)), x.i ? 'a/c ' + x.i : '', x.k ? (x.k[0] === 'b' ? 'from the bank app' : 'from SMS') : 'added by you'].filter(Boolean).join(', ')) + '</span></span><span class="amt">' + rs(x.a) + '</span></button></li>';
+  return '<li><button class="row" ' + attr + ' data-id="' + esc(x.id) + '"><span class="row-main">' + tagTitle(esc(x.n), x.s ? 'Salary' : '') + '<span class="row-meta">' + esc([fmtDay(fromIso(x.d)), x.i ? 'a/c ' + x.i : '', x.k ? (x.k[0] === 'b' ? 'from the bank app' : 'from SMS') : 'added by you'].filter(Boolean).join(', ')) + '</span></span><span class="amt">' + rs(x.a) + '</span></button></li>';
 }
 /* One row per category that has a monthly limit, plus one for everything else when that has a limit too. */
 function capSpent(mk){ const by = {}, now=iso(today()); (months[mk] ? months[mk].items : []).forEach(i => { if (i.o || i.h || i.d > now) return; const c = catOf(i.c).id; by[c] = (by[c] || 0) + i.a; }); return by; }
@@ -1972,7 +2001,7 @@ function noticed(){
   const out = [], t = today(), mk = iso(t).slice(0, 7), gone = new Set(core.seen), last3 = [];
   for (let i = 0; i < 3; i++) itemsOn(iso(addDays(t, -i))).forEach(x => { if (!x.h) last3.push(x); });
   const viaMsg = last3.filter(x => x.s && x.w && !x.o);
-  const pair=firstSimilarPayment(viaMsg,T(50),whoKey);
+  const pair=firstSimilarPayment(viaMsg,T(50),whoKey,CUR().m);
   if(pair){
     const [a,b]=pair;
     out.push({id:'dup-' + [a.id, b.id].sort().join('-'), text:rs(a.a) + ' to ' + a.w + ' shows twice within ' + Math.max(1, Math.round(Math.abs(a.t - b.t) / 60000)) + ' minutes on ' + fmtDay(fromIso(a.d)) + '. If you paid only once, check with your bank.'});
@@ -2126,8 +2155,10 @@ function payHtml(m, k, attrM, attrK, wrap){
 function firstCard(k){ if (cardById(k)) return k; const cs = cardsSorted(); return cs.length ? cs[0].id : ''; }
 /* Money that came in, as a row of the log. */
 function inRow(x){
-  return '<li><button class="row in" data-act="incitem" data-id="' + esc(x.id) + '">' + ico('save') + '<span class="row-main"><span class="row-title">' + esc(x.n) + (x.s ? '<span class="tag">Salary</span>' : '') + '</span><span class="row-meta">' + esc(['Money in', x.i ? 'a/c ' + x.i : '', x.k ? '' : 'added by you'].filter(Boolean).join(', ')) + '</span></span><span class="amt">+' + rs(x.a) + '</span></button></li>';
+  return '<li><button class="row in" data-act="incitem" data-id="' + esc(x.id) + '">' + ico('save') + '<span class="row-main">' + tagTitle(esc(x.n), x.s ? 'Salary' : '') + '<span class="row-meta">' + esc(['Money in', x.i ? 'a/c ' + x.i : '', x.k ? '' : 'added by you'].filter(Boolean).join(', ')) + '</span></span><span class="amt">+' + rs(x.a) + '</span></button></li>';
 }
+/* 1.61: a row's name with a tag after it (Salary, SMS, App). A long name is cut short before the tag; before, it pushed the tag out of sight. */
+const tagTitle = (name, tag) => tag ? '<span class="row-title has-tag"><span class="rt-n">' + name + '</span><span class="tag">' + tag + '</span></span>' : '<span class="row-title">' + name + '</span>';
 function spendRow(it){
   const c = catOf(it.c);
   const lab = OUT_LABEL[it.x] || OUT_LABEL.manual;
@@ -2136,7 +2167,7 @@ function spendRow(it){
   const merchant = ledgerCompanion.merchantName(it), merchantTitle = ledgerCompanion.merchantTitle(it);
   const meta = cap((it.o ? [lent || (lab === it.n || it.x === 'manual' ? '' : lab), 'not in the daily limit', it.x === 'atm' ? '' : payLabel(it), it.sh && shOn() && shCan(it) ? 'ours' : '']
     : [it.n ? c.name : '', merchant && !merchantTitle ? merchant : '', subName(it), who ? (it.n ? 'to ' + who : 'tap to say what it was for') : '', payLabel(it), it.rf ? rs(it.rf) + ' refunded' : '', it.fx ? it.fx + (it.fq ? ', about right' : '') : '', it.sg ? 'part of a split' : '', it.rp ? 'repeats' : '', it.sh && shOn() ? 'ours' : '']).filter(Boolean).join(', '));
-  return '<li><button class="row' + (it.o ? ' out' : '') + '" data-act="edit" data-id="' + esc(it.id) + '">' + itemIcon(it) + '<span class="row-main"><span class="row-title">' + esc(merchantTitle || it.n || (who ? 'To ' + who : it.x === 'lent' && it.lw ? 'To ' + it.lw : c.name)) + (it.s ? '<span class="tag">' + (it.nt && !it.q ? 'App' : 'SMS') + '</span>' : '') + '</span>' +
+  return '<li><button class="row' + (it.o ? ' out' : '') + '" data-act="edit" data-id="' + esc(it.id) + '">' + itemIcon(it) + '<span class="row-main">' + tagTitle(esc(merchantTitle || it.n || (who ? 'To ' + who : it.x === 'lent' && it.lw ? 'To ' + it.lw : c.name)), it.s ? (it.nt && !it.q ? 'App' : 'SMS') : '') +
     (meta ? '<span class="row-meta">' + esc(meta) + '</span>' : '') + '</span><span class="amt">' + rs(it.a) + '</span></button></li>';
 }
 /* What the app says before Android asks for SMS access: what is read, what for, and where it stays. Said the same way wherever access is asked for. */
@@ -3131,7 +3162,7 @@ function pGoals(){
   const by = {}; core.goals.forEach(g => { if (g.saved > 0) by[g.kind] = (by[g.kind] || 0) + g.saved; });
   const ks = KINDS.filter(k => by[k.id]);
   if (ks.length > 1) h += '<h2>Where it is kept</h2><div class="splitbar" id="pl-kinds" role="img" aria-label="Savings by type">' + ks.map(k => '<div class="seg k-' + k.id + '" style="width:' + (by[k.id] / total * 100).toFixed(2) + '%"></div>').join('') + '</div>' +
-    '<ul class="key">' + ks.map(k => '<li><i class="sw k-' + k.id + '"></i>' + k.name + '<span class="amt">' + rs(by[k.id]) + '<span class="pc">' + pct(by[k.id], total) + '</span></span></li>').join('') + '</ul>';
+    '<ul class="key">' + ks.map(k => '<li><i class="sw k-' + k.id + '"></i><span class="key-n">' + k.name + '</span><span class="amt">' + rs(by[k.id]) + '<span class="pc">' + pct(by[k.id], total) + '</span></span></li>').join('') + '</ul>';
   return h;
 }
 // Earlier Ask replies and questions can contain unmasked amounts. Keep them out of the hidden view.
@@ -3253,7 +3284,7 @@ function toast(msg, undo){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, undo ? 5000 : 2600);
 }
-let SH = null, sheetReturn = null;
+let SH = null, sheetReturn = null, repWait = false;   // repWait: repeating spends fell due while a sheet was open
 const sheet = $('#sheet');
 function openSheet(title, html, handlers){
   resetPull();
@@ -3286,6 +3317,13 @@ function closeSheet(){
   const target = from && (from.isConnected ? from : from.id && document.getElementById(from.id));
   if (target && target !== document.body && !target.matches('input,textarea')) target.focus({preventScroll:true});
   if (after) after();
+  if (repWait) setTimeout(repLate, 0);   // after whatever closed the sheet has finished, and only if no other sheet took its place
+}
+/* 1.61: repeating spends that fell due while a sheet was open are added once it has closed. */
+function repLate(){
+  if (!repWait || !sheet.hidden) return;
+  repWait = false;
+  guardSave(() => { if (!storageBlocked && repRun()) render(); });
 }
 /* 1.35: closing a sheet with the cross, the dimmed area, Escape or Back asks first when something in it was changed and it has a Save.
    A Cancel button means discard, and closes at once. What the fields hold is compared with what they held when the sheet opened;
@@ -3538,7 +3576,11 @@ function spendSheet(id, pre){
     rateRowDraw('e-fr', fxc, fill);
     if (fill && fx0[0] === fxc && +fx0[1] > 0 && +it.a > 0) { const r = it.a / +fx0[1]; $('#e-fr').value = +(ratePair(fxc).big === fxc ? r : 1 / r).toPrecision(6); }   // the rate this very spend was at
   };
-  const fxAmt = () => { const b = $('#e-fx'); return b && !b.hidden ? Math.round((parseFloat(bare($('#e-fa').value)) || 0) * 1000) / 1000 : 0; };
+  const fxAmt = () => {
+    const raw = $('#e-fa').value.trim();
+    if ($('#e-fx').hidden || !raw) return 0;
+    return amountValue(raw,false,fxc);
+  };
   const fxCalc = () => {
     const fa = fxAmt(), r = rateRowRead('e-fr', fxc), h = $('#e-fxh');
     if (fa > 0 && r > 0) { $('#e-amt').value = r2(fa * r); h.textContent = fxs(fxc, fa) + ' comes to ' + rs(r2(fa * r)) + '.'; }
@@ -3629,6 +3671,9 @@ function spendSheet(id, pre){
     pick(el){ k = el.dataset.k; pay(); },
     save(){
       const a = num($('#e-amt').value), n = $('#e-note').value.trim(), d = $('#e-date').value;
+      const foreign = fxAmt();
+      if (foreign == null || (!$('#e-fx').hidden && $('#e-fa').value.trim() && !(foreign > 0))) return fail('Check the amount or calculation.');
+      if (foreign > 0 && $('#e-fr').value.trim() && !rateRowRead('e-fr',fxc)) return fail('Enter the rate.');
       if (!(a > 0)) return fail('Enter an amount above zero.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > iso(today())) return fail('Pick today or an earlier date.');
       const lendOn = !!$('#e-lend') && !$('#e-lend').hidden; let la = lendOn ? num($('#e-la').value) : 0, owers = [];
@@ -3638,10 +3683,11 @@ function spendSheet(id, pre){
         owers = po; la = r2(sum(owers.map(o => o.a)));
       }
       const lw = owers.length ? owers[0].w : '';
-      if (la > a + 0.005) return fail('They can’t owe more than the amount.');
+      if (la > a) return fail('They can’t owe more than the amount.');
       const persOn = !!$('#e-pers') && !$('#e-pers').hidden, pp = persOn ? $('#e-pp').value.replace(/\s+/g, ' ').trim().slice(0, 30) : '';
       if (persOn && !pp) return fail('Say who you paid, or tap that line again to close it.');
-      const whole = la > 0 && la >= a - 0.005, mine = la > 0 && !whole ? r2((a - la)) : whole && owers.length > 1 ? owers[0].a : a;
+      if (bigStop(a, f ? it.a : 0)) return fail(BIG_ASK);
+      const whole = la > 0 && la === a, mine = la > 0 && !whole ? r2((a - la)) : whole && owers.length > 1 ? owers[0].a : a;
       const c = cat || guessCat(n);
       const out = !$('#e-in').checked, p = {a:mine, n, c, d, m, k:m === 'card' || m === 'wallet' ? k : '', o:out ? 1 : undefined, x:out ? (it.o && it.x ? it.x : 'manual') : undefined, b:out ? it.b : undefined};
       if (whole) { p.o = 1; p.x = 'lent'; p.lw = lw; p.b = undefined; }
@@ -3649,13 +3695,13 @@ function spendSheet(id, pre){
       p.tg = tg;
       p.sc = sub && !p.o ? sub : undefined;
       if ($('#e-sh')) { const on = (ours === null ? shDef(c) : ours) && shCan({o:p.o, x:p.x}); p.sh = on ? 1 : f ? undefined : 0; }
-      if (f && it.fx && it.fq && Math.abs(a - it.a) > 0.005) {
+      if (f && it.fx && it.fq && !sameAmount(a,it.a)) {
         // the real rupee figure for a spend that was worked out from an old rate: it is no longer a guess, and the rate follows it
         p.fq = undefined;
         const fp = String(it.fx).split(' '), fa = parseFloat(fp[1]);
         if (fa > 0 && keepRate(fp[0], a / fa)) touchCore();
       }
-      if (fxAmt() > 0 && fxc) { p.fx = fxc + ' ' + fxAmt(); p.fq = undefined; if (keepRate(fxc, a / fxAmt())) touchCore(); }
+      if (foreign > 0 && fxc) { p.fx = fxc + ' ' + foreign; p.fq = undefined; if (keepRate(fxc, a / foreign)) touchCore(); }
       batch(() => {
         let made = null;
         if (cat && n && guessCat(n) !== cat) { learnWords(n, cat); touchCore(); }
@@ -3754,7 +3800,7 @@ function againSheet(i){
 }
 /* The Log spend button: what is typed, for yesterday or a day before. The full form opens with it, since the day has to be chosen. */
 function otherDay(){
-  if (homeAmount().mismatch) return toast('Use the travel currency shown beside the amount.');
+  if (homeAmount().mismatch) return toast(travelCode() ? 'Use the travel currency shown beside the amount.' : 'Check the amount or calculation. '+core.cur);
   const sm = smartRead(), one = sm && sm.kind === 'log' && sm.sp.length === 1 ? sm.sp[0] : null, note = cap(draft.note.trim());
   const pre = one ? {a:one.a, n:one.n, c:one.c, m:one.m, k:one.k}
     : {...homeAmount(), a:homeAmount().a || '', n:note, c:draft.cat || (note ? guessCat(note) : null), m:draft.m === 'wallet' && !myWallets().length ? 'upi' : draft.m, k:draft.k};
@@ -3789,7 +3835,7 @@ function incQuick(id){
     sal(){
       const snap = clone(core), was = x.s; x.s = was ? 0 : 1;
       if (x.s && x.d >= iso(addDays(today(), -10)) && (!core.sal || x.d >= core.sal.d)) core.sal = {a:x.a, d:x.d};
-      if (!x.s && core.sal && core.sal.d === x.d && Math.abs(core.sal.a - x.a) < 0.005) core.sal = null;
+      if (!x.s && core.sal && core.sal.d === x.d && sameAmount(core.sal.a,x.a)) core.sal = null;
       touchCore(); closeSheet(); render(); buzz('done');
       toast(x.s ? 'Marked as your salary.' : 'Saved.', () => { core = normCore(snap); touchCore(); render(); });
     },
@@ -3815,7 +3861,7 @@ function balQuick(kind, id){
       const raw = bare($('#bq-bal').value).trim(), v = raw === '' ? NaN : +raw;
       if (!(v >= 0)) return fail(ac ? 'Enter the balance as a number.' : 'Enter the balance. It can be 0.');
       const snap = clone(core);
-      if (ac) { if (ac.u || Math.abs(v - ac.b) > 0.004) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); } }
+      if (ac) { if (ac.u || !sameAmount(v,ac.b)) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); } }
       else { w.b = cu ? rIn(v, w.cu) : num(raw); w.t = Date.now(); }
       touchCore(); closeSheet(); render(); buzz('done');
       toast(name + ' is now ' + (ac ? rs(ac.b) : walletShow(w)) + '.', () => { core = normCore(snap); touchCore(); render(); });
@@ -3867,11 +3913,11 @@ function acctSheet(id){
     '<div class="two"><button class="btn danger" data-sact="del">Forget it</button><button class="btn" data-sact="save">Save</button></div>', {
     noFocus: true,
     save(){
-      const raw = bare($('#ac-bal').value), v = raw === '' ? NaN : +raw;
-      if (raw !== '' && !(v >= 0)) return toast('Enter the balance as a number.');
+      const raw = $('#ac-bal').value.trim(), v = raw === '' ? NaN : amountValue(raw);
+      if (raw !== '' && !Number.isFinite(v)) return toast('Enter the balance as a number.');
       ac.n = $('#ac-name').value.trim().slice(0, 24);
       ac.m = Math.max(0, num($('#ac-min').value)); ac.ap = app || '';
-      if (v >= 0 && (ac.u || Math.abs(v - ac.b) > 0.004)) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); }
+      if (v >= 0 && (ac.u || !sameAmount(v,ac.b))) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); }
       if ($('#ac-main').checked) core.acct = id; else if (billAcct() === id) core.acct = '-';
       touchCore(); closeSheet(); render(); toast('Saved.');
     },
@@ -3901,9 +3947,9 @@ function lentSheet(id){
     noFocus: true,
     save(){
       const v = num($('#ln-amt').value); if (!(v > 0)) return fail('Enter what came back.');
-      if (v > due + 0.005) return fail('That’s more than the ' + rs(due) + ' still owed.');
+      if (v > due) return fail('That’s more than the ' + rs(due) + ' still owed.');
       updateSpend(id, {lg:r2(((it.lg || 0) + v))});
-      closeSheet(); render(); toast(v >= due - 0.005 ? it.lw + ' is settled.' : rs(due - v) + ' still to come from ' + it.lw + '.');
+      closeSheet(); render(); toast(v === due ? it.lw + ' is settled.' : rs(due - v) + ' still to come from ' + it.lw + '.');
     },
     remind(){ try { NV.share(remindText(it), 'com.whatsapp'); } catch (e) { toast('Couldn’t open an app to send it with.'); } },
     mine(){
@@ -3987,7 +4033,7 @@ function incItemSheet(id){
     save(){
       const was = x.s; x.n = $('#ii-n').value.trim().slice(0, 40) || 'Income'; x.s = $('#ii-sal').checked ? 1 : 0;
       if (x.s && !was && x.d >= iso(addDays(today(), -10)) && (!core.sal || x.d >= core.sal.d)) core.sal = {a:x.a, d:x.d};
-      if (!x.s && was && core.sal && core.sal.d === x.d && Math.abs(core.sal.a - x.a) < 0.005) core.sal = null;
+      if (!x.s && was && core.sal && core.sal.d === x.d && sameAmount(core.sal.a,x.a)) core.sal = null;
       touchCore(); closeSheet(); render(); toast(x.s && !was ? 'Marked as your salary.' : 'Saved.');
     },
     del(){
@@ -4057,8 +4103,9 @@ function loanSheet(){
 }
 function applyBillPaid(b){
   if (b.nd) { b.next = iso(addDays(today(), b.nd)); return; }   // counted in days: the next one falls that many days from now
-  b.paid[iso(today()).slice(0, 7)] = 1;
-  if (b.chit) { const mk = iso(today()).slice(0, 7); chitPay(b, mk, b.chit.p[mk] || b.amount); return; }
+  const du = billDue(b), mk = du.late ? du.key : iso(today()).slice(0, 7);   // 1.61: an instalment carried over from last month is the one settled first
+  b.paid[mk] = 1;
+  if (b.chit) { chitPay(b, mk, b.chit.p[mk] || b.amount); return; }
   if (b.emi) {
     if (b.bal > 0) {
       const pay = b.amount + (b.extra || 0), interest = b.rate > 0 ? b.bal * b.rate / 1200 : 0;
@@ -4085,14 +4132,14 @@ function goalDone(g){
   return a;
 }
 /* Goals whose monthly amount this is, and whose month is still open. */
-function goalsFor(a){ return core.goals.filter(g => g.monthly > 0 && g.saved < g.target && Math.abs(g.monthly - a) < 0.005 && !goalDue(g).paid); }
+function goalsFor(a){ return core.goals.filter(g => g.monthly > 0 && g.saved < g.target && sameAmount(g.monthly,a) && !goalDue(g).paid); }
 const SAVE_RE = /\b(sip|mutual|mf|nach|ach|mandate|autopay|auto[- ]?debit|standing instruction|recurring|rd|ppf|nps|bse|cams|kfin\w*|groww|zerodha|kuvera|invest\w*|gold)\b/i;
 /* A bank or UPI debit read from SMS that a credit of the same amount pairs with, within three hours. */
 const XFER_MS = 3 * 3600000;
 function debitFor(a, ts){
   let best = null;
   for (const k in months) for (const x of months[k].items) {
-    if (!x.s || x.m === 'card' || x.m === 'cash' || x.m === 'wallet' || x.rf || Math.abs(x.a - a) > 0.005 || Math.abs(x.t - ts) > XFER_MS) continue;
+    if (!x.s || x.m === 'card' || x.m === 'cash' || x.m === 'wallet' || x.rf || !sameAmount(x.a,a) || Math.abs(x.t - ts) > XFER_MS) continue;
     if (x.o && x.x !== 'xfer' && x.x !== 'manual') continue;   // already a bill, a card payment, lent to someone...
     if (!best || Math.abs(x.t - ts) < Math.abs(best.t - ts)) best = x;
   }
@@ -4310,7 +4357,7 @@ function nvInfo(){
 }
 function whoKey(w){ return String(w || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 30); }
 function unpaidBills(){ return core.bills.filter(b => !b.done && !billDue(b).paid); }
-function billsFor(a){ return unpaidBills().filter(b => Math.abs(billAmt(b) - a) < 0.005 || Math.abs(b.amount - a) < 0.005); }
+function billsFor(a){ return unpaidBills().filter(b => sameAmount(billAmt(b),a) || sameAmount(b.amount,a)); }
 function salaryIn(){
   if (!core.sal || !core.sal.d || core.sal.d < iso(addDays(today(), -10))) return false;
   const rec = core.cycles[iso(cycleStart(today()))];
@@ -4344,6 +4391,7 @@ function ingest(msgs){
   let coreDirty = false;
   if (!core.x.gapFrom) { core.x.gapFrom = Date.now(); coreDirty = true; }   // the check for money that left with no message starts with messages from here on
   msgs.slice().sort((a, b) => a.ts - b.ts).forEach(m => {
+    if (m && (+m.a >= AMOUNT_MAX || +m.fa >= AMOUNT_MAX || +m.bal >= AMOUNT_MAX)) return;   // 1.61: digits run together by a broken message are not an amount
     if (m && core.cur !== 'INR' && !m.fx) {
       if (m.type !== 'spend' || !(+m.a > 0)) return;
       m = Object.assign({}, m, {fx:'INR', fa:+m.a, a:0, bal:null, ik:'', id:''});
@@ -4401,7 +4449,7 @@ function ingest(msgs){
       const src = m.ap ? 'a:' + String(m.from || '') : 's', tw = twinOf(m, a, cls, src);
       if (tw) {
         // this telling states the balance and the first did not: what the first took off is already in the stated figure
-        const ac = m.bal != null && m.ik === 'acct' ? core.accts[m.id] : null, di = ac && ac.d ? ac.d.findIndex(e => e[0] === tw.t && Math.abs(Math.abs(e[1]) - a) < 0.005) : -1;
+        const ac = m.bal != null && m.ik === 'acct' ? core.accts[m.id] : null, di = ac && ac.d ? ac.d.findIndex(e => e[0] === tw.t && sameAmount(Math.abs(e[1]),a)) : -1;
         if (di > -1) { ac.d.splice(di, 1); acctSet(ac); coreDirty = true; }
         // what this telling knows and the first did not helps a third one find them
         if (!tw.w && m.who) tw.w = whoKey(m.who);
@@ -4415,7 +4463,7 @@ function ingest(msgs){
     }
     if (m.type === 'spend' || m.type === 'atm') {
       if (gapExplained(m, a)) coreDirty = true;
-      const d = iso(new Date(m.ts)), same = itemsOn(d).filter(i => Math.abs(i.a - a) < 0.005);
+      const d = iso(new Date(m.ts)), same = itemsOn(d).filter(i => sameAmount(i.a,a));
       const viaApp = m.type === 'atm' ? null : nearItem(a, m.ts, i => i.nt && !i.q) || (m.who ? nearItem(a, m.ts, i => i.nt && !i.q && whoKey(i.w) === whoKey(m.who), TWIN_FAR) : null);
       if (viaApp) {
         // already logged from the payment app's notification: this is the bank's message for the same payment
@@ -4441,12 +4489,12 @@ function ingest(msgs){
       if (m.fee) { it.fe = 1; it.o = 1; it.x = 'manual'; res.fees++; res.feeSum += a; }
       if (m.fx) { it.fx = String(m.fx) + ' ' + m.fa; if (m.fq) it.fq = 1; }
       const L = it.w ? core.learn[whoKey(it.w)] : null;
-      const cp = !atm && m.ik !== 'card' ? core.cpay.find(x => !x.used && Math.abs(x.a - a) < 0.005 && Math.abs(x.ts - m.ts) <= 3 * 86400000) : null;
+      const cp = !atm && m.ik !== 'card' ? core.cpay.find(x => !x.used && sameAmount(x.a,a) && Math.abs(x.ts - m.ts) <= 3 * 86400000) : null;
       let hold = !m.fee && (atm || (core.auto.hold > 0 && a >= core.auto.hold) || billsFor(a).length > 0 || m.hint === 'cardbill');
       const lite = !atm && /upi\s?lite/i.test(String(m.body || '') + ' ' + String(m.who || ''));
       if (lite) { it.n = 'UPI Lite top-up'; it.w = ''; }
       // the same amount already came into another of your accounts: this is the other half of moving it
-      const cr = !atm && m.ik !== 'card' ? core.inc.find(x => x.k && !x.s && x.ts && Math.abs(x.a - a) < 0.005 && Math.abs(x.ts - m.ts) <= XFER_MS && String(x.i || '') !== String(m.id || '')) : null;
+      const cr = !atm && m.ik !== 'card' ? core.inc.find(x => x.k && !x.s && x.ts && sameAmount(x.a,a) && Math.abs(x.ts - m.ts) <= XFER_MS && String(x.i || '') !== String(m.id || '')) : null;
       const pb = atm || m.fee ? null : payingFor(a, m.ts);
       if (pb) {
         // paid from the app a moment ago: this is that bill
@@ -4523,22 +4571,22 @@ function ingest(msgs){
       const c = cardByDigits(m.id, 1); if (!c) return;
       const old = c.bill;
       if (old && old.at > m.ts) return;
-      if (old && old.paid && Math.abs(old.a - a) < 0.005 && (!m.due || m.due === old.due)) return;
-      c.bill = {a, due:m.due || (old && Math.abs(old.a - a) < 0.005 ? old.due : ''), at:m.ts, paid:false};
+      if (old && old.paid && sameAmount(old.a,a) && (!m.due || m.due === old.due)) return;
+      c.bill = {a, due:m.due || (old && sameAmount(old.a,a) ? old.due : ''), at:m.ts, paid:false};
       coreDirty = true; res.stmts++;
     } else if (m.type === 'refund') {
       // money back: take it off the spend it belongs to, so that day and that card come out right
       const card = m.ik === 'card' ? cardByDigits(m.id, m.cc) : null, wk = whoKey(m.who), lo = m.ts - 60 * 86400000;
       let best = null, bs = 0;
       for (const mk in months) for (const x of months[mk].items) {
-        if (x.h || x.t > m.ts || x.t < lo || x.a < a - 0.005 || (x.o && x.x !== 'manual')) continue;
-        const payee = !!wk && (whoKey(x.w) === wk || whoKey(x.n) === wk), sameCard = !!card && x.k === card.id, exact = Math.abs(x.a - a) < 0.005;
+        if (x.h || x.t > m.ts || x.t < lo || r2(x.a) < r2(a) || (x.o && x.x !== 'manual')) continue;
+        const payee = !!wk && (whoKey(x.w) === wk || whoKey(x.n) === wk), sameCard = !!card && x.k === card.id, exact = sameAmount(x.a,a);
         if (!payee && !(exact && (sameCard || (!card && m.id && x.i === m.id)))) continue;
         const sc = (payee ? 4 : 0) + (exact ? 2 : 0) + (sameCard ? 1 : 0) + x.t / 1e14;
         if (sc > bs) { bs = sc; best = x; }
       }
       if (best) {
-        if (Math.abs(best.a - a) < 0.005) { best.o = 1; best.x = 'refund'; delete best.b; }
+        if (sameAmount(best.a,a)) { best.o = 1; best.x = 'refund'; delete best.b; }
         else { best.a = r2((best.a - a)); best.rf = r2(((best.rf || 0) + a)); }
         touchMonth(best.d.slice(0, 7)); mark(m.k);
       } else addSpend({d:iso(new Date(m.ts)), t:m.ts, a, c:'other', n:'Refund' + (m.who ? ' from ' + m.who : ''), m:card ? 'card' : 'bank', k:card ? card.id : '', s:m.k, r:m.body || '', i:m.id || '', o:1, x:'refundin'});
@@ -4553,7 +4601,7 @@ function ingest(msgs){
         res.paid++;
       }
       let hit = null;
-      for (const mk in months) for (const x of months[mk].items) if (!hit && x.s && x.m !== 'card' && (x.h || !x.o) && Math.abs(x.a - a) < 0.005 && Math.abs(x.t - m.ts) <= 3 * 86400000) hit = x;
+      for (const mk in months) for (const x of months[mk].items) if (!hit && x.s && x.m !== 'card' && (x.h || !x.o) && sameAmount(x.a,a) && Math.abs(x.t - m.ts) <= 3 * 86400000) hit = x;
       if (hit) {
         if (fresh[hit.id]) uncount(hit.id, hit.a); else if (hit.h && res.held > 0) res.held--;
         delete hit.h; delete hit.g; hit.o = 1; hit.x = 'card'; hit.b = c ? c.id : ''; hit.n = (c ? c.name : 'Card') + ' bill';
@@ -4564,7 +4612,7 @@ function ingest(msgs){
       // a debit the bank announced ahead of time: shown as coming up, and checked against the balance
       mark(m.k);
       const dd = /^\d{4}-\d{2}-\d{2}$/.test(String(m.due || '')) ? m.due : '';
-      if ((dd ? dd >= iso(addDays(today(), -3)) : m.ts > Date.now() - 5 * 86400000) && !core.up.some(u => Math.abs(u.a - a) < 0.005 && (u.d === dd || !u.d || !dd) && (!u.i || !m.id || u.i === String(m.id)))) {
+      if ((dd ? dd >= iso(addDays(today(), -3)) : m.ts > Date.now() - 5 * 86400000) && !core.up.some(u => sameAmount(u.a,a) && (u.d === dd || !u.d || !dd) && (!u.i || !m.id || u.i === String(m.id)))) {
         core.up.push({id:newId(), a, d:dd, n:String(m.who || '').slice(0, 40), i:String(m.id || ''), ts:m.ts}); core.up = core.up.slice(-12); res.ups++;
       }
       mandNote({n:mandName(m.who), a, i:m.ik === 'acct' ? m.id : '', ts:m.ts});
@@ -4572,7 +4620,7 @@ function ingest(msgs){
     } else if (m.type === 'bounce') {
       // an EMI, a mandate or a cheque that did not go through
       mark(m.k);
-      if (m.ts > Date.now() - 14 * 86400000 && !core.al.some(x => x.t === 'bounce' && Math.abs(x.a - a) < 0.005 && Math.abs(x.ts - m.ts) < 86400000)) { alertAdd({t:'bounce', a, n:String(m.who || '').slice(0, 40), i:String(m.id || ''), ts:m.ts}); res.bounced++; }
+      if (m.ts > Date.now() - 14 * 86400000 && !core.al.some(x => x.t === 'bounce' && sameAmount(x.a,a) && Math.abs(x.ts - m.ts) < 86400000)) { alertAdd({t:'bounce', a, n:String(m.who || '').slice(0, 40), i:String(m.id || ''), ts:m.ts}); res.bounced++; }
       coreDirty = true;
     } else if (m.type === 'credit' && m.loan) {
       // a loan paid out into the account: it is in the balance, but it is not income
@@ -4587,7 +4635,7 @@ function ingest(msgs){
       if (m.cb) {
         // cashback: listed by itself. On a credit card it lowers what is owed, so it is not income.
         const cd = m.ik === 'card' ? cardByDigits(m.id, m.cc) : null;
-        if (!core.x.cb.some(x => x.k === String(m.k))) { core.x.cb.push({id:newId(), d, a, n:'', i:String(m.id || ''), k:String(m.k)}); core.x.cb = core.x.cb.slice(-400); res.cbs++; res.cbSum += a; }
+        if (!core.x.cb.some(x => x.k === String(m.k))) { core.x.cb.push({id:newId(), d, a, n:'', i:String(m.id || ''), k:String(m.k), account:m.ik === 'acct' ? 1 : 0}); core.x.cb = core.x.cb.slice(-400); res.cbs++; res.cbSum += a; }
         if (m.ik === 'card') addSpend({d, t:m.ts, a, c:'other', n:'Cashback', m:'card', k:cd ? cd.id : '', s:m.k, r:m.body || '', i:m.id || '', o:1, x:'refundin'});
         else if (!core.inc.some(x => x.k === m.k)) { addIncome(a, 'Cashback', d, {k:String(m.k), i:String(m.id || ''), s:0, ts:m.ts}); acctMove(m, a); res.income++; res.incomeSum += a; freshInc[m.k] = 1; }
         mark(m.k); coreDirty = true; return;
@@ -4639,10 +4687,10 @@ const sameEnd = (x, y) => !!x && !!y && (x === y || (x.length >= 3 && y.length >
 function twinOf(m, a, cls, src){
   const id = String(m.id || ''), ik = String(m.ik || ''), ref = String(m.ref || ''), wk = whoKey(m.who), bal = m.bal != null && isFinite(+m.bal) ? r2(+m.bal) : null;
   const kin = c => c === cls || ((c === 'c' || c === 'r') && (cls === 'c' || cls === 'r'));
-  const cand = core.twins.filter(x => x.by.indexOf(src) < 0 && kin(x.c) && Math.abs(x.a - a) < 0.005 && (!x.i || !id || x.k !== ik || sameEnd(x.i, id)));
+  const cand = core.twins.filter(x => x.by.indexOf(src) < 0 && kin(x.c) && sameAmount(x.a,a) && (!x.i || !id || x.k !== ik || sameEnd(x.i, id)));
   const dt = x => Math.abs(x.t - m.ts), nearest = list => list.sort((x, y) => dt(x) - dt(y))[0] || null;
   return (ref && cand.find(x => x.f === ref && dt(x) <= 86400000)) || nearest(cand.filter(x => dt(x) <= TWIN_MS)) ||
-    nearest(cand.filter(x => x.k === ik && sameEnd(x.i, id) && ((bal != null && x.b != null && Math.abs(x.b - bal) < 0.005 && dt(x) <= 86400000) || (!!wk && x.w === wk && dt(x) <= TWIN_FAR))));
+    nearest(cand.filter(x => x.k === ik && sameEnd(x.i, id) && ((bal != null && x.b != null && sameAmount(x.b,bal) && dt(x) <= 86400000) || (!!wk && x.w === wk && dt(x) <= TWIN_FAR))));
 }
 /* The second telling can still add what the first left out: who was paid. Its key is kept on the entry, so reading old messages again never brings it back. */
 function twinFill(tw, m){
@@ -4655,7 +4703,7 @@ function twinFill(tw, m){
 }
 function nearItem(a, ts, ok, within){
   const d = new Date(ts), far = within || TWIN_MS; let best = null;
-  [-1, 0, 1].forEach(n => itemsOn(iso(addDays(d, n))).forEach(i => { if (Math.abs(i.a - a) < 0.005 && Math.abs(i.t - ts) <= far && ok(i) && (!best || Math.abs(i.t - ts) < Math.abs(best.t - ts))) best = i; }));
+  [-1, 0, 1].forEach(n => itemsOn(iso(addDays(d, n))).forEach(i => { if (sameAmount(i.a,a) && Math.abs(i.t - ts) <= far && ok(i) && (!best || Math.abs(i.t - ts) < Math.abs(best.t - ts))) best = i; }));
   return best;
 }
 /* Payments read from payment apps' notifications. One that the bank also sent an SMS for is matched to it and counted once. */
@@ -4671,7 +4719,7 @@ function ingestNotifs(arr){
     const viaBank = i => i.s && !i.nt && !i.q && i.x !== 'refundin';
     const bank = nearItem(a, ts, viaBank) || (who ? nearItem(a, ts, i => viaBank(i) && whoKey(i.w) === whoKey(who), TWIN_FAR) : null);
     if (bank) { bank.q = k; if (!bank.w && who) { bank.w = who; if (!bank.n) bank.n = who; } else nameFull(bank, who); touchMonth(bank.d.slice(0, 7)); res.paired++; return; }
-    const man = itemsOn(d).find(i => !i.s && i.m !== 'cash' && i.x !== 'lent' && Math.abs(i.a - a) < 0.005);
+    const man = itemsOn(d).find(i => !i.s && i.m !== 'cash' && i.x !== 'lent' && sameAmount(i.a,a));
     if (man) { man.s = k; man.nt = 1; if (who) man.w = who; if (raw) man.r = raw; if (core.x.qrp && core.x.qrp.id === man.id) { core.x.qrp = null; coreDirty = true; } touchMonth(d.slice(0, 7)); res.paired++; return; }
     const it = {d, t:ts, a, c:guessCat(who), n:who || (n.app ? 'Paid with ' + n.app : ''), m:'upi', k:'', s:k, nt:1, r:raw, w:who};
     if (inr) { it.fx = 'INR ' + a0; it.fq = 1; }
@@ -6784,7 +6832,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.60';
+const VER = '1.61';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -6797,7 +6845,7 @@ function upList(){
 /* The bill, EMI, subscription or savings goal an announced debit belongs to, when there is one: about the same amount, due within a few days of it. */
 function upMatch(x){
   const near = d => !!d && Math.abs(diffDays(x.date, d)) <= 4, same = a => Math.abs(a - x.u.a) <= Math.max(1, x.u.a * 0.01);
-  const b = core.bills.find(b => !b.done && same(billNext(b)) && (!b.day && !b.nd || near(billDue(b).date)));
+  const b = core.bills.find(b => { if (b.done || !same(billNext(b))) return false; if (!b.day && !b.nd) return true; const du = billDue(b); return near(du.date) || (!!du.late && near(du.next)); });
   if (b) return {name:b.name, kind:'bill'};
   const g = core.goals.find(g => g.monthly > 0 && same(g.monthly) && (!g.day || near(goalDue(g).date)));
   return g ? {name:g.name, kind:'goal'} : null;
@@ -6805,7 +6853,7 @@ function upMatch(x){
 /* A debit arrived: the notice that announced it has done its work. */
 function upClear(a, m){
   const n = core.up.length, d = new Date(m.ts), day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  core.up = core.up.filter(u => !(Math.abs(u.a - a) < 0.005 && m.ts >= u.ts && (!u.i || !m.id || u.i === String(m.id)) && (!u.d || Math.abs(diffDays(fromIso(u.d), day)) <= 4)));
+  core.up = core.up.filter(u => !(sameAmount(u.a,a) && m.ts >= u.ts && (!u.i || !m.id || u.i === String(m.id)) && (!u.d || Math.abs(diffDays(fromIso(u.d), day)) <= 4)));
   return core.up.length !== n;
 }
 /* What of a message is kept while its rupee amount is still to be asked for. */
@@ -6895,7 +6943,7 @@ function dupFind(list, max){
   for (let i = 0; i < list.length && out.length < max; i++) for (let j = i + 1; j < list.length; j++) {
     const a = list[i], b = list[j], sa = srcOf(a), sb = srcOf(b);
     if (b.t - a.t > 3 * 3600000) break;
-    if (Math.abs(a.a - b.a) >= 0.005 || sa === sb || (a.i && b.i && !sameEnd(a.i, b.i))) continue;
+    if (!sameAmount(a.a,b.a) || sa === sb || (a.i && b.i && !sameEnd(a.i, b.i))) continue;
     if ((a.q || b.q) && (sa === 'n' || sb === 'n')) continue;                      // one of them already has its bank message and its payment app's alert
     if ((a.z || b.z) && sa !== 'n' && sb !== 'n') continue;                        // one of them already has both of the bank's tellings
     if (a.f && b.f && a.f !== b.f && sa !== 'n' && sb !== 'n') continue;           // the bank gave two reference numbers
@@ -6991,7 +7039,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, verNum(core.ver)>=verNum('1.58') ? uiWord('Pick a landscape directly from Home, or let the scenery change every day.') : 'A financial calendar, search, returns and claims, a Home you can arrange, and more.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, verNum(core.ver)>=verNum('1.60') ? uiWord('Overdue bills stay overdue, and a round of fixes.') : verNum(core.ver)>=verNum('1.58') ? uiWord('Pick a landscape directly from Home, or let the scenery change every day.') : 'A financial calendar, search, returns and claims, a Home you can arrange, and more.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -7322,7 +7370,7 @@ function balCheckSheet(){
     noFocus: true,
     save(){
       let n = 0;
-      ks.forEach(k => { const ac = core.accts[k], raw = bare($('#bc-' + k).value), v = raw === '' ? NaN : +raw; if (v >= 0 && Math.abs(v - ac.b) > 0.004) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); n++; } });
+      ks.forEach(k => { const ac = core.accts[k], raw = bare($('#bc-' + k).value), v = raw === '' ? NaN : +raw; if (v >= 0 && !sameAmount(v,ac.b)) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); n++; } });
       core.balAt = Date.now(); touchCore(); closeSheet(); render();
       toast(n ? n + (n === 1 ? ' balance' : ' balances') + ' corrected.' : 'Good. You’ll be asked again in a week.');
     }
@@ -7416,14 +7464,18 @@ function reportSheet(mk){
 
 /* ---------- small things: text size, what is new, a reminder to a friend, a password on backups ---------- */
 const ZOOMS = ['', '1.12', '1.25'];
-function applyZoom(){ try { document.documentElement.style.zoom = ZOOMS[core.tz] || ''; } catch (e) {} }
+function applyZoom(){ try { document.documentElement.style.zoom = ZOOMS[core.tz] || ''; document.documentElement.dataset.tz = ZOOMS[core.tz] ? String(core.tz) : '0'; } catch (e) {} }
 const canPull = () => !!(NV && ((core.auto.on && nvInfo().sms) || core.nf.on));   // pulling a screen down reads messages, so there must be some it may read
 function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li(esc(uiWord('Overdue bills stay overdue')),esc(uiWord('A bill left unpaid no longer looks on time when a new month begins. It stays overdue until you mark it paid.'))) +
+    li(esc(uiWord('Sums read more carefully')),esc(uiWord('Receipt totals, other currencies, payments counted twice and cashback checks are handled more carefully.'))) +
+    li(esc(uiWord('Smaller fixes')),esc(uiWord('Repeating spends, hidden amounts, larger text on small phones and very long names.'))) +
+    (seen >= verNum('1.60') ? '' :
     li(esc(uiWord('More living landscapes')),esc(uiWord('Pick a landscape directly from Home, or let the scenery change every day.'))) +
-    li(esc(uiWord('Smoother performance')),esc(uiWord('Less repeated work on Home, during scrolling and when alerts arrive.'))) +
+    li(esc(uiWord('Smoother performance')),esc(uiWord('Less repeated work on Home, during scrolling and when alerts arrive.')))) +
     (seen >= verNum('1.58') ? '' :
     li('Financial calendar', 'Salary dates, bills, cards and reminders in one agenda.') +
     li('Shopping returns', 'Keep the last day to request a return.') +
@@ -7834,7 +7886,8 @@ function normX(x){
   const veh = arr(o.veh).filter(v => v && v.id && txt(v.n, 30)).map(v => ({id:String(v.id), n:txt(v.n, 30), ins:day(v.ins), puc:day(v.puc), nsv:day(v.nsv),
     fills:arr(v.fills).filter(f => f && isoOk(f.d) && +f.a > 0).map(f => ({d:f.d, km:pos(f.km), l:pos(f.l), a:+f.a})).slice(-200),
     svc:arr(v.svc).filter(s => s && isoOk(s.d) && +s.a > 0).map(s => ({d:s.d, n:txt(s.n, 40) || 'Service', a:+s.a})).slice(-100)})).slice(0, 8);
-  const cb = arr(o.cb).filter(c => c && c.id && +c.a > 0 && isoOk(c.d)).map(c => ({id:String(c.id), d:c.d, a:+c.a, n:txt(c.n, 40), i:txt(c.i, 8), k:txt(c.k, 80)})).slice(-400);
+  const cb = arr(o.cb).filter(c => c && c.id && +c.a > 0 && Number.isFinite(+c.a) && isoOk(c.d) && iso(fromIso(c.d)) === c.d)
+    .map(c => ({id:String(c.id), d:c.d, a:+c.a, n:txt(c.n, 40), i:txt(c.i, 8), k:txt(c.k, 80), card:txt(c.card,128), account:c.account ? 1 : 0})).slice(-400);
   const mand = arr(o.mand).filter(m => m && m.id && txt(m.n, 40)).map(m => ({id:String(m.id), n:txt(m.n, 40), a:pos(m.a), i:txt(m.i, 8), made:+m.made || 0, last:+m.last || 0, st:m.st === 'off' ? 'off' : 'on', hide:m.hide ? 1 : 0})).slice(-60);
   const score = arr(o.score).filter(s => s && isoOk(s.d) && +s.v >= 300 && +s.v <= 900).map(s => ({d:s.d, v:Math.round(+s.v), s:txt(s.s, 12)})).sort((a, b) => a.d < b.d ? -1 : 1).slice(-60);
   const sal = arr(o.sal).filter(s => s && /^\d{4}-\d{2}$/.test(String(s.d || '')) && +s.a > 0).map(s => ({d:s.d, a:+s.a, n:txt(s.n, 40), basic:pos(s.basic), hra:pos(s.hra), oth:pos(s.oth), pf:pos(s.pf), tax:pos(s.tax), ded:pos(s.ded)})).sort((a, b) => a.d < b.d ? -1 : 1).slice(-80);
@@ -7922,7 +7975,7 @@ function fcEvents(k, days){
   const t = today(), main = billAcct(), isMain = k === main, ev = [];
   const put = (date, n, a) => { if (!date || !(a > 0)) return; const inDays = diffDays(t, date); if (inDays <= days) ev.push({i:Math.max(0, inDays), n, a:-a, late:inDays < 0}); };
   if (isMain) {
-    core.bills.filter(b => !b.done).forEach(b => { const du = billDue(b); if (!du.paid || du.date) put(du.date, b.name, billNext(b)); });
+    core.bills.filter(b => !b.done).forEach(b => { const du = billDue(b); if (!du.paid || du.date) put(du.date, b.name, billNext(b)); if (du.late) put(du.next, b.name, billNext(b)); });
     core.cards.filter(c => c.kind === 'credit').forEach(c => { const cy = cardCycle(c); if (!cy.paid && cy.billed > 0) put(cy.dueDate, c.name + ' bill', cy.billed); });
     core.goals.forEach(g => { const gd = goalDue(g); if (!gd.off) put(gd.date, g.name, g.monthly); });
   }
@@ -7992,8 +8045,9 @@ const emiOf = (P, rate, n) => { const r = rate / 1200; return !(P > 0 && n > 0) 
 function whatIfSheet(){
   const billsNow = monthlyBills(), saveNow = sum(core.goals.map(g => g.saved >= g.target && g.target > 0 ? 0 : g.monthly)), DAYS = 30.4;
   const box = (title, text) => '<div class="plan"><b>' + title + '</b><span>' + text + '</span></div>';
+  const hidSal = HIDE && core.salary > 0;   // 1.61
   const draw = () => {
-    const sal = num($('#wi-sal').value), add = num($('#wi-add').value), cut = num($('#wi-cut').value), sv = num($('#wi-save').value);
+    const sal = hidSal && !$('#wi-sal').value.trim() ? core.salary : num($('#wi-sal').value), add = num($('#wi-add').value), cut = num($('#wi-cut').value), sv = num($('#wi-save').value);
     const P = num($('#wi-p').value), rt = num($('#wi-r').value), n = parseInt($('#wi-n').value, 10) || 0, emi = emiOf(P, rt, n);
     $('#wi-emi').innerHTML = emi > 0 ? 'About ' + r0(emi) + ' a month for ' + n + ' months, ' + r0(Math.max(0, emi * n - P)) + ' of it interest. <button type="button" class="link" data-sact="use" data-v="' + rw(emi) + '">Use it as the new EMI</button>' : '';
     const out = $('#wi-out');
@@ -8007,7 +8061,7 @@ function whatIfSheet(){
     out.innerHTML = h;
   };
   openSheet('What if', '<p class="lede" style="margin-top:0">Try a change before you commit to it. Nothing here is saved.</p>' +
-    moneyField('Salary, a month', 'wi-sal', core.salary || '') +
+    moneyField('Salary, a month', 'wi-sal', hidSal ? '' : core.salary || '', hidSal ? 'Left empty, your own salary is used.' : '') +
     moneyField('A new EMI or bill, a month', 'wi-add', '') +
     moneyField('A bill that stops or gets smaller, a month', 'wi-cut', '') +
     moneyField('More into savings, a month', 'wi-save', '') +
@@ -8551,13 +8605,30 @@ function svcSheet(vid){
 }
 
 /* ---------- cashback and rewards ---------- */
+// A credit can verify at most one card. A saved selection or bank identifier
+// takes priority over the editable display label. Ambiguous history stays unassigned.
+function cashbackCard(x){
+  if (x.account) return null;
+  const cards = core.cards.filter(c => c.kind === 'credit');
+  if (x.card) return cards.find(c => c.id === x.card) || null;
+  const name = (x.n || '').trim().toLowerCase();
+  const matches = x.i ? cards.filter(c => sameEnd(c.last,x.i)) :
+    cards.filter(c => name && c.name.trim().toLowerCase() === name);
+  return matches.length === 1 ? matches[0] : null;
+}
 function cbRows(y){
-  const list = core.x.cb.filter(c => c.d.slice(0, 4) === String(y)).sort((a, b) => a.d < b.d ? 1 : -1), by = {};
-  list.forEach(c => { const cd = c.i ? cardByDigits(c.i, 1) : null, n = c.n || (cd ? cd.name : c.i && core.accts[c.i] ? acctName(c.i) : c.i ? 'Ending ' + c.i : 'Not known which'); (by[n] || (by[n] = {n, a:0, c:0})); by[n].a += c.a; by[n].c++; c._n = n; });
+  const through = todayKey(), by = Object.create(null);
+  const list = core.x.cb.filter(c => c.d <= through && c.d.slice(0,4) === String(y)).map(c => {
+    const cd = cashbackCard(c);
+    const n = c.n || (cd ? cd.name : c.i && core.accts[c.i] ? acctName(c.i) : c.i ? 'Ending ' + c.i : 'Not known which');
+    const group = by[n] || (by[n] = {n, a:0, c:0});
+    group.a += c.a; group.c++;
+    return {...c, _n:n};
+  }).sort((a,b) => b.d.localeCompare(a.d));
   return {list, total:r2(sum(list.map(c => c.a))), by:Object.keys(by).map(k => by[k]).sort((a, b) => b.a - a.a)};
 }
 function cbSheet(){
-  const y = today().getFullYear(), r = cbRows(y), all = r2(sum(core.x.cb.map(c => c.a)));
+  const y = today().getFullYear(), r = cbRows(y), through = todayKey(), all = r2(sum(core.x.cb.filter(c => c.d <= through).map(c => c.a)));
   openSheet('Cashback and rewards', (r.list.length ? pcard('cb-total', 'Cashback in ' + y, r0(r.total), plural(r.list.length, 'credit', 'credits') + (all > r.total ? '. ' + rs(all) + ' since you began noting it.' : '.'), null, false) +
     (r.by.length > 1 ? '<ul class="list" id="cb-by" style="margin-top:12px">' + r.by.slice(0, 8).map(b => flatRow(esc(b.n), plural(b.c, 'credit', 'credits'), rs(b.a))).join('') + '</ul>' : '') +
     '<h2>Each one</h2><ul class="list" id="cb-list">' + r.list.slice(0, 40).map(c => tapRow('open', c.id, esc(c._n), dayYear(fromIso(c.d)) + (c.k ? ', from a message' : ', added by you'), rs(c.a), 'in')).join('') + '</ul>'
@@ -8574,8 +8645,10 @@ function cbItemSheet(id, pre){
     save(){
       const n = $('#cb-n').value.replace(/\s+/g, ' ').trim().slice(0, 40), a = num($('#cb-a').value), d = $('#cb-d').value;
       if (!(a > 0)) return fail('Enter the amount.');
-      if (!isoDay(d)) return fail('Pick the date.');
-      if (c) Object.assign(c, {n, a, d}); else core.x.cb.push({id:newId(), d, a, n, i:'', k:''});
+      if (!isoDay(d) || d > todayKey() || iso(fromIso(d)) !== d) return fail('Pick the date.');
+      const source = c || pre;
+      const card = source && source.card && source.n === n ? source.card : '';
+      if (c) Object.assign(c, {n, a, d, card}); else core.x.cb.push({id:newId(), d, a, n, i:'', k:'', card});
       touchCore(); render(); done(); toast(c ? 'Saved changes.' : 'Added.');
     },
     del(){ core.x.cb = core.x.cb.filter(x => x.id !== id); touchCore(); render(); done(); toast('Deleted.'); }
@@ -8839,10 +8912,18 @@ function reviewSheet(mk){
 /* ---------- sums in an amount box ---------- */
 /* "120+45", "500-45", "3*40", "250/2": × and ÷ first, then + and − from left to right. Anything that is not a sum gives null. */
 // A malformed expression must never fall back to concatenating its digits.
-function amountValue(v, expressionOnly, minor){
-  // 1.47: "120rs", "Rs.500/-", "1 200", "+50" and a sum left unfinished ("120+") are amounts people do type; they read as before
-  const s = String(v == null ? '' : v).replace(/[\u00a0\u202f]/g, ' ').replace(SIGN_RE, '').replace(/(?:rs|inr|aed|sar|qar|omr|kwd|bhd|usd|eur|gbp)\.?/gi, '').trim()
+function amountValue(v, expressionOnly, code=core.cur){
+  // Validate every currency marker before removing it. In "2xAED10" the x
+  // is an operator, not part of a word. A marker must never join two numbers.
+  const raw = String(v == null ? '' : v).replace(/[\u00a0\u202f]/g, ' ');
+  let invalid = false;
+  const s = raw.replace(/[₹$€£]|(?:rs|inr|aed|sar|qar|omr|kwd|bhd|usd|eur|gbp)\.?/gi, (mark,at) => {
+    if (receiptUnits(mark)[0] !== code ||
+        (/\d\s*$/.test(raw.slice(0,at)) && /^\s*\d/.test(raw.slice(at+mark.length)))) invalid = true;
+    return ' ';
+  }).trim()
     .replace(/\/[-=]$/, '').replace(/^\+\s*/, '').replace(/(\d) (?=\d{3}(?:\D|$))/g, '$1,').replace(/[x×]/gi, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/(?:\s*[+*\/-])+\s*$/, '');
+  if (invalid) return null;
   const parts = s.split(/([+*\/-])/);
   if (expressionOnly && parts.length < 3) return null;
   let total = 0, term = 0;
@@ -8856,24 +8937,31 @@ function amountValue(v, expressionOnly, minor){
     else { total += term; term = op === '-' ? -n : n; }
   }
   const value = total + term;
-  const rounded = minor ? Math.round(value * minor) / minor : r2(value);
-  return value >= 0 && Number.isFinite(rounded) ? rounded : null;
+  const minor = curOf(code).m, rounded = Math.round(value * minor) / minor;
+  return value >= 0 && Number.isFinite(rounded) && rounded < AMOUNT_MAX ? rounded : null;
+}
+/* 1.61: no box takes a thousand billion or more, and a spend this large is asked about once before it is logged: a finger that slips adds a digit or two. */
+const AMOUNT_MAX = 1e12, BIG_ASK = 'That is a very large amount. Tap again if it is right.';
+let bigAsked = 0;
+function bigStop(a, was){
+  if (!(a >= 1000000 * CUR().f) || a === was || a === bigAsked) { bigAsked = 0; return false; }
+  bigAsked = a; return true;
 }
 function calcOf(inp){
   const code = inp.id === 'q-amt' && travelCode();
-  if (code && homeAmount().mismatch) return null;
-  if (inp.id === 'rc-total' && receiptUnits(inp.value).some(c => c !== core.cur)) return null;
-  return amountValue(inp.value, true, code && curOf(code).m);
+  // Never strip a conflicting unit on blur before the form validates it.
+  return amountValue(inp.value, true, code || core.cur);
 }
 /* The + button in an amount box, the answer shown under the box while a sum is typed, and the sum replaced by its answer when the box is left. */
 const calcBtn = '<button type="button" class="calc-b" data-calc aria-label="Add another amount">+</button>';
 function calcShow(inp){
-  const box = inp.closest('.field'); if (!box) return;
+  const code = inp.id === 'q-amt' && travelCode();
+  const box = inp.closest(code ? '.quick' : '.field'); if (!box) return;
   let out = box.querySelector('.calc-o');
   const v = calcOf(inp);
   if (v == null) { if (out) out.textContent = ''; return; }
-  if (!out) { out = document.createElement('p'); out.className = 'calc-o'; out.setAttribute('data-keep', ''); inp.closest('.money').after(out); }
-  out.textContent = '= ' + rs(r2(v));
+  if (!out) { out = document.createElement('p'); out.className = 'calc-o'; out.setAttribute('data-keep', ''); inp.closest(code ? '.quick-row' : '.money').after(out); }
+  out.textContent = '= ' + (code ? (HIDE ? curOf(code).s + DOTS : fxs(code,v)) : rs(v));
 }
 document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('[data-calc]')) e.preventDefault(); });   // the box keeps the keyboard
 document.addEventListener('click', e => {
@@ -9177,7 +9265,7 @@ function owePay(id){
     save(){
       const a = num($('#op-a').value), d = $('#op-d').value;
       if (!(a > 0)) return fail('Enter how much.');
-      if (a > left + 0.005) return fail('That is more than the ' + rs(left) + ' you owe.');
+      if (a > left) return fail('That is more than the ' + rs(left) + ' you owe.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > iso(today())) return fail('Pick today or an earlier date.');
       const also = $('#op-sp').checked; let made = null;
       batch(() => { x.pay.push({a, d}); if (also) made = addSpend({a, n:('Paid back to ' + x.w).slice(0, 60), c:'other', d, m:'upi', k:'', o:1, x:'manual', pp:x.w}); touchCore(); });
@@ -9247,13 +9335,15 @@ function rangeSheet(){
   const t = today(), ti = iso(t);
   if (!rgFrom || rgTo > ti) { rgFrom = ti.slice(0, 8) + '01'; rgTo = ti; }
   const quick = {month:[ti.slice(0, 8) + '01', ti], last:[iso(new Date(t.getFullYear(), t.getMonth() - 1, 1)), iso(new Date(t.getFullYear(), t.getMonth(), 0))], three:[iso(new Date(t.getFullYear(), t.getMonth() - 2, 1)), ti], year:[t.getFullYear() + '-01-01', ti]};
-  let text = '';
+  let text = '', hide = HIDE;   // 1.61: with amounts hidden the report opens without them, and one tap brings them back
+  const see = fn => { const was = HIDE; HIDE = hide; try { return fn(); } finally { HIDE = was; } };
   const draw = () => {
     const d = rangeData(rgFrom, rgTo);
-    $('#rg-view').innerHTML = shown(() => rangeHtml(d)); text = shown(() => rangeText(d));
+    $('#rg-view').innerHTML = see(() => rangeHtml(d)); text = see(() => rangeText(d));
+    if ($('#rg-hide')) { $('#rg-hide').setAttribute('aria-pressed', String(hide)); $('#rg-show').setAttribute('aria-pressed', String(!hide)); }
     $$('#rg-q .chip').forEach(c => { const q = quick[c.dataset.q]; c.setAttribute('aria-pressed', q[0] === rgFrom && q[1] === rgTo); });
   };
-  openSheet('Report for any dates', '<div class="two"><div class="field"><label for="rg-f">From</label><input id="rg-f" type="date" max="' + ti + '" value="' + rgFrom + '"></div><div class="field"><label for="rg-t">To</label><input id="rg-t" type="date" max="' + ti + '" value="' + rgTo + '"></div></div>' +
+  openSheet('Report for any dates', (HIDE ? '<div class="seg3" role="group" aria-label="Amounts" style="margin-bottom:14px"><button id="rg-show" data-sact="amts" data-v="0">With amounts</button><button id="rg-hide" data-sact="amts" data-v="1">Without amounts</button></div>' : '') + '<div class="two"><div class="field"><label for="rg-f">From</label><input id="rg-f" type="date" max="' + ti + '" value="' + rgFrom + '"></div><div class="field"><label for="rg-t">To</label><input id="rg-t" type="date" max="' + ti + '" value="' + rgTo + '"></div></div>' +
     '<div class="chips wrap" id="rg-q" role="group" aria-label="Quick choices" style="margin:-4px 0 14px">' + [['month', 'This month'], ['last', 'Last month'], ['three', 'Three months'], ['year', 'This year']].map(q => '<button type="button" class="chip" data-sact="q" data-q="' + q[0] + '">' + q[1] + '</button>').join('') + '</div>' +
     '<p class="err" id="s-err" role="alert"></p><div class="report" id="rg-view"></div><div class="stack">' +
     (NV && NV.print ? '<button class="btn" data-sact="pdf">Save as PDF or print</button>' : '') + (NV && NV.share ? '<button class="btn quiet" data-sact="share">Send as text</button>' : '') + (NV ? '<button class="btn quiet" data-sact="copy">Copy as text</button>' : '') + '</div>', {
@@ -9264,6 +9354,7 @@ function rangeSheet(){
       if (f > to) return fail('The first date has to be on or before the second.');
       fail(''); rgFrom = f; rgTo = to; draw();
     },
+    amts(el){ hide = el.dataset.v === '1'; draw(); },
     q(el){ const q = quick[el.dataset.q]; rgFrom = q[0]; rgTo = q[1]; $('#rg-f').value = rgFrom; $('#rg-t').value = rgTo; fail(''); draw(); },
     pdf(){ $('#print').innerHTML = '<div class="report">' + $('#rg-view').innerHTML + '</div>'; try { NV.print('Uruppika report'); } catch (e) { toast('Couldn’t open the print screen.'); } },
     share(){ try { NV.share(text, ''); } catch (e) { toast('Couldn’t open the share screen.'); } },
@@ -9304,7 +9395,12 @@ function rateRowDraw(id, code, fill){
   $('#' + id + '-s').textContent = sg; $('#' + id + '-m').className = 'money' + (sg.length > 1 ? ' code' : '');
   if (fill) $('#' + id).value = rateShown(code) ? +rateShown(code).toPrecision(6) : '';
 }
-const rateRowRead = (id, code) => { const v = parseFloat(String($('#' + id).value).replace(/[^0-9.]/g, '')); return v > 0 ? rateFrom(code, v) : 0; };
+const rateRowRead = (id, code) => {
+  const raw = $('#' + id).value.trim();
+  if (!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw)) return 0;
+  const v = Number(raw.replace(/,/g,''));
+  return Number.isFinite(v) && v > 0 ? rateFrom(code,v) : 0;
+};
 /* Your own currency is changed. Amounts are not converted: the sign changes. Rates kept against the old currency are turned round through the new one. */
 function setMainCur(code){
   if (!CURS[code] || code === core.cur) return false;
@@ -9697,7 +9793,7 @@ function billRrule(b){
 }
 function billToCalendar(b){
   const du = billDue(b); if (!du.date) return toast('Give the bill a due day first.');
-  const d = du.date;
+  const d = du.late ? du.next : du.date;
   try { NV.calendar(b.name + ' due', String(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), b.done ? '' : billRrule(b), shown(() => rs(billAmt(b))) + ', from Uruppika'); } catch (e) { toast('Couldn’t open the calendar.'); }
 }
 function billPayUpi(b){
@@ -9709,7 +9805,7 @@ function billPayUpi(b){
 }
 /* The debit that follows a payment started from the app: the same amount, within half an hour. */
 function payingFor(a, ts){
-  const p = core.x.paying; if (!p || Math.abs(p.a - a) > 0.005 || ts < p.ts - 120000 || ts > p.ts + 1800000) return null;
+  const p = core.x.paying; if (!p || !sameAmount(p.a,a) || ts < p.ts - 120000 || ts > p.ts + 1800000) return null;
   return core.bills.find(b => b.id === p.b && !b.done && !billDue(b).paid) || null;
 }
 
@@ -9841,7 +9937,7 @@ function stParse(rows){
 function stSort(list){
   const used = new Set(), have = new Set(), inc = core.inc.slice();
   for (const k in months) months[k].items.forEach(i => { if (i.sx) have.add(i.sx); });
-  const near = (d, a) => { for (const n of [0, -1, 1]) { const di = iso(addDays(fromIso(d), n)), hit = itemsOn(di).find(i => !used.has(i.id) && Math.abs(i.a - a) < 0.005); if (hit) return hit; } return null; };
+  const near = (d, a) => { for (const n of [0, -1, 1]) { const di = iso(addDays(fromIso(d), n)), hit = itemsOn(di).find(i => !used.has(i.id) && sameAmount(i.a,a)); if (hit) return hit; } return null; };
   return list.map(r => {
     const x = Object.assign({}, r);
     if (r.out > 0) {
@@ -9850,7 +9946,7 @@ function stSort(list){
       else if (ST_ATM_RE.test(r.desc)) x.kind = 'atm';
       else x.kind = ST_OUT_RE.test(r.desc + ' ' + (r.cat || '')) || (!r.app && billsFor(r.out).length) || (core.auto.hold > 0 && r.out >= core.auto.hold) ? 'out' : 'spend';
     } else {
-      const j = inc.findIndex(i => Math.abs(i.a - r.inn) < 0.005 && Math.abs(diffDays(fromIso(i.d), fromIso(r.d))) <= 1 || i.k === r.key);
+      const j = inc.findIndex(i => sameAmount(i.a,r.inn) && Math.abs(diffDays(fromIso(i.d), fromIso(r.d))) <= 1 || i.k === r.key);
       if (j > -1) { inc.splice(j, 1); x.kind = 'have'; } else x.kind = 'in';
     }
     return x;
@@ -11372,7 +11468,7 @@ function gapCheck(ac, m){
 function gapExplained(m, a){
   if (!m || m.ik !== 'acct') return false;
   const n = core.al.length;
-  core.al = core.al.filter(x => !(x.t === 'gap' && x.i === String(m.id || '') && Math.abs(x.a - a) < 0.005 && Math.abs(x.ts - m.ts) < 7200000));
+  core.al = core.al.filter(x => !(x.t === 'gap' && x.i === String(m.id || '') && sameAmount(x.a,a) && Math.abs(x.ts - m.ts) < 7200000));
   return core.al.length !== n;
 }
 
@@ -12028,6 +12124,7 @@ const A = {
       spendSheet('', {home:1, n:x.n, c:x.c, d:x.d, m:x.m, k:x.k, fxc:fp[0], fa:fp[1]}); return;
     }
     if (sm && sm.kind === 'log') {
+      if (bigStop(Math.max.apply(null, sm.sp.map(x => x.a)))) { toast(BIG_ASK); return; }
       const made = batch(() => sm.sp.map(x => addSpend(x))), tot = sum(made.map(x => x.a));
       editorOpen = false;
       draft = {amt:'', note:'', cat:null, manual:false, m:draft.m, k:draft.k};
@@ -12038,11 +12135,12 @@ const A = {
       return;
     }
     const parsed = homeAmount(), a = parsed.a, inp = $('#q-amt');
-    if (parsed.mismatch) { inp.focus(); toast('Use the travel currency shown beside the amount.'); return; }
-    if (inp.value.trim() && amountValue(inp.value) == null) {
+    if (parsed.mismatch) { inp.focus(); toast(travelCode() ? 'Use the travel currency shown beside the amount.' : 'Check the amount or calculation. '+core.cur); return; }
+    if (inp.value.trim() && amountValue(inp.value,false,travelCode() || core.cur) == null) {
       inp.focus(); toast('Check the amount or calculation.'); return;
     }
     if (!(a > 0)) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); inp.focus(); toast('Enter an amount first.'); return; }
+    if (bigStop(a)) { inp.focus(); toast(BIG_ASK); return; }
     const dm = draft.m === 'wallet' && !myWallets().length ? 'upi' : draft.m, dk = dm === 'wallet' ? firstWallet(draft.k) : draft.k;
     const it = batch(() => {
       if (draft.manual && draft.cat && draft.note.trim() && guessCat(draft.note) !== draft.cat) { learnWords(draft.note, draft.cat); touchCore(); }
@@ -12600,7 +12698,7 @@ $$('.tabs a').forEach(a => a.addEventListener('click', e => {
   go(a.dataset.tab);
 }));
 window.addEventListener('hashchange', () => go((location.hash || '').replace('#', ''), true));
-document.addEventListener('visibilitychange', () => { if (!NV && !document.hidden && sheet.hidden) { guardSave(repRun); render(); } });
+document.addEventListener('visibilitychange', () => { if (!NV && !document.hidden) { if (sheet.hidden) { guardSave(repRun); render(); } else repWait = true; } });
 /* While the keyboard is up the screen is much shorter: put the tab bar away so it doesn't ride on top of the keyboard. */
 let fullH = window.innerHeight, fullW = window.innerWidth;
 window.addEventListener('resize', () => {
@@ -12613,7 +12711,7 @@ window.addEventListener('resize', () => {
 if (NV) {
   window.TP = {
     onLate(){ lateRead.request(); },
-    onResume(){ lateRead.cancel(); guardSave(() => { if (storageBlocked) return; const waited = nfWait; if (sheet.hidden) repRun(); bgAlarm(); render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); if (nfWait) { nfWait = false; if (core.nf.on && nvInfo().nl) toast('Reading bank and payment app alerts is on.'); } autoScan(false); takeAction(); if (waited && sheet.hidden) linkReturn(); }); },
+    onResume(){ lateRead.cancel(); guardSave(() => { if (storageBlocked) return; const waited = nfWait; if (sheet.hidden) repRun(); else repWait = true; bgAlarm(); render(); if (!sheet.hidden && $('#lk-list')) linkSheet(); if (nfWait) { nfWait = false; if (core.nf.on && nvInfo().nl) toast('Reading bank and payment app alerts is on.'); } autoScan(false); takeAction(); if (waited && sheet.hidden) linkReturn(); }); },
     onAction(){ guardSave(takeAction); },
     onBackup(ok, msg){ render(); if (ok) toast(msg ? 'Backup saved.' : 'The backup is up to date.'); else if (msg) toast(msg); },
     onBack(){ if (!sheet.hidden) { if (leaveOpen()) leaveHide(); else leaveAsk(); return true; } if (cur === 'home' && editorOpen) { toggleEntry(false); return true; } if (deep()) { goUp(); return true; } if (cur === 'settings') { go(prevTab); return true; } if (cur !== 'home') { go('home'); return true; } return false; },
@@ -13337,7 +13435,7 @@ if (fresh) { core = normCore(core); core.ver = VER; }
 pauseShow();
 $('#sw-go').addEventListener('click', storageSheet);
 applyPreferences();
-if (!storageBlocked) guardSave(repRun);
+if (!storageBlocked) guardSave(() => { if (billStamp()) touchCore(); repRun(); });   // 1.61: bills from before get the month they count from
 go(fresh ? 'home' : (location.hash || '').replace('#', '') || 'home', true);
 if (fresh) welcomeSheet();
 if (NV && !storageBlocked) { pushStatus(); if (bgAlarm()) render(); setTimeout(() => guardSave(() => { autoScan(false); takeAction(); }), 350); }

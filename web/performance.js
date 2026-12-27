@@ -1,7 +1,7 @@
 // Small, deterministic helpers for the hot Home paths. No ledger mutation,
 // cross-render cache, new timer loop or persistent diagnostic data.
-function firstSimilarPayment(rows, minAmount, merchantKey) {
-  const ms=1800000, epsilon=.005;
+function firstSimilarPayment(rows, minAmount, merchantKey, minor=100) {
+  const ms=1800000, epsilon=.5/minor;
   const candidates=rows.map((r,i)=>({r,i,key:merchantKey(r.w)}))
     .filter(x=>Number.isFinite(x.r.a)&&Number.isFinite(x.r.t));
   const matches=(a,b)=>a.r.d===b.r.d&&a.key===b.key&&a.r.a>=minAmount&&
