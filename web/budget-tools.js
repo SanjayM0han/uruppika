@@ -457,10 +457,10 @@ const budgetTools = (() => {
     const e = r2(sum(((months[mk] || {items:[]}).items).filter(i => eligible(i) && i.m === 'card' && i.k === c.id && (!rule.cat || i.c === rule.cat)).map(i=>i.a))*rule.rate/100);
     return rule.cap ? Math.min(e,rule.cap) : e;
   };
-  const creditsFor = c => core.x.cb.filter(x => {
-    const cd = x.i ? cardByDigits(x.i,1) : null;
-    return (cd && cd.id === c.id) || (!!x.n && x.n.trim().toLowerCase() === c.name.trim().toLowerCase());
-  });
+  const creditsFor = c => {
+    const through = todayKey();
+    return core.x.cb.filter(x => x.d <= through && cashbackCard(x) === c);
+  };
   // The three months before this one, oldest first. A month can only be met by credits dated after it ends, and each credit is used once.
   function cashbackRows(c,rule){
     const pool = creditsFor(c).map(x => ({d:x.d,a:x.a})).sort((x,y) => x.d < y.d ? -1 : x.d > y.d ? 1 : 0);
@@ -497,7 +497,7 @@ const budgetTools = (() => {
     }).join('');
     show(title,hint('Uses your reward rules and the purchases logged on each card. Cashback for a month is looked for in credits dated after that month.') + cards +
       (missing ? hint('Ask the bank about what has not come, or add the credit if it came another way.') : ''), {
-        credit(el){ const c = cardById(el.dataset.v); cbItemSheet('',{n:c ? c.name : '',then:cashbackCheck}); }
+        credit(el){ const c = cardById(el.dataset.v); cbItemSheet('',{n:c ? c.name : '',card:c && c.id,then:cashbackCheck}); }
       });
   }
   return {breakdown,weekend,recovery,delay,rankCards,compareCards,refundSheet,refundEdit,refundNotice,detective,reconcile,roundups,travel,impact,impactOf,cashbackCheck,cashbackRows};
@@ -508,10 +508,8 @@ function travelCode(){
 }
 function homeAmount(){
   const c=travelCode(), a=amountValue(draft.amt,false,c ? curOf(c).m : 0);
+  if(receiptUnits(String(draft.amt)).some(unit=>unit!==(c||core.cur)))return {a:0,mismatch:true};
   if(!c) return {a:a||0};
-  const signs={'₹':'INR',RS:'INR','$':'USD','€':'EUR','£':'GBP'};
-  const codes=String(draft.amt).toUpperCase().match(/[₹$€£]|RS|INR|AED|SAR|QAR|OMR|KWD|BHD|USD|EUR|GBP/g)||[];
-  if(codes.some(x=>(signs[x]||x)!==c))return {a:0,mismatch:true};
   const converted=r2(a*fxRate(c));
   return a>0 && converted>0 && converted<1e12 ? {a:converted,fx:c+' '+a,fq:1} : {a:0};
 }

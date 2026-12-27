@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=process.cwd(),out=path.join(root,'build','uruppika-review');
 const get=p=>fs.readFileSync(path.join(root,p),'utf8');
 const mock=require(path.join(root,'test','mock.js')), sweep=require(path.join(root,'test','sweep-data.js'));
-const tests=['tool-release-upgrade','tool-performance-resume','tool-landscape-gallery','tool-landscape-daily','tool-landscape-private','tool-landscape-restore','tool-password-failure','bad-core-shape','tool-outlook-risk','tool-outlook-sparse','tool-outlook-scene','tool-smart-focus','tool-smart-payday','tool-smart-budget','tool-smart-quiet','tool-smart-suggestions','tool-smart-backup','tool-smart-perf','tool-ex-recap','tool-ex-empty','tool-ex-carousel','tool-ex-chart','tool-ex-settings','tool-ex-home','tool-lc-whatsnew','tool-lchistory','tool-lchistory-unsafe','tool-lcmerchant','tool-lcmerchant-conflict','tool-lccash','tool-lccash-first','tool-cp-home','tool-cp-returns','tool-cp-claims','tool-cp-calendar','tool-cp-inflation','tool-cp-search','tool-cp-backup','tool-home-log', 'tool-home-failure', 'tool-home-other', 'tool-card-exhausted', 'tool-receipt-travel', 'tool-detect-week', 'tool-detect-six', 'tool-recovery-empty', 'tool-recovery', 'tool-recorded', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
+const tests=['tool-money-home','tool-money-credit','tool-release-upgrade','tool-performance-resume','tool-landscape-gallery','tool-landscape-daily','tool-landscape-private','tool-landscape-restore','tool-password-failure','bad-core-shape','tool-outlook-risk','tool-outlook-sparse','tool-outlook-scene','tool-smart-focus','tool-smart-payday','tool-smart-budget','tool-smart-quiet','tool-smart-suggestions','tool-smart-backup','tool-smart-perf','tool-ex-recap','tool-ex-empty','tool-ex-carousel','tool-ex-chart','tool-ex-settings','tool-ex-home','tool-lc-whatsnew','tool-lchistory','tool-lchistory-unsafe','tool-lcmerchant','tool-lcmerchant-conflict','tool-lccash','tool-lccash-first','tool-cp-home','tool-cp-returns','tool-cp-claims','tool-cp-calendar','tool-cp-inflation','tool-cp-search','tool-cp-backup','tool-home-log', 'tool-home-failure', 'tool-home-other', 'tool-card-exhausted', 'tool-receipt-travel', 'tool-detect-week', 'tool-detect-six', 'tool-recovery-empty', 'tool-recovery', 'tool-recorded', 'tool-limits', 'tool-delay', 'tool-card', 'tool-refund', 'tool-detect', 'tool-reconcile', 'tool-round', 'tool-travel', 'tool-receipt', 'tool-ocr', 'tool-gesture', 'tool-launch','preview','preview-notes','preview-date','preview-private','preview-omr','preview-no-plan','preview-paused','preview-tight','preview-fx','damaged-restore','invalid-backups','wallet-second','save-retry','widget-replay','empty-warning','amount-groups','restore-cancel','restore-syntax','wallet-again','wallet-yesterday','amounts','wallet-basic','wallet-note','wallet-repeat','wallet-widget','write-denied','throw-save','restore-missing-months','restore-invalid-month','restore-partial-write','restore-preferences','baseline-restore','damaged-month','repeat-retry','widget-retry','hold-log','hold-cancel','hold-wallet','long-gap','limit-undo'];
 const time=+new Date('2026-12-10T14:30:00+05:30');
 async function check(name){
  const $=s=>document.querySelector(s), click=s=>{if(!$(s)) throw Error('Missing '+s);$(s).click()};
@@ -33,6 +33,25 @@ async function check(name){
  };
  const act=a=>click('#sheet [data-sact='+a+']'),close=()=>click('.sheet-head .x');
  switch(name){
+ case 'tool-money-home':{
+  set('#q-amt','AED 20+30');$('#q-amt').focus();$('#q-amt').blur();click('#q-go');
+  res(prev()===orig&&$('#q-amt').value==='AED 20+30','Home preserves and rejects foreign currency after blur');
+  log('INR 20+30');
+  res(prev()===orig+1&&last().a===50,'Corrected calculation logs once');
+  break;
+ }
+ case 'tool-money-credit':{
+  tool('cashback');act('check');click('#sheet [data-sact=credit][data-v=c3]');
+  set('#cb-a','5');set('#cb-d','2026-12-11');act('save');
+  res(!!$('#s-err')?.textContent&&!settings().x.cb.length,'Future cashback cannot be recorded');
+  set('#cb-d','2026-12-10');set('#cb-a','AED 2+3');$('#cb-a').focus();$('#cb-a').blur();act('save');
+  res(!!$('#s-err')?.textContent&&!settings().x.cb.length,'Cashback keeps conflicting units on blur');
+  set('#cb-a','5');act('save');
+  const cb=settings().x.cb;
+  res(cb.length===1&&cb[0].card==='c3'&&cb[0].a===5,'Credit remembers selected card even when two names match',cb);
+  res($('#sheet').textContent.split('All of it has come').length===2,'Only one of two cards is settled');
+  break;
+ }
  case 'tool-release-upgrade':{
   const before=prev(),balance=summary();
   res($('.daily .backwaters').dataset.landscape==='coast','1.59 landscape choice survives 1.60 load');
@@ -345,6 +364,8 @@ async function check(name){
  case 'tool-cp-claims':{
   tool('cpclaims');act('add');set('#cp-name','Office taxi');set('#cp-amount','500');set('#cp-received','AED 50');act('save');
   res(!!$('#s-err')?.textContent,'Reject foreign currency', $('#s-err')?.textContent);
+  set('#cp-received','AED 20+30');$('#cp-received').focus();$('#cp-received').blur();act('save');
+  res($('#cp-received')?.value==='AED 20+30'&&!!$('#s-err')?.textContent,'Claim calculator preserves foreign currency for validation');
   set('#cp-received','nonsense');act('save');res(!!$('#s-err')?.textContent,'Reject invalid received amount',$('#s-err')?.textContent);
   set('#cp-received','600');act('save');res(!!$('#s-err')?.textContent,'Reject overpayment',$('#s-err')?.textContent);
   set('#cp-received','150');set('#cp-date','2026-12-10');click('#cp-submitted');act('save');await sleep(100);
@@ -444,6 +465,10 @@ async function check(name){
   res(scrollY===0&&prev()===orig+1&&last().a===50&&!last().fx&&settings().x.tools.travel==='AED','Saving keeps ₹50, returns Home to the top and leaves AED active',last().a);
   scan('TOTAL 50INR');
   res($('#rc-total').value==='50'&&$('#rc-total').closest('.field').innerText.includes('₹'),'A currency attached after the amount is recognised');
+  close();scan('TOTAL ₹1 250.00');
+  res($('#rc-total').value==='1250','Grouped rupees stay whole in AED mode');
+  close();scan('TOTAL 12 34');
+  res(!$('#rc-total').value&&!!$('#rc-confirm-unit'),'Invalid total needs manual review');
   close();scan('Milk INR 50\nTOTAL 50');
   res(!$('#rc-total').value&&$('#rc-confirm-unit')?.innerText.includes('AED'),'Check an unlabelled total if the items use another unit');
   close();scan('TOTAL AED 50');set('#rc-total','₹50');act('next');
@@ -845,6 +870,13 @@ function fixtureFor(name,source,now){
  if(name==='tool-cp-inflation')d.core.x.pb=[{id:'milk',n:'Milk',u:'litre',e:[{d:'2026-09-15',p:50},{d:'2026-12-10',p:60}]},{id:'bread',n:'Bread',u:'loaf',e:[{d:'2026-12-10',p:30}]}];
  if(name==='tool-receipt-travel'){
   d.core.fxr={AED:23};d.core.x.tools={travel:'AED'};
+ }
+ if(name==='tool-money-credit'){
+  d.core.cards.push({...d.core.cards[0],id:'c3',last:'9123'});
+  d.core.x.cb=[];
+  d.core.x.tools={rewards:['c1','c3'].map(card=>({card,rate:5,cap:0,cat:''}))};
+  for(const m of ['09','10','11'])d.months['2026-'+m]={items:[]};
+  d.months['2026-11'].items=['c1','c3'].map(k=>({id:'payment'+k,d:'2026-11-10',t:now-30*86400000,a:100,n:'Store',c:'food',m:'card',k}));
  }
  if(name==='tool-card-exhausted'){
   d.core.cards.push({...d.core.cards[0],id:'c3',name:'Everyday card',last:'9123'});
