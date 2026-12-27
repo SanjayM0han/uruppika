@@ -17,6 +17,10 @@ emulator="$sdk/emulator/emulator"
 avd=uruppika-smoke
 pkg=app.uruppika.test
 mkdir -p build
+# avdmanager and the emulator must agree on where the device is kept. Newer command-line tools write it under
+# ~/.config/.android, where the emulator does not look.
+export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+mkdir -p "$ANDROID_AVD_HOME"
 "$emulator" -version
 "$emulator" -accel-check
 printf 'no\n' | avdmanager create avd --force -n "$avd" -k 'system-images;android-36;google_apis;x86_64'
