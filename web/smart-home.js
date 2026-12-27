@@ -128,15 +128,31 @@ const smartHome=(()=>{
     return '<section id="smart-suggestions" aria-label="'+t('Suggested tools')+'"><h3>'+t('Suggested tools')+'</h3><div class="chips wrap short">'+list.map(({tool,learned})=>
       '<button type="button" class="chip sc" '+scAttr(tool)+' title="'+t(learned?'Used on recent days':'Relevant to your records')+'">'+tool.svg+'<span>'+tool.title+'</span></button>').join('')+'</div></section>';
   }
-  function landscapeSettings(){
+  function sceneStatus(){
+    const k=landscapeForDate(pref().landscape,todayKey());
+    return t("Today's landscape")+': '+t(LANDSCAPES[k]);
+  }
+  function landscapeSettings(heading=true){
     const selected=landscapeChoice(pref().landscape);
-    return '<h2>'+t('Choose your landscape')+'</h2><div class="scene-choices" role="group" aria-label="'+t('Choose your landscape')+'">'+
+    return (heading?'<h2>'+t('Choose your landscape')+'</h2>':'')+
+      '<p class="hint scene-hint">'+t('Choose a fixed landscape or let it change each day. Every scene reflects the money left today.')+'</p>'+
+      '<div class="scene-choices" role="group" aria-label="'+t('Choose your landscape')+'">'+
       Object.keys(LANDSCAPES).map(k=>'<button type="button" class="scene-choice" data-sact="smartscene" data-v="'+k+'" aria-label="'+t(LANDSCAPES[k])+'" aria-pressed="'+(k===selected)+'">'+
-      landscape(k,true)+'<span>'+t(LANDSCAPES[k])+'</span></button>').join('')+'</div>';
+      landscape(k,true)+'<span>'+t(LANDSCAPES[k])+'</span></button>').join('')+'</div>'+
+      '<button type="button" class="scene-auto" data-sact="smartscene" data-v="daily" aria-pressed="'+(selected==='daily')+'">'+uiIcon('repeat')+'<span><strong>'+t('Change daily')+'</strong><small id="scene-status" aria-live="polite">'+sceneStatus()+'</small></span><span class="scene-indicator" aria-hidden="true"></span></button>';
   }
   function chooseScene(key){
     if(landscapeChoice(key)!==key||pref().landscape===key)return;
     pref().landscape=key;touchCore();
+  }
+  function selectScene(el){
+    const k=el.dataset.v;if(landscapeChoice(k)!==k)return;
+    chooseScene(k);render();buzz('tick');
+    document.querySelectorAll('#sheet [data-sact=smartscene]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===k)));
+    const status=$('#scene-status');if(status)status.innerHTML=sceneStatus();
+  }
+  function gallery(){
+    openSheet(uiWord('Choose your landscape'),landscapeSettings(false)+'<div class="stack"><button type="button" class="btn" data-sact="done">'+t('Done')+'</button></div>',{smartscene:selectScene,done:closeSheet,noFocus:true});
   }
   function settings(){
     const p=pref();
@@ -151,6 +167,6 @@ const smartHome=(()=>{
     const p=pref();p[key]=!p[key];touchCore();
     if(key==='suggestions'&&!p[key])reset();
   }
-  return {focus,focusData,openFocus,suggestions,suggested,record,reset,settings,toggle,usage,landscapeSettings,chooseScene};
+  return {focus,focusData,openFocus,suggestions,suggested,record,reset,settings,toggle,usage,landscapeSettings,chooseScene,selectScene,gallery};
 })();
-Object.assign(A,{smartfocus:()=>smartHome.openFocus()});
+Object.assign(A,{smartfocus:()=>smartHome.openFocus(),scenegallery:()=>smartHome.gallery()});

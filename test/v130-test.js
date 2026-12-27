@@ -2,7 +2,7 @@
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
-const PAGE = 'file://' + path.join(ROOT, 'assets', 'index.html');
+const PAGE = require('./fixture-page.cjs').fixturePage(ROOT);
 const SAMPLE = fs.readFileSync(path.join(__dirname, 'sample-data.json'), 'utf8');   // invented cards, bills and goals to start from
 const INBOX = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'inbox.json'), 'utf8'));
 const LATER = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'inbox-later.json'), 'utf8'));
@@ -120,7 +120,7 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   ok(await txt(page, '#sheet-title') === 'About and support' && (await box(page, '#sp-chai')).top < 500, 'About and support opens the page about him, with the chai in its first screen', await box(page, '#sp-chai'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await page.click('#set-new'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.58' && (await page.$$('#wn-list li')).length === 17 && await page.$('#wn-40') === null && await page.$('#wn-37') === null && await page.$('#wn-36') === null && await page.$('#wn-35') === null && await page.$('#wn-34') === null && await page.$('#wn-33') === null && await page.$('#wn-32') === null && await page.$('#wn-31') === null && await page.$('#wn-30') === null, 'What’s new can be opened again from the foot of Settings', await txt(page, '#sheet-title'));
+  ok(await txt(page, '#sheet-title') === 'New in 1.60' && (await page.$$('#wn-list li')).length === 2 && await page.$('#wn-40') === null && await page.$('#wn-37') === null && await page.$('#wn-36') === null && await page.$('#wn-35') === null && await page.$('#wn-34') === null && await page.$('#wn-33') === null && await page.$('#wn-32') === null && await page.$('#wn-31') === null && await page.$('#wn-30') === null, 'What’s new can be opened again from the foot of Settings', await txt(page, '#sheet-title'));
   await page.click('.sheet-head [data-close]'); await tick(100);
   await still(page); await page.screenshot({ path: path.join(SHOTS, '130-settings.png') });
   ok(!s.errs.length, 'no page errors', s.errs);
@@ -138,11 +138,11 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   await nav(page, 'settings'); await tick(150);
   await page.click('#set-made [data-act=chai]'); await tick(250);
   ok(await txt(page, '#sheet-title') === 'Buy me a chai' && await txt(page, '#sp-n') === '₹50' && (await page.$$eval('#sp-tips .chip', b => b.map(e => e.textContent))).join('|') === '₹20|₹50|₹100|₹250|₹500|Other amount' && await page.isHidden('#sp-own'), 'it opens on ₹50, with five amounts and one of your own', await txt(page, '#sp-tips'));
-  ok(/See that the name it shows is Sanjay Mohan before you pay\./.test(await txt(page, '#sp-safe')) && await txt(page, '#sp-upi') === 'sanjaymohan@kotakbank', 'it says whose name to look for');
+  ok(/See that the name it shows is Sanjay Mohan before you pay\./.test(await txt(page, '#sp-safe')) && await txt(page, '#sp-upi') === 'fixture-only@invalid', 'it says whose name to look for');
   await page.click('#sp-tips [data-v="250"]'); await tick(50);
   ok(await txt(page, '#sp-n') === '₹250' && await page.getAttribute('#sp-tips [data-v="250"]', 'aria-pressed') === 'true', 'tapping an amount shows it large');
   await page.click('#sheet [data-sact=pay]'); await tick(100);
-  ok((await calls(page)).pop() === 'upi:sanjaymohan@kotakbank|Sanjay Mohan|250|Uruppika chai', 'and that amount goes to the UPI app', (await calls(page)).slice(-1));
+  ok((await calls(page)).pop() === 'upi:fixture-only@invalid|Sanjay Mohan|250|Uruppika chai', 'and that amount goes to the UPI app', (await calls(page)).slice(-1));
   await page.click('#sheet [data-sact=tipother]'); await tick(100);
   ok(await page.isVisible('#sp-own') && await page.evaluate(() => document.activeElement.id) === 'sp-amt' && await txt(page, '#sp-n') === '₹0' && await page.getAttribute('#sp-tips [data-sact=tipother]', 'aria-pressed') === 'true' && await page.getAttribute('#sp-tips [data-v="250"]', 'aria-pressed') === 'false', 'Other amount opens a box to type in', await txt(page, '#sp-n'));
   const before = (await calls(page)).length;
@@ -155,20 +155,20 @@ const toolsShown = page => page.$$eval('#view ul.list[id^="tools-"] > li', e => 
   await page.click('#sheet [data-sact=pay]'); await tick(50);
   ok(await txt(page, '#s-err') === 'A UPI payment can be ₹1,00,000 at the most.' && (await calls(page)).length === before, 'more than UPI takes is not sent', await txt(page, '#s-err'));
   await page.fill('#sp-amt', '175'); await tick(30); await page.press('#sp-amt', 'Enter'); await tick(100);
-  ok(await txt(page, '#sp-n') === '₹175' && (await calls(page)).pop() === 'upi:sanjaymohan@kotakbank|Sanjay Mohan|175|Uruppika chai', 'an amount of your own goes through, from the keyboard too', (await calls(page)).slice(-1));
+  ok(await txt(page, '#sp-n') === '₹175' && (await calls(page)).pop() === 'upi:fixture-only@invalid|Sanjay Mohan|175|Uruppika chai', 'an amount of your own goes through, from the keyboard too', (await calls(page)).slice(-1));
   await page.fill('#sp-amt', '99.5'); await tick(30); await page.click('#sheet [data-sact=pay]'); await tick(100);
-  ok(await txt(page, '#sp-n') === '₹99.50' && (await calls(page)).pop() === 'upi:sanjaymohan@kotakbank|Sanjay Mohan|99.5|Uruppika chai', 'paise are kept', (await calls(page)).slice(-1));
+  ok(await txt(page, '#sp-n') === '₹99.50' && (await calls(page)).pop() === 'upi:fixture-only@invalid|Sanjay Mohan|99.5|Uruppika chai', 'paise are kept', (await calls(page)).slice(-1));
   await still(page); await page.screenshot({ path: path.join(SHOTS, '130-chai.png') });
   await page.click('#sp-tips [data-v="20"]'); await tick(50);
   ok(await page.isHidden('#sp-own') && await txt(page, '#sp-n') === '₹20', 'a set amount puts the box away again');
   await page.click('#sheet [data-sact=copyupi]'); await tick(100);
-  ok(await page.evaluate(() => window.__nv.copied) === 'sanjaymohan@kotakbank' && await toastOf(page) === 'Copied.', 'the UPI ID can be copied');
+  ok(await page.evaluate(() => window.__nv.copied) === 'fixture-only@invalid' && await toastOf(page) === 'Copied.', 'the UPI ID can be copied');
   ok(await overflow(page) <= 0 && !s.errs.length, 'nothing runs off the side, no page errors', s.errs);
   await s.ctx.close();
   s = await open(browser, { mock: { upi: false } }); page = s.page; tick = s.tick;
   await page.click('#home-made [data-act=chai]'); await tick(250);
   await page.click('#sheet [data-sact=pay]'); await tick(100);
-  ok(await toastOf(page) === 'No UPI app was found. The ID is copied instead.' && await page.evaluate(() => window.__nv.copied) === 'sanjaymohan@kotakbank', 'with no UPI app on the phone the ID is copied instead', await toastOf(page));
+  ok(await toastOf(page) === 'No UPI app was found. The ID is copied instead.' && await page.evaluate(() => window.__nv.copied) === 'fixture-only@invalid', 'with no UPI app on the phone the ID is copied instead', await toastOf(page));
   await s.ctx.close();
 
   console.log('C. Home: shortcuts, and the card at the foot');

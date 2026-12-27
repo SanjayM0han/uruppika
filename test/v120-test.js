@@ -164,7 +164,7 @@ const dayItems = async (page, d) => (await month(page, d.slice(0, 7))).items.fil
     'one that started earlier is caught up, outside the daily limit when asked', all.map(i => [i.d, i.o]));
   ok(/Newspaper\s*Every month on the 1st, not in the daily limit\s*Next on Fri 1 Jan/.test(await txt(page, '#rp-list')), 'and listed with its day', await txt(page, '#rp-list'));
   await page.click('.sheet-head [data-close]'); await tick(100);
-  await page.clock.fastForward('48:00:00'); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await tick(600);
+  await page.clock.fastForward('48:00:00'); await page.evaluate(() => window.TP.onResume()); await tick(600);
   milk = (await month(page, '2026-12')).items.filter(i => i.n === 'Milk' && i.rp);
   ok(milk.length === 3 && milk.map(i => i.d).sort().join() === '2026-12-02,2026-12-03,2026-12-04' && (await core(page)).x.rep.find(r => r.n === 'Milk').last === '2026-12-04', 'two days on, the days in between are added when the app comes back', milk.map(i => i.d));
   await nav(page, 'tools'); await tick(200); await page.click('[data-act=repeats]'); await tick(250);

@@ -2,7 +2,7 @@
 const { chromium } = require('/opt/npm-tools/node_modules/playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
-const PAGE = 'file://' + path.join(ROOT, 'assets', 'index.html');
+const PAGE = require('./fixture-page.cjs').fixturePage(ROOT);
 const SAMPLE = fs.readFileSync(path.join(__dirname, 'sample-data.json'), 'utf8');   // invented cards, bills and goals to start from
 const INBOX = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'inbox.json'), 'utf8'));
 const LATER = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'inbox-later.json'), 'utf8'));
@@ -103,7 +103,7 @@ const openChai = async (page, tick) => { await page.click('[data-nav=settings]')
   ok(await txt(page, '#sheet-title') === 'Buy me a chai' && await txt(page, '#sp-qr-h') === 'Or scan this code' && await page.isVisible('#sp-qr svg'), 'the chai page has a code to scan under the buttons', await txt(page, '#sp-qr-h'));
   let q = await drawn(page);
   ok(q.box === '0 0 41 41' && q.whole && q.rows.length === 33 && q.rows.join('\n') === want.join('\n'), 'it is the 33 by 33 code made from his bank’s own link, with four clear squares around it', [q.box, q.whole, q.rows.length]);
-  ok(QR.link === 'upi://pay?pa=sanjaymohan@kotakbank&pn=SANJAY%20MOHAN' && (await txt(page, '#sp-upi')) === 'sanjaymohan@kotakbank', 'the link in it is the ID shown above it', QR.link);
+  ok(QR.link === 'upi://pay?pa=fixture-only@invalid&pn=SANJAY%20MOHAN' && (await txt(page, '#sp-upi')) === 'fixture-only@invalid', 'the link in it is the ID shown above it', QR.link);
   ok(q.paper === '#fff' && q.ink === '#000', 'black on white', [q.paper, q.ink]);
   ok(await page.getAttribute('#sp-qr', 'role') === 'img' && await page.getAttribute('#sp-qr', 'aria-label') === 'A QR code to pay by UPI', 'a screen reader is told what the picture is', await page.getAttribute('#sp-qr', 'aria-label'));
   ok(await txt(page, '#sp-qr-hint') === 'From another phone, scan it with any UPI app. The amount is typed there.', 'a line says how to use it', await txt(page, '#sp-qr-hint'));
@@ -112,10 +112,10 @@ const openChai = async (page, tick) => { await page.click('[data-nav=settings]')
   const order = await page.$$eval('#sheet-body [id]', e => e.map(x => x.id).filter(i => /^sp-(n|tips|upi|safe|qr-h|qr|qr-hint)$/.test(i)).join(' '));
   ok(order === 'sp-n sp-tips sp-upi sp-safe sp-qr-h sp-qr sp-qr-hint', 'paying from this phone still comes first', order);
   await page.click('#sheet [data-sact=pay]'); await tick(100);
-  ok((await calls(page)).pop() === 'upi:sanjaymohan@kotakbank|Sanjay Mohan|50|Uruppika chai', 'and works as it did', (await calls(page)).slice(-1));
+  ok((await calls(page)).pop() === 'upi:fixture-only@invalid|Sanjay Mohan|50|Uruppika chai', 'and works as it did', (await calls(page)).slice(-1));
   ok(await txt(page, '#sheet [data-sact=shareqr]') === 'Share the code', 'there is a button to share the code', await txt(page, '#sheet [data-sact=shareqr]'));
   await page.click('#sheet [data-sact=shareqr]'); await tick(150);
-  ok((await calls(page)).pop() === 'shareImage:uruppika-upi.png:Sanjay Mohan, sanjaymohan@kotakbank', 'it hands a picture to the share screen, with the name and the ID as its words', (await calls(page)).slice(-1));
+  ok((await calls(page)).pop() === 'shareImage:uruppika-upi.png:Sanjay Mohan, fixture-only@invalid', 'it hands a picture to the share screen, with the name and the ID as its words', (await calls(page)).slice(-1));
   const pic = await page.evaluate(() => new Promise(res => { const i = new Image(); i.onload = () => res({ w: i.naturalWidth, h: i.naturalHeight, png: window.__nv.image.b.slice(0, 5) }); i.onerror = () => res({ w: 0 }); i.src = 'data:image/png;base64,' + window.__nv.image.b; }));
   ok(pic.w === 1080 && pic.h === 1350 && pic.png === 'iVBOR', 'the picture is a PNG of 1080 by 1350', pic);
   fs.writeFileSync(path.join(SHOTS, '132-qr-share.png'), Buffer.from(await page.evaluate(() => window.__nv.image.b), 'base64'));
@@ -141,11 +141,11 @@ const openChai = async (page, tick) => { await page.click('[data-nav=settings]')
   console.log('B. what is new');
   const old = JSON.parse(SAMPLE); old.core.ver = '1.31';
   s = await open(browser, { data: JSON.stringify(old) }); page = s.page; tick = s.tick;
-  ok(/New in 1\.58\s*A financial calendar, search, returns and claims, a Home you can arrange, and more\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 120));
+  ok(/New in 1\.60\s*A financial calendar, search, returns and claims, a Home you can arrange, and more\./.test(await txt(page, '.need')), 'Home says what changed', (await txt(page, '.need')).slice(0, 120));
   await page.click('[data-act=whatsnew]'); await tick(250);
-  ok(await txt(page, '#sheet-title') === 'New in 1.58' && (await page.$$eval('#wn-43 li', e => e.length)) === 4 && (await page.$$eval('#wn-42 li', e => e.length)) === 5 && (await page.$$eval('#wn-40 li', e => e.length)) === 7 && (await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Is everything connected, on Home|Basics or Everything, in one line|Possible duplicates for the month|Buttons that look like buttons|Text size on the first screen' && (await page.$$eval('#wn-38 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Back up to Google Drive|More answers in Hindi and Tamil|Its own letters for each language|The statement, from the notice|One payment, counted once' && (await page.$$eval('#wn-37 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Opens faster|A statement check each month|A backup off the phone' && (await page.$$eval('#wn-36 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Scan to pay|Money that left with no message|Is everything connected?|Ask in Hindi and Tamil' && (await page.$$eval('#wn-35 li .row-title', e => e.map(x => x.textContent))).join('|') === 'It asks before closing|App alerts, from Home|Ready for fewer bank SMS|Everything from the start|Basics or everything, on Home|The code is public|Set up once more' && (await page.$$eval('#wn-34 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Privacy policy|A clearer question before SMS access' && (await page.$$eval('#wn-33 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Ready for Android 16' && (await page.$$eval('#wn-32 li .row-title', e => e.map(x => x.textContent))).join('|') === 'A code to scan' && await page.$('#wn-31') === null, 'coming from 1.31, what 1.34, 1.33 and 1.32 brought is listed under what 1.35 brought, and nothing older', await txt(page, '#wn-list'));
+  ok(await txt(page, '#sheet-title') === 'New in 1.60' && (await page.$$eval('#wn-43 li', e => e.length)) === 4 && (await page.$$eval('#wn-42 li', e => e.length)) === 5 && (await page.$$eval('#wn-40 li', e => e.length)) === 7 && (await page.$$eval('#wn-39 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Is everything connected, on Home|Basics or Everything, in one line|Possible duplicates for the month|Buttons that look like buttons|Text size on the first screen' && (await page.$$eval('#wn-38 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Back up to Google Drive|More answers in Hindi and Tamil|Its own letters for each language|The statement, from the notice|One payment, counted once' && (await page.$$eval('#wn-37 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Opens faster|A statement check each month|A backup off the phone' && (await page.$$eval('#wn-36 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Scan to pay|Money that left with no message|Is everything connected?|Ask in Hindi and Tamil' && (await page.$$eval('#wn-35 li .row-title', e => e.map(x => x.textContent))).join('|') === 'It asks before closing|App alerts, from Home|Ready for fewer bank SMS|Everything from the start|Basics or everything, on Home|The code is public|Set up once more' && (await page.$$eval('#wn-34 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Privacy policy|A clearer question before SMS access' && (await page.$$eval('#wn-33 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Ready for Android 16' && (await page.$$eval('#wn-32 li .row-title', e => e.map(x => x.textContent))).join('|') === 'A code to scan' && await page.$('#wn-31') === null, 'coming from 1.31, what 1.34, 1.33 and 1.32 brought is listed under what 1.35 brought, and nothing older', await txt(page, '#wn-list'));
   await page.click('#sheet [data-sact=ok]'); await tick(150);
-  ok((await core(page)).ver === '1.58' && !s.errs.length, 'and is not shown again');
+  ok((await core(page)).ver === '1.60' && !s.errs.length, 'and is not shown again');
   await s.ctx.close();
   const older = JSON.parse(SAMPLE); older.core.ver = '1.30';
   s = await open(browser, { data: JSON.stringify(older) }); page = s.page; tick = s.tick;
@@ -154,7 +154,7 @@ const openChai = async (page, tick) => { await page.click('[data-nav=settings]')
   await s.ctx.close();
   s = await open(browser, {}); page = s.page; tick = s.tick;
   await allSet(page);
-  ok(/Uruppika 1\.58/.test(await txt(page, '#view')), 'Settings shows the new version', (await txt(page, '#view')).slice(-200));
+  ok(/Uruppika 1\.60/.test(await txt(page, '#view')), 'Settings shows the new version', (await txt(page, '#view')).slice(-200));
   await s.ctx.close();
 
   console.log('C. in Malayalam, Hindi and Tamil, dark, on a narrow phone');

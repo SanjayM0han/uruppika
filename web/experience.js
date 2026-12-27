@@ -91,11 +91,13 @@ const experience=(()=>{
     return '<h2>'+t('Interaction and accessibility')+'</h2><div class="ex-settings">'+options.map(([k,label,desc])=>'<button type="button" class="row ex-option" role="switch" aria-checked="'+pref()[k]+'" data-act="expref" data-v="'+k+'"><span class="row-main"><span class="row-title">'+t(label)+'</span><span class="row-meta">'+t(desc)+'</span></span><span class="ex-switch" aria-hidden="true"></span></button>').join('')+'</div>';
   }
   function dock(){
-    const a=$('.home-actions'),d=$('#ex-dock');if(!d)return;
+    const d=$('#ex-dock');if(!d)return;
+    const a=$('.home-actions');
     const show=core.x&&pref().onehand&&cur==='home'&&a&&a.getBoundingClientRect().bottom<0&&!document.body.classList.contains('kb')&&sheet.hidden;
-    d.style.bottom=($('.tabs').offsetHeight+8)+'px';
-    d.hidden=!show;
+    if(show){const bottom=($('.tabs').offsetHeight+8)+'px';if(d.style.bottom!==bottom)d.style.bottom=bottom;}
+    if(d.hidden===!!show)d.hidden=!show;
   }
+  const queueDock=frameOnce(dock,requestAnimationFrame,setTimeout,clearTimeout);
   function prepare(){
     document.documentElement.dataset.reduceMotion=String(pref().reduced);
     carousel();
@@ -106,12 +108,12 @@ const experience=(()=>{
       }
       if(pref().onehand){
         const d=document.createElement('div');d.id='ex-dock';d.hidden=true;d.innerHTML='<button type="button" class="btn" data-act="exlog">'+uiIcon('add')+t('Log spend')+'</button><button type="button" class="btn quiet" data-act="cpsearch">'+uiIcon('search')+t('Search')+'</button>';
-        view.append(d);dock();requestAnimationFrame(dock);
+        view.append(d);queueDock();
       }
     }
   }
-  window.addEventListener('scroll',dock,{passive:true});window.addEventListener('resize',dock,{passive:true});
-  const observer=new MutationObserver(dock);observer.observe(document.body,{attributes:true,attributeFilter:['class']});observer.observe(sheet,{attributes:true,attributeFilter:['hidden']});
+  window.addEventListener('scroll',queueDock,{passive:true});window.addEventListener('resize',queueDock,{passive:true});
+  const observer=new MutationObserver(queueDock);observer.observe(document.body,{attributes:true,attributeFilter:['class']});observer.observe(sheet,{attributes:true,attributeFilter:['hidden']});
   return {pref,annual,recap,accounts,settings,prepare,move:d=>$('#ex-rail')?._move?.(d)};
 })();
 Object.assign(A,{

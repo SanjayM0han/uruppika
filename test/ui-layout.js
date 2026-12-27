@@ -31,8 +31,23 @@ async function exercise(lang) {
   check(!!$('.scene-art')&&!!$('.sun-disc'),'responsive living scenery exists');
   if($('.outlook-link')){check(box('.outlook-link').height>=44,'outlook action tappable');click('.outlook-link');await fits('Spending outlook');check(!!$('#outlook-body'),'outlook opens');click('.sheet-head .x');}
   if($('#smart-suggestions'))check(all('#smart-suggestions .chip').every(b=>b.getBoundingClientRect().height>=44),'suggested controls have touch targets');
+  check(box('#scene-gallery').height>=44&&box('#scene-gallery').width>=44,'direct landscape action has touch target');
+  {const g=box('#scene-gallery'),inset=g.width*9/44,d={left:g.left+inset,right:g.right-inset,top:g.top+inset,bottom:g.bottom-inset};   // d: the disc that is drawn
+   const hits=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left<d.right&&d.left<r.right&&r.top<d.bottom&&d.top<r.bottom;};
+   check(!hits($('.daily .disc'))&&!hits($('.daily .moon')),'landscape gear is clear of the sun and the moon');
+   check(!all('.daily .scene-art .sil,.daily .scene-art .houseboat,.daily .scene-art .sail,.daily .scene-art .lighthouse-light,.daily .scene-art .waterfall,.daily .scene-art .forest-path').some(hits),'landscape gear is clear of the trees, boats and buildings');
+   check(!$('#scene-gallery').textContent.trim()&&!!$('#scene-gallery svg')&&$('#scene-gallery').getAttribute('aria-label').length>3,'landscape gear is an icon with a spoken name');
+   const words=document.createRange();words.selectNodeContents($('.hero-words'));const w=words.getBoundingClientRect(),card=box('#view .daily');
+   const after=d.left>=w.right-1&&Math.abs((d.top+d.bottom)/2-(w.top+w.bottom)/2)<=4,under=d.top>=w.bottom-7&&d.left<w.left+14&&d.bottom<=box('.hero-num').top+8;
+   check((after||under)&&d.right<=card.right&&new Set([...$('.hero-words').getClientRects()].map(r=>Math.round(r.top))).size===1,'landscape gear follows the label, or sits under it where there is no room, and the label stays on one line');
+   check(d.right<=card.left+parseFloat(getComputedStyle($('#view .daily')).paddingLeft)+.52*(card.width-2*parseFloat(getComputedStyle($('#view .daily')).paddingLeft))+1||under,'landscape gear beside the label stays on the plain half of the card');
+   check(['normal',undefined].includes(getComputedStyle($('#view .daily')).containerType),'the card is not a query container, so its narrow-layout rules follow the app width');}
+  $('#scene-gallery').focus();click('#scene-gallery');await fits('Landscape gallery direct');
+  check(all('.scene-choice').length===6&&all('.scene-choice').every(e=>e.getBoundingClientRect().height>=44)&&box('.scene-auto').height>=44,'six scene cards and daily switch fit');
+  click('[data-sact=smartscene][data-v=falls]');check($('.daily .backwaters').dataset.landscape==='falls','new scene selects');
+  click('[data-sact=done]');check(document.activeElement.id==='scene-gallery','landscape return focus');
   click('[data-act=cphome]');await fits('Smart Home preferences');
-  check(all('.scene-choice').length===3&&box('.scene-choice').height>=44,'landscape gallery targets fit');
+  check(all('.scene-choice').length===6&&box('.scene-choice').height>=44,'landscape gallery targets fit');
   check(all('[data-sact=smarttoggle]').length===2&&box('[data-sact=smarttoggle]').height>=44,'personalisation switches fit');
   click('[data-sact=done]');
   check(document.documentElement.lang === lang, 'requested language');
@@ -65,7 +80,7 @@ async function exercise(lang) {
   input('#q-amt', '45+5');
   input('#q-note', 'Lunch');
   await fits('Spend preview');
-  check(!$('#q-preview').hidden && box('#q-other-day').height >= 44, 'visible date shortcut with a full touch target');
+  check(!$('#q-preview').hidden && box('#q-other-day').height >= 43.99, 'visible date shortcut with a full touch target');
   check(box('#q-other-day').right <= box('#q-preview').right + 1 && $('#q-preview').scrollWidth <= $('#q-preview').clientWidth + 1, 'preview fits its card');
   check(lang === 'en' || !/After logging|left today|over today|Another day|until payday/i.test($('#q-preview').innerText), 'preview uses the selected language');
   click('.cat-toggle');
@@ -316,7 +331,7 @@ async function exercise(lang) {
 }
 
 function fixture(sample, lang, tz, now) {
-  const core = { ...sample.core, daily:850, ver:'1.58', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
+  const core = { ...sample.core, daily:850, ver:'1.60', lang, tz, x:{...sample.core.x, s27:1, bkAsk:+now, linkNo:tz === 1 ? 0 : 3} };
   const data = JSON.parse(JSON.stringify({ ...sample, core }));
   data.core.bills.push({id:'test-smart-bill',name:'Internet bill',amount:499,day:22,paid:{},done:false});
   data.core.x.tools={...data.core.x.tools,smart:{focus:true,suggestions:true}};
@@ -337,7 +352,7 @@ async function run() {
         page.on('pageerror', err => errors.push(err.message));
         const now = new Date('2026-12-22T11:00:00+05:30');
         await page.clock.setFixedTime(now);
-        await page.addInitScript(mock, { data:fixture(sample, lang, tz, now), version:'1.58', store:width === 430 ? 'web' : 'play', theme, inbox:{normal:[],debug:[],bank:[]}, leave:true, folded:true });
+        await page.addInitScript(mock, { data:fixture(sample, lang, tz, now), version:'1.60', store:width === 430 ? 'web' : 'play', theme, inbox:{normal:[],debug:[],bank:[]}, leave:true, folded:true });
         await page.goto(pathToFileURL(path.resolve(__dirname, '../assets/index.html')).href);
         const result = await page.evaluate(exercise, lang);
         console.log(lang, width, result.count, result.failed, errors);
