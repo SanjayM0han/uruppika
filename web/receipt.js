@@ -19,7 +19,9 @@ function receiptFields(raw){
       if(key>='2000-01-01' && key<=todayKey() && iso(fromIso(key))===key) d=key;
     }
     if(date || /\b(?:gstin|invoice|bill no|receipt|tel|phone|mobile|cashier|time)\b/i.test(line)) continue;
-    const m=line.match(/^(.*?)(?:\s+|[:=])\s*(?:rs\.?|inr|aed|sar|qar|omr|kwd|bhd|usd|eur|gbp|[₹$€£])?\s*([\d,]+(?:\.\d{1,3})?)\s*(?:\/-|inr|aed|sar|qar|omr|kwd|bhd|usd|eur|gbp)?$/i);
+    // Capture the whole numeric suffix. Let amountValue validate digit grouping
+    // so "1 250" cannot silently become 250 or "12 34" become 34.
+    const m=line.match(/^(.*?)(?:\s+|[:=])\s*(?:rs\.?|inr|aed|sar|qar|omr|kwd|bhd|usd|eur|gbp|[₹$€£])?\s*([\d,]+(?: [\d,]+)*(?:\.\d{1,3})?)\s*(?:\/-|[₹$€£]|rs\.?|inr|aed|sar|qar|omr|kwd|bhd|usd|eur|gbp)?$/i);
     if(!m){
       if(!merchant && /[a-z]{2}/i.test(line) && !/\b(total|tax|price|amount|qty|items?)\b/i.test(line)) merchant=line.slice(0,40);
       continue;
@@ -31,7 +33,7 @@ function receiptFields(raw){
       rank=level;explicit=codes.length>0;
       // An explicit home-currency total is already in ledger units, even while travelling.
       currency=codes.length && codes.every(c=>c===core.cur) ? core.cur : defaultUnit;
-      const amount=amountValue(m[2],false,curOf(currency).m);
+      const amount=amountValue(m[2],false,currency);
       checkTotal=!(amount>0 && amount<1e10) || codes.some(c=>c!==currency);
       total=checkTotal?'':amount;
     } else if(!rank && /[a-z]/i.test(label) && items.length<60){
@@ -43,7 +45,7 @@ function receiptFields(raw){
     checkTotal=true;total='';
   }
   const linesInUnit=items.filter(x=>x.codes.every(c=>c===currency))
-    .map(x=>({name:x.name,amount:amountValue(x.raw,false,curOf(currency).m)}))
+    .map(x=>({name:x.name,amount:amountValue(x.raw,false,currency)}))
     .filter(x=>x.amount>0 && x.amount<1e10);
   return {merchant,d,total,items:linesInUnit,checkTotal,currency};
 }
@@ -154,7 +156,7 @@ function receiptReview(raw){
         const n=$('#rc-name').value.trim(), d=$('#rc-day').value;
         const entered=$('#rc-total').value;
         if(receiptUnits(entered).some(c=>c!==r.currency))return fail(uiWord('Check the total and enter it in')+' '+r.currency);
-        const source=amountValue(entered,false,curOf(r.currency).m);
+        const source=amountValue(entered,false,r.currency);
         const a=code?r2(source*fxRate(code)):source;
         if(!d || d>todayKey() || iso(fromIso(d))!==d || !(a>0 && a<1e12))return fail('Check the amount and date.');
         const pre = Object.assign({n,d,a,c:guessCat(n)},code?{fx:code+' '+source}:{}), same = receiptMatches(d,a);
@@ -164,10 +166,13 @@ function receiptReview(raw){
     });
 }
 // 1.51: a receipt for a spend that is already logged is attached to it, not logged a second time.
-// The same day and the same amount; not a hidden entry, money moved between your own accounts, cash taken out, or a refund coming in.
+function receiptCandidate(x,d,a){
+  return x.d===d && a>0 && sameAmount(x.a,a) && !x.h && !x.rc && x.g!=='atm' &&
+    !['self','atm','refundin','refund','card','save','xfer','lent'].includes(x.x);
+}
 function receiptMatches(d,a){
   const mo = months[d.slice(0,7)];
-  return mo ? mo.items.filter(x => x.d === d && Math.abs(x.a-a) < 0.005 && !x.h && !x.rc && x.x !== 'self' && x.x !== 'atm' && x.x !== 'refundin').slice(0,5) : [];
+  return mo ? mo.items.filter(x => receiptCandidate(x,d,a)).slice(0,5) : [];
 }
 function receiptMatchSheet(raw,pre,same){
   openSheet('Already logged?','<div class="bt"><p class="lede" style="margin-top:0">A spend of this amount is already logged for that day. Attach the receipt to it, or log a new spend.</p>' +
@@ -178,11 +183,19 @@ function receiptMatchSheet(raw,pre,same){
       fresh(){ spendSheet('',pre); },
       back(){ receiptReview(raw); },
       use(el){
-        const f = findSpend(el.dataset.id); if (!f) return receiptReview(raw);
+        const f = findSpend(el.dataset.id);
+        if (!f || !receiptCandidate(f.it,pre.d,pre.a)) return receiptReview(raw);
         const was = f.it, p = {rc:1};
         if (pre.n && !was.n) { p.n = pre.n.slice(0,60); if (catOf(was.c).id === 'other') p.c = pre.c; }   // a name is filled in only where there was none
         updateSpend(was.id,p); closeSheet(); render();
-        toast('Receipt attached. No new spend was added.',() => { const g = findSpend(was.id); if (g) { months[g.k].items[g.i] = was; touchMonth(g.k); render(); } });
+        toast('Receipt attached. No new spend was added.',() => {
+          const g = findSpend(was.id);
+          if (!g || !g.it.rc) return;
+          // Keep any intervening edits or bank details added after the attachment.
+          const undo = {};
+          for (const key of Object.keys(p)) if (g.it[key] === p[key]) undo[key] = was[key];
+          updateSpend(was.id,undo); render();
+        });
       }
     });
 }

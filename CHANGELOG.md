@@ -2,6 +2,71 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.61
+
+A version of fixes. A scan of 1.60 for bugs found six, and a review of how the app handles money found more; both
+sets are put right here. Nothing was added to the screens, and no permission was added. The app still has no
+internet permission.
+
+**Bills**
+- A bill left unpaid stays overdue when the month changes. Before, the first day of a month turned "Overdue by 19
+  days" into "Due in 11 days", the morning reminder went quiet, and a loan was shown ending a month later. Last
+  month's instalment is now carried until it is marked paid; "Mark paid" settles it first and this month's is then
+  due in its turn. Ticking "Already paid" for the present month in the bill's form lets it go.
+- Nothing turns overdue on the day of the update, on the day a bill is added, or on the day a due date is first set:
+  each bill keeps the month it counts from (`s0`), given when it is first saved and again when its dates change. A
+  chitty is left as it was, since its sheet names the month it records.
+
+**Repeating spends**
+- Repeating spends that fell due while a form was open are added when the form closes. Before, they waited for the
+  next time the app was brought to the front.
+
+**Hidden amounts**
+- With amounts hidden, "Report for any dates" opens without them, with the switch the year card has (With amounts,
+  Without amounts). What is saved, sent or copied follows the switch.
+- "What if" no longer writes the salary into its first box when amounts are hidden. Left empty, it still works from
+  the salary, and its answers are dots like every other figure.
+
+**Larger text on a small phone**
+- At the two larger text sizes on a 320 px phone nothing is wider than the screen in any of the four languages: the
+  two buttons at the foot of Home stand one above the other when half the card is too narrow, a switch's wording
+  wraps before the switch, and under Plan, Savings the amount goes under a name that leaves it no room.
+- Seven days in a row are 40 px each as drawn: the bars of the last seven days, the month's calendar, the planner,
+  the year recap's months, and the day of the month in a bill's form. The bar's title is shown whole; its buttons are
+  laid out narrower and still drawn at 40 px or more.
+
+**Long names**
+- A long name no longer pushes the tag after it (Salary, SMS, App) out of sight: the name is cut short and the tag
+  stays. A notice that names something long wraps inside the screen.
+
+**Amounts**
+- A spend of ten lakh rupees or more (scaled for other currencies) is asked about once before it is logged, on Home
+  and in the form: "That is a very large amount. Tap again if it is right." A thousand billion or more is not an
+  amount in any box, and a bank message that carries such a figure is not read.
+
+**Money sums (pull request #24)**
+- Receipt totals: a total written with grouped digits or a currency sign is read as one amount, a receipt is only
+  attached to a spend it can belong to, the match is checked again at the moment of attaching, and Undo keeps
+  changes made in between.
+- Currencies: an amount box refuses a currency sign that is not the one in use, and never joins two numbers across
+  a sign. Rates are read strictly, and a spend in another currency fails with a plain message when its amount or
+  its rate is wrong.
+- Amounts are compared to the smallest coin of the currency in use, so three-decimal currencies are matched exactly:
+  bills, goals, duplicates, salary and balance checks.
+- Cashback: a credit verifies one card at most, by the card chosen or the bank's own identifier before the name; a
+  date in the future is refused, and credits dated ahead are left out of totals.
+
+**Tests**
+- `test/v161-test.js` covers the six fixes: the month change with the app closed and reopened, the update day, a
+  bill added or dated today, a bill every three months, repeating spends behind a form, the hidden report, the two
+  larger text sizes in four languages at 320 px, long names, and large amounts typed and received.
+- `test/money-test.cjs` and the additions to `test/ledger-test.cjs` cover the money sums.
+- `test/sweep.js` opened every screen at the usual text size only. It now also runs at the two larger sizes on a
+  320 px phone in the four languages and opens ten tools that came in 1.58, 168 screens a run. That found two more
+  things, fixed here: the year recap's month bars were 39 px wide on a 320 px phone, and a name in the shortcut
+  chooser was cut after three lines in Tamil.
+- The release check on GitHub builds the released 1.60 as its baseline and tries the in-place update from it.
+
 ## New in 1.60
 
 1.59 was made but never released, so the app goes from 1.58 to 1.60 and this version carries both steps. The notes
