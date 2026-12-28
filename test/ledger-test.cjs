@@ -54,13 +54,13 @@ async function check(name){
  }
  case 'tool-release-upgrade':{
   const before=prev(),balance=summary();
-  res($('.daily .backwaters').dataset.landscape==='coast','1.59 landscape choice survives 1.63 load');
+  res($('.daily .backwaters').dataset.landscape==='coast','1.59 landscape choice survives 1.64 load');
   res(settings().ver==='1.59','Existing app version remains until acknowledgement');
   if($('#review-box')&&!$('#review-box').open)click('#review-box summary');
   click('[data-act=whatsnew]');
-  res($('#sheet-title').textContent==='New in 1.63'&&$('#wn-list').textContent.includes('Income goes where you put it')&&$('#wn-list').textContent.includes('Overdue bills stay overdue')&&$('#wn-list').textContent.includes('More living landscapes')&&$('#wn-list').textContent.includes('Smoother performance')&&$('#wn-list').querySelectorAll('li').length===10&&$('#wn-list').textContent.includes('Balances kept by hand, put right')&&!$('#wn-list').textContent.includes('Financial calendar'),'Only notes newer than 1.58 shown');
-  act('ok');res(settings().ver==='1.63'&&prev()===before&&summary()===balance&&settings().x.tools.smart.landscape==='coast','Acknowledging version preserves data and selected scene');
-  click('#bar-set');res($('#view').textContent.includes('1.63'),'Settings reports consistent native version');break;
+  res($('#sheet-title').textContent==='New in 1.64'&&$('#wn-list').textContent.includes('Income goes where you put it')&&$('#wn-list').textContent.includes('Overdue bills stay overdue')&&$('#wn-list').textContent.includes('More living landscapes')&&$('#wn-list').textContent.includes('Smoother performance')&&$('#wn-list').querySelectorAll('li').length===11&&$('#wn-list').textContent.includes('Two more fixes for balances')&&$('#wn-list').textContent.includes('Balances kept by hand, put right')&&!$('#wn-list').textContent.includes('Financial calendar'),'Only notes newer than 1.58 shown');
+  act('ok');res(settings().ver==='1.64'&&prev()===before&&summary()===balance&&settings().x.tools.smart.landscape==='coast','Acknowledging version preserves data and selected scene');
+  click('#bar-set');res($('#view').textContent.includes('1.64'),'Settings reports consistent native version');break;
  }
  case 'tool-performance-resume':{
   // Advance the synthetic date after startup, then deliver the phone's foreground
@@ -276,9 +276,9 @@ async function check(name){
  case 'tool-lc-whatsnew':{
   if($('#review-box')&&!$('#review-box').open)click('#review-box summary');
   click('[data-act=whatsnew]');const body=$('#wn-list').textContent;
-  res($('#sheet-title').textContent==='New in 1.63'&&$('#wn-list').querySelectorAll('li').length===27&&['Balances kept by hand, put right','Income goes where you put it','Overdue bills stay overdue','More living landscapes','Smoother performance','Financial calendar','Living landscape','Spending outlook','Relevant reminders','Annual spending recap','Transaction history','Safer saving and backups'].every(x=>body.includes(x)),'Current performance note and consolidated 1.58 notes appear once',body.slice(0,280));
+  res($('#sheet-title').textContent==='New in 1.64'&&$('#wn-list').querySelectorAll('li').length===28&&['Two more fixes for balances','Balances kept by hand, put right','Income goes where you put it','Overdue bills stay overdue','More living landscapes','Smoother performance','Financial calendar','Living landscape','Spending outlook','Relevant reminders','Annual spending recap','Transaction history','Safer saving and backups'].every(x=>body.includes(x)),'Current performance note and consolidated 1.58 notes appear once',body.slice(0,280));
   res(!$('#wn-57')&&!$('#wn-52')&&!$('#wn-51'),'There are no separate lists for versions that were never given out',!!$('#wn-52'));act('ok');await sleep(100);
-  res(settings().ver==='1.63','Acknowledged release is saved',settings().ver);break;
+  res(settings().ver==='1.64','Acknowledged release is saved',settings().ver);break;
  }
  case 'tool-lchistory':{
   const initial=money().find(i=>i.id==='today'), originalCount=prev();
@@ -815,7 +815,7 @@ function fixtureFor(name,source,now){
  const d=JSON.parse(source);Object.assign(d.core,{ver:'1.45',lang:'en',tz:0,hide:0,auto:{on:0,asked:1},nf:{on:0,asked:1}});d.core.x={...d.core.x,bkAsk:now,s27:1,rep:[]};
  const month=d.months['2026-12'];
  if(name.startsWith('preview')||name.startsWith('tool-')){
-  d.core.ver='1.63';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
+  d.core.ver='1.64';d.core.daily=600;d.core.cur=name==='preview-omr'?'OMR':'INR';
   d.core.cycles=name==='preview-no-plan'?{}:{'2026-12-01':{salary:2000,bills:600,savings:300,daily:500,from:'2026-12-05',at:now}};
   if(name==='preview-tight')d.core.cycles['2026-12-01'].savings=850;
   if(name==='preview-fx')d.core.fxr={USD:85};
@@ -922,7 +922,7 @@ const RealDate=Date; const stamp=${time};let clock=stamp;window.__advanceDay=()=
 window.Date=class extends RealDate{constructor(...a){super(...(a.length?a:[clock]))}static now(){return clock}};
 const testName=new URLSearchParams(location.search).get('case');
 const initData=(${fixtureFor.toString()})(testName,${JSON.stringify(sweep(time))},stamp);
-(${mock.toString()})({data:initData,version:'1.63',theme:'light',store:'play',leave:true,folded:true,inbox:{normal:[],bank:[],debug:[]}});
+(${mock.toString()})({data:initData,version:'1.64',theme:'light',store:'play',leave:true,folded:true,inbox:{normal:[],bank:[],debug:[]}});
 if(testName==='damaged-restore'||testName==='preview-paused')__st.files['m-2026-11.json']='{"items":[';
 if(testName==='bad-core-shape')__st.files['core.json']='{"v":3,"daily":700,"cards":"broken"}';
 if(testName==='damaged-month')__st.files['m-2026-12.json']='{"items":[{"id":"incomplete"';

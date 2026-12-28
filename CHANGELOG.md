@@ -2,6 +2,29 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.64
+
+Two things put right that the review of 1.63 found. No permission was added. The app still has no internet permission.
+
+**A loan noted as income**
+- When the bank's loan message is matched to an income entry noted by hand into that account, the entry becomes that
+  message's entry, as it does for an ordinary credit. Before, only its place was cleared, so another credit of the same
+  amount within a day could take the entry over and got none of its own.
+
+**Currencies with three decimals**
+- What is carried beside a wallet's or cash's set balance is read back as it was written. Before, it was rounded to two
+  decimals when the data was read, which lost the third decimal of KWD, OMR and BHD.
+
+**How it is kept**
+- Nothing stored changes on update.
+
+**Tests**
+- `test/v164-test.js` covers it: the update changing no figure, a loan noted as income followed by a credit of the same
+  amount on the same day and the next, money borrowed settled as before, the carried amount in KWD through a save, a
+  reopen and a full list of moves, odd stored values, and what someone coming from 1.63 is told in four languages on a
+  320 px phone at the largest text.
+- The release check on GitHub builds the released 1.63 as its baseline and tries the in-place update from it.
+
 ## New in 1.63
 
 Four things put right in how balances noted by hand are kept. All four were found in the review of 1.62. No

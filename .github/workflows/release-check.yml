@@ -60,20 +60,20 @@ jobs:
           "$BT/aapt2" dump badging "$apk" | tee build/test-badging.txt
           python tools/verify_package.py "$apk" build/test-badging.txt test
           (cd dist && sha256sum Uruppika-Test-*.apk > test-apk.sha256)
-      - name: Build the released 1.62 as the baseline, with the same isolated test key
+      - name: Build the released 1.63 as the baseline, with the same isolated test key
         run: |
-          prior="$RUNNER_TEMP/uruppika-162-baseline"
+          prior="$RUNNER_TEMP/uruppika-163-baseline"
           mkdir -p "$prior"
-          git archive 054f64b71e1b0da02c72a1bdc70f0ec7b6b32f11 | tar -x -C "$prior"
+          git archive b028d98d4f7eb716cb68d1bfb5cff89d432a63b4 | tar -x -C "$prior"
           mkdir -p "$prior/build"
           cp -a build/test-signing "$prior/build/test-signing"
           (cd "$prior" && python build.py test)
           BT="$ANDROID_SDK_ROOT/build-tools/36.0.0"
           mkdir -p build/upgrade-baseline
-          cp "$prior/dist/Uruppika-Test-1.62.apk" build/upgrade-baseline/
-          "$BT/apksigner" verify --verbose --print-certs build/upgrade-baseline/Uruppika-Test-1.62.apk
-          "$BT/aapt2" dump badging build/upgrade-baseline/Uruppika-Test-1.62.apk | grep -F "name='app.uruppika.test' versionCode='63' versionName='1.62'"
-          (cd build/upgrade-baseline && sha256sum Uruppika-Test-1.62.apk > baseline.sha256)
+          cp "$prior/dist/Uruppika-Test-1.63.apk" build/upgrade-baseline/
+          "$BT/apksigner" verify --verbose --print-certs build/upgrade-baseline/Uruppika-Test-1.63.apk
+          "$BT/aapt2" dump badging build/upgrade-baseline/Uruppika-Test-1.63.apk | grep -F "name='app.uruppika.test' versionCode='64' versionName='1.63'"
+          (cd build/upgrade-baseline && sha256sum Uruppika-Test-1.63.apk > baseline.sha256)
       - name: Upload upgrade baseline only (isolated test, no signing key)
         uses: actions/upload-artifact@v4
         with:

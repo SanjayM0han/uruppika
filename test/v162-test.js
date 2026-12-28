@@ -1,5 +1,5 @@
 // Uruppika - Copyright (c) 2026 Sanjay Mohan - sanjaymohan.pages.dev - MIT licence.
-// 1.63: money noted by hand reaches the balance it belongs to.
+// 1.64: money noted by hand reaches the balance it belongs to.
 //  - the update changes no figure, and nothing already saved is given a place
 //  - Add income sits above the month's entries and asks where the money went: that balance, "Money you have" and Net worth go up
 //    with it; "Somewhere else" keeps it as a record; the place picked last is offered first
@@ -71,7 +71,7 @@ const addIncome = async (s, amt, from, place, date) => { await act(s, 'income');
 
 // One account the bank's messages keep (Kerala Bank, ending 3017, stated two days ago), one whose balance was never stated (ending 9152),
 // a wallet and a bank account kept by hand (both set three days ago), cash counted yesterday, and two cards.
-const BASE = f => { const d = { core: { v: 3, salary: 30000, payday: 1, daily: 300, ver: '1.63', auto: { on: 1, asked: 1 }, nf: { on: 1, asked: 1, chat: 1 }, smsTs: NOW - 3600000,
+const BASE = f => { const d = { core: { v: 3, salary: 30000, payday: 1, daily: 300, ver: '1.64', auto: { on: 1, asked: 1 }, nf: { on: 1, asked: 1, chat: 1 }, smsTs: NOW - 3600000,
     accts: { '3017': { b: 12000, t: NOW - 2 * DAY, x: NOW - 2 * DAY, b0: 12000, d: [], bk: 'Kerala Bank' }, '9152': { b: 0, t: NOW - DAY, u: 1, x: 0, b0: 0, d: [], bk: 'Town Bank' } },
     wallets: [{ id: 'w1', name: 'Phone wallet', kind: 'wallet', b: 500, t: NOW - 3 * DAY }, { id: 'w2', name: 'Co-op bank', kind: 'bank', b: 8000, t: NOW - 3 * DAY }], cash: { base: 1000, at: NOW - DAY },
     cards: [{ id: 'c1', name: 'Credit card', kind: 'credit', last: '1111' }, { id: 'c2', name: 'Debit card', kind: 'debit', last: '2222' }], inc: [],
@@ -458,17 +458,17 @@ const KB = 'Kerala Bank, ending 3017', TB = 'Town Bank, ending 9152';
 
   console.log('11. Told once');
   const news = async from => { const s2 = await open(browser, { data: BASE(d => { d.core.ver = from; }) });
-    const call = (await s2.page.$$eval('.callout', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()))).find(t => /^New in 1\.63/.test(t)) || '';
+    const call = (await s2.page.$$eval('.callout', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()))).find(t => /^New in 1\.64/.test(t)) || '';
     await act(s2, 'whatsnew'); const list = await s2.page.$$eval('#wn-list .row-title', e => e.map(x => x.textContent.trim())); const errs = s2.errs.slice(); await s2.ctx.close(); return { call, list, errs }; };
   let n = await news('1.61');
-  ok(/^New in 1\.63Income now goes to the account, wallet or cash you pick\./.test(n.call), 'someone coming from 1.61 is told on Home what is new', n.call);
-  ok(JSON.stringify(n.list) === JSON.stringify(['Balances kept by hand, put right', 'Income goes where you put it', 'More of what you note moves a balance', 'Add money without retyping', 'Gift cards and new places']), 'What’s new lists the one thing of 1.63, then the four of 1.62, and nothing older', n.list);
+  ok(/^New in 1\.64Income now goes to the account, wallet or cash you pick\./.test(n.call), 'someone coming from 1.61 is told on Home what is new', n.call);
+  ok(JSON.stringify(n.list) === JSON.stringify(['Two more fixes for balances', 'Balances kept by hand, put right', 'Income goes where you put it', 'More of what you note moves a balance', 'Add money without retyping', 'Gift cards and new places']), 'What’s new lists the one thing of 1.64, the one of 1.63, then the four of 1.62, and nothing older', n.list);
   n = await news('1.60');
-  ok(n.list.length === 8 && n.list[5] === 'Overdue bills stay overdue' && /Overdue bills stay overdue, and a round of fixes\./.test(n.call), 'someone coming from 1.60 also sees the three things of 1.61', n.list);
+  ok(n.list.length === 9 && n.list[6] === 'Overdue bills stay overdue' && /Overdue bills stay overdue, and a round of fixes\./.test(n.call), 'someone coming from 1.60 also sees the three things of 1.61', n.list);
   n = await news('1.59');
-  ok(n.list.length === 10 && n.list[8] === 'More living landscapes', 'and from 1.59 the two of 1.60 as well', n.list);
+  ok(n.list.length === 11 && n.list[9] === 'More living landscapes', 'and from 1.59 the two of 1.60 as well', n.list);
   s = await open(browser, { data: BASE() }); page = s.page;
-  ok(!(await page.$$eval('.callout', e => e.map(x => x.textContent))).some(t => /New in 1\.63/.test(t)), 'someone already on 1.63 is not told again');
+  ok(!(await page.$$eval('.callout', e => e.map(x => x.textContent))).some(t => /New in 1\.64/.test(t)), 'someone already on 1.64 is not told again');
   ok(!s.errs.length && !n.errs.length, 'no errors', s.errs.concat(n.errs));
   await s.ctx.close();
 
@@ -649,6 +649,6 @@ const KB = 'Kerala Bank, ending 3017', TB = 'Town Bank, ending 9152';
   await s.ctx.close();
 
   await browser.close();
-  console.log(failed ? failed + ' FAILED' : 'ALL 1.63 CHECKS PASSED');
+  console.log(failed ? failed + ' FAILED' : 'ALL 1.64 CHECKS PASSED');
   process.exit(failed ? 1 : 0);
 })();

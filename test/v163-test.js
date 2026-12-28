@@ -1,5 +1,5 @@
 // Uruppika - Copyright (c) 2026 Sanjay Mohan - sanjaymohan.pages.dev - MIT licence.
-// 1.63: four things put right in how balances noted by hand are kept.
+// 1.64: four things put right in how balances noted by hand are kept.
 //  - the update changes no figure
 //  - a loan the bank pays out, for money already noted by hand as put into that account, is counted once
 //  - a spend that names the account it was paid from goes on taking from it when a payment app's notification, a card's message or
@@ -70,7 +70,7 @@ const addIncome = async (s, amt, from, place, date) => { await act(s, 'income');
 
 // One account the bank's messages keep (Kerala Bank, ending 3017, stated two days ago), one whose balance was never stated (ending 9152),
 // a wallet and a bank account kept by hand (both set three days ago), cash counted yesterday, and two cards.
-const BASE = f => { const d = { core: { v: 3, salary: 30000, payday: 1, daily: 300, ver: '1.63', auto: { on: 1, asked: 1 }, nf: { on: 1, asked: 1, chat: 1 }, smsTs: NOW - 3600000,
+const BASE = f => { const d = { core: { v: 3, salary: 30000, payday: 1, daily: 300, ver: '1.64', auto: { on: 1, asked: 1 }, nf: { on: 1, asked: 1, chat: 1 }, smsTs: NOW - 3600000,
     accts: { '3017': { b: 12000, t: NOW - 2 * DAY, x: NOW - 2 * DAY, b0: 12000, d: [], bk: 'Kerala Bank' }, '9152': { b: 0, t: NOW - DAY, u: 1, x: 0, b0: 0, d: [], bk: 'Town Bank' } },
     wallets: [{ id: 'w1', name: 'Phone wallet', kind: 'wallet', b: 500, t: NOW - 3 * DAY }, { id: 'w2', name: 'Co-op bank', kind: 'bank', b: 8000, t: NOW - 3 * DAY }], cash: { base: 1000, at: NOW - DAY },
     cards: [{ id: 'c1', name: 'Credit card', kind: 'credit', last: '1111' }, { id: 'c2', name: 'Debit card', kind: 'debit', last: '2222' }], inc: [],
@@ -112,7 +112,7 @@ const CITY = d => { d.core.accts['5824'] = { b: 4000, t: NOW - 2 * DAY, x: NOW -
       d.core.x.mv = [{ id: 'm1', k: 'add', t: NOW - 4000, d: '2026-12-10', a: 300, to: 'w:w1', f: 'w:w2' }]; });
     s = await open(browser, { data: kept() }); page = s.page;
     m = await money(s); c = await coreOf(page);
-    ok(m[KB] === 11750 && m['Co-op bank'] === 8000 - 120 - 300 && m['Phone wallet'] === 500 + 700 + 300 && m['Cash in hand'] === 1400, 'balances kept by 1.62 read the same in 1.63', m);
+    ok(m[KB] === 11750 && m['Co-op bank'] === 8000 - 120 - 300 && m['Phone wallet'] === 500 + 700 + 300 && m['Cash in hand'] === 1400, 'balances kept by 1.62 read the same in 1.64', m);
     ok(!c.accts['3017'].hd && c.ver === '1.62', 'and the account the bank keeps is not moved a second time', c.accts['3017']);
     ok(!s.errs.length, 'no errors', s.errs);
     await s.ctx.close();
@@ -138,7 +138,7 @@ const CITY = d => { d.core.accts['5824'] = { b: 4000, t: NOW - 2 * DAY, x: NOW -
   ok((await coreOf(page)).accts['3017'].b === 32000, 'a loan noted as income into the account is in it at once');
   await sms(s, [{ k: 'ln2', type: 'credit', loan: true, a: 20000, who: 'KERALA BANK', body: 'Gold loan of Rs 20000 credited to a/c XX3017' }]);
   c = await coreOf(page);
-  ok(c.accts['3017'].b === 32000 && c.inc.length === 1 && c.inc[0].n === 'Gold loan' && !c.inc[0].w && !c.inc[0].k, 'the bank’s loan message counts it once: the entry stays as a record and moves nothing', [c.accts['3017'].b, c.inc]);
+  ok(c.accts['3017'].b === 32000 && c.inc.length === 1 && c.inc[0].n === 'Gold loan' && !c.inc[0].w && c.inc[0].k === 'ln2', 'the bank’s loan message counts it once: the entry stays, as that message’s entry, and moves nothing', [c.accts['3017'].b, c.inc]);
   await s.ctx.close();
   // an entry with no place moves nothing, so the message alone raises the account; a note of another amount, or for another place, is left alone
   s = await open(browser, { data: BASE(d => { d.core.inc = [{ id: 'h1', d: '2026-12-10', a: 7000, n: 'Loan from the bank', w: '', at: NOW - 60000 }];
@@ -353,32 +353,32 @@ const CITY = d => { d.core.accts['5824'] = { b: 4000, t: NOW - 2 * DAY, x: NOW -
 
   console.log('6. Told once, in four languages on a small phone at the largest text');
   const news = async (from, lang, w) => { const s2 = await open(browser, { w: w || 360, data: BASE(d => { d.core.ver = from; if (lang) { d.core.lang = lang; d.core.tz = 2; } }) });
-    const call = (await s2.page.$$eval('.callout', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()))).find(t => /1\.63/.test(t)) || '';
+    const call = (await s2.page.$$eval('.callout', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()))).find(t => /1\.64/.test(t)) || '';
     await act(s2, 'whatsnew'); await s2.tick(200);
     const list = await s2.page.$$eval('#wn-list .row-title', e => e.map(x => x.textContent.trim())), body = await s2.page.$$eval('#wn-list .row-meta', e => e.map(x => x.textContent.trim()));
     const over = await s2.page.evaluate(() => { const p = document.querySelector('.sheet-panel'); return Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, p ? p.scrollWidth - p.clientWidth : 0); });
     const errs = s2.errs.slice(); await s2.ctx.close(); return { call, list, body, over, errs }; };
   let n = await news('1.62');
-  ok(/^New in 1\.63Four fixes for balances you keep by hand\./.test(n.call), 'someone coming from 1.62 is told on Home what is new', n.call);
-  ok(JSON.stringify(n.list) === JSON.stringify(['Balances kept by hand, put right']) && /counted twice/.test(n.body[0]) && /payment app/.test(n.body[0]), 'What’s new lists the one thing of 1.63 and nothing older', [n.list, n.body]);
+  ok(/^New in 1\.64Four fixes for balances you keep by hand\./.test(n.call), 'someone coming from 1.62 is told on Home what is new', n.call);
+  ok(JSON.stringify(n.list) === JSON.stringify(['Two more fixes for balances', 'Balances kept by hand, put right']) && /counted twice/.test(n.body[1]) && /payment app/.test(n.body[1]), 'What’s new lists the one thing of 1.64, then the one of 1.63, and nothing older', [n.list, n.body]);
   n = await news('1.61');
-  ok(n.list.length === 5 && n.list[1] === 'Income goes where you put it' && n.list[4] === 'Gift cards and new places' && /Income now goes to the account, wallet or cash you pick\./.test(n.call), 'someone coming from 1.61 also sees the four things of 1.62', [n.list, n.call]);
+  ok(n.list.length === 6 && n.list[2] === 'Income goes where you put it' && n.list[5] === 'Gift cards and new places' && /Income now goes to the account, wallet or cash you pick\./.test(n.call), 'someone coming from 1.61 also sees the four things of 1.62', [n.list, n.call]);
   n = await news('1.60');
-  ok(n.list.length === 8 && n.list[5] === 'Overdue bills stay overdue', 'and from 1.60 the three of 1.61 as well', n.list);
+  ok(n.list.length === 9 && n.list[6] === 'Overdue bills stay overdue', 'and from 1.60 the three of 1.61 as well', n.list);
   for (const lang of ['ml', 'hi', 'ta']) {
     n = await news('1.62', lang, 320);
-    ok(n.list.length === 1 && !/[A-Za-z]{3,}/.test(n.list[0] + n.body[0]) && n.body[0].length > 80, lang + ': What’s new is in the language of the screens', [n.list, n.body]);
+    ok(n.list.length === 2 && !/[A-Za-z]{3,}/.test(n.list.join(' ') + n.body.join(' ')) && n.body[0].length > 80, lang + ': What’s new is in the language of the screens', [n.list, n.body]);
     ok(n.call && !/[A-Za-z]{3,}/.test(n.call.replace(/Uruppika/g, '')), lang + ': and so is the note on Home', n.call);
     ok(n.over <= 0 && !n.errs.length, lang + ': nothing is wider than a 320 px screen at the largest text', [n.over, n.errs]);
   }
   n = await news('1.62', '', 320);
   ok(n.over <= 0, 'en: nothing is wider than a 320 px screen', n.over);
   s = await open(browser, { data: BASE() }); page = s.page;
-  ok(!(await page.$$eval('.callout', e => e.map(x => x.textContent))).some(t => /New in 1\.63/.test(t)), 'someone already on 1.63 is not told again');
+  ok(!(await page.$$eval('.callout', e => e.map(x => x.textContent))).some(t => /New in 1\.64/.test(t)), 'someone already on 1.64 is not told again');
   ok(!s.errs.length, 'no errors', s.errs);
   await s.ctx.close();
 
   await browser.close();
-  console.log(failed ? failed + ' FAILED' : 'ALL 1.63 CHECKS PASSED');
+  console.log(failed ? failed + ' FAILED' : 'ALL 1.64 CHECKS PASSED');
   process.exit(failed ? 1 : 0);
 })();
