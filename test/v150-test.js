@@ -50,7 +50,7 @@ const at = page => page.evaluate(() => ({ y: Math.round(window.scrollY), card: M
 const hint = page => page.$eval('#q-hint', e => e.hidden ? '' : e.textContent.replace(/\s+/g, ' ').trim());
 const entry = async s => { if (await s.page.$eval('#spend-editor', e => e.hidden)) { await s.page.click('[data-act=entry]'); await s.tick(200); } };
 // the made-up person of the sweep, with bank SMS and app alerts on and this version seen
-const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.62'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 7200000;
+const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.63'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 7200000;
   d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1, hold: 1 }); if (f) f(d); return JSON.stringify(d); };
 const K = '2026-12';
 
@@ -211,29 +211,29 @@ const K = '2026-12';
   }
 
   console.log('E. What’s new');
-  const NOTE = /^New in 1\.62\s*A financial calendar, search, returns and claims, a Home you can arrange, and more\./;
+  const NOTE = /^New in 1\.63\s*A financial calendar, search, returns and claims, a Home you can arrange, and more\./;
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.49'; }), h: 760 }); ({ page, tick } = s);
   ok((await page.$$eval('.callout', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()))).some(x => NOTE.test(x)), 'someone coming from 1.49 is told on Home what is new');
   await page.click('#review-box summary'); await tick(200); await page.click('[data-act=whatsnew]'); await tick(300);
-  ok(await sheetTitle(page) === 'New in 1.62' && (await page.$$('#wn-51 li')).length === 3 && (await page.$$eval('#wn-50 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Back to what is left|Receipts in Travel mode|Card hints that agree|Spending detective waits a week' && await page.$('#wn-49') === null,
+  ok(await sheetTitle(page) === 'New in 1.63' && (await page.$$('#wn-51 li')).length === 3 && (await page.$$eval('#wn-50 li .row-title', e => e.map(x => x.textContent))).join('|') === 'Back to what is left|Receipts in Travel mode|Card hints that agree|Spending detective waits a week' && await page.$('#wn-49') === null,
     'What’s new lists the four things of 1.50 under this version’s, and does not repeat 1.49', await page.$$eval('#wn-50 li .row-title', e => e.map(x => x.textContent)));
   await page.click('#sheet [data-sact=ok]'); await tick(300);
-  ok((await coreOf(page)).ver === '1.62' && (await callouts(page)).indexOf('New in 1.62') < 0, 'once seen, it does not come back');
+  ok((await coreOf(page)).ver === '1.63' && (await callouts(page)).indexOf('New in 1.63') < 0, 'once seen, it does not come back');
   await s.ctx.close();
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.48'; }), h: 760 }); ({ page, tick } = s);
   await page.click('#review-box summary'); await tick(200); await page.click('[data-act=whatsnew]'); await tick(300);
-  ok((await page.$$('#wn-list li')).length === 26 && (await page.$$('#wn-51 li')).length === 3 && (await page.$$('#wn-50 li')).length === 4 && (await page.$$('#wn-49 li')).length === 7 && (await page.$$eval('.wn-h', e => e.map(x => x.textContent))).slice(0, 3).join('|') === 'Also new in 1.51|Also new in 1.50|Also new in 1.49' && await page.$('#wn-48') === null, 'someone coming from 1.48 also gets what 1.49 brought', await page.$$eval('.wn-h', e => e.map(x => x.textContent)));
+  ok((await page.$$('#wn-list li')).length === 27 && (await page.$$('#wn-51 li')).length === 3 && (await page.$$('#wn-50 li')).length === 4 && (await page.$$('#wn-49 li')).length === 7 && (await page.$$eval('.wn-h', e => e.map(x => x.textContent))).slice(0, 3).join('|') === 'Also new in 1.51|Also new in 1.50|Also new in 1.49' && await page.$('#wn-48') === null, 'someone coming from 1.48 also gets what 1.49 brought', await page.$$eval('.wn-h', e => e.map(x => x.textContent)));
   await shut(s);
   await page.click('#bar-set'); await tick(300);
-  ok(/Uruppika 1\.62/.test(await txt(page, '#view')) && !s.errs.length, 'Settings says the version', (await txt(page, '#view')).match(/Uruppika \d\.\d+/));
+  ok(/Uruppika 1\.63/.test(await txt(page, '#view')) && !s.errs.length, 'Settings says the version', (await txt(page, '#view')).match(/Uruppika \d\.\d+/));
   await s.ctx.close();
   for (const lang of ['ml', 'hi', 'ta']) {
     s = await open(browser, { data: DATA(d => { d.core.ver = '1.48'; d.core.lang = lang; }), w: 320, h: 760 }); ({ page, tick } = s);
-    const note = (await page.$$eval('.callout', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()))).filter(x => /1\.62/.test(x)).join(' ');
+    const note = (await page.$$eval('.callout', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()))).filter(x => /1\.63/.test(x)).join(' ');
     if (await page.$('#review-box:not([open]) [data-act=whatsnew]')) { await page.click('#review-box summary'); await tick(200); }
     await page.click('[data-act=whatsnew]'); await tick(300);
     const wn = await txt(page, '#wn-list'), wn49 = await txt(page, '#wn-49'), head = (await page.$$eval('.wn-h', e => e.map(x => x.textContent)))[0];
-    ok(/1\.62/.test(note) && !latin(note).length && !latin(wn).length && wn.length > 150 && !latin(wn49).length && /1\.51/.test(head) && !latin(head).length && await overflow(page) <= 0 && !s.errs.length,
+    ok(/1\.63/.test(note) && !latin(note).length && !latin(wn).length && wn.length > 150 && !latin(wn49).length && /1\.51/.test(head) && !latin(head).length && await overflow(page) <= 0 && !s.errs.length,
       lang + ' at 320: the note on Home and What’s new are in the language, and nothing is too wide', [latin(note + ' ' + wn + ' ' + wn49 + ' ' + head), await overflow(page), s.errs]);
     await s.ctx.close();
   }

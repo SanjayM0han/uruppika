@@ -2,6 +2,45 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.63
+
+Four things put right in how balances noted by hand are kept. All four were found in the review of 1.62. No
+permission was added. The app still has no internet permission.
+
+**A loan the bank pays out**
+- Money noted as borrowed into a bank account was added a second time when the bank's loan message arrived without
+  a stated balance. The message now settles the note: what is owed stays, and the account goes up once. A loan noted
+  as income into the account is counted once too; the entry stays as a record.
+
+**A spend that names the account it was paid from**
+- What was said by hand stands until the bank's own message for that account is joined to the spend. A payment
+  app's notification, a card's message or a message that names no account no longer gives the account its money back.
+- A spend that names one account is not joined to another account's bank message of the same amount. That message is
+  logged as its own spend. When Home says the two may be one payment, "Keep one" keeps one spend and the bank's
+  message says which account it left.
+- A part split off a spend, and someone's share of it, no longer take from the account a second time.
+
+**Saving**
+- A spend and the account figure it moves are saved in one write, so a failed save cannot keep one without the other.
+
+**A full list of moves**
+- When the list of moves passes 400 and the oldest is dropped, what it added to or took from a wallet, an account
+  kept by hand or cash is carried beside the balance that was set, with its sign. Before, money that had left could
+  come back. Setting the balance by hand clears it.
+
+**How it is kept**
+- Nothing stored changes on update. A 1.62 spend that named an account and was matched to a notification or a card's
+  message takes from that account again, which is the right figure.
+- `pfTold(it)` says whether the bank's own message for the account a spend names has been joined to it. A wallet and
+  cash can carry `c`, the signed sum of entries dropped from a full list since the balance was set.
+
+**Tests**
+- `test/v163-test.js` covers it: the update changing no figure, a loan message for money already noted, each kind of
+  message joined to a spend that names its account, a split and a share, "Keep one", the writes made by a spend, its
+  removal and Undo, a full list of moves, and what someone coming from 1.62 is told in four languages on a 320 px
+  phone at the largest text.
+- The release check on GitHub builds the released 1.62 as its baseline and tries the in-place update from it.
+
 ## New in 1.62
 
 Money noted by hand now reaches the balance it belongs to. Before, income added by hand only joined the list of what

@@ -9,7 +9,7 @@ baseline="${2:?baseline artifact directory}"
 shopt -s nullglob
 apks=("$dir"/Uruppika-Test-*.apk)
 [[ ${#apks[@]} -eq 1 ]]
-old="$baseline/Uruppika-Test-1.61.apk"
+old="$baseline/Uruppika-Test-1.62.apk"
 test -f "$old"
 sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK not configured}}"
 adb="$sdk/platform-tools/adb"
@@ -102,10 +102,10 @@ PY
 launch baseline-sample
 check_dummy
 timeout 90 "$adb" install -r "${apks[0]}"
-"$adb" shell dumpsys package "$pkg" | grep -F 'versionName=1.62'
+"$adb" shell dumpsys package "$pkg" | grep -F 'versionName=1.63'
 for i in 1 2 3; do launch "upgrade-$i"; check_dummy; done
 "$adb" logcat -b crash -d >build/emulator-crashes.txt
 if grep -Fq "Process: $pkg" build/emulator-crashes.txt; then cat build/emulator-crashes.txt; exit 1; fi
-echo 'PASS: Android API 36 fresh install, same-signer 1.61 to 1.62 upgrade, dummy balance/landscape/spend retained, three restarts and no recorded app crash.'
+echo 'PASS: Android API 36 fresh install, same-signer 1.62 to 1.63 upgrade, dummy balance/landscape/spend retained, three restarts and no recorded app crash.'
 echo 'Emulator fresh install and upgrade passed. Launch/memory samples are emulator-only, not physical battery/startup benchmarks.' >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 grep -h 'TotalTime:' build/launch-*.txt || true

@@ -239,7 +239,7 @@ const ledgerCompanion=(()=>{
       }
     }
     const calculated=cashNow().v;
-    return {at,opening,known,withdrawn:r2(withdrawn),spent:r2(spent),hand:placeDelta('cash',at),expected:calculated,buckets,unfunded,unmatched,rows,
+    return {at,opening,known,withdrawn:r2(withdrawn),spent:r2(spent),hand:r2(placeDelta('cash',at)+(core.cash.c||0)),expected:calculated,buckets,unfunded,unmatched,rows,
       valid:valid&&Number.isFinite(calculated)&&companionMoney(r2(withdrawn))&&companionMoney(r2(spent)),future:rows.some(i=>i.t>Date.now()||i.d>todayKey())||at>Date.now()};
   }
   function readCash(raw){return receiptUnits(raw).some(c=>c!==core.cur)?null:amountValue(raw);}
