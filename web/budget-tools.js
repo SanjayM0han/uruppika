@@ -331,7 +331,7 @@ const budgetTools = (() => {
           if($('#bt-confirm').disabled)return;
           const k=val('bt-bank'), ac=core.accts[k], before=clone(ac), v=amount('bt-actual');
           if(!ac || HIDE || !Number.isFinite(v) || v>=1e12 || !val('bt-actual').trim() || amountValue(val('bt-actual'))==null)return;
-          ac.b0=v;ac.x=Date.now();ac.d=[];ac.u=0;ac.h=1;acctSet(ac);
+          ac.b0=v;ac.x=Date.now();ac.d=[];ac.u=0;ac.h=1;ac.hd=0;acctSet(ac);
           summary();
           toast('Balance updated.',()=>{if(core.accts[k]===ac){core.accts[k]=before;touchCore();render();}});
         }

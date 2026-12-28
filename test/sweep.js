@@ -248,7 +248,7 @@ async function sweep(lang, width, tz) {
 }
 (async () => {
   const only = process.argv[2];
-  // 1.61: the last four are the two larger text sizes on the narrowest phone
+  // 1.62: the last four are the two larger text sizes on the narrowest phone
   for (const [l, w, key, tz] of [['en', 360, 'en'], ['ml', 360, 'ml'], ['hi', 360, 'hi'], ['ta', 360, 'ta'], ['ta', 320, 'ta320'], ['ml', 320, 'ml320xl', 2], ['en', 320, 'en320xl', 2], ['hi', 320, 'hi320xl', 2], ['ta', 320, 'ta320l', 1]]) if (!only || only === key) await sweep(l, w, tz);
   console.log(failed ? failed + ' FAILED' : 'all passed');
   process.exit(failed ? 1 : 0);
