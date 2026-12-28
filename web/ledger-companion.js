@@ -239,7 +239,7 @@ const ledgerCompanion=(()=>{
       }
     }
     const calculated=cashNow().v;
-    return {at,opening,known,withdrawn:r2(withdrawn),spent:r2(spent),expected:calculated,buckets,unfunded,unmatched,rows,
+    return {at,opening,known,withdrawn:r2(withdrawn),spent:r2(spent),hand:placeDelta('cash',at),expected:calculated,buckets,unfunded,unmatched,rows,
       valid:valid&&Number.isFinite(calculated)&&companionMoney(r2(withdrawn))&&companionMoney(r2(spent)),future:rows.some(i=>i.t>Date.now()||i.d>todayKey())||at>Date.now()};
   }
   function readCash(raw){return receiptUnits(raw).some(c=>c!==core.cur)?null:amountValue(raw);}
@@ -253,7 +253,7 @@ const ledgerCompanion=(()=>{
   function cash(){
     const s=cashSummary();
     const breakdown=box(line(t('Opening cash'),s.known?rs(s.opening):t('Not confirmed'))+line(t('ATM withdrawals'),rs(s.withdrawn))+
-      line(t('Logged cash payments'),rs(s.spent))+line(t('Estimated cash in hand'),s.known&&s.valid?rs(s.expected):t('Not confirmed'),s.known&&s.expected<0));
+      line(t('Logged cash payments'),rs(s.spent))+(s.hand?line(t('Noted by hand'),rs(s.hand)):'')+line(t('Estimated cash in hand'),s.known&&s.valid?rs(s.expected):t('Not confirmed'),s.known&&s.expected<0));
     const list=s.known&&s.valid?s.buckets.filter(b=>b.id).map(b=>box(line(t('Withdrawal')+' · '+formatDate(b.d),rs(b.a))+line(t('Estimated spent'),rs(b.used))+line(t('Estimated remaining'),rs(b.left))+btn('allocation','Review cash payments',b.id,true)+btn('withdrawal','Open withdrawal',b.id,true))).join(''):
       s.rows.filter(i=>i.x==='atm').map(i=>box(line(t('Withdrawal')+' · '+formatDate(i.d),rs(i.a))+btn('withdrawal','Open withdrawal',i.id,true))).join('');
     show('Cash reconciliation',breakdown+

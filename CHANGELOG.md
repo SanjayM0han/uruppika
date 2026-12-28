@@ -2,6 +2,62 @@
 
 What each version added, newest first. The app was called Till Payday in 1.0 and Kaasu in 1.1.
 
+## New in 1.62
+
+Money noted by hand now reaches the balance it belongs to. Before, income added by hand only joined the list of what
+came in, and money paid back, borrowed or moved had no balance to go to. No permission was added. The app still has
+no internet permission.
+
+**Income**
+- Add income asks where the money went: a bank account, a wallet, a gift card, Cash in hand, or "Somewhere else",
+  which keeps it as a record only. That balance, Money you have and net worth go up with it. The form comes first
+  and the month's entries follow it; the choice starts on the place picked last time.
+- An entry added by hand can be put right: its amount, its date and where it went. Each row says where it went.
+- For an account the bank's messages keep, the balance rises at once and the bank's next message that states the
+  balance sets the exact figure. When the bank's own credit message arrives for an entry typed by hand, the two
+  become one entry, so nothing is counted twice. The same amount typed again after the bank reported it is asked
+  about once.
+- "+ New", beside "Somewhere else", adds a wallet, gift card or bank account without leaving the form, and nothing
+  typed in the form is lost. A place added this way starts at what was already in it and counts everything noted
+  for it, whatever its date, until its balance is set by hand.
+
+**Other money noted by hand**
+- Money paid back to you ("Got it back") and money borrowed ask which balance it came into. A repayment asks what
+  it was paid from, and the spend it adds to the log is paid that way; taking the repayment back takes that spend
+  with it.
+- A wallet, Cash in hand and a bank account kept by hand each have an Add money button. The money can be moved from
+  another balance.
+- Once a bank account is kept by hand, Log spend can name the account a UPI, bank-transfer or debit-card spend was
+  paid from. For an account the bank's messages keep, the bank's debit message is joined to that spend when it
+  comes.
+- Each place's sheet lists what was noted by hand since its balance was set. A balance typed in afterwards is the
+  whole truth from then on.
+
+**Gift cards**
+- A wallet or account kept by hand can be a gift card. It is paid from like a wallet (under Wallet in Log spend),
+  counted in Money you have and net worth, and can be given the last day it is good for ("Valid until").
+- In its last seven days, while money is still on it, Home says so once. Past its last day it stays in the list and
+  is no longer counted.
+
+**Smaller things**
+- On a 320 px phone at the largest text, two buttons side by side in a sheet stand one above the other when a long
+  word leaves no room.
+- Three lines of the "To get back" sheet that were still in English are in Malayalam, Hindi and Tamil.
+
+**How it is kept**
+- No running figure is stored for a wallet, a hand-kept account or cash: each balance is worked out from the entries
+  (`w` on an income entry, `pf` on a spend, `to` and a payment's `f` under money borrowed, and the moves in
+  `core.x.mv`), so changing or removing one puts it right. An account the bank's messages keep carries the sum of
+  what was noted by hand since its last stated balance (`hd`), which the bank's next stated balance replaces.
+- A gift card is a wallet of kind `gift`, with `e` for its last day. A place added from a form has `t` 0.
+
+**Tests**
+- `test/v162-test.js` covers it: the update changing no figure, income to each kind of place, entries put right and
+  taken out, the bank's own message for money already noted, money paid back, borrowed and repaid, Add money, a
+  balance typed afterwards, "Paid from", a place added from each form, gift cards through their last week and past
+  it, odd stored data, and every new screen in four languages on a 320 px phone at the largest text.
+- The release check on GitHub builds the released 1.61 as its baseline and tries the in-place update from it.
+
 ## New in 1.61
 
 A version of fixes. A scan of 1.60 for bugs found six, and a review of how the app handles money found more; both

@@ -1217,19 +1217,19 @@ function normCore(c){
   const caps = {}; if (isObj(o.caps)) for (const k in o.caps) if (+o.caps[k] > 0 && (k === '_rest' || CATS.some(x => x.id === k) || o.cats.some(x => x.id === k))) caps[k] = +o.caps[k];
   o.caps = caps;
   o.cash = isObj(o.cash) ? {base:Math.max(0, +o.cash.base || 0), at:+o.cash.at || 0} : {base:0, at:0};
-  const accts = {}; if (isObj(o.accts)) Object.keys(o.accts).filter(k => /^\d{3,6}$/.test(k) && isObj(o.accts[k]) && +o.accts[k].t > 0).sort((a, b) => o.accts[b].t - o.accts[a].t).slice(0, 10).forEach(k => { const a = o.accts[k]; accts[k] = {b:+a.b || 0, t:+a.t, n:String(a.n || '').slice(0, 24), p:a.p ? 1 : 0, bk:String(a.bk || '').slice(0, 24), u:a.u ? 1 : 0, e:a.e ? 1 : 0, h:a.h ? 1 : 0,
+  const accts = {}; if (isObj(o.accts)) Object.keys(o.accts).filter(k => /^\d{3,6}$/.test(k) && isObj(o.accts[k]) && +o.accts[k].t > 0).sort((a, b) => o.accts[b].t - o.accts[a].t).slice(0, 10).forEach(k => { const a = o.accts[k]; accts[k] = {b:+a.b || 0, hd:+a.hd || 0, t:+a.t, n:String(a.n || '').slice(0, 24), p:a.p ? 1 : 0, bk:String(a.bk || '').slice(0, 24), u:a.u ? 1 : 0, e:a.e ? 1 : 0, h:a.h ? 1 : 0,
       m:Math.max(0, +a.m || 0), ap:/^[\w.]{3,120}$/.test(String(a.ap || '')) ? String(a.ap) : '',
       x:a.x != null ? +a.x || 0 : a.u ? 0 : +a.t, b0:a.b0 != null ? +a.b0 || 0 : +a.b || 0, d:(Array.isArray(a.d) ? a.d : []).filter(e => Array.isArray(e) && +e[0] > 0 && isFinite(+e[1])).map(e => [+e[0], +e[1]]).slice(-60)}; });
   o.accts = accts;
   o.acct = accts[o.acct] || o.acct === '-' ? String(o.acct) : '';
   o.lang = ['ml', 'hi', 'ta'].indexOf(o.lang) >= 0 ? o.lang : 'en';
   o.cur = CURS[o.cur] ? o.cur : 'INR';
-  o.wallets = (Array.isArray(o.wallets) ? o.wallets : []).filter(w => w && w.id && String(w.name || '').trim()).map(w => ({id:String(w.id), name:String(w.name).trim().slice(0, 24), kind:w.kind === 'bank' ? 'bank' : 'wallet', b:Math.max(0, +w.b || 0), t:+w.t || 0, cu:/^[A-Z]{3}$/.test(String(w.cu || '')) ? w.cu : ''})).slice(0, 12);
+  o.wallets = (Array.isArray(o.wallets) ? o.wallets : []).filter(w => w && w.id && String(w.name || '').trim()).map(w => Object.assign({id:String(w.id), name:String(w.name).trim().slice(0, 24), kind:wKind(w.kind), b:Math.max(0, +w.b || 0), t:+w.t || 0, cu:/^[A-Z]{3}$/.test(String(w.cu || '')) ? w.cu : ''}, w.kind === 'gift' && /^\d{4}-\d{2}-\d{2}$/.test(String(w.e || '')) ? {e:w.e} : {})).slice(0, 12);
   const nfo = isObj(o.nf) ? o.nf : {}, pkgOk = p => /^[\w.]{3,120}$/.test(p);
   o.nf = {on:nfo.on ? 1 : 0, chat:nfo.chat ? 1 : 0, asked:nfo.asked ? 1 : 0,
     apps:(Array.isArray(nfo.apps) ? nfo.apps : []).filter(a => a && pkgOk(String(a.p || ''))).map(a => ({p:String(a.p), n:String(a.n || '').replace(/[|;\n\r]/g, ' ').trim().slice(0, 40)})).slice(0, 30),
     off:(Array.isArray(nfo.off) ? nfo.off : []).map(String).filter(pkgOk).slice(0, 40)};
-  o.inc = (Array.isArray(o.inc) ? o.inc : []).filter(x => x && x.id && +x.a > 0 && /^\d{4}-\d{2}-\d{2}$/.test(x.d)).map(x => ({id:String(x.id), d:x.d, a:+x.a, n:String(x.n || 'Income').slice(0, 40), k:String(x.k || ''), i:String(x.i || '').slice(0, 8), s:x.s ? 1 : 0, nb:x.nb ? 1 : 0, ts:+x.ts || 0})).slice(-400);
+  o.inc = (Array.isArray(o.inc) ? o.inc : []).filter(x => x && x.id && +x.a > 0 && /^\d{4}-\d{2}-\d{2}$/.test(x.d)).map(x => ({id:String(x.id), d:x.d, a:+x.a, n:String(x.n || 'Income').slice(0, 40), k:String(x.k || ''), i:String(x.i || '').slice(0, 8), s:x.s ? 1 : 0, nb:x.nb ? 1 : 0, ts:+x.ts || 0, w:x.k ? '' : placeKey(x.w), at:+x.at || 0})).slice(-400);
   o.credits = (Array.isArray(o.credits) ? o.credits : []).filter(x => x && x.k && +x.a > 0).map(x => ({k:String(x.k), ts:+x.ts || 0, a:+x.a, who:String(x.who || '').slice(0, 40), id:String(x.id || '').slice(0, 8), body:String(x.body || '').slice(0, 300)})).slice(-30);
   o.subsHide = (Array.isArray(o.subsHide) ? o.subsHide : []).map(String).slice(-100);
   o.acNo = (Array.isArray(o.acNo) ? o.acNo : []).map(String).filter(k => /^\d{3,6}$/.test(k)).slice(-20);
@@ -1291,6 +1291,7 @@ function normItem(i){
   if (i.o) { o.o = 1; o.x = OUT_LABEL[i.x] ? i.x : 'manual'; if (i.b) o.b = String(i.b); }
   if (i.r) o.r = String(i.r).slice(0, 400);
   if (i.i) o.i = String(i.i).slice(0, 8);
+  if (i.pf && placeKey(i.pf)) o.pf = placeKey(i.pf);   // 1.62: the bank account it was paid from, said by hand
   if (i.f) o.f = String(i.f).slice(0, 24);
   if (i.w) o.w = tidyName(i.w).slice(0, 60);
   if (i.g) o.g = String(i.g).slice(0, 12);
@@ -1487,7 +1488,7 @@ function commitChanges(ids, consumed = ''){
   clearTimeout(flushTimer);
   flushTimer = setTimeout(flush, 500);
 }
-function loadPm(){ try { const o = JSON.parse(localStorage.getItem(LS + '.pm') || 'null'); if (o && (o.m === 'upi' || o.m === 'cash' || o.m === 'card' || o.m === 'wallet')) return {m:o.m, k:String(o.k || '')}; } catch (e) {} return {m:'upi', k:''}; }
+function loadPm(){ try { const o = JSON.parse(localStorage.getItem(LS + '.pm') || 'null'); if (o && (o.m === 'upi' || o.m === 'cash' || o.m === 'card' || o.m === 'wallet')) return {m:o.m, k:String(o.k || ''), pf:placeKey(o.pf), to:placeKey(o.to)}; } catch (e) {} return {m:'upi', k:'', pf:'', to:''}; }
 let batching = null;
 function batch(fn, consumed = ''){
   if (batching) return fn();
@@ -1516,8 +1517,8 @@ function markDirty(id){
   if (batching) { batching.add(id); return; }
   commitChanges([id]);
 }
-function touchCore(){ billStamp(); core.updatedAt = Date.now(); markDirty('core'); }
-function touchMonth(k){ months[k].updatedAt = Date.now(); markDirty('m-' + k); }
+function touchCore(){ billStamp(); acctSync(); core.updatedAt = Date.now(); markDirty('core'); }
+function touchMonth(k){ months[k].updatedAt = Date.now(); markDirty('m-' + k); if (acctSync()) { core.updatedAt = Date.now(); markDirty('core'); } }   // 1.62: a spend paid from an account moves that account
 function bodyOf(id){ return id === 'core' ? clone(core) : clone(months[id.slice(2)] || {items:[], updatedAt:Date.now()}); }
 async function flush(){
   if (!col || cloudOff) return;
@@ -1770,7 +1771,7 @@ function walletSpentRaw(w){
   for (const k in months) for (const it of months[k].items) if (it.m === 'wallet' && it.k === w.id && !it.h && it.t > w.t && it.x !== 'refund' && it.x !== 'refundin') v += spendIn(it, walletCur(w));
   return rIn(v, walletCur(w));
 }
-const walletNow = w => w.kind === 'bank' ? w.b : rIn(w.b - walletSpent(w), walletCur(w));   // in the wallet's own currency
+const walletNow = w => walletCur(w) ? (w.kind === 'bank' ? w.b : rIn(w.b - walletSpent(w), walletCur(w))) : r2(w.b - (w.kind === 'bank' ? 0 : walletSpent(w)) + placeDelta('w:' + w.id, w.t));   // in the wallet's own currency; 1.62: one in your own currency also follows what was noted by hand
 // A later-entered spend dated before a physical count was already reflected in that count.
 function cashAfterCheckpoint(it,at){
   if(!at)return it.t>0;
@@ -1785,6 +1786,7 @@ function cashNowRaw(){
     if (it.x === 'atm') { v += it.a; set = true; }
     else if (it.m === 'cash' && it.x !== 'refund' && it.x !== 'refundin') v -= it.a;
   }
+  placeSince('cash', at).forEach(e => { v += e[2]; set = true; });   // 1.62: income, borrowed money and moves noted by hand
   return {v:r2(v), set};
 }
 /* What an account is called: the name you gave it, else its bank and ending, else just the ending. */
@@ -1812,8 +1814,10 @@ function lentMatches(a, who){
 function incomeIn(mk){ return sum(core.inc.filter(x => !x.s && x.d.slice(0, 7) === mk).map(x => x.a)); }
 function moneyIn(mk){ return core.inc.map((x, i) => ({x, i})).filter(o => o.x.d.slice(0, 7) === mk).sort((a, b) => a.x.d < b.x.d ? 1 : a.x.d > b.x.d ? -1 : b.i - a.i).map(o => o.x); }
 function addIncome(a, n, d, more){
-  const x = Object.assign({id:newId(), d:d || iso(today()), a, n:String(n || 'Income').slice(0, 40), k:'', i:'', s:0, nb:0, ts:0}, more || {});
-  core.inc.push(x); core.inc = core.inc.slice(-400); return x;
+  const x = Object.assign({id:newId(), d:d || iso(today()), a, n:String(n || 'Income').slice(0, 40), k:'', i:'', s:0, nb:0, ts:0, w:'', at:0}, more || {});
+  core.inc.push(x);
+  while (core.inc.length > 400) { const old = core.inc.shift(); if (old.w && !old.k) handFold(old.w, old.d, old.at, old.a); }
+  return x;
 }
 /* Takes an entry out. One that came from an SMS is remembered, so a later scan does not bring it back. */
 function dropIncome(id){
@@ -1823,8 +1827,245 @@ function dropIncome(id){
   if (x.s && core.sal && core.sal.d === x.d && sameAmount(core.sal.a,x.a)) core.sal = null;
   return x;
 }
+/* ---------- 1.62: where money is kept, and what was noted by hand ----------
+   A place is Cash in hand ('cash'), a bank account that the bank's messages name ('a:' and its ending), or a wallet or an account
+   kept by hand ('w:' and its id). '' is somewhere else, which nothing follows. Income added by hand (core.inc: w), a spend logged by
+   hand as paid from an account (pf), money borrowed and paid back (core.x.owe) and a move noted by hand (core.x.mv) each change the
+   place they name, from when they were entered until that place's balance is next set by you or stated by the bank.
+   No running figure is stored for it: each balance is worked out from these entries, so changing or removing one puts it right. */
+function placeKey(v){ v = String(v || ''); return /^(cash|a:\d{3,6}|w:[A-Za-z0-9_-]{1,40})$/.test(v) ? v : ''; }   // a function, not a constant: stored data is read through it before this line is reached
+/* What a place is now, or null when it has gone. at: when its balance was last set; known: whether it has a balance at all. */
+function placeGet(key){
+  key = String(key || '');
+  if (key === 'cash') return {key, kind:'cash', name:'Cash in hand', own:0, sms:0, at:core.cash.at, known:1};
+  if (key.slice(0, 2) === 'a:') { const k = key.slice(2), ac = core.accts[k]; return ac ? {key, kind:'bank', name:acctName(k), own:ac.n ? 1 : 0, sms:1, at:ac.x, known:ac.u ? 0 : 1} : null; }
+  if (key.slice(0, 2) === 'w:') { const w = core.wallets.find(x => x.id === key.slice(2)); return w && !walletCur(w) ? {key, kind:w.kind === 'bank' ? 'bank' : 'wallet', gift:w.kind === 'gift' ? 1 : 0, name:w.name, own:1, sms:0, at:w.t, known:1} : null; }   // a gift card is kept like a wallet
+  return null;
+}
+function placeName(key){ const p = key ? placeGet(key) : null; return p ? p.name : ''; }
+/* The places to choose from: bank accounts first (the one the bills are paid from before the others), then wallets, then cash.
+   o.banks: bank accounts only. o.skip: one to leave out. A wallet kept in another currency is not offered: amounts here are in your own. */
+function placeList(o){
+  o = o || {}; const main = billAcct(), out = [];
+  Object.keys(core.accts).sort((a, b) => ((b === main) - (a === main)) || (core.accts[b].t - core.accts[a].t)).forEach(k => out.push(placeGet('a:' + k)));
+  core.wallets.filter(w => w.kind === 'bank').forEach(w => out.push(placeGet('w:' + w.id)));
+  if (!o.banks) { core.wallets.filter(w => w.kind !== 'bank').forEach(w => out.push(placeGet('w:' + w.id))); out.push(placeGet('cash')); }
+  return out.filter(p => p && p.key !== o.skip);
+}
+function placeChips(sel, attr, o){
+  o = o || {};
+  return placeList(o).map(p => '<button type="button" class="chip" ' + attr + ' data-p="' + esc(p.key) + '" aria-pressed="' + (sel === p.key) + '"' + (p.own ? ' data-keep' : '') + '>' + esc(p.name) + '</button>').join('') +
+    (o.other === false ? '' : '<button type="button" class="chip" ' + attr + ' data-p="" aria-pressed="' + (!sel) + '">' + (o.other || 'Somewhere else') + '</button>') +
+    (o.add ? '<button type="button" class="chip add" data-sact="newp" aria-expanded="' + !!($('#np-box') && !$('#np-box').hidden) + '">+ New</button>' : '');   // o.add: a place can be added on the spot (see placeNew)
+}
+/* Whether an entry of that day, noted at that moment, comes after a balance was last set. The rule cash has always had: a later day
+   counts, the same day counts when it was noted afterwards, and an earlier day is already in the figure that was set. */
+function placeAfter(d, t, at){
+  if (!at) return t > 0;
+  const day = iso(new Date(at));
+  return d > day || (d === day && t > at);
+}
+/* Every entry noted by hand that moves a place, by place: [day, moment, amount (less than 0 when it left), kind, name, id, whether the name is your own words, whether the name is what the entry is called (a move is named by the other place)].
+   An account the bank's messages keep is moved by hand only by income and by a spend, and only until the bank's own message for
+   it arrives (that message then takes the entry over); money moved out of it or paid back from it is left to the bank's message. */
+function handMoves(){ return renderRead('handMoves', 0, handMovesRaw); }
+function handMovesRaw(){
+  const by = {}, ids = new Set(), put = (key, d, t, a, kind, n, id, own, other) => { if (key && a) (by[key] = by[key] || []).push([d, t, a, kind, n || '', id || '', own ? 1 : 0, other ? 0 : 1]); };
+  core.inc.forEach(x => { if (x.w && !x.k) put(x.w, x.d, x.at, x.a, 'in', x.n, x.id, 1); });
+  for (const k in months) for (const it of months[k].items) {
+    ids.add(it.id);
+    if (it.pf && !it.s && !it.h && it.x !== 'refund' && it.x !== 'refundin') put(it.pf, it.d, it.t, -it.a, 'spend', it.n || catOf(it.c).name, it.id, it.n ? 1 : 0);
+  }
+  core.x.owe.forEach(o => {
+    if (o.to && !o.sk) put(o.to, o.d, o.at, o.a, 'borrow', o.w, o.id, 1);
+    o.pay.forEach(p => { if (p.f && p.f.slice(0, 2) !== 'a:' && !(p.sp && ids.has(p.sp))) put(p.f, p.d, p.at, -p.a, 'repay', o.w, o.id, 1); });
+  });
+  core.x.mv.forEach(m => {
+    if (m.to && !m.sk) { if (m.k === 'back') put(m.to, m.d, m.t, m.a, 'back', m.n, m.id, 1); else put(m.to, m.d, m.t, m.a, 'movein', placeName(m.f), m.id, (placeGet(m.f) || {}).own, 1); }
+    if (m.f && m.f.slice(0, 2) !== 'a:') put(m.f, m.d, m.t, -m.a, 'moveout', placeName(m.to), m.id, (placeGet(m.to) || {}).own, 1);
+  });
+  return by;
+}
+function placeSince(key, at){ return (handMoves()[key] || []).filter(e => placeAfter(e[0], e[1], at)); }
+function placeDelta(key, at){ return r2(sum(placeSince(key, at).map(e => e[2]))); }
+/* What was noted by hand for a place since its balance was set, newest first. */
+function placeRows(key){
+  const p = placeGet(key); if (!p || !p.known) return [];
+  return placeSince(key, p.at).sort((a, b) => a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : b[1] - a[1]);
+}
+const PLACE_KIND = {in:'Money in', spend:'Spend', borrow:'Borrowed', repay:'Repayment', back:'Paid back to you', movein:'Moved in', moveout:'Moved out'};
+function placeRowsHtml(key){
+  const rows = placeRows(key); if (!rows.length) return '';
+  // a name that is your own words is left as written; the kind, the other place and the date are each a piece of their own, so each is put into the language of the screens
+  const part = (text, own) => '<span' + (own ? ' data-keep' : '') + '>' + esc(text) + '</span>';
+  const row = e => { const kind = PLACE_KIND[e[3]], named = e[7] && e[4], title = named ? part(e[4], e[6]) : part(kind), sub = named ? part(kind) : e[4] ? part(e[4], e[6]) : '';
+    return '<li><div class="row' + (e[2] < 0 ? '' : ' in') + '"><span class="row-main"><span class="row-title">' + title + '</span><span class="row-meta">' + (sub ? sub + ', ' : '') + part(fmtDay(fromIso(e[0]))) + '</span></span><span class="amt">' + (e[2] < 0 ? '−' : '+') + rs(Math.abs(e[2])) + '</span></div></li>'; };
+  return '<h2 id="pl-h" style="margin-top:22px">Noted by you since it was set</h2><ul class="list" id="pl-rows">' + rows.slice(0, 6).map(row).join('') + '</ul>' + (rows.length > 6 ? '<p class="hint">Showing the newest 6.</p>' : '');
+}
+/* One line under a choice of place: what choosing it does. dir 1 for money coming in, -1 for money going out. */
+function placeHint(key, d, dir, t){
+  const p = key ? placeGet(key) : null;
+  if (!p) return 'Kept as a record. No balance changes.';
+  if (!p.known) return 'Its balance is not set yet, so only the entry is kept.';
+  if (dir < 0 && p.sms) return 'The bank’s own message lowers that account when it comes.';
+  if (!placeAfter(d || iso(today()), t || Date.now(), p.at)) return 'Its balance was set after this date, so it already counts this.';
+  return (dir < 0 ? 'Its balance goes down by this amount.' : 'Its balance goes up by this amount.') + (p.sms ? ' The bank’s next message that states the balance sets the exact figure.' : '');
+}
+/* The accounts the bank's messages keep, brought in line with what was noted by hand. True when a figure changed. */
+function acctSync(){
+  let ch = false; const hm = handMoves();
+  Object.keys(core.accts).forEach(k => {
+    const ac = core.accts[k], l = hm['a:' + k], hd = ac.u || !l ? 0 : r2(sum(l.filter(e => placeAfter(e[0], e[1], ac.x)).map(e => e[2])));
+    if ((ac.hd || 0) !== hd) { ac.hd = hd; acctSet(ac); ch = true; }
+  });
+  return ch;
+}
+/* An entry about to be dropped from a list that has grown too long: what it still adds to a place is folded into that place's figure. */
+function handFold(key, d, t, a){
+  const p = placeGet(key); if (!p || !p.known || !a || !placeAfter(d, t, p.at)) return;
+  if (key === 'cash') { core.cash.base = Math.max(0, r2(core.cash.base + a)); if (!core.cash.at) core.cash.at = 1; }
+  else if (p.sms) { const ac = core.accts[key.slice(2)]; ac.b0 = r2(ac.b0 + a); }
+  else { const w = core.wallets.find(x => x.id === key.slice(2)); w.b = Math.max(0, r2(w.b + a)); }
+}
+/* A move noted by hand: money put into a place (k 'add'), with where it was moved from, or money someone paid back (k 'back'). */
+function mvAdd(o){
+  while (core.x.mv.length >= 400) {
+    const old = core.x.mv.shift();
+    if (old.to && !old.sk) handFold(old.to, old.d, old.t, old.a);
+    if (old.f && old.f.slice(0, 2) !== 'a:') handFold(old.f, old.d, old.t, -old.a);
+  }
+  const m = Object.assign({id:newId(), k:'add', t:Date.now(), d:iso(today()), a:0, to:'', f:'', r:'', n:'', sk:''}, o);
+  core.x.mv.push(m);
+  return m;
+}
+/* A credit the bank reports may be money already noted by hand: income added for that account, or for nowhere in particular, or
+   money borrowed, paid back or moved into that account. The nearest in date is taken: within three days when the entry names the
+   account, within one when it names no place. inc: an income entry, which the message takes over. rec: another entry, which it settles. */
+function handTwin(a, d, id){
+  const far = x => Math.abs(Math.round((fromIso(x) - fromIso(d)) / 86400000)), key = id ? 'a:' + id : '\u0000', c = [];
+  core.inc.forEach(x => { if (!x.k && sameAmount(x.a, a) && (x.w === key ? far(x.d) <= 3 : !x.w && far(x.d) <= 1)) c.push({inc:x, n:far(x.d), o:x.w ? 0 : 1}); });
+  core.x.owe.forEach(o => { if (o.to === key && !o.sk && sameAmount(o.a, a) && far(o.d) <= 3) c.push({rec:o, n:far(o.d), o:2}); });
+  core.x.mv.forEach(m => { if (m.to === key && !m.sk && sameAmount(m.a, a) && far(m.d) <= 3) c.push({rec:m, n:far(m.d), o:2}); });
+  c.sort((x, y) => x.n - y.n || x.o - y.o);
+  return c[0] || null;
+}
+/* Whether a spend paid this way can name the bank account it came from: UPI, a bank transfer or a debit card, once an account is kept by hand. */
+function payFromOn(){ return core.wallets.some(w => w.kind === 'bank' && !walletCur(w)); }
+function payFromOk(m, k){
+  if (!payFromOn()) return false;
+  if (m === 'upi' || m === 'bank') return true;
+  const c = m === 'card' ? cardById(k) : null;
+  return !!c && c.kind !== 'credit';
+}
+function payFromKey(m, k, pf){ const p = pf && payFromOk(m, k) ? placeGet(pf) : null; return p && p.kind === 'bank' ? pf : ''; }
+/* Money put into a wallet, an account kept by hand or cash, without typing the whole balance again. It can be moved from another place. */
+function moneyAddSheet(key){
+  const p = placeGet(key); if (!p || p.sms) return;
+  let from = '';
+  const now = () => key === 'cash' ? Math.max(0, cashNow().v) : Math.max(0, walletNow(core.wallets.find(x => x.id === key.slice(2))));
+  const draw = () => {
+    $('#am-f').innerHTML = placeChips(from, 'data-sact="from"', {skip:key});
+    const f = from ? placeGet(from) : null;
+    $('#am-h').textContent = !f ? 'Nothing else changes.' : f.sms ? 'The bank’s own message lowers that account when it comes.' : 'Its balance goes down by this amount.';
+  };
+  openSheet(key === 'cash' ? 'Add cash' : 'Add money',
+    '<p class="sub" id="am-what" style="margin:0 0 16px"><span' + (p.own ? ' data-keep' : '') + '>' + esc(p.name) + '</span><span>' + rs(now()) + '</span></p>' +
+    moneyField('Amount', 'am-a', '') +
+    '<div class="field"><label id="am-fl">Moved from</label><div class="chips wrap" id="am-f" role="group" aria-labelledby="am-fl"></div><p class="hint" id="am-h"></p></div>' +
+    '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save">' + (key === 'cash' ? 'Add cash' : 'Add money') + '</button>', {
+    init: draw,
+    input(){ if ($('#s-err').textContent) fail(''); },
+    from(el){ from = el.dataset.p; draw(); },
+    dirty(){ return !!$('#am-a').value.trim(); },
+    save(){
+      const a = num($('#am-a').value);
+      if (!(a > 0)) return fail('Enter an amount above zero.');
+      const snap = clone(core);
+      mvAdd({k:'add', to:key, f:placeGet(from) ? from : '', a});
+      core.x = normX(core.x); touchCore(); closeSheet(); render(); buzz('done');
+      toast(key === 'cash' ? 'Cash in hand set to ' + rs(now()) + '.' : 'Money added.', () => { core = normCore(snap); touchCore(); render(); });
+    }
+  });
+}
+/* ---------- 1.62: gift cards, and a place added from the form that asks where money went ----------
+   A gift card is kept like a wallet: anything in core.wallets that is not a bank account goes down when a spend is paid from it.
+   Its kind is 'gift', and e is the last day it can be used, if it has one. Past that day it stays in the list and is no longer
+   counted in what you have.
+   A place added from a form starts at what was "already in it" with t 0: everything noted for it counts, whatever its date, until
+   its balance is next set by hand. */
+const WKINDS = [['wallet','Wallet'],['gift','Gift card'],['bank','Bank account']];
+const WK_EG = {wallet:'Amazon Pay', gift:'Flipkart', bank:'Kerala Gramin Bank'};
+function wKind(k){ return k === 'bank' || k === 'gift' ? k : 'wallet'; }   // a function: stored data is read through it before this line is reached
+/* Days until a gift card's last day: 0 on the day itself, under 0 once it has passed, null when it has none. */
+function giftDays(w){ return w && w.kind === 'gift' && w.e ? diffDays(today(), fromIso(w.e)) : null; }
+function giftOver(w){ const n = giftDays(w); return n !== null && n < 0; }
+/* The line under a gift card's name in the Money list. Each piece is its own element, so each is put into the language of the screens. */
+function giftMeta(w){
+  if (w.kind !== 'gift') return '';
+  const n = giftDays(w), day = n === null ? '' : ' <span>' + dayYear(fromIso(w.e)) + '</span>';
+  return '<span class="row-meta" data-gift style="white-space:normal"><span>Gift card</span>' + (n === null ? '' : n < 0 ? ', <span>expired on</span>' + day + ', <span>no longer counted</span>' : ', <span>valid until</span>' + day) + '</span>';
+}
+/* Gift cards in their last week that still hold money, the nearest first. */
+function giftDue(){
+  return core.wallets.map(w => ({w, n:giftDays(w)})).filter(x => x.n !== null && x.n >= 0 && x.n <= 7 && walletNow(x.w) > 0).sort((a, b) => a.n - b.n);
+}
+/* Where the fields of a new place appear, under the choices. One to a sheet. */
+function placeNewBox(){ return '<div id="np-box" class="np-box" hidden></div>'; }
+/* The sheet that is open learns to add a place: "+ New" among its choices opens three small fields under them, and nothing typed
+   in the sheet is lost. picked(key) is told the place that was added (or the one of that name that was already there). */
+function placeNewOn(picked){
+  if (!SH) return;
+  let kind = 'wallet';
+  const box = () => $('#np-box'), err = m => { const e = $('#np-err'); if (e) e.textContent = m; };
+  const shut = () => { const b = box(); if (b) { b.hidden = true; b.innerHTML = ''; } const c = $('#sheet-body [data-sact="newp"]'); if (c) c.setAttribute('aria-expanded', 'false'); };
+  const draw = () => {
+    $('#np-kind').innerHTML = WKINDS.map(x => '<button type="button" class="chip" data-sact="npkind" data-kind="' + x[0] + '" aria-pressed="' + (kind === x[0]) + '">' + x[1] + '</button>').join('');
+    $('#np-ef').hidden = kind !== 'gift';
+    $('#np-name').placeholder = WK_EG[kind];
+  };
+  Object.assign(SH, {
+    newp(el){
+      const b = box(); if (!b) return;
+      if (!b.hidden) return shut();   // a second tap puts it away
+      if (core.wallets.length >= 12) { b.innerHTML = '<p class="err" id="np-err" role="alert" style="margin:0">Up to 12 can be kept here.</p>'; b.hidden = false; return; }
+      kind = 'wallet';
+      b.innerHTML = '<div class="field"><label id="np-kl">Type</label><div class="chips wrap" id="np-kind" role="group" aria-labelledby="np-kl"></div></div>' +
+        textField('Name', 'np-name', '', WK_EG.wallet, '') +
+        moneyField('Already in it', 'np-bal', '', 'Optional. Leave it empty if nothing is in it yet.') +
+        '<div class="field" id="np-ef" hidden><label for="np-e">Valid until</label><input id="np-e" type="date" min="' + iso(today()) + '"><p class="hint">Optional. Home reminds you in its last 7 days.</p></div>' +
+        '<p class="err" id="np-err" role="alert"></p><div class="two"><button type="button" class="btn quiet" data-sact="npno">Cancel</button><button type="button" class="btn" data-sact="npadd">Add</button></div>';
+      // its fields are not part of what the sheet saves, and Enter in one adds the place, not the sheet's own entry
+      $$('#np-box input').forEach(i => { i.dataset.nosave = ''; i.dataset.enter = 'npadd'; });
+      $('#np-name').maxLength = 24;
+      b.oninput = () => err('');
+      b.hidden = false; if (el && el.setAttribute) el.setAttribute('aria-expanded', 'true');
+      draw();
+      setTimeout(() => { try { const n = $('#np-name'); if (n) { n.focus({preventScroll:true}); b.scrollIntoView({block:'nearest'}); } } catch (e) {} }, 60);
+    },
+    npkind(el){ kind = wKind(el.dataset.kind); draw(); err(''); },
+    npno(){ shut(); },
+    npadd(){
+      if (!$('#np-name')) return;
+      const name = $('#np-name').value.replace(/\s+/g, ' ').trim().slice(0, 24), raw = $('#np-bal').value.trim();
+      let e = kind === 'gift' ? $('#np-e').value : '';
+      if (!name) return err('Give it a name.');
+      if (raw && !/\d/.test(raw)) return err('Enter the balance. It can be 0.');
+      if (e && !/^\d{4}-\d{2}-\d{2}$/.test(e)) e = '';
+      if (e && e < iso(today())) return err('Pick today or a later date.');
+      // one of that name is already kept: it is the one meant
+      let w = core.wallets.find(x => !walletCur(x) && x.name.toLowerCase() === name.toLowerCase());
+      if (!w) {
+        if (core.wallets.length >= 12) return err('Up to 12 can be kept here.');
+        w = {id:newId(), name, kind, b:Math.max(0, raw ? num(raw) : 0), t:0, cu:''};
+        if (kind === 'gift' && e) w.e = e;
+        core.wallets.push(w); touchCore(); render();
+      }
+      shut(); picked('w:' + w.id);
+    }
+  });
+}
 function incRow(x, attr){
-  return '<li><button class="row" ' + attr + ' data-id="' + esc(x.id) + '"><span class="row-main">' + tagTitle(esc(x.n), x.s ? 'Salary' : '') + '<span class="row-meta">' + esc([fmtDay(fromIso(x.d)), x.i ? 'a/c ' + x.i : '', x.k ? (x.k[0] === 'b' ? 'from the bank app' : 'from SMS') : 'added by you'].filter(Boolean).join(', ')) + '</span></span><span class="amt">' + rs(x.a) + '</span></button></li>';
+  return '<li><button class="row" ' + attr + ' data-id="' + esc(x.id) + '"><span class="row-main">' + tagTitle(esc(x.n), x.s ? 'Salary' : '') + '<span class="row-meta">' + esc([fmtDay(fromIso(x.d)), x.i ? 'a/c ' + x.i : '', x.k ? (x.k[0] === 'b' ? 'from the bank app' : 'from SMS') : 'added by you'].filter(Boolean).join(', ')) + (!x.k && placeName(x.w) ? '<span class="row-to"' + (placeGet(x.w).own ? ' data-keep' : '') + '>' + esc(placeName(x.w)) + '</span>' : '') + '</span></span><span class="amt">' + rs(x.a) + '</span></button></li>';
 }
 /* One row per category that has a monthly limit, plus one for everything else when that has a limit too. */
 function capSpent(mk){ const by = {}, now=iso(today()); (months[mk] ? months[mk].items : []).forEach(i => { if (i.o || i.h || i.d > now) return; const c = catOf(i.c).id; by[c] = (by[c] || 0) + i.a; }); return by; }
@@ -1912,14 +2153,14 @@ function repeats(){
   for (const k in months) for (const it of months[k].items) {
     if (it.s || it.o || it.h || it.d < from || !it.n) continue;
     const key = it.n.toLowerCase() + '|' + it.a + '|' + it.m + '|' + it.k;
-    const g = by[key] || (by[key] = {n:it.n, a:it.a, m:it.m, k:it.k, c:it.c, cnt:0, last:0});
-    g.cnt++; if (it.t > g.last) { g.last = it.t; g.c = it.c; }
+    const g = by[key] || (by[key] = {n:it.n, a:it.a, m:it.m, k:it.k, c:it.c, pf:'', cnt:0, last:0});
+    g.cnt++; if (it.t > g.last) { g.last = it.t; g.c = it.c; g.pf = it.pf || ''; }
   }
   const off = {}; core.x.agx.forEach(x => { off[x.k] = x.t; });   // taken off the row by hand, and not logged since
   return Object.keys(by).filter(k => by[k].cnt >= 2 && !(off[k] >= by[k].last)).map(k => Object.assign(by[k], {key:k})).sort((a, b) => b.cnt - a.cnt || b.last - a.last).slice(0, 4);
 }
 /* How a spend made again is paid: from the card or wallet the earlier one named, if that is still there. */
-function payOf(g){ const card = g.m === 'card' ? cardById(g.k) : null, wallet = g.m === 'wallet' ? walletById(g.k) : null; return {m:(g.m === 'card' && !card) || (g.m === 'wallet' && !wallet) ? 'upi' : g.m, k:card || wallet ? g.k : ''}; }
+function payOf(g){ const card = g.m === 'card' ? cardById(g.k) : null, wallet = g.m === 'wallet' ? walletById(g.k) : null; const m = (g.m === 'card' && !card) || (g.m === 'wallet' && !wallet) ? 'upi' : g.m, k = card || wallet ? g.k : ''; return {m, k, pf:payFromKey(m, k, g.pf) || undefined}; }
 const looksAsk = s => { s = String(s).toLowerCase().trim(); return /\?\s*$/.test(s) || /^(how|what|whats|what’s|where|when|why|which|who|can|could|will|would|should|do|does|did|am|is|are|show|tell|give|any)\b/.test(s); };
 /* What the entry row will do with what is typed in the note box while the amount box is empty: log it, ask it, or nothing. */
 function smartRead(){
@@ -2113,7 +2354,8 @@ const ICON = {
   refund:'<path d="M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2"/>',
   save:'<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
   wallet:'<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6H18v3M4 7.5V17a1.5 1.5 0 0 0 1.5 1.5H20V9H5.5A1.5 1.5 0 0 1 4 7.5zM16.5 13.7h.01"/>',
-  bank:'<path d="M4 9.5L12 5l8 4.5M5.5 10v7M10 10v7M14 10v7M18.5 10v7M4 19.5h16"/>'
+  bank:'<path d="M4 9.5L12 5l8 4.5M5.5 10v7M10 10v7M14 10v7M18.5 10v7M4 19.5h16"/>',
+  gift:'<rect x="3" y="6" width="18" height="12.5" rx="2"/><path d="M3 11.5h18M9 6v12.5M9 11.5c-2.3 0-3.3-.9-3.3-1.9 0-.8.6-1.4 1.3-1.4 1.1 0 2 1.4 2 3.3zm0 0c2.3 0 3.3-.9 3.3-1.9 0-.8-.6-1.4-1.3-1.4-1.1 0-2 1.4-2 3.3z"/>'
 };
 Object.assign(ICON, {
   apps:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><path d="M13.8 17.2l2.1 2.1 4.1-4.6"/>',
@@ -2140,22 +2382,24 @@ function chipsHtml(sel, attr){
     (attr === 'data-act="cat"' ? ico(c.own ? 'own' : c.id) : '') + esc(c.short) + '</button>').join('') +
     '<button type="button" class="chip add" ' + attr.replace('"cat"', '"newcat"') + '>+ New</button>';
 }
-function payHtml(m, k, attrM, attrK, wrap){
+function payHtml(m, k, attrM, attrK, wrap, pf, attrP){
   const ws = myWallets();
   if (m === 'wallet' && !ws.length) m = 'upi';
-  let h = '<div class="seg3" role="group" aria-label="Paid with">' + MODES.slice(0, wrap ? 4 : 3).concat(ws.length ? [MODES[4]] : []).map(x => '<button type="button" ' + attrM + ' data-m="' + x.id + '" aria-pressed="' + (m === x.id) + '">' + x.name + '</button>').join('') + '</div>';
+  let h = '<div class="seg3" role="group" aria-label="Paid with">' + MODES.slice(0, wrap ? 4 : 3).concat(ws.length ? [MODES[4]] : []).map(x => '<button type="button" ' + attrM + ' data-m="' + x.id + '" aria-pressed="' + (m === x.id) + '">' + (x.id === 'wallet' && ws.every(w => w.kind === 'gift') ? 'Gift card' : x.name) + '</button>').join('') + '</div>';
   if (m === 'card') {
     const cs = cardsSorted();
     h += cs.length ? '<div class="chips' + (wrap ? ' wrap' : '') + '" role="group" aria-label="Which card">' + cs.map(c => '<button type="button" class="chip" ' + attrK + ' data-k="' + esc(c.id) + '" aria-pressed="' + (k === c.id) + '">' + esc(c.name) + '</button>').join('') + '</div>'
       : '<p class="hint">No cards saved yet. Add them under Money, Cards.</p>';
   }
   if (m === 'wallet' && ws.length > 1) h += '<div class="chips' + (wrap ? ' wrap' : '') + '" role="group" aria-label="Which wallet">' + ws.map(w => '<button type="button" class="chip" ' + attrK + ' data-k="' + esc(w.id) + '" aria-pressed="' + (firstWallet(k) === w.id) + '">' + esc(w.name) + '</button>').join('') + '</div>';
+  if (attrP && payFromOk(m, k)) h += '<div class="chips' + (wrap ? ' wrap' : '') + ' payfrom" role="group" aria-label="Paid from"><span class="pay-l">Paid from</span>' + placeList({banks:1}).map(p => '<button type="button" class="chip" ' + attrP + ' data-p="' + esc(p.key) + '" aria-pressed="' + (pf === p.key) + '"' + (p.own ? ' data-keep' : '') + '>' + esc(p.name) + '</button>').join('') + '</div>';   // 1.62
   return h;
 }
+const homePay = () => payHtml(draft.m, draft.k, 'data-act="mode"', 'data-act="pick"', false, payFromKey(draft.m, draft.k, pm.pf), 'data-act="payfrom"');
 function firstCard(k){ if (cardById(k)) return k; const cs = cardsSorted(); return cs.length ? cs[0].id : ''; }
 /* Money that came in, as a row of the log. */
 function inRow(x){
-  return '<li><button class="row in" data-act="incitem" data-id="' + esc(x.id) + '">' + ico('save') + '<span class="row-main">' + tagTitle(esc(x.n), x.s ? 'Salary' : '') + '<span class="row-meta">' + esc(['Money in', x.i ? 'a/c ' + x.i : '', x.k ? '' : 'added by you'].filter(Boolean).join(', ')) + '</span></span><span class="amt">+' + rs(x.a) + '</span></button></li>';
+  return '<li><button class="row in" data-act="incitem" data-id="' + esc(x.id) + '">' + ico('save') + '<span class="row-main">' + tagTitle(esc(x.n), x.s ? 'Salary' : '') + '<span class="row-meta">' + esc(['Money in', x.i ? 'a/c ' + x.i : '', x.k ? '' : 'added by you'].filter(Boolean).join(', ')) + (!x.k && placeName(x.w) ? '<span class="row-to"' + (placeGet(x.w).own ? ' data-keep' : '') + '>' + esc(placeName(x.w)) + '</span>' : '') + '</span></span><span class="amt">+' + rs(x.a) + '</span></button></li>';
 }
 /* 1.61: a row's name with a tag after it (Salary, SMS, App). A long name is cut short before the tag; before, it pushed the tag out of sight. */
 const tagTitle = (name, tag) => tag ? '<span class="row-title has-tag"><span class="rt-n">' + name + '</span><span class="tag">' + tag + '</span></span>' : '<span class="row-title">' + name + '</span>';
@@ -2358,7 +2602,7 @@ function vToday(){
       '<div id="q-cycle"><span></span> <b></b></div></div>' +
     '<div class="cat-row"><div class="chips" id="q-chips" role="group" aria-label="Category">' + chipsHtml(draft.cat, 'data-act="cat"') + '</div>' +
     '<button class="cat-toggle" data-act="allcats" aria-controls="q-chips" aria-label="Category" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>' +
-    '<div class="pay" id="q-pay">' + payHtml(draft.m, draft.k, 'data-act="mode"', 'data-act="pick"', false) + '</div>' +
+    '<div class="pay" id="q-pay">' + homePay() + '</div>' +
     '<p class="hint" id="q-hint" style="margin-top:0"' + (cardHint ? '' : ' hidden') + '>' + cardHint + '</p>' +
     (goMore ? '<div class="go-row' + (NV && NV.voice && qrCan() ? ' three' : '') + '"><button class="btn" data-act="log" id="q-go">Log spend</button>' + goMore + '</div>' : '<button class="btn" data-act="log" id="q-go">Log spend</button>') + againHtml() + '</div>';
   const hm = homeMore();   // with the other notices, below the figure for today and the box to log a spend
@@ -3009,12 +3253,15 @@ function pMoney(){
   const knownAc = aks.filter(k => !core.accts[k].u);
   const cash = cn.set ? Math.max(0, cn.v) : 0, have = sum(knownAc.map(k => core.accts[k].b)) + sum(core.wallets.map(walletOwn)) + cash;
   const cr = core.cards.filter(c => c.kind === 'credit').map(c => ({c, u:cardUse(c)})), owed = sum(cr.map(x => x.u.used));
-  const nb = knownAc.length + banks.length, nw = wals.length, nRows = aks.length + banks.length;
+  const nb = knownAc.length + banks.length, nw = wals.filter(w => w.kind !== 'gift').length, ng = wals.filter(w => w.kind === 'gift' && !giftOver(w)).length, nRows = aks.length + banks.length;
   const parts = [nb ? nb + (nb === 1 ? ' bank account' : ' bank accounts') : '', nw ? nw + (nw === 1 ? ' wallet' : ' wallets') : '', cn.set ? 'cash' : ''].filter(Boolean);
-  const where = !parts.length ? 'Nothing added yet.' : 'In ' + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]) + '.';
+  const where = !parts.length ? (ng ? (ng === 1 ? 'On a gift card.' : 'On gift cards.') : 'Nothing added yet.')
+    : 'In ' + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]) + '.' + (ng ? (ng === 1 ? ' A gift card is counted too.' : ' Gift cards are counted too.') : '');
   let h = pcard('mn-have', 'Money you have', r0(have), where + (!(owed > 0) ? '' : ' ' + r0(owed) + ' is owed on cards' + (!parts.length ? '.' : have >= owed ? ', which leaves ' + r0(have - owed) + '.' : ', ' + r0(owed - have) + ' more than this.')), null, false);
 
-  const walRow = w => '<li><button class="row" data-act="wallet" data-id="' + esc(w.id) + '">' + ico(w.kind === 'bank' ? 'bank' : 'wallet') + '<span class="row-main"><span class="row-title">' + esc(w.name) + '</span><span class="row-meta">' + (w.t ? 'Set by you on ' + fmtDay(new Date(w.t)) : 'Set by you') + (w.kind !== 'bank' && walletSpent(w) > 0 ? ', ' + (walletCur(w) ? '<span data-keep>' + fxs(w.cu, walletSpent(w)) + '</span>' : rs(walletSpent(w))) + ' paid from it since' : '') + '</span>' + (walletCur(w) ? '<span class="row-meta">' + (fxRate(w.cu) ? 'About ' + rs(walletOwn(w)) : 'Give a rate for it in Settings, Currency, to count it') + '</span>' : '') + '</span><span class="amt" data-keep>' + walletShow(w) + '</span></button></li>';
+  const hs = w => walletCur(w) ? [] : placeSince('w:' + w.id, w.t), wIn = w => r2(sum(hs(w).filter(e => e[2] > 0).map(e => e[2]))), wOut = w => r2((w.kind !== 'bank' ? walletSpent(w) : 0) - sum(hs(w).filter(e => e[2] < 0).map(e => e[2])));
+  const walRow = w => '<li><button class="row" data-act="wallet" data-id="' + esc(w.id) + '">' + ico(w.kind === 'bank' ? 'bank' : w.kind === 'gift' ? 'gift' : 'wallet') + '<span class="row-main"><span class="row-title">' + esc(w.name) + '</span>' + giftMeta(w) + '<span class="row-meta">' + (w.t ? 'Set by you on ' + fmtDay(new Date(w.t)) + (wOut(w) > 0 ? ', ' + (walletCur(w) ? '<span data-keep>' + fxs(w.cu, walletSpent(w)) + '</span>' : rs(wOut(w))) + ' paid from it since' : '')
+      : '<span>Added by you</span>' + (wOut(w) > 0 ? ', <span data-keep>' + (walletCur(w) ? fxs(w.cu, walletSpent(w)) : rs(wOut(w))) + '</span> <span>paid from it since</span>' : '')) + '</span>' + (wIn(w) > 0 ? '<span class="row-meta" data-in><span>Added since</span> ' + rs(wIn(w)) + '</span>' : '') + (walletCur(w) ? '<span class="row-meta">' + (fxRate(w.cu) ? 'About ' + rs(walletOwn(w)) : 'Give a rate for it in Settings, Currency, to count it') + '</span>' : '') + '</span><span class="amt" data-keep>' + walletShow(w) + '</span></button></li>';
   h += experience.accounts();
   h += '<h2>Bank accounts</h2>';
   if (nRows) h += '<ul class="list" id="mn-banks">' + aks.map(k => { const ac = core.accts[k]; return '<li><button class="row" data-act="acct" data-id="' + esc(k) + '">' + ico('bank') + '<span class="row-main"><span class="row-title">' + esc(acctName(k)) + '</span><span class="row-meta" style="white-space:normal">' + esc(acctFrom(k, k === main)) + '</span></span><span class="amt">' + (ac.u ? 'Set' : rs(ac.b)) + '</span></button></li>'; }).join('') + banks.map(walRow).join('') + '</ul>';
@@ -3066,15 +3313,19 @@ function walletSheet(id){
     const list = CUR_IDS.indexOf(wcu) < 0 ? CUR_IDS.concat([wcu]) : CUR_IDS, sg = curOf(wcu).s.trim(), box = $('#wl-bal').parentNode;
     $('#wl-cur').innerHTML = list.map(c => curChip(c, c === wcu, 'data-sact="wcur"')).join('');
     box.className = 'money' + (sg.length > 1 ? ' code' : ''); box.firstChild.textContent = sg;
-    $('#wl-kind').innerHTML = [['wallet','Wallet'],['bank','Bank account']].map(x => '<button type="button" data-sact="kind" data-kind="' + x[0] + '" aria-pressed="' + (kind === x[0]) + '">' + x[1] + '</button>').join(''); };
+    $('#wl-kind').innerHTML = WKINDS.map(x => '<button type="button" data-sact="kind" data-kind="' + x[0] + '" aria-pressed="' + (kind === x[0]) + '">' + x[1] + '</button>').join('');
+    $('#wl-ef').hidden = kind !== 'gift'; $('#wl-name').placeholder = WK_EG[kind]; };
   openSheet(w ? 'Edit ' + w.name : 'Add a wallet or account',
     '<div class="field"><label id="wl-kl">Type</label><div class="seg3" id="wl-kind" role="group" aria-labelledby="wl-kl"></div></div>' +
     textField('Name', 'wl-name', w ? w.name : '', 'Amazon Pay', '') +
+    '<div class="field" id="wl-ef" hidden><label for="wl-e">Valid until</label><input id="wl-e" type="date" value="' + (w && w.e ? w.e : '') + '"><p class="hint">Optional. Home reminds you in its last 7 days.</p></div>' +
     '<div class="field"><label id="wl-cl">Kept in</label><div class="chips wrap" id="wl-cur" role="group" aria-labelledby="wl-cl"></div></div>' +
     moneyField('Balance right now', 'wl-bal', w ? Math.max(0, walletNow(w)) : '', 'A wallet goes down by itself when you log a spend as paid from it. Set it here after adding money to it. A bank account whose SMS states the balance is kept up to date by itself.') +
-    '<p class="err" id="s-err" role="alert"></p><div class="' + (w ? 'two' : '') + '">' + (w ? '<button class="btn danger" data-sact="del">Delete</button>' : '') + '<button class="btn" data-sact="save">' + (w ? 'Save changes' : 'Add') + '</button></div>', {
+    '<p class="err" id="s-err" role="alert"></p><div class="' + (w ? 'two' : '') + '">' + (w ? '<button class="btn danger" data-sact="del">Delete</button>' : '') + '<button class="btn" data-sact="save">' + (w ? 'Save changes' : 'Add') + '</button></div>' +
+    (w && !walletCur(w) ? '<div class="stack"><button class="btn quiet" data-sact="addm">Add money</button></div>' + placeRowsHtml('w:' + w.id) : ''), {
+    addm(){ closeSheet(); moneyAddSheet('w:' + id); },
     init: seg, noFocus: !!w,
-    kind(el){ kind = el.dataset.kind === 'bank' ? 'bank' : 'wallet'; seg(); },
+    kind(el){ kind = wKind(el.dataset.kind); seg(); },
     wcur(el){ wcu = el.dataset.v; seg(); },
     save(){
       const name = $('#wl-name').value.replace(/\s+/g, ' ').trim().slice(0, 24), raw = $('#wl-bal').value.trim();
@@ -3083,6 +3334,7 @@ function walletSheet(id){
       if (!w && core.wallets.length >= 12) return fail('Up to 12 can be kept here.');
       const x = w || {id:newId()};
       x.name = name; x.kind = kind; x.cu = wcu === core.cur ? '' : wcu; x.b = x.cu ? rIn(parseFloat(bare(raw)) || 0, x.cu) : num(raw); x.t = Date.now();
+      if (kind === 'gift' && /^\d{4}-\d{2}-\d{2}$/.test($('#wl-e').value)) x.e = $('#wl-e').value; else delete x.e;
       if (!w) core.wallets.push(x);
       touchCore(); closeSheet(); render(); toast(w ? name + ' is now ' + walletShow(x) + '.' : 'Added ' + name + '.');
     },
@@ -3560,6 +3812,7 @@ function spendSheet(id, pre){
   let ours = f ? !!it.sh : (pre && pre.sh !== undefined ? !!pre.sh : null);   // null: follow the category until the choice is made by hand
   const oursNow = () => ours === null ? shDef(cat || 'other') : ours;
   const oursDraw = () => { const b = $('#e-sh'); if (b) b.innerHTML = [[0, 'Mine'], [1, 'Ours']].map(x => '<button type="button" class="chip" data-sact="whose" data-v="' + x[0] + '" aria-pressed="' + (oursNow() === !!x[0]) + '">' + x[1] + '</button>').join(''); };
+  let pf = f ? (it.pf || '') : (pre && pre.pf !== undefined ? pre.pf : pm.pf);
   let cat = it.c, m = it.m || '', k = m === 'card' ? (cardById(it.k) ? it.k : (f && it.s ? '' : firstCard(it.k))) : m === 'wallet' ? firstWallet(it.k) : '', catTouched = false, catAuto = false, sub = it.sc || '';
   const subDraw = () => {
     const list = cat ? subsOf(catOf(cat).id) : [];
@@ -3587,7 +3840,7 @@ function spendSheet(id, pre){
     else h.textContent = fa > 0 ? 'Give the rate, or type what it came to in the Amount box.' : '';
   };
   const pay = () => {
-    $('#e-pay').innerHTML = payHtml(m, k, 'data-sact="mode"', 'data-sact="pick"', true);
+    $('#e-pay').innerHTML = payHtml(m, k, 'data-sact="mode"', 'data-sact="pick"', true, payFromKey(m, k, pf), f && it.s ? '' : 'data-sact="payfrom"');
     const tl = $('#e-tags'); if (tl) tl.innerHTML = core.x.tags.filter((t, i, a) => i >= a.length - 8 || t.id === tg).reverse().map(t => '<button type="button" class="chip" data-sact="tag" data-v="' + esc(t.id) + '" aria-pressed="' + (tg === t.id) + '" data-keep>' + esc(t.n) + '</button>').join('');
   };
   openSheet(f ? 'Edit spend' : 'Add a spend',
@@ -3641,7 +3894,7 @@ function spendSheet(id, pre){
     subadd(){ const id = addSub(catOf(cat).id, $('#e-subname').value); if (!id) return; sub = id; $('#e-subname').value = ''; $('#e-subnew').hidden = true; subDraw(); },
     split(){ closeSheet(); partSheet(id); },
     join(){ splitJoin(it); },
-    repeat(){ repEdit('', {n:it.n, a:it.a, c:it.c, sc:it.sc || '', m:it.m || pm.m, k:it.k || '', o:it.o ? 1 : 0}); },
+    repeat(){ repEdit('', {n:it.n, a:it.a, c:it.c, sc:it.sc || '', m:it.m || pm.m, k:it.k || '', pf:it.pf || '', o:it.o ? 1 : 0}); },
     newcat(){ $('#e-new').hidden = false; $('#e-newname').focus(); },
     addcat(){
       const nid = addCat($('#e-newname').value);
@@ -3669,6 +3922,7 @@ function spendSheet(id, pre){
     },
     mode(el){ m = el.dataset.m; k = m === 'card' ? firstCard(k) : m === 'wallet' ? firstWallet(k) : ''; pay(); },
     pick(el){ k = el.dataset.k; pay(); },
+    payfrom(el){ pf = pf === el.dataset.p ? '' : el.dataset.p; pay(); },
     save(){
       const a = num($('#e-amt').value), n = $('#e-note').value.trim(), d = $('#e-date').value;
       const foreign = fxAmt();
@@ -3692,6 +3946,7 @@ function spendSheet(id, pre){
       const out = !$('#e-in').checked, p = {a:mine, n, c, d, m, k:m === 'card' || m === 'wallet' ? k : '', o:out ? 1 : undefined, x:out ? (it.o && it.x ? it.x : 'manual') : undefined, b:out ? it.b : undefined};
       if (whole) { p.o = 1; p.x = 'lent'; p.lw = lw; p.b = undefined; }
       p.pp = pp && !p.o ? pp : undefined;
+      p.pf = f && it.s ? it.pf : payFromKey(m, k, pf) || undefined;
       p.tg = tg;
       p.sc = sub && !p.o ? sub : undefined;
       if ($('#e-sh')) { const on = (ours === null ? shDef(c) : ours) && shCan({o:p.o, x:p.x}); p.sh = on ? 1 : f ? undefined : 0; }
@@ -3706,7 +3961,7 @@ function spendSheet(id, pre){
         let made = null;
         if (cat && n && guessCat(n) !== cat) { learnWords(n, cat); touchCore(); }
         if (f) updateSpend(id, p, {why:'edit',safe:la<=0 && !(m==='card'&&k&&it.i&&cardById(k)&&!cardById(k).last)}); else made = addSpend(p);
-        (whole ? owers.slice(1) : owers).forEach((o, i) => addSpend({d, t:(f ? it.t : made.t) + 1 + i, a:o.a, c, n, m, k:p.k, o:1, x:'lent', lw:o.w, tg}));
+        (whole ? owers.slice(1) : owers).forEach((o, i) => addSpend({d, t:(f ? it.t : made.t) + 1 + i, a:o.a, c, n, m, k:p.k, pf:p.pf, o:1, x:'lent', lw:o.w, tg}));
         if (f && it.w) { const wk = whoKey(it.w), old = core.learn[wk]; if (wk) { core.learn[wk] = p.pp ? {x:'person', p:p.pp} : out && old && (old.x === 'bill' || old.x === 'card' || old.x === 'manual' || old.x === 'save') ? Object.assign({}, old, {c, n}) : {x:out ? 'xfer' : 'spend', b:'', c, n}; touchCore(); } }
         const cd = m === 'card' && k && it.i ? cardById(k) : null;
         if (cd && !cd.last) { cd.last = it.i; for (const mk in months) { let hit = false; months[mk].items.forEach(x => { if (x.m === 'card' && !x.k && x.i === it.i) { x.k = cd.id; hit = true; } }); if (hit) touchMonth(mk); } touchCore(); }
@@ -3851,17 +4106,18 @@ function balQuick(kind, id){
   const ac = kind === 'acct' ? core.accts[id] : null, w = kind === 'wallet' ? core.wallets.find(x => x.id === id) : null;
   if (!ac && !w) return false;
   const cu = w ? walletCur(w) : '', name = ac ? acctName(id) : w.name;
-  openSheet(name, (ac ? '<p style="margin-bottom:14px" id="bq-say">' + acctSay(ac) + '</p>' : '') +
+  openSheet(name, (ac ? '<p style="margin-bottom:14px" id="bq-say">' + acctSay(ac) + '</p>' + (!ac.u && ac.hd ? '<p class="hint" id="ac-hand" style="margin:-8px 0 14px">What you noted by hand since then is counted in it.</p>' : '') : '') +
     moneyField(ac ? 'Balance now' : 'Balance right now', 'bq-bal', ac ? (ac.u ? '' : ac.b) : Math.max(0, walletNow(w)), ac ? '' : 'A wallet goes down by itself when you log a spend as paid from it. Set it here after adding money to it. A bank account whose SMS states the balance is kept up to date by itself.') +
     '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save">Save</button>' +
-    '<div class="stack">' + (ac && ac.ap && NV && NV.openApp ? '<button class="btn quiet" data-sact="app">Open the app</button>' : '') + '<button class="btn quiet" data-sact="open">Edit</button></div>', {
+    '<div class="stack">' + (ac && ac.ap && NV && NV.openApp ? '<button class="btn quiet" data-sact="app">Open the app</button>' : '') + (w && !cu ? '<button class="btn quiet" data-sact="addm">Add money</button>' : '') + '<button class="btn quiet" data-sact="open">Edit</button></div>', {
     noFocus:true,
+    addm(){ closeSheet(); moneyAddSheet('w:' + id); },
     init(){ if (!cu) return; const sg = curOf(cu).s.trim(), box = $('#bq-bal').parentNode; box.className = 'money' + (sg.length > 1 ? ' code' : ''); box.firstChild.textContent = sg; },
     save(){
       const raw = bare($('#bq-bal').value).trim(), v = raw === '' ? NaN : +raw;
       if (!(v >= 0)) return fail(ac ? 'Enter the balance as a number.' : 'Enter the balance. It can be 0.');
       const snap = clone(core);
-      if (ac) { if (ac.u || !sameAmount(v,ac.b)) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); } }
+      if (ac) { if (ac.u || !sameAmount(v,ac.b)) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; ac.hd = 0; acctSet(ac); } }
       else { w.b = cu ? rIn(v, w.cu) : num(raw); w.t = Date.now(); }
       touchCore(); closeSheet(); render(); buzz('done');
       toast(name + ' is now ' + (ac ? rs(ac.b) : walletShow(w)) + '.', () => { core = normCore(snap); touchCore(); render(); });
@@ -3873,7 +4129,8 @@ function balQuick(kind, id){
 function cashSheet(){
   const cn = cashNow();
   openSheet('Cash in hand', moneyField('Cash you have right now', 'ch-amt', cn.set ? Math.max(0, cn.v) : '', 'Count what’s in your wallet. From here on, ATM withdrawals add to it and spends logged as Cash take from it.') +
-    '<p class="err" id="s-err" role="alert"></p><div class="stack"><button class="btn" data-sact="save">Save</button><button class="btn quiet" data-sact="reconcile">'+esc(uiWord('Cash reconciliation'))+'</button></div>', {
+    '<p class="err" id="s-err" role="alert"></p><div class="stack"><button class="btn" data-sact="save">Save</button><button class="btn quiet" data-sact="addm">Add cash</button><button class="btn quiet" data-sact="reconcile">'+esc(uiWord('Cash reconciliation'))+'</button></div>' + placeRowsHtml('cash'), {
+    addm(){ closeSheet(); moneyAddSheet('cash'); },
     save(){
       const a=ledgerCompanion.readCash($('#ch-amt').value);
       if (!companionMoney(a)) return fail(uiWord('Enter a valid cash amount in your own currency.'));
@@ -3896,11 +4153,12 @@ function acctSheet(id){
   const mk = iso(today()).slice(0, 7), rows = [];
   for (const k in months) for (const it of months[k].items) if (it.i === id && it.m !== 'card' && !it.h && it.x !== 'refundin') rows.push({d:it.d, t:it.t, a:it.a, n:it.n || it.w || (it.pp ? 'To ' + it.pp : catOf(it.c).name), out:1});
   core.inc.forEach(x => { if (x.i === id) rows.push({d:x.d, t:x.ts || 0, a:x.a, n:x.n, out:0}); });
+  placeRows('a:' + id).forEach(e => rows.push({d:e[0], t:e[1], a:Math.abs(e[2]), n:e[4] || PLACE_KIND[e[3]], out:e[2] < 0 ? 1 : 0}));   // 1.62: noted by hand
   rows.sort((x, y) => x.d < y.d ? 1 : x.d > y.d ? -1 : y.t - x.t);
   const mine = rows.filter(r => r.d.slice(0, 7) === mk), out = sum(mine.filter(r => r.out).map(r => r.a)), inn = sum(mine.filter(r => !r.out).map(r => r.a));
   const apps = bankApps();
   let app = ac.ap && apps.some(a => a.p === ac.ap) ? ac.ap : guessApp(ac, apps);
-  openSheet(acctName(id), '<p style="margin-bottom:14px" id="ac-say">' + acctSay(ac) + '</p>' +
+  openSheet(acctName(id), '<p style="margin-bottom:14px" id="ac-say">' + acctSay(ac) + '</p>' + (!ac.u && ac.hd ? '<p class="hint" id="ac-hand" style="margin:-8px 0 14px">What you noted by hand since then is counted in it.</p>' : '') +
     (rows.length ? '<p class="lede" id="ac-flow">In ' + MONL[today().getMonth()] + ', ' + rs(out) + ' went out and ' + rs(inn) + ' came in.</p><ul class="list" id="ac-rows" style="margin-bottom:16px">' +
       rows.slice(0, 6).map(r => '<li><div class="row' + (r.out ? '' : ' in') + '"><span class="row-main"><span class="row-title">' + esc(r.n) + '</span><span class="row-meta">' + fmtDay(fromIso(r.d)) + '</span></span><span class="amt">' + (r.out ? '−' : '+') + rs(r.a) + '</span></div></li>').join('') + '</ul>' : '') +
     textField('Name', 'ac-name', ac.n, ac.bk ? ac.bk + ' savings' : 'Salary account', '') +
@@ -3917,7 +4175,7 @@ function acctSheet(id){
       if (raw !== '' && !Number.isFinite(v)) return toast('Enter the balance as a number.');
       ac.n = $('#ac-name').value.trim().slice(0, 24);
       ac.m = Math.max(0, num($('#ac-min').value)); ac.ap = app || '';
-      if (v >= 0 && (ac.u || !sameAmount(v,ac.b))) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); }
+      if (v >= 0 && (ac.u || !sameAmount(v,ac.b))) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; ac.hd = 0; acctSet(ac); }
       if ($('#ac-main').checked) core.acct = id; else if (billAcct() === id) core.acct = '-';
       touchCore(); closeSheet(); render(); toast('Saved.');
     },
@@ -3940,15 +4198,22 @@ function owedSheet(){
 function lentSheet(id){
   const f = findSpend(id); if (!f) return;
   const it = f.it, due = owes(it);
+  let to = placeGet(pm.to) ? pm.to : '';
+  const drawTo = () => { if (!$('#ln-w')) return; $('#ln-w').innerHTML = placeChips(to, 'data-sact="where"', {add:1}); $('#ln-w-h').textContent = placeHint(to, '', 1); };
   openSheet(due > 0 ? it.lw + ' owes ' + rs(due) : it.lw + ' paid it back',
     '<p style="margin-bottom:14px">' + esc(it.n || catOf(it.c).name) + ', ' + rs(it.a) + ' on ' + fmtDay(fromIso(it.d)) + (payLabel(it) ? ', paid with ' + esc(payLabel(it)) : '') + '.' + (it.lg > 0 && due > 0 ? ' ' + rs(it.lg) + ' has come back so far.' : '') + '</p>' +
-    (due > 0 ? moneyField('Came back now', 'ln-amt', due) + '<p class="err" id="s-err" role="alert"></p><div class="stack" style="margin-top:0"><button class="btn" data-sact="save">Got it back</button>' + (NV && NV.share ? '<button class="btn quiet" data-sact="remind">Send ' + esc(String(it.lw).split(/\s+/)[0]) + ' a reminder</button>' : '') + '<button class="btn quiet" data-sact="mine">It won’t come back. Count it as my spend</button><button class="btn danger" data-sact="del">Delete</button></div>'
+    (due > 0 ? moneyField('Came back now', 'ln-amt', due) + '<div class="field"><label id="ln-w-l">Where did it go?</label><div class="chips wrap" id="ln-w" role="group" aria-labelledby="ln-w-l"></div><p class="hint" id="ln-w-h"></p>' + placeNewBox() + '</div>' + '<p class="err" id="s-err" role="alert"></p><div class="stack" style="margin-top:0"><button class="btn" data-sact="save">Got it back</button>' + (NV && NV.share ? '<button class="btn quiet" data-sact="remind">Send ' + esc(String(it.lw).split(/\s+/)[0]) + ' a reminder</button>' : '') + '<button class="btn quiet" data-sact="mine">It won’t come back. Count it as my spend</button><button class="btn danger" data-sact="del">Delete</button></div>'
       : '<div class="two"><button class="btn danger" data-sact="del">Delete</button><button class="btn" data-close>Close</button></div>'), {
-    noFocus: true,
+    noFocus: true, init(){ placeNewOn(k => { to = k; drawTo(); }); drawTo(); },
+    where(el){ to = el.dataset.p; drawTo(); },
     save(){
       const v = num($('#ln-amt').value); if (!(v > 0)) return fail('Enter what came back.');
       if (v > due) return fail('That’s more than the ' + rs(due) + ' still owed.');
-      updateSpend(id, {lg:r2(((it.lg || 0) + v))});
+      batch(() => {
+        updateSpend(id, {lg:r2(((it.lg || 0) + v))});
+        if (placeGet(to)) { mvAdd({k:'back', to, a:v, r:id, n:it.lw}); core.x = normX(core.x); }   // 1.62: the place it came back to goes up
+        pm.to = placeGet(to) ? to : ''; savePm(); touchCore();
+      });
       closeSheet(); render(); toast(v === due ? it.lw + ' is settled.' : rs(due - v) + ' still to come from ' + it.lw + '.');
     },
     remind(){ try { NV.share(remindText(it), 'com.whatsapp'); } catch (e) { toast('Couldn’t open an app to send it with.'); } },
@@ -4005,35 +4270,67 @@ function capsSheet(){
     editcat(el){ catSheet(el.dataset.id, () => capsSheet()); }
   });
 }
+/* 1.62: the form comes first and the month's entries follow it. Income added here also names where it went (see the places above):
+   that balance, Money you have and Net worth go up with it. "Somewhere else" keeps it as a record only, as every entry was before. */
+function incFromBank(a, d, w){ return core.inc.some(x => x.k && sameAmount(x.a, a) && Math.abs(Math.round((fromIso(x.d) - fromIso(d)) / 86400000)) <= 3 && (!w || w === 'a:' + x.i)); }
 function incomeSheet(month = viewMonth){
   const list = moneyIn(month), cur = month === iso(today()).slice(0, 7);
-  openSheet('Money in, ' + MONL[+month.slice(5) - 1], (list.length ? '<ul class="list" style="margin-top:0">' + list.map(x => incRow(x, 'data-sact="open"')).join('') + '</ul><p class="hint">Tap one to rename it, mark it as your salary, or say it was not income.</p>'
-      : '<p class="muted" style="margin-bottom:6px">Your salary and anything else that came in: freelance work, a gift, interest. Credits in your bank SMS are added by themselves. It’s kept as a record and doesn’t change your daily limit.</p>') +
-    '<h2 style="margin-top:20px">Add income</h2>' + moneyField('Amount', 'in-amt', '') + textField('From', 'in-n', '', 'Freelance work', '') +
+  let w = placeGet(pm.to) ? pm.to : '', asked = 0;
+  const draw = () => { $('#in-w').innerHTML = placeChips(w, 'data-sact="where"', {add:1}); $('#in-wh').textContent = placeHint(w, $('#in-d').value, 1); };
+  openSheet('Money in, ' + MONL[+month.slice(5) - 1],
+    '<h2 style="margin-top:0">Add income</h2>' + moneyField('Amount', 'in-amt', '') + textField('From', 'in-n', '', 'Freelance work', '') +
+    '<div class="field"><label id="in-wl">Where did it go?</label><div class="chips wrap" id="in-w" role="group" aria-labelledby="in-wl"></div><p class="hint" id="in-wh"></p>' + placeNewBox() + '</div>' +
     '<div class="field"><label for="in-d">Date</label><input id="in-d" type="date" max="' + iso(today()) + '" value="' + (cur ? iso(today()) : month + '-01') + '"></div>' +
-    '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save">Add income</button>', {
-    noFocus: true,
+    '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save">Add income</button>' +
+    '<h2 id="in-lh" style="margin-top:26px">What came in</h2>' +
+    (list.length ? '<ul class="list" id="in-list">' + list.map(x => incRow(x, 'data-sact="open"')).join('') + '</ul><p class="hint">Tap one to change it, mark it as your salary, or say it was not income.</p>'
+      : '<p class="muted" id="in-none">Your salary and anything else that came in: freelance work, a gift, interest. Credits in your bank SMS are added by themselves. It’s kept as a record and doesn’t change your daily limit.</p>'), {
+    noFocus: true, init(){ placeNewOn(k => { w = k; asked = 0; draw(); }); draw(); },
+    input(e){ if (e.target.id === 'in-d') draw(); if (e.target.id === 'in-amt') asked = 0; if ($('#s-err').textContent) fail(''); },
+    where(el){ w = el.dataset.p; asked = 0; draw(); },
     save(){
       const a = num($('#in-amt').value), d = $('#in-d').value;
       if (!(a > 0)) return fail('Enter an amount above zero.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > iso(today())) return fail('Pick today or an earlier date.');
-      addIncome(a, $('#in-n').value.trim() || 'Income', d); touchCore(); closeSheet(); render(); toast('Added ' + rs(a) + ' of income.');
+      if (!placeGet(w)) w = '';
+      // the bank may have told of this money already: said once, and added all the same on a second tap
+      if (asked !== a && incFromBank(a, d, w)) { asked = a; return fail('An entry of the same amount is already here from your bank. Tap again to add it anyway.'); }
+      addIncome(a, $('#in-n').value.trim() || 'Income', d, {w, at:Date.now()});
+      pm.to = w; savePm();
+      touchCore(); closeSheet(); render(); toast('Added ' + rs(a) + ' of income.');
     },
     open(el){ incItemSheet(el.dataset.id); }
   });
 }
-/* One amount that came in: what to call it, whether it is the salary, or that it was not income at all. */
+/* One amount that came in: what to call it, whether it is the salary, or that it was not income at all.
+   One added by hand can also be put right: its amount, its date and where it went. */
 function incItemSheet(id){
   const x = core.inc.find(y => y.id === id); if (!x) return;
+  const hand = !x.k; let w = hand && placeGet(x.w) ? x.w : '';
+  const draw = () => { if (!hand) return; $('#ii-w').innerHTML = placeChips(w, 'data-sact="where"', {add:1}); $('#ii-wh').textContent = placeHint(w, $('#ii-d').value, 1, x.at); };
   openSheet(rs(x.a) + ' on ' + fmtDay(fromIso(x.d)), '<p class="muted" style="margin-bottom:14px">' + (x.k ? (x.k[0] === 'b' ? 'Read from your bank app’s alert' : 'Read from a bank SMS') + (x.i ? ' for account ending ' + esc(x.i) : '') + '.' : 'Added by you.') + '</p>' +
+    (hand ? moneyField('Amount', 'ii-a', x.a) : '') +
     textField('From', 'ii-n', x.n, 'Freelance work', '') +
+    (hand ? '<div class="field"><label id="ii-wl">Where did it go?</label><div class="chips wrap" id="ii-w" role="group" aria-labelledby="ii-wl"></div><p class="hint" id="ii-wh"></p>' + placeNewBox() + '</div>' +
+      '<div class="field"><label for="ii-d">Date</label><input id="ii-d" type="date" max="' + iso(today()) + '" value="' + x.d + '"></div>' : '') +
     '<label class="check"><input type="checkbox" id="ii-sal"' + (x.s ? ' checked' : '') + '>This is my salary</label>' +
     '<p class="err" id="s-err" role="alert"></p><div class="two"><button class="btn danger" data-sact="del">Not income</button><button class="btn" data-sact="save">Save</button></div>', {
-    noFocus: true,
+    noFocus: true, init(){ if (hand) placeNewOn(k => { w = k; draw(); }); draw(); },
+    input(e){ if (e.target.id === 'ii-d') draw(); if ($('#s-err').textContent) fail(''); },
+    where(el){ w = el.dataset.p; draw(); },
+    dirty(){ return sheetSnap() !== SH._base || w !== (hand && placeGet(x.w) ? x.w : ''); },
     save(){
-      const was = x.s; x.n = $('#ii-n').value.trim().slice(0, 40) || 'Income'; x.s = $('#ii-sal').checked ? 1 : 0;
-      if (x.s && !was && x.d >= iso(addDays(today(), -10)) && (!core.sal || x.d >= core.sal.d)) core.sal = {a:x.a, d:x.d};
-      if (!x.s && was && core.sal && core.sal.d === x.d && sameAmount(core.sal.a,x.a)) core.sal = null;
+      const was = x.s, mine = !!(was && core.sal && core.sal.d === x.d && sameAmount(core.sal.a, x.a));   // the salary last received is this very entry
+      if (hand) {
+        const a = num($('#ii-a').value), d = $('#ii-d').value;
+        if (!(a > 0)) return fail('Enter an amount above zero.');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > iso(today())) return fail('Pick today or an earlier date.');
+        x.a = a; x.d = d; x.w = placeGet(w) ? w : '';
+        if (x.w && !x.at) x.at = Date.now();   // an entry from before 1.62 given a place: it counts from now
+      }
+      x.n = $('#ii-n').value.trim().slice(0, 40) || 'Income'; x.s = $('#ii-sal').checked ? 1 : 0;
+      if (mine) core.sal = x.s ? {a:x.a, d:x.d} : null;
+      else if (x.s && !was && x.d >= iso(addDays(today(), -10)) && (!core.sal || x.d >= core.sal.d)) core.sal = {a:x.a, d:x.d};
       touchCore(); closeSheet(); render(); toast(x.s && !was ? 'Marked as your salary.' : 'Saved.');
     },
     del(){
@@ -4650,9 +4947,12 @@ function ingest(msgs){
         acctMove(m, a);
         touchMonth(deb.d.slice(0, 7)); mark(m.k);
       } else if (!core.inc.some(x => x.k === m.k)) {
-        addIncome(a, isSal ? (m.who ? 'Salary from ' + m.who : 'Salary') : (m.who || (/\binterest\b/i.test(String(m.body || '')) ? 'Interest' : 'Money in')), d, {k:String(m.k), i:String(m.id || ''), s:isSal ? 1 : 0, ts:m.ts});
+        const tw = handTwin(a, d, m.ik === 'acct' ? String(m.id || '') : '');   // 1.62: the same money, already noted by hand
+        if (tw && tw.inc) { Object.assign(tw.inc, {k:String(m.k), i:String(m.id || ''), ts:m.ts, w:''}); if (isSal) tw.inc.s = 1; }
+        else if (tw) tw.rec.sk = String(m.k);
+        else { addIncome(a, isSal ? (m.who ? 'Salary from ' + m.who : 'Salary') : (m.who || (/\binterest\b/i.test(String(m.body || '')) ? 'Interest' : 'Money in')), d, {k:String(m.k), i:String(m.id || ''), s:isSal ? 1 : 0, ts:m.ts}); res.income++; res.incomeSum += a; freshInc[m.k] = 1; }
         acctMove(m, a);
-        mark(m.k); coreDirty = true; res.income++; res.incomeSum += a; freshInc[m.k] = 1;
+        mark(m.k); coreDirty = true;
       }
     }
   });
@@ -4661,7 +4961,7 @@ function ingest(msgs){
 }
 /* An account's figure: the last one the bank stated (or you entered), plus every debit and credit after it whose message stated none. */
 function acctSet(ac){
-  ac.b = Math.max(0, r2((ac.b0 + sum(ac.d.map(e => e[1])))));
+  ac.b = Math.max(0, r2((ac.b0 + sum(ac.d.map(e => e[1])) + (ac.hd || 0))));
   ac.t = Math.max(ac.x, ac.d.length ? Math.max.apply(null, ac.d.map(e => e[0])) : 0);
   ac.e = ac.d.length ? 1 : 0;
   return ac;
@@ -5616,7 +5916,7 @@ const C = {
     if (ac.u) return acctName(id) + ': the bank’s messages don’t state its balance. Enter it under Money.';
     return acctName(id) + ': ' + rs(ac.b) + (ac.e ? ', worked out from its messages up to ' : ac.h ? ', as you entered on ' : ac.p ? ', from the bank app on ' : ', from an SMS on ') + d + '.';
   },
-  wallet(w){ return w.name + ': ' + walletShow(w) + (w.kind === 'bank' ? ', as you entered it on ' + fmtDay(new Date(w.t)) + '.' : ', going by what you entered on ' + fmtDay(new Date(w.t)) + ' and what was paid from it since.'); },
+  wallet(w){ if (!w.t) return w.name + ': ' + walletShow(w) + '.'; return w.name + ': ' + walletShow(w) + (w.kind === 'bank' ? ', as you entered it on ' + fmtDay(new Date(w.t)) + '.' : ', going by what you entered on ' + fmtDay(new Date(w.t)) + ' and what was paid from it since.'); },
   payee(s, p){
     const words = (s.match(/[a-z][a-z0-9]{2,}/g) || []).filter(w => !ASK_STOP.has(w));
     if (!words.length) return null;
@@ -5959,7 +6259,7 @@ const CM = Object.assign(Object.create(C), {
     if (ac.u) return mAc(id) + ': ബാങ്കിന്റെ മെസേജുകളിൽ ബാലൻസ് പറയുന്നില്ല. പണം ടാബിൽ നൽകൂ.';
     return mAc(id) + ': ' + rs(ac.b) + ', ' + mD(new Date(ac.t)) + ' (' + (ac.e ? 'പിന്നീടുള്ള മെസേജുകൾ വച്ച് കണക്കാക്കിയത്' : ac.h ? 'നിങ്ങൾ നൽകിയത്' : ac.p ? 'ബാങ്ക് ആപ്പിൽ നിന്ന്' : 'SMS-ൽ നിന്ന്') + ').';
   },
-  wallet(w){ return w.name + ': ' + walletShow(w) + (w.kind === 'bank' ? ', ' + mD(new Date(w.t)) + ' നിങ്ങൾ നൽകിയത്.' : ' (' + mD(new Date(w.t)) + ' നൽകിയ തുകയിൽ നിന്ന് പിന്നീട് അടച്ചത് കുറച്ച്).'); },
+  wallet(w){ if (!w.t) return w.name + ': ' + walletShow(w) + '.'; return w.name + ': ' + walletShow(w) + (w.kind === 'bank' ? ', ' + mD(new Date(w.t)) + ' നിങ്ങൾ നൽകിയത്.' : ' (' + mD(new Date(w.t)) + ' നൽകിയ തുകയിൽ നിന്ന് പിന്നീട് അടച്ചത് കുറച്ച്).'); },
   payee(s, p){
     const words = (s.match(/[a-z][a-z0-9]{2,}/g) || []).filter(w => !ASK_STOP.has(w));
     if (!words.length) return null;
@@ -6658,7 +6958,7 @@ function askSet(code){
       const ac = core.accts[id];
       return ac.u ? W.acctUn(acctName(id), tT('Money')) : W.acctLine(acctName(id), rs(ac.b), ac.e ? 'e' : ac.h ? 'h' : ac.p ? 'p' : 's', tD(new Date(ac.t)));
     },
-    wallet(w){ return W.walletLine(w.name, walletShow(w), w.kind === 'bank', tD(new Date(w.t))); },
+    wallet(w){ if (!w.t) return w.name + ': ' + walletShow(w); return W.walletLine(w.name, walletShow(w), w.kind === 'bank', tD(new Date(w.t))); },
     caps(){
       const r = capRows(iso(today()).slice(0, 7));
       if (!r.length) return W.capsNone(tT('Monthly limits'));
@@ -6832,7 +7132,7 @@ const ASK_TANGLISH = longFirst([['pona maasam','last month'],['pona masam','last
 
 /* ---------- events ---------- */
 /* ================= version 1.14: notices, announced debits, foreign money, net worth ================= */
-const VER = '1.61';
+const VER = '1.62';
 /* Things the phone's messages told of that are worth a line on Home: a payment that bounced, a loan paid in, a deposit opened, a low balance. */
 function alertAdd(o){ core.al.push(Object.assign({id:newId()}, o)); core.al = core.al.slice(-12); }
 function alertDrop(id){ core.al = core.al.filter(x => x.id !== id); touchCore(); }
@@ -7029,6 +7329,9 @@ function alertsHtml(){
   const fwn = waiverRows().filter(r => !r.y.done && r.daysLeft >= 0 && r.daysLeft <= 60)[0], fwid = fwn ? 'fw-' + fwn.c.id + '-' + iso(fwn.end) : '';
   if (fwn && !gone.has(fwid)) out.push(acall(esc(fwn.c.name) + ' needs ' + rs(fwn.left) + ' more to waive its fee', 'Its card year ends on ' + fmtDay(fwn.end) + '.' + (fwn.c.fee > 0 ? ' The fee is ' + rs(fwn.c.fee) + '.' : '') + (fwn.daysLeft >= 45 ? ' That is about ' + r0(fwn.perMonth) + ' a month from now.' : fwn.daysLeft > 1 ? ' There are ' + fwn.daysLeft + ' days left.' : ''), 'OK', 'seenit', fwid, 'See all waivers', 'waivers'));
   maturing().slice(0, 1).forEach(m => { const id = 'md-' + m.x.id + '-' + m.x.md; if (gone.has(id)) return; out.push(acall(esc(m.x.n) + (m.inDays < 0 ? ' matured on ' + fmtDay(fromIso(m.x.md)) : m.inDays === 0 ? ' matures today' : ' matures on ' + fmtDay(fromIso(m.x.md))), 'You have it down as ' + rs(m.x.v) + '. When it is renewed or paid out, change it under Money, Net worth.', 'OK', 'seenit', id)); });
+  giftDue().slice(0, 1).forEach(x => { const id = 'gc-' + x.w.id + '-' + x.w.e; if (gone.has(id)) return;
+    // the heading is one plain phrase, because the folded list of notices shows it alone; the card is named in the line under it
+    out.push(acall(x.n === 0 ? 'A gift card ends today' : 'A gift card is about to end', '<span data-keep>' + esc(x.w.name) + '</span>: <span data-keep>' + walletShow(x.w) + '</span> <span>' + (x.n === 0 ? 'is still on it.' : 'is still on it. Its last day is') + '</span>' + (x.n === 0 ? '' : ' <span>' + fmtDay(fromIso(x.w.e)) + '</span>.'), 'OK', 'seenit', id, 'Open it', 'giftopen')); });   // 1.62
   const fcw = fcWarn(), fcid = fcw ? 'fc-' + fcw.k + '-' + iso(fcw.first.d) : '';
   if (fcw && !gone.has(fcid)) out.push(acall(esc(acctName(fcw.k)) + ' runs short on ' + fmtDay(fcw.first.d), 'With what is due by then and your daily money, it goes down to ' + rs(fcw.first.v) + (fcw.keep > 0 ? ', under the ' + rs(fcw.keep) + ' you keep in it.' : '.') + ' Add ' + rs(r2(fcw.keep - fcw.first.v)) + ' before then.', 'See the forecast', 'forecast', fcid, 'OK', 'seenit'));
   pledgeDue().slice(0, 1).forEach(x => { const id = 'pl-' + x.p.id + '-' + x.p.due; if (gone.has(id)) return; out.push(acall(esc(x.p.n) + (x.i.inDays < 0 ? ' was to be renewed by ' : ' is to be renewed by ') + fmtDay(fromIso(x.p.due)),
@@ -7039,7 +7342,7 @@ function alertsHtml(){
   docsDue().slice(0, 1).forEach(v => { const id = 'dc-' + v.x.id + '-' + v.x.w; if (gone.has(id)) return; out.push(acall('The warranty on ' + esc(v.x.n) + (v.i.left === 0 ? ' ends today' : ' ends on ' + fmtDay(fromIso(v.x.w))), 'If something is wrong with it, claim before then. The bill is under Tools.', 'OK', 'seenit', id, 'See the bill', 'docs')); });
   chAll().filter(x => x.c.k !== 's52' && (x.i.st === 'won' || x.i.st === 'lost') && diffDays(x.i.st === 'won' ? x.i.end : x.i.bad, today()) <= 3 && !gone.has('ch-' + x.c.id)).slice(-1).forEach(x => out.push(acall(esc(chName(x.c)) + (x.i.st === 'won' ? ': you did it' : ': not this time'),
     x.i.st === 'won' ? 'All ' + x.i.n + ' days stayed inside it. That is ' + plural(chWon(), 'challenge', 'challenges') + ' won.' : chSay(x) + '. Start another whenever you like.', 'OK', 'seenit', 'ch-' + x.c.id, 'Challenges', 'challenges')));
-  if (core.ver !== VER) out.push(acall('New in ' + VER, verNum(core.ver)>=verNum('1.60') ? uiWord('Overdue bills stay overdue, and a round of fixes.') : verNum(core.ver)>=verNum('1.58') ? uiWord('Pick a landscape directly from Home, or let the scenery change every day.') : 'A financial calendar, search, returns and claims, a Home you can arrange, and more.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
+  if (core.ver !== VER) out.push(acall('New in ' + VER, verNum(core.ver)>=verNum('1.61') ? uiWord('Income now goes to the account, wallet or cash you pick.') : verNum(core.ver)>=verNum('1.60') ? uiWord('Overdue bills stay overdue, and a round of fixes.') : verNum(core.ver)>=verNum('1.58') ? uiWord('Pick a landscape directly from Home, or let the scenery change every day.') : 'A financial calendar, search, returns and claims, a Home you can arrange, and more.', 'See what’s new', 'whatsnew', '', 'Dismiss', 'vernew'));
   chAll().filter(x => x.c.k === 's52' && x.i.st === 'on' && x.i.due >= 1 && !gone.has('c52-' + x.c.id + '-' + x.i.wk)).slice(0, 1).forEach(x => out.push(acall('52-week saving: ' + rs(x.i.next) + ' this week', 'Week ' + x.i.wk + ' of 52. Mark it once the money is put away.', 'Open', 'challenges', 'c52-' + x.c.id + '-' + x.i.wk, 'Not now', 'seenit')));
   { const lm = lastMonth(), id = 'rev-' + lm; if (today().getDate() <= 7 && !core.x.rev[lm] && !gone.has(id) && months[lm] && months[lm].items.some(i => !i.h)) out.push(acall('Look back at ' + MONL[+lm.slice(5) - 1], 'Two minutes: what came in, where it went, and one thing to change.', 'Review the month', 'review', id, 'Not now', 'seenit')); }
   wishOpen().filter(w => wishInfo(w).left <= 0 && !gone.has('ws-' + w.id)).slice(0, 1).forEach(w => { const i = wishInfo(w); out.push(acall('The wait for ' + esc(w.n) + ' is over', 'It costs ' + rs(w.a) + (i.days > 0 ? ', which is ' + plural(i.days, 'day', 'days') + ' of your daily money' : '') + '. Buy it if you still want it, or let it go.', 'Decide', 'wish', 'ws-' + w.id, 'Later', 'seenit')); });
@@ -7058,7 +7361,7 @@ function nwParts(){
   const banks = core.wallets.filter(w => w.kind === 'bank'), bank = sum(known.map(k => core.accts[k].b)) + sum(banks.map(walletOwn));
   if (known.length + banks.length) A.push({k:'bank', n:'Bank accounts', v:bank, sub:(known.length + banks.length) + (known.length + banks.length === 1 ? ' account' : ' accounts')});
   const wal = sum(myWallets().map(walletOwn));
-  if (wal > 0) A.push({k:'wallet', n:'Wallets', v:wal, sub:''});
+  if (wal > 0) A.push({k:'wallet', n:myWallets().every(w => w.kind === 'gift') ? 'Gift cards' : myWallets().some(w => w.kind === 'gift' && !giftOver(w)) ? 'Wallets and gift cards' : 'Wallets', v:wal, sub:''});
   if (cash > 0) A.push({k:'cash', n:'Cash in hand', v:cash, sub:''});
   core.goals.forEach(g => { if (g.saved > 0 && goalCounts(g)) A.push({k:'goal', id:g.id, n:g.name, v:g.saved, sub:kindOf(g.kind).name + ', saved so far'}); });
   const ow = sum(owedList().map(owes));
@@ -7370,7 +7673,7 @@ function balCheckSheet(){
     noFocus: true,
     save(){
       let n = 0;
-      ks.forEach(k => { const ac = core.accts[k], raw = bare($('#bc-' + k).value), v = raw === '' ? NaN : +raw; if (v >= 0 && !sameAmount(v,ac.b)) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; acctSet(ac); n++; } });
+      ks.forEach(k => { const ac = core.accts[k], raw = bare($('#bc-' + k).value), v = raw === '' ? NaN : +raw; if (v >= 0 && !sameAmount(v,ac.b)) { ac.b0 = r2(v); ac.x = Date.now(); ac.d = []; ac.u = 0; ac.h = 1; ac.hd = 0; acctSet(ac); n++; } });
       core.balAt = Date.now(); touchCore(); closeSheet(); render();
       toast(n ? n + (n === 1 ? ' balance' : ' balances') + ' corrected.' : 'Good. You’ll be asked again in a week.');
     }
@@ -7470,9 +7773,14 @@ function whatsNewSheet(){
   const li = (a, b) => '<li><span class="row-main"><span class="row-title" style="white-space:normal">' + a + '</span><span class="row-meta">' + b + '</span></span></li>';
   const seen = verNum(core.ver);
   openSheet('New in ' + VER, '<ul class="checklist" id="wn-list" style="margin-bottom:16px">' +
+    li(esc(uiWord('Income goes where you put it')),esc(uiWord('Add income now asks where the money went: a bank account, a wallet or cash. That balance and your net worth go up with it.'))) +
+    li(esc(uiWord('More of what you note moves a balance')),esc(uiWord('Money paid back to you, money you borrow or repay, and a spend from a bank account you keep by hand now change the balance they belong to.'))) +
+    li(esc(uiWord('Add money without retyping')),esc(uiWord('A wallet, Cash in hand and an account kept by hand each have an Add money button. The money can be moved from another of your balances.'))) +
+    li(esc(uiWord('Gift cards and new places')),esc(uiWord('A gift card is kept like a wallet and can have a last day; Home reminds you in its final week. The + New button beside Somewhere else adds a wallet, gift card or account without leaving the form.'))) +
+    (seen >= verNum('1.61') ? '' :
     li(esc(uiWord('Overdue bills stay overdue')),esc(uiWord('A bill left unpaid no longer looks on time when a new month begins. It stays overdue until you mark it paid.'))) +
     li(esc(uiWord('Sums read more carefully')),esc(uiWord('Receipt totals, other currencies, payments counted twice and cashback checks are handled more carefully.'))) +
-    li(esc(uiWord('Smaller fixes')),esc(uiWord('Repeating spends, hidden amounts, larger text on small phones and very long names.'))) +
+    li(esc(uiWord('Smaller fixes')),esc(uiWord('Repeating spends, hidden amounts, larger text on small phones and very long names.')))) +
     (seen >= verNum('1.60') ? '' :
     li(esc(uiWord('More living landscapes')),esc(uiWord('Pick a landscape directly from Home, or let the scenery change every day.'))) +
     li(esc(uiWord('Smoother performance')),esc(uiWord('Less repeated work on Home, during scrolling and when alerts arrive.')))) +
@@ -7904,8 +8212,9 @@ function normX(x){
   const pg = isObj(o.paying) && o.paying.b && +o.paying.a > 0 && +o.paying.ts > Date.now() - 86400000 ? {b:String(o.paying.b), a:+o.paying.a, ts:+o.paying.ts} : null;
   const docs = arr(o.docs).filter(d => d && /^[a-z0-9]{1,40}$/.test(String(d.id || '')) && txt(d.n, 40) && isoOk(d.d)).map(d => ({id:String(d.id), n:txt(d.n, 40), d:d.d, a:pos(d.a), w:day(d.w), p:d.p ? 1 : 0, it:txt(d.it, 20)})).slice(-200);
   const sb = isObj(o.subs) ? o.subs : {}, subs = {own:arr(sb.own).filter(s => s && s.id && s.c && txt(s.n, 24)).map(s => ({id:String(s.id).slice(0, 24), c:String(s.c).slice(0, 24), n:txt(s.n, 24)})).slice(0, 60), hide:arr(sb.hide).map(String).filter(s => /^[a-z]+\.[a-z]+$/.test(s)).slice(0, 60)};
-  const rep = arr(o.rep).filter(r => r && r.id && txt(r.n, 40) && +r.a > 0 && isoOk(r.from)).map(r => ({id:String(r.id), n:txt(r.n, 40), a:+r.a, c:txt(r.c, 24) || 'other', sc:txt(r.sc, 24), ev:r.ev === 'w' || r.ev === 'm' ? r.ev : 'd', on:Math.max(0, Math.min(31, Math.round(+r.on) || 0)), m:txt(r.m, 8), k:txt(r.k, 24), o:r.o ? 1 : 0, from:r.from, last:isoOk(r.last) ? r.last : '', off:r.off ? 1 : 0})).slice(0, 40);
-  const owe = arr(o.owe).filter(x => x && x.id && txt(x.w, 30) && +x.a > 0 && isoOk(x.d)).map(x => ({id:String(x.id), w:txt(x.w, 30), a:+x.a, d:x.d, by:isoOk(x.by) ? x.by : '', n:txt(x.n, 60), pay:arr(x.pay).filter(p => p && +p.a > 0 && isoOk(p.d)).map(p => ({a:+p.a, d:p.d})).slice(0, 60)})).slice(-100);
+  const rep = arr(o.rep).filter(r => r && r.id && txt(r.n, 40) && +r.a > 0 && isoOk(r.from)).map(r => ({id:String(r.id), n:txt(r.n, 40), a:+r.a, c:txt(r.c, 24) || 'other', sc:txt(r.sc, 24), ev:r.ev === 'w' || r.ev === 'm' ? r.ev : 'd', on:Math.max(0, Math.min(31, Math.round(+r.on) || 0)), m:txt(r.m, 8), k:txt(r.k, 24), pf:placeKey(r.pf), o:r.o ? 1 : 0, from:r.from, last:isoOk(r.last) ? r.last : '', off:r.off ? 1 : 0})).slice(0, 40);
+  const owe = arr(o.owe).filter(x => x && x.id && txt(x.w, 30) && +x.a > 0 && isoOk(x.d)).map(x => ({id:String(x.id), w:txt(x.w, 30), a:+x.a, d:x.d, by:isoOk(x.by) ? x.by : '', n:txt(x.n, 60), to:placeKey(x.to), at:pos(x.at), sk:String(x.sk || '').slice(0, 120), pay:arr(x.pay).filter(p => p && +p.a > 0 && isoOk(p.d)).map(p => ({a:+p.a, d:p.d, f:placeKey(p.f), at:pos(p.at), sp:txt(p.sp, 24)})).slice(0, 60)})).slice(-100);
+  const mv = arr(o.mv).filter(m => m && m.id && +m.a > 0 && isoOk(m.d)).map(m => ({id:String(m.id).slice(0, 24), k:m.k === 'back' ? 'back' : 'add', t:pos(m.t), d:m.d, a:+m.a, to:placeKey(m.to), f:placeKey(m.f), r:txt(m.r, 24), n:txt(m.n, 40), sk:String(m.sk || '').slice(0, 120)})).slice(-400);   // 1.62: money moved by hand
   const hm = isObj(o.home) ? o.home : {}, home = {cu:CURS[hm.cu] ? hm.cu : '', e:arr(hm.e).filter(e => e && e.id && isoOk(e.d) && +e.a > 0).map(e => ({id:String(e.id), d:e.d, a:+e.a, g:pos(e.g), w:txt(e.w, 30), v:txt(e.v, 30), it:txt(e.it, 24)})).slice(-400)};
   /* 1.27: a shopping list */
   const shop = arr(o.shop).filter(i => i && i.id && txt(i.n, 40)).map(i => ({id:String(i.id).slice(0, 24), n:txt(i.n, 40), done:i.done ? 1 : 0})).slice(0, 120);
@@ -7938,7 +8247,7 @@ function normX(x){
   const fam = arr(o.fam).filter(f => f && txt(f.who, 30) && /^\d{4}-\d{2}$/.test(String(f.m || ''))).map(f => ({who:txt(f.who, 30), m:f.m, spent:pos(f.spent), inn:pos(f.inn), n:Math.max(0, parseInt(f.n, 10) || 0),
     cats:arr(f.cats).filter(c => Array.isArray(c) && txt(c[0], 30) && +c[1] > 0).map(c => [txt(c[0], 30), +c[1]]).slice(0, 12), at:+f.at || 0})).slice(-120);
   return {tools:normalTools(o.tools), tags, gifts, tax, gold:{p:pos(gd.p), t:+gd.t || 0}, salAc:/^\d{3,6}$/.test(String(o.salAc || '')) ? String(o.salAc) : '',
-    inv, pledges, veh, cb, mand, score, sal, wish, ch, rev, rent, lost, biz, wishOff:pos(o.wishOff), demo:o.demo ? 1 : 0, upi, paying:pg, docs, fam, me:txt(o.me, 30), kinds, home, subs, rep, owe, sh, nw, ef, ren, roll:o.roll ? 1 : 0, simple:o.simple ? 1 : 0, calc, pb, don, kseb, shop,
+    inv, pledges, veh, cb, mand, score, sal, wish, ch, rev, rent, lost, biz, wishOff:pos(o.wishOff), demo:o.demo ? 1 : 0, upi, paying:pg, docs, fam, me:txt(o.me, 30), kinds, home, subs, rep, owe, mv, sh, nw, ef, ren, roll:o.roll ? 1 : 0, simple:o.simple ? 1 : 0, calc, pb, don, kseb, shop,
     pins:Array.isArray(o.pins) ? o.pins.filter((a, i, all) => typeof a === 'string' && /^[a-z]{2,14}(:[a-z]{2,10})?$/.test(a) && all.indexOf(a) === i).slice(0, 8) : null, nomade:o.nomade ? 1 : 0,
     smsAt:pos(o.smsAt), nogap:o.nogap ? 1 : 0, gapFrom:pos(o.gapFrom), battSeen:pos(o.battSeen), bgN:Math.min(999, Math.floor(pos(o.bgN))), bgR:o.bgR ? 1 : 0, bgAt:pos(o.bgAt), bgBeat:pos(o.bgBeat), s27:o.s27 ? 1 : 0, hold:o.hold ? 1 : 0, agx:arr(o.agx).filter(x => x && typeof x.k === 'string' && +x.t > 0).map(x => ({k:x.k.slice(0, 120), t:+x.t})).slice(-40), qrp,
     stmtFor:/^\d{4}-\d{2}$/.test(String(o.stmtFor || '')) ? String(o.stmtFor) : '', bkOut:pos(o.bkOut), bkAsk:pos(o.bkAsk) || Date.now(), linkAt:pos(o.linkAt), linkNo:Math.min(9, Math.floor(pos(o.linkNo))), more:normMore(o.more)};
@@ -9085,7 +9394,7 @@ function partSheet(id){
       if (!parts.length) return;
       const was = it.a, wasSg = it.sg, made = [], g = it.sg || it.id;
       batch(() => {
-        parts.forEach((p, i) => { made.push(addSpend({a:p.a, n:it.n, c:p.c, d:it.d, t:it.t + i + 1, m:it.m, k:it.k, w:it.w, tg:it.tg, sg:g}).id); });
+        parts.forEach((p, i) => { made.push(addSpend({a:p.a, n:it.n, c:p.c, d:it.d, t:it.t + i + 1, m:it.m, k:it.k, pf:it.pf, w:it.w, tg:it.tg, sg:g}).id); });
         it.a = rest(); it.sg = g; touchMonth(f.k);
       });
       closeSheet(); render();
@@ -9145,7 +9454,7 @@ function repRun(edited = false){
         if (month && month.items.some(it => it.rp === r.id && it.d === d)) continue;
         addSpend(Object.assign({a:r.a, n:r.n, c:r.c, sc:r.sc || undefined, d,
           t:d === ti ? Date.now() : fromIso(d).getTime() + 12 * 3600000,
-          m:r.m, k:r.k, rp:r.id}, r.o ? {o:1, x:'manual'} : {}));
+          m:r.m, k:r.k, pf:payFromKey(r.m, r.k, r.pf) || undefined, rp:r.id}, r.o ? {o:1, x:'manual'} : {}));
         n++; tot += r.a;
       }
       r.last = due[due.length - 1]; changed = true;
@@ -9166,9 +9475,9 @@ function repSheet(){
   });
 }
 function repEdit(id, pre){
-  const x = id ? core.x.rep.find(r => r.id === id) : null, r0v = x || Object.assign({n:'', a:'', c:null, sc:'', ev:'d', on:today().getDay(), m:pm.m, k:pm.k, o:0, from:iso(today()), off:0}, pre || {});
-  let ev = r0v.ev, on = r0v.on, cat = r0v.c, m = r0v.m, k = r0v.k, touched = !!r0v.c;
-  const pay = () => { $('#rp-pay').innerHTML = payHtml(m, k, 'data-sact="mode"', 'data-sact="pick"', true); };
+  const x = id ? core.x.rep.find(r => r.id === id) : null, r0v = x || Object.assign({n:'', a:'', c:null, sc:'', ev:'d', on:today().getDay(), m:pm.m, k:pm.k, pf:pm.pf, o:0, from:iso(today()), off:0}, pre || {});
+  let ev = r0v.ev, on = r0v.on, cat = r0v.c, m = r0v.m, k = r0v.k, pf = r0v.pf || '', touched = !!r0v.c;
+  const pay = () => { $('#rp-pay').innerHTML = payHtml(m, k, 'data-sact="mode"', 'data-sact="pick"', true, payFromKey(m, k, pf), 'data-sact="payfrom"'); };
   const draw = () => {
     $('#rp-ev').innerHTML = Object.keys(REP_EV).map(e => '<button type="button" class="chip" data-sact="ev" data-v="' + e + '" aria-pressed="' + (ev === e) + '">' + REP_EV[e] + '</button>').join('');
     $('#rp-dow').hidden = ev !== 'w'; $('#rp-domf').hidden = ev !== 'm';
@@ -9193,6 +9502,7 @@ function repEdit(id, pre){
     cat(el){ cat = el.dataset.cat; touched = true; draw(); },
     mode(el){ m = el.dataset.m; k = m === 'wallet' ? firstWallet(k) : m === 'card' ? firstCard(k) : ''; pay(); },
     pick(el){ k = el.dataset.k; pay(); },
+    payfrom(el){ pf = pf === el.dataset.p ? '' : el.dataset.p; pay(); },
     save(){
       const n = $('#rp-n').value.replace(/\s+/g, ' ').trim().slice(0, 40), a = num($('#rp-a').value), from = $('#rp-from').value, dom = parseInt($('#rp-dom').value, 10);
       if (!n) return fail('Say what it is.');
@@ -9200,7 +9510,7 @@ function repEdit(id, pre){
       if (ev === 'm' && !(dom >= 1 && dom <= 31)) return fail('Enter a date from 1 to 31.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return fail('Pick the day it starts.');
       const c = cat || guessCat(n), r = x || {id:newId(), last:''};
-      Object.assign(r, {n, a, c, sc:guessSub(c, n), ev, on:ev === 'm' ? dom : ev === 'w' ? on : 0, m, k:m === 'wallet' ? firstWallet(k) : m === 'card' ? k : '', o:$('#rp-in').checked ? 0 : 1, from, off:x && $('#rp-off').checked ? 1 : 0});
+      Object.assign(r, {n, a, c, sc:guessSub(c, n), ev, on:ev === 'm' ? dom : ev === 'w' ? on : 0, m, k:m === 'wallet' ? firstWallet(k) : m === 'card' ? k : '', pf:payFromKey(m, k, pf), o:$('#rp-in').checked ? 0 : 1, from, off:x && $('#rp-off').checked ? 1 : 0});
       if (!x) core.x.rep.push(r);
       core.x = normX(core.x);
       const added = repRun(true);
@@ -9229,15 +9539,20 @@ function oweSheet(){
 }
 function oweEdit(id){
   const x = id ? core.x.owe.find(o => o.id === id) : null, left = x ? oweLeft(x) : 0;
+  let to = placeGet(x ? x.to : pm.to) ? (x ? x.to : pm.to) : '';
+  const drawTo = () => { $('#ow-t').innerHTML = placeChips(to, 'data-sact="where"', {add:1}); $('#ow-t-h').textContent = placeHint(to, $('#ow-d').value, 1, x ? x.at : 0); };
   openSheet(x ? 'Borrowed from ' + x.w : 'Note money borrowed',
     (x && x.pay.length ? '<ul class="list" id="ow-pay" style="margin-top:0">' + x.pay.map((p, i) => '<li class="flat"><span class="row-main"><span class="row-title">Paid back</span><span class="row-meta">' + dayYear(fromIso(p.d)) + '</span></span><span class="amt">' + rs(p.a) + '</span><button class="link" data-sact="unpay" data-i="' + i + '" style="margin-left:12px">Remove</button></li>').join('') + '</ul>' : '') +
     (x && left > 0 ? '<div class="stack" style="margin-bottom:18px"><button class="btn" data-sact="pay">Note a repayment</button></div>' : '') +
     textField('From whom', 'ow-w', x ? x.w : '', 'Rahul', '') + moneyField('How much', 'ow-a', x ? x.a : '') +
     '<div class="two"><div class="field"><label for="ow-d">Taken on</label><input id="ow-d" type="date" max="' + iso(today()) + '" value="' + (x ? x.d : iso(today())) + '"></div><div class="field"><label for="ow-by">To give back by</label><input id="ow-by" type="date" value="' + (x && x.by ? x.by : '') + '"></div></div>' +
+    '<div class="field"><label id="ow-t-l">Where did it go?</label><div class="chips wrap" id="ow-t" role="group" aria-labelledby="ow-t-l"></div><p class="hint" id="ow-t-h"></p>' + placeNewBox() + '</div>' +
     textField('Note', 'ow-n', x ? x.n : '', 'For the bike repair', '', 'Optional.') +
     '<p class="err" id="s-err" role="alert"></p><div class="' + (x ? 'two' : '') + '">' + (x ? '<button class="btn danger" data-sact="del">Delete</button>' : '') + '<button class="btn" data-sact="save">' + (x ? 'Save changes' : 'Note it') + '</button></div>', {
-    noFocus: !!x,
-    input(){ if ($('#s-err').textContent) fail(''); },
+    noFocus: !!x, init(){ placeNewOn(k => { to = k; drawTo(); }); drawTo(); },
+    where(el){ to = el.dataset.p; drawTo(); },
+    dirty(){ return sheetSnap() !== SH._base || to !== (x && placeGet(x.to) ? x.to : x ? '' : to); },
+    input(e){ if (e && e.target && e.target.id === 'ow-d') drawTo(); if ($('#s-err').textContent) fail(''); },
     save(){
       const w = $('#ow-w').value.replace(/\s+/g, ' ').trim().slice(0, 30), a = num($('#ow-a').value), d = $('#ow-d').value, by = $('#ow-by').value, n = $('#ow-n').value.replace(/\s+/g, ' ').trim().slice(0, 60);
       if (!w) return fail('Say who it is from.');
@@ -9245,30 +9560,44 @@ function oweEdit(id){
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > iso(today())) return fail('Pick today or an earlier date.');
       if (x && a < sum(x.pay.map(p => p.a))) return fail('That is less than what is already paid back.');
       const o = x || {id:newId(), pay:[]};
-      Object.assign(o, {w, a, d, by:/^\d{4}-\d{2}-\d{2}$/.test(by) ? by : '', n});
+      const tk = placeGet(to) ? to : '';
+      if ((o.to || '') !== tk) o.sk = '';   // moved to another place: the bank's message that settled it no longer applies
+      Object.assign(o, {w, a, d, by:/^\d{4}-\d{2}-\d{2}$/.test(by) ? by : '', n, to:tk, at:o.at || Date.now()});
+      if (!x) { pm.to = tk; savePm(); }
       if (!x) core.x.owe.push(o);
       core.x = normX(core.x); touchCore(); closeSheet(); render(); oweSheet();
       toast(x ? 'Saved changes.' : 'Noted ' + rs(a) + ' borrowed from ' + w + '.');
     },
     pay(){ owePay(id); },
-    unpay(el){ const old = x.pay.slice(); x.pay.splice(+el.dataset.i, 1); touchCore(); render(); oweEdit(id); toast('Removed.', () => { x.pay = old; touchCore(); render(); oweEdit(id); }); },
+    unpay(el){ const old = x.pay.slice(), p = x.pay[+el.dataset.i], gone = p && p.sp ? removeSpend(p.sp) : null; x.pay.splice(+el.dataset.i, 1); touchCore(); render(); oweEdit(id); toast('Removed.', () => { x.pay = old; if (gone) { const back = addSpend(gone); p.sp = back.id; } touchCore(); render(); oweEdit(id); }); },
     del(){ const old = core.x.owe.slice(); core.x.owe = core.x.owe.filter(o => o.id !== id); touchCore(); closeSheet(); render(); oweSheet(); toast('Deleted.', () => { core.x.owe = old; touchCore(); render(); oweSheet(); }); }
   });
 }
 function owePay(id){
   const x = core.x.owe.find(o => o.id === id); if (!x) return; const left = oweLeft(x);
+  let from = '';
+  const drawFrom = () => { $('#op-f').innerHTML = placeChips(from, 'data-sact="from"'); $('#op-f-h').textContent = placeHint(from, $('#op-d').value, -1); };
   openSheet('Paid back to ' + x.w, moneyField('How much', 'op-a', left, 'You owe ' + rs(left) + '.') +
     '<div class="field"><label for="op-d">Date</label><input id="op-d" type="date" max="' + iso(today()) + '" value="' + iso(today()) + '"></div>' +
+    '<div class="field"><label id="op-f-l">Paid from</label><div class="chips wrap" id="op-f" role="group" aria-labelledby="op-f-l"></div><p class="hint" id="op-f-h"></p></div>' +
     '<label class="check"><input type="checkbox" id="op-sp" checked>Also add it to the log, outside the daily limit</label>' +
     '<p class="err" id="s-err" role="alert"></p><button class="btn" data-sact="save">Note it</button>', {
-    input(){ if ($('#s-err').textContent) fail(''); },
+    init: drawFrom,
+    from(el){ from = el.dataset.p; drawFrom(); },
+    input(e){ if (e && e.target && e.target.id === 'op-d') drawFrom(); if ($('#s-err').textContent) fail(''); },
     save(){
       const a = num($('#op-a').value), d = $('#op-d').value;
       if (!(a > 0)) return fail('Enter how much.');
       if (a > left) return fail('That is more than the ' + rs(left) + ' you owe.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > iso(today())) return fail('Pick today or an earlier date.');
       const also = $('#op-sp').checked; let made = null;
-      batch(() => { x.pay.push({a, d}); if (also) made = addSpend({a, n:('Paid back to ' + x.w).slice(0, 60), c:'other', d, m:'upi', k:'', o:1, x:'manual', pp:x.w}); touchCore(); });
+      const pl = placeGet(from), rec = {a, d, f:pl ? from : '', at:Date.now(), sp:''};
+      batch(() => {
+        if (also) { const sp = {a, n:('Paid back to ' + x.w).slice(0, 60), c:'other', d, m:'upi', k:'', o:1, x:'manual', pp:x.w};
+          if (pl && pl.kind === 'cash') sp.m = 'cash'; else if (pl && pl.kind === 'wallet') { sp.m = 'wallet'; sp.k = from.slice(2); } else if (pl && !pl.sms) sp.pf = from;
+          made = addSpend(sp); rec.sp = made.id; }
+        x.pay.push(rec); touchCore();
+      });
       closeSheet(); render(); oweSheet();
       toast(oweLeft(x) > 0 ? 'Noted. You still owe ' + x.w + ' ' + rs(oweLeft(x)) + '.' : 'Noted. Nothing more is owed to ' + x.w + '.', () => { x.pay.pop(); if (made) removeSpend(made.id); touchCore(); render(); oweSheet(); });
     }
@@ -9384,7 +9713,7 @@ function spendIn(it, cu){
 const rIn = (n, cu) => { const m = curOf(cu || core.cur).m; return Math.round(n * m) / m; };
 const walletCur = w => w.cu && w.cu !== core.cur ? w.cu : '';
 /* A wallet or a hand-kept account in your own currency, for a total. One in a currency with no rate yet counts as nothing until the rate is given. */
-const walletOwn = w => { const v = Math.max(0, walletNow(w)), cu = walletCur(w); return !cu ? v : fxRate(cu) ? r2(v * fxRate(cu)) : 0; };
+const walletOwn = w => { if (giftOver(w)) return 0; const v = Math.max(0, walletNow(w)), cu = walletCur(w); return !cu ? v : fxRate(cu) ? r2(v * fxRate(cu)) : 0; };
 const walletShow = w => { const v = Math.max(0, walletNow(w)), cu = walletCur(w); return !cu ? rs(v) : HIDE ? curOf(cu).s + DOTS : fxs(cu, v); };
 const curChip = (c, on, attr) => '<button type="button" class="chip" ' + attr + ' data-v="' + c + '" aria-pressed="' + on + '" data-keep>' + (curOf(c).s.trim() === c ? c : esc(curOf(c).s.trim()) + ' ' + c) + '</button>';
 /* One line that takes a rate: "1 AED =" and a box for the figure in the cheaper currency. */
@@ -11458,7 +11787,8 @@ function gapCheck(ac, m){
   if (!ac || ac.u || !(ac.x > 0) || core.cur !== 'INR' || core.x.nogap || !(m.ts > (core.x.gapFrom || Infinity)) || m.ts - ac.x > 7 * 86400000) return false;
   const a = +m.a || 0, own = m.type === 'spend' || m.type === 'atm' || m.type === 'cardpay' ? -a : m.type === 'credit' || m.type === 'refund' ? a : m.type === 'bal' ? 0 : null;
   if (own === null) return false;
-  const gap = r2(ac.b0 + sum(ac.d.filter(e => e[0] <= m.ts).map(e => e[1])) + own - +m.bal);
+  const day = iso(new Date(m.ts)), hand = sum((handMoves()['a:' + String(m.id)] || []).filter(e => e[2] < 0 && e[1] <= m.ts && placeAfter(e[0], e[1], ac.x) && !(m.type === 'spend' && e[0] === day && sameAmount(-e[2], a))).map(e => e[2]));   // 1.62
+  const gap = r2(ac.b0 + sum(ac.d.filter(e => e[0] <= m.ts).map(e => e[1])) + hand + own - +m.bal);
   if (!(gap >= 1) || gap > GAP_MAX) return false;
   core.al = core.al.filter(x => !(x.t === 'gap' && x.i === String(m.id) && x.ts === m.ts));
   alertAdd({t:'gap', a:gap, i:String(m.id), ts:m.ts, t0:ac.x});
@@ -12125,7 +12455,7 @@ const A = {
     }
     if (sm && sm.kind === 'log') {
       if (bigStop(Math.max.apply(null, sm.sp.map(x => x.a)))) { toast(BIG_ASK); return; }
-      const made = batch(() => sm.sp.map(x => addSpend(x))), tot = sum(made.map(x => x.a));
+      const made = batch(() => sm.sp.map(x => addSpend(Object.assign({}, x, {pf:payFromKey(x.m, x.k, pm.pf) || undefined})))), tot = sum(made.map(x => x.a));
       editorOpen = false;
       draft = {amt:'', note:'', cat:null, manual:false, m:draft.m, k:draft.k};
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -12144,9 +12474,9 @@ const A = {
     const dm = draft.m === 'wallet' && !myWallets().length ? 'upi' : draft.m, dk = dm === 'wallet' ? firstWallet(draft.k) : draft.k;
     const it = batch(() => {
       if (draft.manual && draft.cat && draft.note.trim() && guessCat(draft.note) !== draft.cat) { learnWords(draft.note, draft.cat); touchCore(); }
-      return addSpend({...parsed, n:cap(draft.note.trim()), c:draft.cat || guessCat(draft.note), m:dm, k:dk});
+      return addSpend({...parsed, n:cap(draft.note.trim()), c:draft.cat || guessCat(draft.note), m:dm, k:dk, pf:payFromKey(dm, dk, pm.pf) || undefined});
     });
-    pm = {m:dm, k:dm === 'card' || dm === 'wallet' ? dk : pm.k}; savePm();
+    pm = Object.assign({}, pm, {m:dm, k:dm === 'card' || dm === 'wallet' ? dk : pm.k}); savePm();
     // Blurring a calculation dispatches one last input event. Clear the draft after it.
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     editorOpen = false;
@@ -12186,6 +12516,7 @@ const A = {
   mseg(el){ mnSeg = el.dataset.mseg === 'cards' ? 'cards' : el.dataset.mseg === 'worth' ? 'worth' : 'all'; render(); window.scrollTo(0, 0); },
   gomoney(){ mnSeg = 'all'; go('cards'); }, gocards(){ mnSeg = 'cards'; go('cards'); window.scrollTo(0, 0); },
   addwallet(){ walletSheet(null); }, wallet(el){ walletSheet(el.dataset.id); },
+  giftopen(el){ const w = core.wallets.find(x => String(el.dataset.id).indexOf('gc-' + x.id + '-') === 0); if (w) walletSheet(w.id); },
   cardsall(){ cardsAll = !cardsAll; render(); }, debitall(){ debitAll = !debitAll; render(); }, rulesall(){ rulesAll = !rulesAll; render(); },
   caps(){ capsSheet(); }, income(){ incomeSheet(); }, incitem(el){ incItemSheet(el.dataset.id); }, trash(){ trashSheet(); }, loanplan(){ loanSheet(); },
   gomonth(el){ if (/^\d{4}-\d{2}$/.test(el.dataset.m)) { viewMonth = el.dataset.m; render(); window.scrollTo(0, 0); } },
@@ -12235,8 +12566,9 @@ const A = {
   tipok(){ core.x.hold = 1; touchCore(); render(); },
   limit(){ limitSheet(); },
   split(){ splitSheet(); },
-  mode(el){ draft.m = el.dataset.m; const hr = draft.m === 'card' && !cardById(draft.k) && cardSuggestion(); draft.k = draft.m === 'card' ? (hr ? hr.k : firstCard(draft.k)) : draft.m === 'wallet' ? firstWallet(draft.k) : draft.k; $('#q-pay').innerHTML = payHtml(draft.m, draft.k, 'data-act="mode"', 'data-act="pick"', false); drawHint(); drawSmart(); },
-  pick(el){ draft.k = el.dataset.k; $$('#q-pay .chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.k === draft.k)); drawHint(); drawSmart(); },
+  mode(el){ draft.m = el.dataset.m; const hr = draft.m === 'card' && !cardById(draft.k) && cardSuggestion(); draft.k = draft.m === 'card' ? (hr ? hr.k : firstCard(draft.k)) : draft.m === 'wallet' ? firstWallet(draft.k) : draft.k; $('#q-pay').innerHTML = homePay(); drawHint(); drawSmart(); },
+  pick(el){ draft.k = el.dataset.k; $('#q-pay').innerHTML = homePay(); drawHint(); drawSmart(); },
+  payfrom(el){ pm.pf = pm.pf === el.dataset.p ? '' : el.dataset.p; savePm(); $('#q-pay').innerHTML = homePay(); },   // 1.62: tapped again, it is left unsaid
   paybill(el){ const b = core.bills.find(x => x.id === el.dataset.id); if (b && b.chit) chitPaySheet(b.id); else if (b) payBill(b); },
   addchit(){ chitSheet(null); },
   updone(el){ const u = core.up.find(x => x.id === el.dataset.id); if (!u) return; core.up = core.up.filter(x => x !== u); touchCore(); render(); toast('Taken off the list.', () => { core.up.push(u); touchCore(); render(); }); },
@@ -12275,7 +12607,7 @@ const A = {
   sweep(){ sweepSheet(); },
   nosweep(){ const s = sweepInfo(); if (s) { core.cycles[s.key].swept = 1; touchCore(); render(); } },
   addrule(){ ruleSheet(null); }, editrule(el){ ruleSheet(el.dataset.id); },
-  userule(el){ draft.m = 'card'; draft.k = el.dataset.k; $('#q-pay').innerHTML = payHtml(draft.m, draft.k, 'data-act="mode"', 'data-act="pick"', false); drawHint(); },
+  userule(el){ draft.m = 'card'; draft.k = el.dataset.k; $('#q-pay').innerHTML = homePay(); drawHint(); },
   csv(){ exportCsv(); },
   heldnone(){
     const ids = index().held.map(i => i.id), snapCore = clone(core), snapMonths = clone(months);
@@ -13435,7 +13767,7 @@ if (fresh) { core = normCore(core); core.ver = VER; }
 pauseShow();
 $('#sw-go').addEventListener('click', storageSheet);
 applyPreferences();
-if (!storageBlocked) guardSave(() => { if (billStamp()) touchCore(); repRun(); });   // 1.61: bills from before get the month they count from
+if (!storageBlocked) guardSave(() => { const b = billStamp(), a = acctSync(); if (b || a) touchCore(); repRun(); });   // 1.61: bills from before get the month they count from
 go(fresh ? 'home' : (location.hash || '').replace('#', '') || 'home', true);
 if (fresh) welcomeSheet();
 if (NV && !storageBlocked) { pushStatus(); if (bgAlarm()) render(); setTimeout(() => guardSave(() => { autoScan(false); takeAction(); }), 350); }

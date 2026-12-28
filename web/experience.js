@@ -66,7 +66,7 @@ const experience=(()=>{
   let selected='';
   function accounts(){
     const cn=cashNow(), rows=Object.keys(core.accts).map(k=>({id:'a:'+k,title:acctName(k),kind:'Bank account',value:core.accts[k].u?t('Not set'):rs(core.accts[k].b),act:'acct',key:k,icon:'bank'}));
-    core.wallets.forEach(w=>rows.push({id:'w:'+w.id,title:w.name,kind:w.kind==='bank'?'Bank account':'Wallet',value:walletShow(w),act:'wallet',key:w.id,icon:'wallet'}));
+    core.wallets.forEach(w=>rows.push({id:'w:'+w.id,title:w.name,kind:w.kind==='bank'?'Bank account':w.kind==='gift'?'Gift card':'Wallet',value:walletShow(w),act:'wallet',key:w.id,icon:w.kind==='gift'?'gift':'wallet'}));
     rows.push({id:'cash',title:uiWord('Cash in hand'),kind:'Cash',value:cn.set?rs(cn.v):t('Not set'),act:'cash',key:'',icon:'atm'});
     core.cards.filter(c=>c.kind==='credit').forEach(c=>{const u=cardUse(c);rows.push({id:'c:'+c.id,title:c.name,kind:'Credit card · recorded used',value:rs(u.used),act:'editcard',key:c.id,icon:'card'});});
     if(rows.length<2)return '';

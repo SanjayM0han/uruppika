@@ -513,3 +513,16 @@ html[data-reduce-motion=true] *,html[data-reduce-motion=true] *::before,html[dat
 .row-title.has-tag>.tag{flex:none;position:relative;top:-1px}
 /* a notice that names something long wraps inside itself */
 .toast>span{min-width:0;overflow-wrap:anywhere}
+/* 1.62: "+ New" among the places, and the few fields it opens under them */
+.chip.add[aria-expanded="true"]{border-style:solid;border-color:var(--ink);color:var(--ink)}
+.np-box{margin-top:12px;padding:14px 14px 4px;border:1.5px dashed var(--line-2);border-radius:14px}
+.np-box > .field:first-child{margin-top:0}
+.np-box .two{margin:4px 0 12px}
+/* 1.62: where an entry of money in went, after its date; and the bank account a spend was paid from, under the way it was paid */
+.row-to::before{content:"\2192";margin:0 .4em;opacity:.75}
+.row-to{overflow-wrap:anywhere}
+#pl-rows .row-title{white-space:normal;overflow-wrap:anywhere}
+.payfrom{align-items:center}
+.payfrom .pay-l{flex:none;font-size:13px;font-weight:600;color:var(--ink-2);margin-right:2px}
+/* at the largest text on the narrowest phone two buttons side by side had no room for a long word: they go one above the other */
+@container (max-width:260px){ html[data-tz="2"] #sheet-body .two:has(> .btn){grid-template-columns:1fr} }
