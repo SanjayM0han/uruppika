@@ -189,6 +189,7 @@ node test/v148-test.js                                # the forecast on payday, 
 node test/v149-test.js                                # Home as it opens, the box behind Log spend, Tools in categories and its search, the card through the day, the streak, the icon's files
 node test/v150-test.js                                # where Home stands after a spend, the card hint, receipts at home and in travel mode, Spending detective's seven days
 node test/v151-test.js                                # Purchase impact's figures, a receipt that finds the spend it belongs to, Cashback check against credits, all in four languages
+node test/v163-test.js                                # the fixes of 1.63: a loan message for money already noted, a spend that names its account and the messages joined to it, one write for a spend and its account, a full list of moves
 node test/v162-test.js                                # money noted by hand reaching its balance: income and where it went, the bank's own message for it, money paid back, borrowed and moved, a place added from the form, gift cards, in four languages at 320 px
 node test/v161-test.js                                # the fixes of 1.61: bills over a month change, repeating spends behind a form, hidden amounts, larger text at 320 px in four languages, long names, large amounts
 node test/v158-test.js                                # the tools of 1.58, the update from 1.51, trackers that must move no money, and Malayalam, Hindi and Tamil on each new screen at 320 px
