@@ -1,5 +1,5 @@
 // Uruppika - Copyright (c) 2026 Sanjay Mohan - sanjaymohan.pages.dev - MIT licence.
-// 1.63: what a scan of 1.60 for bugs found, put right.
+// 1.64: what a scan of 1.60 for bugs found, put right.
 //  - a bill left unpaid stays overdue when the month changes, until it is marked paid; nothing turns overdue on the day of the update,
 //    on the day a bill is added, or on the day its date is set
 //  - repeating spends that fell due while a sheet was open are added when the sheet closes
@@ -62,7 +62,7 @@ const payRow = async (s, name) => { const b = await bill(s.page, name); await s.
 const status = page => page.evaluate(() => String(window.__st.status || ''));
 
 // The made-up person of the sweep: salary 32,000 on the 1st; Bike EMI 2,400 on the 12th with 14 payments left, Broadband 600 on the 18th, Gym 1,000 on the 25th.
-const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.63'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 7200000;
+const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.core.ver = '1.64'; d.core.auto = { on: 1, asked: 1 }; d.core.nf = { on: 1, asked: 1, chat: 1 }; d.core.smsTs = NOW - 7200000;
   d.core.x = Object.assign({}, d.core.x, { bkAsk: NOW, s27: 1, hold: 1 }); if (f) f(d); return JSON.stringify(d); };
 
 (async () => {
@@ -299,17 +299,17 @@ const DATA = f => { const d = JSON.parse(require('./sweep-data.js')(NOW)); d.cor
 
   console.log('7. Told once');
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.60'; }) }); ({ page, tick } = s);
-  ok((await callouts(page)).some(x => /New in 1\.63\s*Overdue bills stay overdue, and a round of fixes\./.test(x)), 'someone coming from 1.60 is told on Home', await callouts(page));
+  ok((await callouts(page)).some(x => /New in 1\.64\s*Overdue bills stay overdue, and a round of fixes\./.test(x)), 'someone coming from 1.60 is told on Home', await callouts(page));
   await act(s, 'whatsnew');
   const wn = await page.$$eval('#wn-list li .row-title', e => e.map(x => x.textContent));
-  ok(await sheetTitle(page) === 'New in 1.63' && wn.join('|') === 'Balances kept by hand, put right|Income goes where you put it|More of what you note moves a balance|Add money without retyping|Gift cards and new places|Overdue bills stay overdue|Sums read more carefully|Smaller fixes', 'What’s new lists the one thing of 1.63, the four of 1.62, then the three of 1.61, and nothing older', wn);
+  ok(await sheetTitle(page) === 'New in 1.64' && wn.join('|') === 'Two more fixes for balances|Balances kept by hand, put right|Income goes where you put it|More of what you note moves a balance|Add money without retyping|Gift cards and new places|Overdue bills stay overdue|Sums read more carefully|Smaller fixes', 'What’s new lists the one thing of 1.64, the four of 1.62, then the three of 1.61, and nothing older', wn);
   await sact(s, 'ok');
-  ok((await coreOf(page)).ver === '1.63' && !(await callouts(page)).some(x => /New in 1\.63/.test(x)), 'once seen, it does not come back');
+  ok((await coreOf(page)).ver === '1.64' && !(await callouts(page)).some(x => /New in 1\.64/.test(x)), 'once seen, it does not come back');
   await s.ctx.close();
   s = await open(browser, { data: DATA(d => { d.core.ver = '1.58'; }) }); ({ page, tick } = s);
   await act(s, 'whatsnew');
   const wn2 = await page.$$eval('#wn-list li .row-title', e => e.map(x => x.textContent));
-  ok(wn2.length === 10 && wn2[8] === 'More living landscapes' && wn2[9] === 'Smoother performance', 'someone coming from 1.58 also sees the two things of 1.60', wn2);
+  ok(wn2.length === 11 && wn2[9] === 'More living landscapes' && wn2[10] === 'Smoother performance', 'someone coming from 1.58 also sees the two things of 1.60', wn2);
   await s.ctx.close();
   for (const lang of ['ml', 'hi', 'ta']) {
     s = await open(browser, { data: DATA(d => { d.core.ver = '1.60'; d.core.lang = lang; }) }); ({ page, tick } = s);
