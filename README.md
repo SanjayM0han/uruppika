@@ -5,8 +5,8 @@
 Uruppika is an Android app that shows one number: what you can spend today so that your salary lasts until payday. It reads
 the transaction SMS your bank and cards send, and logs each spend, each amount coming in and each card bill for you.
 
-- **Google Play:** in closed testing; the link will be added here once it is public.
-- **Website and download:** https://sanjaymohan.pages.dev/uruppika/
+- **Get it on Google Play:** https://play.google.com/store/apps/details?id=app.uruppika
+- **Website:** https://sanjaymohan.pages.dev/uruppika/
 - **Privacy policy:** https://sanjaymohan.pages.dev/uruppika/privacy/
 
 ## Why the code is public
@@ -118,8 +118,8 @@ Needs Java 17+, Python 3 with `cryptography`, and the official Android SDK with 
 ```sh
 sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 python3 tools/release_check.py
-python3 build.py test         # isolated Uruppika Test APK; disposable key, does not replace Play or website app
-python3 build.py general      # with existing signing key; website APK
+python3 build.py test         # isolated Uruppika Test APK; disposable key, does not replace the Play or General app
+python3 build.py general      # with existing signing key; General APK
 python3 build.py play         # with existing signing key; Play APK and AAB
 ```
 
@@ -133,8 +133,8 @@ For an update, raise `android:versionCode` and synchronize `android:versionName`
 tells the page (`store` in `info()`), which then leaves out what Google Play does not allow: the website's download page for new
 versions (Settings > Updates, the Tools row, the Ask answer) and Buy me a chai with its UPI code. Shared cards and Share Uruppika
 point to the Play listing instead of the website. Its package name is `app.uruppika` (`PLAY_PACKAGE` in `build.py`), the same as
-the Java code's, so on a phone and in the store it is a separate app from the website build. That one keeps the install ID it
-has had since 1.0, `app.tillpayday` (`WEBSITE_PACKAGE`), so it keeps updating over old installs: `build.py` writes its manifest
+the Java code's, so on a phone and in the store it is a separate app from the General build, which the website
+offered until the app was on Google Play. That one keeps the install ID it has had since 1.0, `app.tillpayday` (`WEBSITE_PACKAGE`), so it keeps updating over old installs: `build.py` writes its manifest
 with that ID, the classes named in full and the file provider's own address, and the shortcuts pointing at it. The `.aab` is built without bundletool: the resources are linked a second time in aapt2's protobuf
 format (with the same resource ids), laid out as bundletool's base module, given a `BundleConfig.pb` naming bundletool 1.18.3,
 and signed as a JAR with the key in `signing/`, which is then the upload key. The app targets Android 16 (API 36) as declared by the manifest; it still runs from Android 8 (API 26).
@@ -225,8 +225,8 @@ read as that app's alerts by `ScanSim`, and reach the page tests under `bank`.
 `build.py` signs with the key in `signing/key.pem`, and requires the existing matching certificate. For a new application only, initialize a key explicitly with `python3 build.py init-key`. Keep that folder to
 yourself: whoever has the key can sign an update that installs over the app.
 
-An app you build yourself is signed with your own key, so Android will not install it over Uruppika from Google Play or from
-the website, and the APK will not match those byte for byte (Google Play signs its copies with its own key). Uninstall the other
+An app you build yourself is signed with your own key, so Android will not install it over Uruppika from Google Play or an
+APK from the website, and the APK will not match those byte for byte (Google Play signs its copies with its own key). Uninstall the other
 copy first, after taking a backup from Settings, Backup and export.
 
 The `personal` flavour in `build.py` is the author's own build. It needs a file of his own starter data that is not in this
